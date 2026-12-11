@@ -1,0 +1,3677 @@
+{
+  "status": "INVENTORY_COMPLETE",
+  "generated_at": "2026-12-11T04:11:40.587Z",
+  "totals": {
+    "modules": 117,
+    "bytes": 985194,
+    "lines": 24687
+  },
+  "cli_entry": {
+    "path": "bin/polycode.mjs",
+    "lines": 1354,
+    "imports": [
+      "../lib/agentic.mjs",
+      "../lib/canon.mjs",
+      "../lib/repl-ui.mjs",
+      "../lib/slash-commands.mjs",
+      "../packages/core/src/canon/agency-receipt.mjs",
+      "../lib/hooks.mjs",
+      "../lib/compiler.mjs",
+      "../lib/inference-router.mjs",
+      "../lib/key-store.mjs",
+      "../lib/paste-aware-prompt.mjs",
+      "../lib/deploy.mjs",
+      "../lib/polycode-hosted-client.mjs",
+      "../lib/onboarding.mjs",
+      "../lib/bootstrap.mjs",
+      "../lib/settings/index.mjs",
+      "../packages/core/src/classifier/index.mjs",
+      "../packages/core/src/substrate/router.mjs",
+      "../lib/permission-modes/index.mjs",
+      "node:fs",
+      "node:os",
+      "node:path",
+      "node:crypto",
+      "node:url",
+      "node:process",
+      "dotenv/config",
+      "../packages/core/src/memory/hierarchy.mjs"
+    ],
+    "flags": {
+      "process_env": false,
+      "homedir": true,
+      "process_cwd": false,
+      "console": true,
+      "child_process": true,
+      "node_fs": true,
+      "global_fetch": false,
+      "groq_sdk": false,
+      "anthropic_sdk": false,
+      "readline": true,
+      "process_stdin_stdout": false
+    },
+    "note": "CLI entry owns REPL, argument parsing, onboarding, provider selection, hooks, memory and session lifecycle."
+  },
+  "agentic_loop": {
+    "path": "lib/agentic.mjs",
+    "lines": 2457,
+    "imports": [
+      "groq-sdk",
+      "node:fs",
+      "node:child_process",
+      "node:util",
+      "node:path",
+      "node:os",
+      "./compiler.mjs",
+      "../packages/core/src/canon/commitment.mjs",
+      "../packages/core/src/canon/intent.mjs",
+      "../packages/core/src/canon/provenance.mjs",
+      "../packages/core/src/canon/commitment-proof.mjs",
+      "../packages/core/src/canon/unresolved.mjs",
+      "./witness/secret-scrubber.mjs",
+      "./witness/identity-gate.mjs",
+      "./polycode-hosted-client.mjs",
+      "../packages/core/src/substrate/prompts.mjs",
+      "../packages/core/src/memory/hierarchy.mjs",
+      "./permission-modes/index.mjs",
+      "./hooks/index.mjs"
+    ],
+    "flags": {
+      "process_env": true,
+      "homedir": true,
+      "process_cwd": true,
+      "console": true,
+      "child_process": true,
+      "node_fs": true,
+      "global_fetch": false,
+      "groq_sdk": true,
+      "anthropic_sdk": false,
+      "readline": false,
+      "process_stdin_stdout": false
+    },
+    "note": "Exports AgenticLoop. Constructs new Groq(...) inside runTurn/runChatTurn; tool implementations are a private switch."
+  },
+  "compiler": {
+    "path": "lib/compiler.mjs",
+    "lines": 328,
+    "imports": [
+      "@anthropic-ai/sdk",
+      "./inference-router.mjs"
+    ],
+    "flags": {
+      "process_env": false,
+      "homedir": false,
+      "process_cwd": true,
+      "console": false,
+      "child_process": false,
+      "node_fs": false,
+      "global_fetch": false,
+      "groq_sdk": false,
+      "anthropic_sdk": true,
+      "readline": false,
+      "process_stdin_stdout": false
+    },
+    "note": "Exports compilePacket(canon,userMessage,cwd,groqClient). Imports @anthropic-ai/sdk at module load; Anthropic client constructed only when keys exist."
+  },
+  "canon": {
+    "path": "lib/canon.mjs",
+    "lines": 141,
+    "flags": {
+      "process_env": false,
+      "homedir": false,
+      "process_cwd": false,
+      "console": false,
+      "child_process": false,
+      "node_fs": true,
+      "global_fetch": false,
+      "groq_sdk": false,
+      "anthropic_sdk": false,
+      "readline": false,
+      "process_stdin_stdout": false
+    },
+    "note": "Exports createCanon. appendFileSync only; merges every sibling *.jsonl in the scope directory; verify() checks only the current file chain."
+  },
+  "globals": {
+    "module_state": [
+      "lib/permission-modes/index.mjs: let _currentMode (module singleton)",
+      "lib/hooks/dispatcher.mjs: default dispatcher singleton",
+      "lib/inference-router.mjs: ANTHROPIC_KEYS_CACHE",
+      "lib/kernel-events-adapter.mjs: pending queue / consent files"
+    ],
+    "process_env": [
+      "bin/polycode-mcp.mjs",
+      "lib/agentic.mjs",
+      "lib/bootstrap.mjs",
+      "lib/deploy.mjs",
+      "lib/hooks/handlers/prompt.mjs",
+      "lib/inference-router.mjs",
+      "lib/integrity-dot.mjs",
+      "lib/kernel-events-adapter.mjs",
+      "lib/kernel-stages/dispatch.mjs",
+      "lib/polycode-hosted-client.mjs",
+      "lib/settings/load.mjs",
+      "lib/skills/invocation.mjs",
+      "lib/slash-commands.mjs",
+      "lib/tools/describe-image.mjs",
+      "lib/tools/generate-image.mjs",
+      "lib/tools/web-search.mjs",
+      "packages/core/src/substrate/build/site.mjs",
+      "packages/core/src/tools/evaluate-service.mjs",
+      "packages/core/src/witness/cross-provider.mjs"
+    ],
+    "homedir": [
+      "bin/polycode-mcp.mjs",
+      "bin/polycode.mjs",
+      "lib/agentic.mjs",
+      "lib/bootstrap.mjs",
+      "lib/hooks/dispatcher.mjs",
+      "lib/inference-router.mjs",
+      "lib/kernel-events-adapter.mjs",
+      "lib/key-store.mjs",
+      "lib/permission-modes/auto-mode.mjs",
+      "lib/polycode-hosted-client.mjs",
+      "lib/settings/load.mjs",
+      "lib/settings/permission-grammar.mjs",
+      "lib/skills/loader.mjs",
+      "lib/subagent/spawn.mjs",
+      "lib/sync.mjs",
+      "lib/witness/falsification.mjs",
+      "packages/core/src/canon/export.mjs",
+      "packages/core/src/learning/self-lessons.mjs",
+      "packages/core/src/memory/auto-memory.mjs",
+      "scripts/polycode-replay.mjs"
+    ],
+    "process_cwd": [
+      "lib/agentic.mjs",
+      "lib/compiler.mjs",
+      "lib/context-builder.mjs",
+      "lib/hooks/dispatcher.mjs",
+      "lib/kernel-stages/gather.mjs",
+      "lib/permission-modes/auto-mode.mjs",
+      "lib/permission-modes/bypass-floor.mjs",
+      "lib/permission-modes/index.mjs",
+      "lib/settings/load.mjs",
+      "lib/settings/permission-grammar.mjs",
+      "lib/skills/invocation.mjs",
+      "lib/skills/loader.mjs",
+      "lib/skills/shell-injection.mjs",
+      "lib/slash-commands.mjs",
+      "lib/subagent/isolation.mjs",
+      "lib/subagent/spawn.mjs",
+      "lib/tools/generate-image.mjs",
+      "lib/witness/edit-intent-compliance.mjs",
+      "lib/witness/ground-truth.mjs",
+      "lib/witness/sibling-link-integrity.mjs",
+      "lib/witness/template-inheritance.mjs",
+      "packages/core/src/canon/export.mjs",
+      "packages/core/src/memory/hierarchy.mjs",
+      "scripts/polycode-replay.mjs"
+    ],
+    "child_process": [
+      "bin/polycode.mjs",
+      "lib/agentic.mjs",
+      "lib/bootstrap.mjs",
+      "lib/hooks/handlers/command.mjs",
+      "lib/skills/shell-injection.mjs",
+      "lib/subagent/isolation.mjs",
+      "packages/adapter-cli/src/bash-tool.mjs"
+    ]
+  },
+  "importers": {
+    "agentic": [
+      "bin/polycode-mcp.mjs",
+      "bin/polycode.mjs",
+      "lib/kernel-stages/dispatch.mjs",
+      "lib/subagent/spawn.mjs"
+    ],
+    "compiler": [
+      "bin/polycode.mjs",
+      "lib/agentic.mjs",
+      "lib/kernel-stages/gather.mjs"
+    ],
+    "canon": [
+      "bin/polycode-mcp.mjs",
+      "bin/polycode.mjs",
+      "lib/subagent/spawn.mjs",
+      "packages/core/src/canon/branch.mjs",
+      "scripts/polycode-replay.mjs"
+    ],
+    "repl_ui": [
+      "bin/polycode.mjs",
+      "lib/onboarding.mjs",
+      "lib/slash-commands.mjs"
+    ],
+    "permission_modes": [
+      "bin/polycode.mjs",
+      "lib/agentic.mjs"
+    ],
+    "witness": [
+      "lib/hooks/builtin-witnesses.mjs",
+      "lib/kernel-stages/verify.mjs",
+      "packages/core/src/canon/commit/witness.mjs"
+    ],
+    "inference_router": [
+      "bin/polycode.mjs",
+      "lib/compiler.mjs",
+      "packages/core/src/witness/cross-provider.mjs"
+    ]
+  },
+  "modules": [
+    {
+      "path": "bin/polycode-mcp.mjs",
+      "bytes": 18745,
+      "lines": 543,
+      "imports": [
+        "../lib/agentic.mjs",
+        "../lib/canon.mjs",
+        "../packages/core/src/canon/replay.mjs",
+        "../packages/core/src/substrate/router.mjs",
+        "../packages/core/src/substrate/build/index.mjs",
+        "node:fs",
+        "node:os",
+        "node:path",
+        "node:crypto",
+        "node:url",
+        "node:readline"
+      ],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": true,
+        "process_stdin_stdout": true
+      },
+      "layer": "cli-entry"
+    },
+    {
+      "path": "bin/polycode.mjs",
+      "bytes": 58128,
+      "lines": 1354,
+      "imports": [
+        "../lib/agentic.mjs",
+        "../lib/canon.mjs",
+        "../lib/repl-ui.mjs",
+        "../lib/slash-commands.mjs",
+        "../packages/core/src/canon/agency-receipt.mjs",
+        "../lib/hooks.mjs",
+        "../lib/compiler.mjs",
+        "../lib/inference-router.mjs",
+        "../lib/key-store.mjs",
+        "../lib/paste-aware-prompt.mjs",
+        "../lib/deploy.mjs",
+        "../lib/polycode-hosted-client.mjs",
+        "../lib/onboarding.mjs",
+        "../lib/bootstrap.mjs",
+        "../lib/settings/index.mjs",
+        "../packages/core/src/classifier/index.mjs",
+        "../packages/core/src/substrate/router.mjs",
+        "../lib/permission-modes/index.mjs",
+        "node:fs",
+        "node:os",
+        "node:path",
+        "node:crypto",
+        "node:url",
+        "node:process",
+        "dotenv/config",
+        "../packages/core/src/memory/hierarchy.mjs"
+      ],
+      "dynamicImports": [
+        "node:fs",
+        "../packages/core/src/learning/self-lessons.mjs",
+        "node:fs",
+        "node:path",
+        "../lib/agentic.mjs",
+        "../packages/core/src/learning/self-lessons.mjs",
+        "../packages/core/src/memory/auto-memory.mjs",
+        "../lib/memory.mjs",
+        "../lib/sync.mjs",
+        "node:child_process"
+      ],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": false,
+        "console": true,
+        "child_process": true,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": true,
+        "process_stdin_stdout": false
+      },
+      "layer": "cli-entry"
+    },
+    {
+      "path": "lib/agentic.mjs",
+      "bytes": 121584,
+      "lines": 2457,
+      "imports": [
+        "groq-sdk",
+        "node:fs",
+        "node:child_process",
+        "node:util",
+        "node:path",
+        "node:os",
+        "./compiler.mjs",
+        "../packages/core/src/canon/commitment.mjs",
+        "../packages/core/src/canon/intent.mjs",
+        "../packages/core/src/canon/provenance.mjs",
+        "../packages/core/src/canon/commitment-proof.mjs",
+        "../packages/core/src/canon/unresolved.mjs",
+        "./witness/secret-scrubber.mjs",
+        "./witness/identity-gate.mjs",
+        "./polycode-hosted-client.mjs",
+        "../packages/core/src/substrate/prompts.mjs",
+        "../packages/core/src/memory/hierarchy.mjs",
+        "./permission-modes/index.mjs",
+        "./hooks/index.mjs"
+      ],
+      "dynamicImports": [
+        "../packages/adapter-cli/src/bash-tool.mjs",
+        "./coherence-kernel.mjs",
+        "./kernel-events-adapter.mjs",
+        "./kernel-events-adapter.mjs",
+        "./tools/describe-image.mjs",
+        "./tools/fetch-url.mjs",
+        "./tools/web-search.mjs",
+        "./tools/generate-image.mjs",
+        "../packages/core/src/tools/evaluate-service.mjs",
+        "./subagent/index.mjs",
+        "./tools/ingest-url.mjs",
+        "./kernel-stages/interview.mjs",
+        "./learning.mjs"
+      ],
+      "exports": [
+        "maybeEmitHypothesizedUnresolved",
+        "DEFAULT_SKIP_DIRS",
+        "globToRegex",
+        "toPosix",
+        "looksBinary",
+        "TOOL_SCHEMAS",
+        "isExplicitImageRequest",
+        "isVagueImageRequest",
+        "INLINE_TOOL_CALL_RE",
+        "recoverInlineToolCalls",
+        "AgenticLoop"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": true,
+        "console": true,
+        "child_process": true,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": true,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/bootstrap.mjs",
+      "bytes": 19644,
+      "lines": 434,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:url",
+        "node:os",
+        "node:child_process"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "bootstrap",
+        "ensureProjectContext"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": false,
+        "console": true,
+        "child_process": true,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/canon.mjs",
+      "bytes": 4213,
+      "lines": 141,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:crypto"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "createCanon"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/cognition-kernel.mjs",
+      "bytes": 2373,
+      "lines": 70,
+      "imports": [
+        "./kernel-configs.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "runTurn"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/coherence-kernel.mjs",
+      "bytes": 8358,
+      "lines": 231,
+      "imports": [
+        "node:fs",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "patternSketchForFinding",
+        "runCoherenceGateOnHtml",
+        "runCoherenceGate"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/compiler.mjs",
+      "bytes": 13055,
+      "lines": 328,
+      "imports": [
+        "@anthropic-ai/sdk",
+        "./inference-router.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "compilePacket"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": true,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/context-builder.mjs",
+      "bytes": 2828,
+      "lines": 80,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "buildContext"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/deploy.mjs",
+      "bytes": 10561,
+      "lines": 293,
+      "imports": [
+        "node:fs",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "MAX_FILES",
+        "MAX_TOTAL_BYTES",
+        "SLUG_PATTERN",
+        "snapshotVfs",
+        "pickHtmlEntry",
+        "formatBytes",
+        "deploySite",
+        "suggestSlugFromCwd"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks.mjs",
+      "bytes": 1131,
+      "lines": 36,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/builtin-witnesses.mjs",
+      "bytes": 3231,
+      "lines": 91,
+      "imports": [
+        "../witness/index.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "BUILTIN_HOOK_REGISTRATIONS",
+        "runBuiltinWitnessHandler"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/dispatcher.mjs",
+      "bytes": 7825,
+      "lines": 237,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:os",
+        "./events.mjs",
+        "./matcher.mjs",
+        "./handlers/command.mjs",
+        "./handlers/http.mjs",
+        "./handlers/prompt.mjs",
+        "./handlers/agent.mjs",
+        "./builtin-witnesses.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "loadHookConfig",
+        "HookDispatcher",
+        "getDefaultDispatcher",
+        "resetDefaultDispatcher"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/events.mjs",
+      "bytes": 4656,
+      "lines": 148,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "EVENTS",
+        "EVENT_NAMES",
+        "isKnownEvent"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/handlers/agent.mjs",
+      "bytes": 1296,
+      "lines": 32,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "runAgentHandler"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/handlers/command.mjs",
+      "bytes": 3777,
+      "lines": 108,
+      "imports": [
+        "node:child_process"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "runCommandHandler"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": true,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/handlers/http.mjs",
+      "bytes": 2185,
+      "lines": 70,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "runHttpHandler"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/handlers/prompt.mjs",
+      "bytes": 3361,
+      "lines": 95,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "runPromptHandler"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/index.mjs",
+      "bytes": 5715,
+      "lines": 162,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "./events.mjs",
+        "./matcher.mjs",
+        "./dispatcher.mjs",
+        "./handlers/command.mjs",
+        "./handlers/http.mjs",
+        "./handlers/prompt.mjs",
+        "./handlers/agent.mjs",
+        "./builtin-witnesses.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "HOOK_EVENTS",
+        "fireHook"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/hooks/matcher.mjs",
+      "bytes": 3766,
+      "lines": 127,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "compileMatcher"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/inference-router.mjs",
+      "bytes": 2384,
+      "lines": 68,
+      "imports": [
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "loadAnthropicKeys",
+        "anthropicAvailable",
+        "reportKeyStatus"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/integrity-dot.mjs",
+      "bytes": 3333,
+      "lines": 74,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "classifyDotState",
+        "renderDot"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-configs.mjs",
+      "bytes": 5611,
+      "lines": 189,
+      "imports": [
+        "./kernel-stages/perceive.mjs",
+        "./kernel-stages/authorize.mjs",
+        "./kernel-stages/gather.mjs",
+        "./kernel-stages/dispatch.mjs",
+        "./kernel-stages/verify.mjs",
+        "./kernel-stages/record.mjs",
+        "./kernel-stages/emit.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "KERNEL_CONFIGS",
+        "KERNEL_SUBSTRATES"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-events-adapter.mjs",
+      "bytes": 6070,
+      "lines": 181,
+      "imports": [
+        "node:fs",
+        "node:os",
+        "node:path",
+        "node:crypto"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "emitKernelEvent",
+        "flushKernelEvents",
+        "interactiveConsentPrompt"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/authorize.mjs",
+      "bytes": 4830,
+      "lines": 152,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "authorizeNone",
+        "authorizeReadOnly",
+        "authorizeFullSite",
+        "authorizeFullDoc",
+        "authorizeFullSlides",
+        "authorizeFullInteractive",
+        "authorizeData",
+        "authorizeImage",
+        "authorizeIngest",
+        "authorizeInterview"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/dispatch.mjs",
+      "bytes": 7610,
+      "lines": 204,
+      "imports": [
+        "../agentic.mjs",
+        "../tools/generate-image.mjs",
+        "../../packages/core/src/classifier/index.mjs",
+        "./interview.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "dispatchPureChat",
+        "dispatchToolLoop",
+        "dispatchImageDirect",
+        "dispatchIngestFetch",
+        "dispatchDataCompute",
+        "dispatchRefusalTemplate",
+        "dispatchClarifyTemplate",
+        "dispatchInterview"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/emit.mjs",
+      "bytes": 2931,
+      "lines": 83,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "emitStream",
+        "emitToolCallLines",
+        "emitImagePreview",
+        "emitDocumentChrome",
+        "emitRefusalOnly",
+        "emitQuestionOnly"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/gather.mjs",
+      "bytes": 2280,
+      "lines": 63,
+      "imports": [
+        "../compiler.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "gatherShallow",
+        "gatherDeep",
+        "gatherIngest"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/interview.mjs",
+      "bytes": 18532,
+      "lines": 451,
+      "imports": [
+        "../../packages/core/src/canon/unresolved.mjs",
+        "../../packages/core/src/canon/intent.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "INTERVIEW_POSTURES",
+        "INTERVIEW_MOVES",
+        "classifyMove",
+        "transitionPosture",
+        "runInterviewStage"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/perceive.mjs",
+      "bytes": 1970,
+      "lines": 44,
+      "imports": [
+        "../../packages/core/src/classifier/index.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "perceiveChat",
+        "perceiveResearch",
+        "perceiveIngest",
+        "perceiveInterview",
+        "perceiveImage",
+        "perceiveData",
+        "perceiveAsk",
+        "perceiveRefuse",
+        "perceiveBuild"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/record.mjs",
+      "bytes": 3269,
+      "lines": 76,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "recordSkip",
+        "recordFileKnowledge",
+        "recordIngestSource",
+        "recordImageKnowledge"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/kernel-stages/verify.mjs",
+      "bytes": 7053,
+      "lines": 167,
+      "imports": [
+        "../witness/index.mjs",
+        "../../packages/core/src/canon/unresolved.mjs",
+        "../../packages/core/src/canon/commitment.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "verifyMinimal",
+        "verifyStandard",
+        "verifyFull"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/key-store.mjs",
+      "bytes": 10082,
+      "lines": 268,
+      "imports": [
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "stripPasteMarkers",
+        "PROVIDERS",
+        "detectProvider",
+        "getProviderById",
+        "readSecretsFile",
+        "saveProviderKey",
+        "readMaskedInput",
+        "runInteractiveKeyFlow"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": false,
+        "console": true,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": true
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/learning.mjs",
+      "bytes": 4323,
+      "lines": 111,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "extractLearning",
+        "shouldRecordLearning"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/memory.mjs",
+      "bytes": 497,
+      "lines": 11,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/onboarding.mjs",
+      "bytes": 3195,
+      "lines": 93,
+      "imports": [
+        "./repl-ui.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "detectProjectType",
+        "getContextualExamples",
+        "createWelcomeBanner",
+        "handleExampleSelection",
+        "createInlineTutorial"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/paste-aware-prompt.mjs",
+      "bytes": 9332,
+      "lines": 241,
+      "imports": [
+        "node:process"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "enableBracketedPaste",
+        "disableBracketedPaste",
+        "readPasteAwareLine"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/permission-modes/auto-mode.mjs",
+      "bytes": 10667,
+      "lines": 316,
+      "imports": [
+        "node:os",
+        "node:path",
+        "./modes.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "decideInAutoMode"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/permission-modes/bypass-floor.mjs",
+      "bytes": 6920,
+      "lines": 161,
+      "imports": [
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "checkBypassFloor"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/permission-modes/index.mjs",
+      "bytes": 8064,
+      "lines": 201,
+      "imports": [
+        "./modes.mjs",
+        "./bypass-floor.mjs",
+        "./plan-mode.mjs",
+        "./auto-mode.mjs",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "currentMode",
+        "setMode",
+        "shouldFireTool"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/permission-modes/modes.mjs",
+      "bytes": 5052,
+      "lines": 141,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "MODES",
+        "MODE_ORDER",
+        "MODE_LABELS",
+        "MODE_GLYPHS",
+        "WRITE_TOOLS",
+        "READ_TOOLS",
+        "BASH_TOOL",
+        "PROTOCOL_TOOLS",
+        "isValidMode",
+        "nextMode",
+        "modeLabel",
+        "modeGlyph"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/permission-modes/plan-mode.mjs",
+      "bytes": 10309,
+      "lines": 244,
+      "imports": [
+        "./modes.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "isMutatingBash",
+        "decideInPlanMode",
+        "recordPlanWaiting",
+        "findLatestPlanWaiting",
+        "resolvePlanWaiting",
+        "hasUnresolvedPlan"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/placeholder-swapper.mjs",
+      "bytes": 10241,
+      "lines": 254,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "../packages/core/src/values/parser.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "swapPlaceholders",
+        "formatSwapSummary"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/polycode-hosted-client.mjs",
+      "bytes": 3492,
+      "lines": 101,
+      "imports": [
+        "node:fs",
+        "node:os",
+        "node:path",
+        "node:crypto"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "getOrCreateInstallId",
+        "createHostedClient"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": false,
+        "console": true,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/repl-ui.mjs",
+      "bytes": 12923,
+      "lines": 312,
+      "imports": [
+        "./integrity-dot.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "C",
+        "verdictPill",
+        "createRenderer"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/settings/index.mjs",
+      "bytes": 1624,
+      "lines": 54,
+      "imports": [
+        "./load.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "getSettings",
+        "getPermissions",
+        "resetSettingsCache"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": true,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/settings/load.mjs",
+      "bytes": 7484,
+      "lines": 201,
+      "imports": [
+        "node:fs",
+        "node:os",
+        "node:path",
+        "./precedence.mjs",
+        "./permission-grammar.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "resolveManagedPath",
+        "findProjectRoot",
+        "parseCliArgs",
+        "loadSettings"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/settings/permission-grammar.mjs",
+      "bytes": 9642,
+      "lines": 268,
+      "imports": [
+        "node:os",
+        "node:path",
+        "node:fs",
+        "./schema.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "parseLine",
+        "compilePermissionPredicate"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/settings/precedence.mjs",
+      "bytes": 6182,
+      "lines": 168,
+      "imports": [
+        "./schema.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "mergeScopes"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/settings/schema.mjs",
+      "bytes": 7752,
+      "lines": 201,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "MANAGED_ONLY_KEYS",
+        "DEFAULTS",
+        "PERMISSION_TOOLS",
+        "SCOPE_ORDER",
+        "validateSettings"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/skills/index.mjs",
+      "bytes": 446,
+      "lines": 21,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/skills/invocation.mjs",
+      "bytes": 4894,
+      "lines": 150,
+      "imports": [
+        "node:fs",
+        "./shell-injection.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "renderSkill",
+        "invokeSkill"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/skills/loader.mjs",
+      "bytes": 8981,
+      "lines": 268,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:url",
+        "node:os"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "USER_SKILLS_DIR",
+        "PROJECT_SKILLS_DIRNAME",
+        "BUNDLED_SKILLS_DIR",
+        "loadSkills",
+        "getSkill",
+        "watchSkills",
+        "_internal"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/skills/shell-injection.mjs",
+      "bytes": 5330,
+      "lines": 169,
+      "imports": [
+        "node:child_process"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "DEFAULT_TIMEOUT_MS",
+        "DEFAULT_STDOUT_CAP",
+        "DEFAULT_STDERR_CAP",
+        "extractShellBlocks",
+        "runShellCommand",
+        "processShellInjection"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": true,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/slash-commands.mjs",
+      "bytes": 27437,
+      "lines": 594,
+      "imports": [
+        "./repl-ui.mjs",
+        "../packages/core/src/canon/intent.mjs",
+        "./key-store.mjs",
+        "./sync.mjs",
+        "./bootstrap.mjs",
+        "../packages/core/src/learning/self-lessons.mjs",
+        "../packages/core/src/canon/replay.mjs",
+        "../packages/core/src/canon/rewind.mjs",
+        "../packages/core/src/canon/branch.mjs",
+        "../packages/core/src/canon/export.mjs",
+        "./skills/index.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "SLASH_HELP",
+        "resetSkillRegistry",
+        "reloadSkillRegistry",
+        "tryInvokeSkill",
+        "dispatchSlash"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/subagent/canon-chain.mjs",
+      "bytes": 4232,
+      "lines": 110,
+      "imports": [
+        "node:crypto",
+        "node:fs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "hashCanonFile",
+        "appendSubagentTurn",
+        "verifySubagentTurn"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/subagent/index.mjs",
+      "bytes": 538,
+      "lines": 21,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/subagent/isolation.mjs",
+      "bytes": 8655,
+      "lines": 246,
+      "imports": [
+        "node:fs",
+        "node:fs",
+        "node:child_process",
+        "node:util",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "sanitizeName",
+        "createWorktree",
+        "hasUncommittedChanges",
+        "removeWorktree",
+        "listWorktrees"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": true,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/subagent/spawn.mjs",
+      "bytes": 12710,
+      "lines": 373,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:os",
+        "node:crypto",
+        "../canon.mjs",
+        "../hooks.mjs",
+        "./isolation.mjs",
+        "./canon-chain.mjs"
+      ],
+      "dynamicImports": [
+        "../agentic.mjs"
+      ],
+      "exports": [
+        "dispatchSubagent"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/sync.mjs",
+      "bytes": 8105,
+      "lines": 246,
+      "imports": [
+        "node:fs",
+        "node:crypto",
+        "node:os",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "syncMemories"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": false,
+        "console": true,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/tools/describe-image.mjs",
+      "bytes": 3805,
+      "lines": 112,
+      "imports": [
+        "node:fs",
+        "node:path"
+      ],
+      "dynamicImports": [
+        "../polycode-hosted-client.mjs"
+      ],
+      "exports": [
+        "describeImage"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/tools/fetch-url.mjs",
+      "bytes": 4740,
+      "lines": 131,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "fetchUrl"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/tools/generate-image.mjs",
+      "bytes": 7178,
+      "lines": 177,
+      "imports": [
+        "node:fs",
+        "node:path"
+      ],
+      "dynamicImports": [
+        "../polycode-hosted-client.mjs"
+      ],
+      "exports": [
+        "generateImage"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/tools/ingest-url.mjs",
+      "bytes": 18179,
+      "lines": 454,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "ingestUrl",
+        "renderExtractionReport",
+        "extractUrls"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/tools/web-search.mjs",
+      "bytes": 3853,
+      "lines": 108,
+      "imports": [],
+      "dynamicImports": [
+        "../polycode-hosted-client.mjs"
+      ],
+      "exports": [
+        "webSearch"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/capability-claim.mjs",
+      "bytes": 4013,
+      "lines": 83,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "capabilityClaim"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/conservativity.mjs",
+      "bytes": 3667,
+      "lines": 91,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "conservativity"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/edit-intent-compliance.mjs",
+      "bytes": 3801,
+      "lines": 105,
+      "imports": [
+        "node:fs/promises",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "editIntentCompliance"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/falsification.mjs",
+      "bytes": 5282,
+      "lines": 150,
+      "imports": [
+        "node:crypto",
+        "node:fs/promises",
+        "node:path",
+        "node:os"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "falsification"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": true,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/g-fidelity.mjs",
+      "bytes": 3617,
+      "lines": 81,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "gFidelity"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/ground-truth.mjs",
+      "bytes": 6612,
+      "lines": 146,
+      "imports": [
+        "node:fs/promises",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "groundTruth"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/identity-gate.mjs",
+      "bytes": 4946,
+      "lines": 145,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "checkIdentity",
+        "IDENTITY_GATE_CANONICAL"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/index.mjs",
+      "bytes": 4142,
+      "lines": 121,
+      "imports": [
+        "./conservativity.mjs",
+        "./ground-truth.mjs",
+        "./rule-compliance.mjs",
+        "./g-fidelity.mjs",
+        "./falsification.mjs",
+        "./prose-function-leak.mjs",
+        "./sibling-link-integrity.mjs",
+        "./capability-claim.mjs",
+        "./template-inheritance.mjs",
+        "./edit-intent-compliance.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "witness"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/prose-function-leak.mjs",
+      "bytes": 2316,
+      "lines": 54,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "proseFunctionLeak"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/rule-compliance.mjs",
+      "bytes": 2642,
+      "lines": 83,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "ruleCompliance"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/secret-scrubber.mjs",
+      "bytes": 2743,
+      "lines": 58,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "scrubSecrets"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/sibling-link-integrity.mjs",
+      "bytes": 3515,
+      "lines": 101,
+      "imports": [
+        "node:fs/promises",
+        "node:path"
+      ],
+      "dynamicImports": [
+        "node:fs/promises"
+      ],
+      "exports": [
+        "siblingLinkIntegrity"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "lib/witness/template-inheritance.mjs",
+      "bytes": 4146,
+      "lines": 105,
+      "imports": [
+        "node:fs/promises",
+        "node:path"
+      ],
+      "dynamicImports": [
+        "node:fs/promises"
+      ],
+      "exports": [
+        "templateInheritance"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "lib"
+    },
+    {
+      "path": "packages/adapter-cli/src/bash-tool.mjs",
+      "bytes": 15846,
+      "lines": 414,
+      "imports": [
+        "node:child_process",
+        "node:os",
+        "node:path",
+        "node:fs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "detectSandboxCapability",
+        "buildDefaultPolicy",
+        "buildSeatbeltProfile",
+        "networkAllowedByCommand",
+        "runBashSandboxed",
+        "formatBashResult"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": true,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "adapter"
+    },
+    {
+      "path": "packages/core/src/canon/agency-receipt.mjs",
+      "bytes": 3352,
+      "lines": 84,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "computeAgencyReceipt",
+        "formatReceipt",
+        "addPaymentProof"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/branch.mjs",
+      "bytes": 12594,
+      "lines": 319,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:crypto",
+        "../../../../lib/canon.mjs",
+        "./replay.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "branchesDir",
+        "slugifyBranchName",
+        "createBranch",
+        "listBranches",
+        "resolveBranchPath",
+        "switchBranch",
+        "mergeBranch",
+        "verifyBranch",
+        "formatBranchList"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/commit/append.mjs",
+      "bytes": 2695,
+      "lines": 74,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "appendCommitted"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/commit/propose.mjs",
+      "bytes": 3833,
+      "lines": 84,
+      "imports": [
+        "node:crypto"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "createProposal",
+        "hashProposal"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/commit/redress.mjs",
+      "bytes": 3935,
+      "lines": 73,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "proposeRedress"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/commit/witness.mjs",
+      "bytes": 3818,
+      "lines": 86,
+      "imports": [
+        "../../../../../lib/witness/index.mjs",
+        "./propose.mjs",
+        "../../witness/cross-provider.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "runWitness"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/commitment-proof.mjs",
+      "bytes": 3610,
+      "lines": 88,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "createCommitmentProof",
+        "appendCommitmentProof"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/commitment.mjs",
+      "bytes": 5187,
+      "lines": 100,
+      "imports": [
+        "./commit/propose.mjs",
+        "./commit/witness.mjs",
+        "./commit/append.mjs",
+        "./commit/redress.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "CERTAINTY_LAYERS",
+        "promoteCertainty",
+        "mintCommitment"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/export.mjs",
+      "bytes": 12940,
+      "lines": 331,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:os",
+        "node:zlib",
+        "node:crypto",
+        "./replay.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "exportCanon",
+        "exportSlice",
+        "importCanon",
+        "verifyPolycanon",
+        "materializeVfsSnapshot",
+        "_internals"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/index.mjs",
+      "bytes": 480,
+      "lines": 14,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/intent.mjs",
+      "bytes": 14603,
+      "lines": 380,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "createIntent",
+        "appendIntent",
+        "setIntentStatus",
+        "getIntentTree",
+        "getActiveIntent",
+        "getPrimaryFrame",
+        "ensureActiveIntent",
+        "rotateIntent",
+        "currentIntentId"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/provenance.mjs",
+      "bytes": 9129,
+      "lines": 243,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "createProvenanceLink",
+        "appendProvenanceLink",
+        "getProvenanceForArtifact",
+        "getArtifactsForRequirement",
+        "formatProvenance",
+        "resolveRequirementForTurn",
+        "extractArtifactPath",
+        "appendProvenanceLinkForTool"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/replay.mjs",
+      "bytes": 17898,
+      "lines": 476,
+      "imports": [
+        "./intent.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "findTurnById",
+        "reconstructVfsAt",
+        "snapshotAt",
+        "listRecentTurns",
+        "formatSnapshot",
+        "formatTurnList"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/rewind.mjs",
+      "bytes": 7822,
+      "lines": 206,
+      "imports": [
+        "./replay.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "rewindToTurn",
+        "getHeadMarker",
+        "isOrphaned",
+        "listHistorical",
+        "formatHistorical"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/canon/unresolved.mjs",
+      "bytes": 8264,
+      "lines": 205,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "createUnresolvedObject",
+        "appendUnresolved",
+        "appendResolution",
+        "reconstructUnresolvedAt",
+        "listOpenBlockers",
+        "hasOpenBlockers"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/classifier/index.mjs",
+      "bytes": 32605,
+      "lines": 625,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "needsDeepResearch",
+        "needsIngest",
+        "needsInterview",
+        "classifyPrompt",
+        "isVagueWebsiteRequest",
+        "isVagueImageRequest",
+        "clarifyingQuestionFor"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/index.mjs",
+      "bytes": 894,
+      "lines": 22,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/learning/index.mjs",
+      "bytes": 174,
+      "lines": 6,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/learning/self-lessons.mjs",
+      "bytes": 9724,
+      "lines": 231,
+      "imports": [
+        "node:fs",
+        "node:os",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "extractFailurePatterns",
+        "writeLessonsToNotebook",
+        "auditSession"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/memory/auto-memory.mjs",
+      "bytes": 10063,
+      "lines": 248,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "node:os"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "defaultRoot",
+        "parseIndexLine",
+        "formatIndexLine",
+        "loadMemoryIndex",
+        "loadMemoryTopic",
+        "appendMemoryIndex",
+        "writeMemoryTopic",
+        "summarizeIndex"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/memory/distill.mjs",
+      "bytes": 4076,
+      "lines": 120,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "distillMemory",
+        "loadMemories",
+        "loadLearnings"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/memory/hierarchy.mjs",
+      "bytes": 10424,
+      "lines": 253,
+      "imports": [
+        "node:fs",
+        "node:path"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "stripHtmlComments",
+        "expandImports",
+        "walk",
+        "listSources",
+        "loadSubdirContext",
+        "createSubdirCache"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/memory/index.mjs",
+      "bytes": 506,
+      "lines": 12,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/build/brand-pass.mjs",
+      "bytes": 13473,
+      "lines": 359,
+      "imports": [
+        "./type-pairs.mjs",
+        "./palettes.mjs",
+        "./layouts.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "fnv1a",
+        "normalizePrompt",
+        "pickBrand",
+        "renderDesignMd",
+        "parseDesignMd",
+        "checkProposalAgainstDesign"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/build/index.mjs",
+      "bytes": 906,
+      "lines": 33,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/build/layouts.mjs",
+      "bytes": 4212,
+      "lines": 105,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "LAYOUTS",
+        "pickLayout"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/build/palettes.mjs",
+      "bytes": 7530,
+      "lines": 240,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "PALETTES",
+        "pickPalette",
+        "isNonPurpleBlue"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/build/site.mjs",
+      "bytes": 24796,
+      "lines": 808,
+      "imports": [
+        "node:fs",
+        "node:path",
+        "./brand-pass.mjs",
+        "next/font/google",
+        "./globals.css"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "SCAFFOLD_FILES",
+        "SCAFFOLD_EXTRA_FILES",
+        "isScaffoldableCwd",
+        "hasDesignMd",
+        "readDesignTokens",
+        "slugFromPrompt",
+        "renderScaffoldFiles",
+        "metadata",
+        "runtime",
+        "contentType",
+        "size",
+        "writeScaffoldFiles",
+        "scaffoldNewSite",
+        "toHsl"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/build/type-pairs.mjs",
+      "bytes": 7376,
+      "lines": 157,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "TYPE_PAIRS",
+        "pickTypePair",
+        "isNonInterOnly"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/index.mjs",
+      "bytes": 304,
+      "lines": 8,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/prompts.mjs",
+      "bytes": 25543,
+      "lines": 537,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "PREMIUM_DESIGN_TOKENS",
+        "BUILD_SUBTYPE_BLOCKS",
+        "substrateBlockFor",
+        "designContextBlock"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/substrate/router.mjs",
+      "bytes": 12167,
+      "lines": 296,
+      "imports": [
+        "../classifier/index.mjs",
+        "./build/index.mjs"
+      ],
+      "dynamicImports": [
+        "../../../../lib/tools/generate-image.mjs"
+      ],
+      "exports": [
+        "SUBSTRATE",
+        "routeUserInput",
+        "generateImageDirect",
+        "scaffoldSiteFromPlan"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/tools/evaluate-service.mjs",
+      "bytes": 4734,
+      "lines": 113,
+      "imports": [
+        "./x402-client.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "evaluateService",
+        "EVALUATE_SERVICE_PRICE_USD",
+        "EVALUATE_SERVICE_ENDPOINT"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/tools/x402-client.mjs",
+      "bytes": 8406,
+      "lines": 195,
+      "imports": [
+        "node:crypto"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "callPaidTool",
+        "verifyPaymentProof",
+        "X402_VALID_CHAINS"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/values/index.mjs",
+      "bytes": 118,
+      "lines": 5,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/values/parser.mjs",
+      "bytes": 6293,
+      "lines": 160,
+      "imports": [],
+      "dynamicImports": [],
+      "exports": [
+        "parseUserValues",
+        "CATCHALL_CONTACT_TOKENS",
+        "CATCHALL_FEATURES_TOKENS",
+        "CATCHALL_HERO_TOKENS",
+        "tokensFor"
+      ],
+      "flags": {
+        "process_env": false,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "packages/core/src/witness/cross-provider.mjs",
+      "bytes": 8447,
+      "lines": 183,
+      "imports": [
+        "../../../../lib/inference-router.mjs"
+      ],
+      "dynamicImports": [],
+      "exports": [
+        "inferFamily",
+        "pickVerifierFamily",
+        "defaultKeyProbe",
+        "isCrossProviderNeeded",
+        "runCrossProviderVerifier",
+        "classifyDisagreement"
+      ],
+      "flags": {
+        "process_env": true,
+        "homedir": false,
+        "process_cwd": false,
+        "console": false,
+        "child_process": false,
+        "node_fs": false,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": false
+      },
+      "layer": "core"
+    },
+    {
+      "path": "scripts/polycode-replay.mjs",
+      "bytes": 5806,
+      "lines": 156,
+      "imports": [
+        "../lib/canon.mjs",
+        "../packages/core/src/canon/replay.mjs",
+        "node:fs",
+        "node:os",
+        "node:path",
+        "node:crypto"
+      ],
+      "dynamicImports": [],
+      "exports": [],
+      "flags": {
+        "process_env": false,
+        "homedir": true,
+        "process_cwd": true,
+        "console": false,
+        "child_process": false,
+        "node_fs": true,
+        "global_fetch": false,
+        "groq_sdk": false,
+        "anthropic_sdk": false,
+        "readline": false,
+        "process_stdin_stdout": true
+      },
+      "layer": "other"
+    }
+  ]
+}

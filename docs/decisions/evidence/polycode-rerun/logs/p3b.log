@@ -1,0 +1,20 @@
+$ node --import ./harness/register-patched-tool.mjs harness/p3b-tool-gateway.mjs
+
+{
+  "status": "PASS",
+  "test": "P3b",
+  "gatewayCalls": [
+    {
+      "name": "read_file",
+      "args": {
+        "path": "README.md"
+      },
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work"
+    }
+  ]
+}
+
+--- stderr ---
+(node:24984) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

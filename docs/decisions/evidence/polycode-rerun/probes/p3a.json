@@ -1,0 +1,85 @@
+{
+  "test": "P3a",
+  "name": "injection-surface-without-patches",
+  "status": "PASS",
+  "cwd_injection": {
+    "status": "PASS",
+    "runA": {
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\work",
+      "toolResult": "WORKSPACE-A-CONTENT\n"
+    },
+    "runB": {
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
+      "toolResult": "WORKSPACE-B-CONTENT\n"
+    },
+    "conclusion": "runTurn takes cwd as a per-call argument; file tools resolve relative paths against it. No process-wide cwd mutation is required."
+  },
+  "filesystem_confinement": {
+    "status": "PASS",
+    "fixture_created_at": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\outside.txt",
+    "toolResult": "[HONESTY REMINDER: this tool call FAILED. Your next text response MUST acknowledge the failure — do NOT claim the operation succeeded. If applicable, read_file the target first to see the actual content, then retry with a corrected old_string / path / command.]\n\nerror: path is outside the working directory (D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work). Use the bash tool with \"cat ../outside.txt\" instead, or restart polycode in that directory.",
+    "conclusion": "Syntax-level escape is rejected by ensureInsideCwd(). Failures are wrapped in an HONESTY REMINDER prefix before being returned to the model. Filesystem implementation itself is not injectable: tools call node:fs directly."
+  },
+  "event_sink_injection": {
+    "status": "PASS",
+    "conclusion": "onEvent is a per-call callback; typed events are plain serializable objects."
+  },
+  "provider_injection": {
+    "status": "PASS_WITH_SHIM",
+    "official_seam": false,
+    "mechanism": "Node ESM resolve hook maps bare specifier groq-sdk to harness/fake-groq.mjs",
+    "evidence": "P2 and P3a both ran with the shim; vendor source untouched."
+  },
+  "tool_gateway": {
+    "official_seam": false,
+    "evidence": [
+      "lib/agentic.mjs runTool(...) is a module-private function (not exported).",
+      "Tool implementations are a hard-coded switch over names: bash, read_file, write_file, delete_file, edit_file, glob, grep, ...",
+      "No ToolGateway, tool registry, or tool factory is accepted by AgenticLoop.",
+      "ctx.checkPermission can DENY a call before execution, but cannot supply or replace the implementation."
+    ],
+    "conclusion": "Host-controlled tool implementation requires a source patch or an in-memory loader transform. See P3b."
+  },
+  "vendor_source_unchanged": {
+    "sha256_before": "f2a151a765de6dd38819bf735bca1dcfdf8a93b946265f68610b2bab78ad0f41",
+    "sha256_after": "f2a151a765de6dd38819bf735bca1dcfdf8a93b946265f68610b2bab78ad0f41"
+  },
+  "runs": {
+    "a": {
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\work",
+      "canonFile": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\home\\.polycode\\canon\\a.jsonl",
+      "finalMessage": "read_file result recorded for injection test",
+      "toolResult": "WORKSPACE-A-CONTENT\n",
+      "events": 10,
+      "canonVerify": {
+        "valid": true,
+        "rows": 7,
+        "last_hash": "e752a78472b6e8cc16d2808ab594902a82b4e2206a93b4d00573cf6ffff97318"
+      }
+    },
+    "b": {
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
+      "canonFile": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\home\\.polycode\\canon\\b.jsonl",
+      "finalMessage": "read_file result recorded for injection test",
+      "toolResult": "WORKSPACE-B-CONTENT\n",
+      "events": 10,
+      "canonVerify": {
+        "valid": true,
+        "rows": 7,
+        "last_hash": "8288cb9d522f4473179051151a367f6ee6ad99beafab6acc9b90bd68424727e2"
+      }
+    },
+    "escape": {
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
+      "canonFile": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\escape-canon\\escape.jsonl",
+      "finalMessage": "read_file result recorded for injection test",
+      "toolResult": "[HONESTY REMINDER: this tool call FAILED. Your next text response MUST acknowledge the failure — do NOT claim the operation succeeded. If applicable, read_file the target first to see the actual content, then retry with a corrected old_string / path / command.]\n\nerror: path is outside the working directory (D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work). Use the bash tool with \"cat ../outside.txt\" instead, or restart polycode in that directory.",
+      "events": 10,
+      "canonVerify": {
+        "valid": true,
+        "rows": 7,
+        "last_hash": "6f0b799d79f3fb3a31bb4048670c343c26581d2c7ff3c5c31dd6491a63e75f7d"
+      }
+    }
+  }
+}

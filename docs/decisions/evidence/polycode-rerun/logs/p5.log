@@ -1,0 +1,25 @@
+$ node --import ./harness/register-fake-groq.mjs harness/p5-resume.mjs
+
+{
+  "status": "PASS",
+  "test": "P5",
+  "restored": {
+    "canon_rows": 9,
+    "intent_reused_by_exact_text": true,
+    "prior_user_turn_visible_in_packet": true,
+    "prior_commitment_visible_in_packet": true,
+    "last_hash_carried": true,
+    "chain_across_processes_valid": true
+  },
+  "not_restored": [
+    "process memory and the runTurn local messages[] array",
+    "any in-flight model request or tool execution",
+    "live provider/client objects",
+    "the prior process session id: phase B appends a new session_start row"
+  ]
+}
+
+--- stderr ---
+(node:9968) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

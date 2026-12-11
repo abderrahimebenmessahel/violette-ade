@@ -1,0 +1,166 @@
+{
+  "test": "P8",
+  "name": "crash-consistency-extension-points",
+  "status": "INSPECTION_COMPLETE",
+  "anchors": {
+    "emit_tool_call": 2077,
+    "run_tool_invocation": 2240,
+    "emit_tool_result": 2334,
+    "mint_commitment_after_tool": 2337,
+    "write_file_fs_write": 891,
+    "edit_file_fs_write": 936,
+    "delete_file_unlink": 916,
+    "bash_exec": 804,
+    "canon_append_file_sync": 89,
+    "tool_call_counts": 1794,
+    "post_tool_use_hook": 53
+  },
+  "source_checks": {
+    "fsync_present": false,
+    "tool_started_token_present": false,
+    "outcome_unknown_token_present": false,
+    "preimage_token_present": false,
+    "pre_tool_use_fired_in_loop": false,
+    "post_tool_use_fired_in_loop": true,
+    "compiler_mentions_unresolved_tool_outcome": false,
+    "provider_retry_attempts": "2"
+  },
+  "dynamic_crash_evidence": {
+    "ref": "artifacts/tmp/p4-cancel/result.json",
+    "tool_phase_kill": {
+      "mode": "tool",
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "reached": "act/tool_call",
+      "canonRows": [
+        {
+          "index": 0,
+          "type": "session_start"
+        },
+        {
+          "index": 1,
+          "type": "user_intent"
+        },
+        {
+          "index": 2,
+          "type": "user_turn"
+        },
+        {
+          "index": 3,
+          "type": "compile_result"
+        }
+      ],
+      "hasToolStartedRow": false,
+      "hasToolOutcomeRow": false,
+      "hasAgentResponse": false,
+      "hasSessionEnd": false,
+      "stdoutTail": "",
+      "stderrTail": "polycode sandbox: platform unsupported, falling back to unsandboxed exec\n(node:22148) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+    },
+    "model_phase_kill": {
+      "mode": "model",
+      "exitCode": null,
+      "signal": "SIGTERM",
+      "reached": "dispatch",
+      "canonRows": [
+        {
+          "index": 0,
+          "type": "session_start"
+        },
+        {
+          "index": 1,
+          "type": "user_intent"
+        },
+        {
+          "index": 2,
+          "type": "user_turn"
+        },
+        {
+          "index": 3,
+          "type": "compile_result"
+        }
+      ],
+      "hasToolStartedRow": false,
+      "hasToolOutcomeRow": false,
+      "hasAgentResponse": false,
+      "hasSessionEnd": false,
+      "stdoutTail": "",
+      "stderrTail": "(node:25324) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+    },
+    "observed": "Killed during a bash tool call: canon contained session_start/user_intent/user_turn/compile_result only; no tool_started and no tool outcome row."
+  },
+  "extension_points": [
+    {
+      "requirement": "Persist a pre-image before side effects",
+      "current": "No pre-image is read or stored. write_file/edit_file read only stat metadata (write_file) or current content for the edit substitution, then write immediately.",
+      "anchors": {
+        "write_file": "lib/agentic.mjs:891",
+        "edit_file": "lib/agentic.mjs:936",
+        "delete_file": "lib/agentic.mjs:916",
+        "bash": "lib/agentic.mjs:804"
+      },
+      "where_to_implement": "Insert a pre-image capture at the top of runTool(), before the switch, or in an injected ToolGateway wrapper. Store the pre-image in a content-addressed blob plus a canon row referencing it.",
+      "min_change_surface": "1 dispatch function + 1 storage module + canon row type. Bash cannot be pre-imaged without an external filesystem snapshot (git worktree/snapshot service).",
+      "feasible_in_spike": "Partially: file tools yes; arbitrary bash effects need the execution layer."
+    },
+    {
+      "requirement": "Durable tool.started before file mutation",
+      "current": "The only \"started\" signal is an in-memory event: emit({phase:'act',kind:'tool_call'}) at lib/agentic.mjs:2077. The next durable canon write is the witnessed_commitment after the tool result (lib/agentic.mjs:2337). A crash between those points loses the invocation entirely.",
+      "anchors": {
+        "emit_tool_call": "lib/agentic.mjs:2077",
+        "run_tool": "lib/agentic.mjs:2240",
+        "emit_tool_result": "lib/agentic.mjs:2334",
+        "commitment": "lib/agentic.mjs:2337"
+      },
+      "where_to_implement": "Between emit_tool_call and runTool, append a PENDING/tool_started canon row (with tool name, args hash, intended side effect, turn id, attempt id) and fsync it. On completion append an outcome row and mark the started row resolved via an append-only status event.",
+      "min_change_surface": "runTool call sites (2) + canon append + a reconciliation query. Alternatively implement inside an injected ToolGateway.",
+      "feasible_in_spike": "Yes, localized to runTool/runTurn."
+    },
+    {
+      "requirement": "fsync or equivalent durability barriers",
+      "current": "canon.append() uses appendFileSync() only (lib/canon.mjs:89). There is no fsync/fdatasync, no directory fsync, and no WAL. appendFileSync returning does not prove the bytes reached stable storage.",
+      "anchors": {
+        "append": "lib/canon.mjs:89",
+        "fsync_present": "false"
+      },
+      "where_to_implement": "Wrap the append file in a file handle and call fs.fsyncSync(fd) (and optionally fsync the directory) after the write, or add a write-ahead journal with an explicit barrier.",
+      "min_change_surface": "canon.append only (one function). Every canon write inherits the barrier.",
+      "feasible_in_spike": "Yes, a ~10-line change, but it changes every append cost."
+    },
+    {
+      "requirement": "tool.outcome_unknown and reconciliation",
+      "current": "No such state exists. runTool converts failures into strings; a process crash produces no row at all. There is no reconciliation pass on startup.",
+      "anchors": {
+        "outcome_unknown_token_present": "false",
+        "tool_started_token_present": "false"
+      },
+      "where_to_implement": "Add tool_outcome_unknown rows in the crash window after tool_started; on session start, scan for started-without-outcome and either mark unknown or reconcile from a pre-image/snapshot.",
+      "min_change_surface": "canon schema + startup reconciliation in bin/polycode.mjs or a runtime wrapper.",
+      "feasible_in_spike": "Yes, but it needs P8.2 (durable started) first."
+    },
+    {
+      "requirement": "Prevent automatic retry of a non-idempotent tool",
+      "current": "Only in-memory duplicate suppression exists: toolCallCounts at lib/agentic.mjs:1794, which resets on process restart. Provider retries are for inference calls (INFERENCE_RETRY_ATTEMPTS=2), not tool calls. Nothing persists \"this bash/write already may have run\".",
+      "anchors": {
+        "dedup_map": "lib/agentic.mjs:1794",
+        "provider_retry": "lib/agentic.mjs:INFERENCE_RETRY_ATTEMPTS"
+      },
+      "where_to_implement": "Persist an idempotency key per tool call (turn id + tool + args hash). On reconciliation, mark unresolved; the next Compile Packet instructs the model not to retry non-idempotent tools until the outcome is resolved.",
+      "min_change_surface": "runTool wrapper + canon schema + compile-packet section.",
+      "feasible_in_spike": "Yes, but requires a policy for which tools are non-idempotent."
+    },
+    {
+      "requirement": "Force unresolved outcomes into subsequent Compile Packets",
+      "current": "compilePacket() has no unresolved-tool section (source check: compiler_mentions_unresolved_tool_outcome=false). The existing unresolved_object ledger is for hypothesized user decisions, not tool outcomes; it is also not queried by the assembler.",
+      "anchors": {
+        "compiler": "lib/compiler.mjs (compilePacket assembler)",
+        "unresolved_ledger": "packages/core/src/canon/unresolved.mjs"
+      },
+      "where_to_implement": "Add a query for open tool_outcome_unknown rows and render them in compilePacket() next to PERSISTENT MEMORY / SESSION LEARNINGS. Include the pre-image reference and the exact tool args hash.",
+      "min_change_surface": "One assembler function + one canon query.",
+      "feasible_in_spike": "Yes."
+    }
+  ],
+  "hooks_note": "PreToolUse is declared in the hook catalog but not fired by the agent loop. Only PostToolUse is fired (lib/agentic.mjs:53), after the commitment is recorded. A durable pre-side-effect barrier cannot be built on the current hook surface alone.",
+  "conclusion": "All six crash-consistency capabilities are absent today. The single tool dispatch point (runTool) and the single canon append point (canon.append) make them implementable with localized changes, but none should be productionized in this spike."
+}

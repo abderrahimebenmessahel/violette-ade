@@ -1,0 +1,39 @@
+$ node harness/p8-crash-extension-points.mjs
+
+{
+  "status": "INSPECTION_COMPLETE",
+  "anchors": {
+    "emit_tool_call": 2077,
+    "run_tool_invocation": 2240,
+    "emit_tool_result": 2334,
+    "mint_commitment_after_tool": 2337,
+    "write_file_fs_write": 891,
+    "edit_file_fs_write": 936,
+    "delete_file_unlink": 916,
+    "bash_exec": 804,
+    "canon_append_file_sync": 89,
+    "tool_call_counts": 1794,
+    "post_tool_use_hook": 53
+  },
+  "source_checks": {
+    "fsync_present": false,
+    "tool_started_token_present": false,
+    "outcome_unknown_token_present": false,
+    "preimage_token_present": false,
+    "pre_tool_use_fired_in_loop": false,
+    "post_tool_use_fired_in_loop": true,
+    "compiler_mentions_unresolved_tool_outcome": false,
+    "provider_retry_attempts": "2"
+  },
+  "extension_points": [
+    "Persist a pre-image before side effects",
+    "Durable tool.started before file mutation",
+    "fsync or equivalent durability barriers",
+    "tool.outcome_unknown and reconciliation",
+    "Prevent automatic retry of a non-idempotent tool",
+    "Force unresolved outcomes into subsequent Compile Packets"
+  ]
+}
+
+--- stderr ---
+

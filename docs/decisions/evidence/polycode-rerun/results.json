@@ -1,0 +1,135 @@
+{
+  "generated_at": "2026-12-11T04:11:40.610Z",
+  "node": "v26.13.1",
+  "platform": "win32",
+  "tests": [
+    {
+      "id": "P1",
+      "name": "baseline",
+      "script": "harness/p1-baseline.mjs",
+      "loader": null,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 101,
+      "status": "INCONCLUSIVE",
+      "result_path": "artifacts/p1-result.json",
+      "log_path": "artifacts/logs/p1.log"
+    },
+    {
+      "id": "P2",
+      "name": "programmatic-headless-execution",
+      "script": "harness/p2-headless.mjs",
+      "loader": "harness/register-fake-groq.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 1468,
+      "status": "PASS",
+      "result_path": "artifacts/tmp/p2-headless/result.json",
+      "log_path": "artifacts/logs/p2.log"
+    },
+    {
+      "id": "P3a",
+      "name": "injection-surface",
+      "script": "harness/p3a-injection.mjs",
+      "loader": "harness/register-fake-groq.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 242,
+      "status": "PASS",
+      "result_path": "artifacts/tmp/p3a-result.json",
+      "log_path": "artifacts/logs/p3a.log"
+    },
+    {
+      "id": "P3b",
+      "name": "experimental-tool-gateway",
+      "script": "harness/p3b-tool-gateway.mjs",
+      "loader": "harness/register-patched-tool.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 224,
+      "status": "PASS",
+      "result_path": "artifacts/tmp/p3b-tool-gateway/result.json",
+      "log_path": "artifacts/logs/p3b.log"
+    },
+    {
+      "id": "P4",
+      "name": "cancellation",
+      "script": "harness/p4-cancel.mjs",
+      "loader": "harness/register-fake-groq.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 1588,
+      "status": "NOT_SUPPORTED",
+      "result_path": "artifacts/tmp/p4-cancel/result.json",
+      "log_path": "artifacts/logs/p4.log"
+    },
+    {
+      "id": "P5",
+      "name": "process-restart-and-resume",
+      "script": "harness/p5-resume.mjs",
+      "loader": "harness/register-fake-groq.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 614,
+      "status": "PASS",
+      "result_path": "artifacts/tmp/p5-resume/result.json",
+      "log_path": "artifacts/logs/p5.log"
+    },
+    {
+      "id": "P6",
+      "name": "canon-verification",
+      "script": "harness/p6-canon-verify.mjs",
+      "loader": "harness/register-fake-groq.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 1880,
+      "status": "PASS",
+      "result_path": "artifacts/tmp/p6-canon-verify/result.json",
+      "log_path": "artifacts/logs/p6.log"
+    },
+    {
+      "id": "P7",
+      "name": "compile-behavior",
+      "script": "harness/p7-compile.mjs",
+      "loader": "harness/register-fake-groq.mjs",
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 2217,
+      "status": "PARTIAL",
+      "result_path": "artifacts/tmp/p7-compile/result.json",
+      "log_path": "artifacts/logs/p7.log"
+    },
+    {
+      "id": "P8",
+      "name": "crash-consistency-extension-points",
+      "script": "harness/p8-crash-extension-points.mjs",
+      "loader": null,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 76,
+      "status": "INSPECTION_COMPLETE",
+      "result_path": "artifacts/tmp/p8-crash-extension-points/result.json",
+      "log_path": "artifacts/logs/p8.log"
+    },
+    {
+      "id": "S",
+      "name": "static-coupling-inventory",
+      "script": "harness/static-analysis.mjs",
+      "loader": null,
+      "exit_code": 0,
+      "signal": null,
+      "duration_ms": 599,
+      "status": "INVENTORY_COMPLETE",
+      "result_path": "artifacts/tmp/static-analysis/static-analysis.json",
+      "log_path": "artifacts/logs/s.log"
+    }
+  ],
+  "counts": {
+    "INCONCLUSIVE": 1,
+    "PASS": 5,
+    "NOT_SUPPORTED": 1,
+    "PARTIAL": 1,
+    "INSPECTION_COMPLETE": 1,
+    "INVENTORY_COMPLETE": 1
+  }
+}

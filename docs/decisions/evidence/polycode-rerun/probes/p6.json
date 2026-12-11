@@ -1,0 +1,62 @@
+{
+  "test": "P6",
+  "name": "canon-verification",
+  "status": "PASS",
+  "valid_canon": {
+    "file": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p6-canon-verify\\valid\\2026-12-11.jsonl",
+    "rows": 3,
+    "last_hash": "40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e",
+    "verify": {
+      "valid": true,
+      "rows": 3,
+      "last_hash": "40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e"
+    }
+  },
+  "corruption_cases": {
+    "payload_tamper": {
+      "valid": false,
+      "broken_at": 2,
+      "reason": "row_hash mismatch at row 2"
+    },
+    "prev_hash_tamper": {
+      "valid": false,
+      "broken_at": 2,
+      "reason": "prev_hash mismatch at row 2"
+    },
+    "row_deletion": {
+      "valid": false,
+      "broken_at": 1,
+      "reason": "prev_hash mismatch at row 1"
+    },
+    "row_reorder": {
+      "valid": false,
+      "broken_at": 1,
+      "reason": "prev_hash mismatch at row 1"
+    }
+  },
+  "original_untouched": {
+    "verify_after_all_corruptions": {
+      "valid": true,
+      "rows": 3,
+      "last_hash": "40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e"
+    },
+    "sha256": "4d5b8d6e84a6c296cc5ec9b46d37c909dfe1d577003aa47b2e2d698e8eaf84f3"
+  },
+  "cli_verify": {
+    "valid": {
+      "exitCode": 0,
+      "stdout": "\u001b[38;5;214msession log verified\u001b[0m: 3 rows, last 40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e",
+      "stderr": ""
+    },
+    "corrupt": {
+      "exitCode": 1,
+      "stdout": "\u001b[31msession log broken\u001b[0m: row_hash mismatch at row 2",
+      "stderr": ""
+    }
+  },
+  "limitations": [
+    "verify() only checks the current file chain; sibling *.jsonl files loaded from the same scope directory are not verified.",
+    "Malformed JSON lines are silently skipped at load time rather than reported.",
+    "There is no independent anchor/signature: a wholesale rewrite of every row and chain hash would verify as valid."
+  ]
+}

@@ -1,0 +1,34 @@
+# polycode default rules. Copied to ~/.polycode/rules.yaml on first run.
+# Edit your copy to customize. This file is never overwritten once created.
+# Security rules live separately in security.yaml (auto-updated, non-negotiable).
+
+voice:
+  no_em_dashes: true
+  no_hype_words: true
+
+witness:
+  conservativity_min_overlap: 0.6
+  conservativity_numeric_tolerance: 0.02
+  g_fidelity_strong: 0.8
+  g_fidelity_weak: 0.5
+
+context:
+  max_prior_turns: 4
+  max_prior_commits: 5
+
+trust_weights:
+  survived: 3
+  verified: 1
+  refuted: -2
+  challenged: -1
+  pending: -0.1
+
+compiler:
+  primary: claude-haiku-4-5-20251001
+  fallback: pure-node
+  target_packet_tokens: 4000
+  summary_row_limit: 400
+
+generator:
+  primary: moonshotai/kimi-k2-instruct
+  fallback: llama-3.3-70b-versatile

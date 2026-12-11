@@ -1,0 +1,158 @@
+$ node harness/static-analysis.mjs
+
+{
+  "totals": {
+    "modules": 117,
+    "bytes": 985194,
+    "lines": 24687
+  },
+  "cli_entry": {
+    "lines": 1354,
+    "imports": 26
+  },
+  "agentic": {
+    "lines": 2457,
+    "imports": 19,
+    "flags": {
+      "process_env": true,
+      "homedir": true,
+      "process_cwd": true,
+      "console": true,
+      "child_process": true,
+      "node_fs": true,
+      "global_fetch": false,
+      "groq_sdk": true,
+      "anthropic_sdk": false,
+      "readline": false,
+      "process_stdin_stdout": false
+    }
+  },
+  "globals": {
+    "module_state": [
+      "lib/permission-modes/index.mjs: let _currentMode (module singleton)",
+      "lib/hooks/dispatcher.mjs: default dispatcher singleton",
+      "lib/inference-router.mjs: ANTHROPIC_KEYS_CACHE",
+      "lib/kernel-events-adapter.mjs: pending queue / consent files"
+    ],
+    "process_env": [
+      "bin/polycode-mcp.mjs",
+      "lib/agentic.mjs",
+      "lib/bootstrap.mjs",
+      "lib/deploy.mjs",
+      "lib/hooks/handlers/prompt.mjs",
+      "lib/inference-router.mjs",
+      "lib/integrity-dot.mjs",
+      "lib/kernel-events-adapter.mjs",
+      "lib/kernel-stages/dispatch.mjs",
+      "lib/polycode-hosted-client.mjs",
+      "lib/settings/load.mjs",
+      "lib/skills/invocation.mjs",
+      "lib/slash-commands.mjs",
+      "lib/tools/describe-image.mjs",
+      "lib/tools/generate-image.mjs",
+      "lib/tools/web-search.mjs",
+      "packages/core/src/substrate/build/site.mjs",
+      "packages/core/src/tools/evaluate-service.mjs",
+      "packages/core/src/witness/cross-provider.mjs"
+    ],
+    "homedir": [
+      "bin/polycode-mcp.mjs",
+      "bin/polycode.mjs",
+      "lib/agentic.mjs",
+      "lib/bootstrap.mjs",
+      "lib/hooks/dispatcher.mjs",
+      "lib/inference-router.mjs",
+      "lib/kernel-events-adapter.mjs",
+      "lib/key-store.mjs",
+      "lib/permission-modes/auto-mode.mjs",
+      "lib/polycode-hosted-client.mjs",
+      "lib/settings/load.mjs",
+      "lib/settings/permission-grammar.mjs",
+      "lib/skills/loader.mjs",
+      "lib/subagent/spawn.mjs",
+      "lib/sync.mjs",
+      "lib/witness/falsification.mjs",
+      "packages/core/src/canon/export.mjs",
+      "packages/core/src/learning/self-lessons.mjs",
+      "packages/core/src/memory/auto-memory.mjs",
+      "scripts/polycode-replay.mjs"
+    ],
+    "process_cwd": [
+      "lib/agentic.mjs",
+      "lib/compiler.mjs",
+      "lib/context-builder.mjs",
+      "lib/hooks/dispatcher.mjs",
+      "lib/kernel-stages/gather.mjs",
+      "lib/permission-modes/auto-mode.mjs",
+      "lib/permission-modes/bypass-floor.mjs",
+      "lib/permission-modes/index.mjs",
+      "lib/settings/load.mjs",
+      "lib/settings/permission-grammar.mjs",
+      "lib/skills/invocation.mjs",
+      "lib/skills/loader.mjs",
+      "lib/skills/shell-injection.mjs",
+      "lib/slash-commands.mjs",
+      "lib/subagent/isolation.mjs",
+      "lib/subagent/spawn.mjs",
+      "lib/tools/generate-image.mjs",
+      "lib/witness/edit-intent-compliance.mjs",
+      "lib/witness/ground-truth.mjs",
+      "lib/witness/sibling-link-integrity.mjs",
+      "lib/witness/template-inheritance.mjs",
+      "packages/core/src/canon/export.mjs",
+      "packages/core/src/memory/hierarchy.mjs",
+      "scripts/polycode-replay.mjs"
+    ],
+    "child_process": [
+      "bin/polycode.mjs",
+      "lib/agentic.mjs",
+      "lib/bootstrap.mjs",
+      "lib/hooks/handlers/command.mjs",
+      "lib/skills/shell-injection.mjs",
+      "lib/subagent/isolation.mjs",
+      "packages/adapter-cli/src/bash-tool.mjs"
+    ]
+  },
+  "importers": {
+    "agentic": [
+      "bin/polycode-mcp.mjs",
+      "bin/polycode.mjs",
+      "lib/kernel-stages/dispatch.mjs",
+      "lib/subagent/spawn.mjs"
+    ],
+    "compiler": [
+      "bin/polycode.mjs",
+      "lib/agentic.mjs",
+      "lib/kernel-stages/gather.mjs"
+    ],
+    "canon": [
+      "bin/polycode-mcp.mjs",
+      "bin/polycode.mjs",
+      "lib/subagent/spawn.mjs",
+      "packages/core/src/canon/branch.mjs",
+      "scripts/polycode-replay.mjs"
+    ],
+    "repl_ui": [
+      "bin/polycode.mjs",
+      "lib/onboarding.mjs",
+      "lib/slash-commands.mjs"
+    ],
+    "permission_modes": [
+      "bin/polycode.mjs",
+      "lib/agentic.mjs"
+    ],
+    "witness": [
+      "lib/hooks/builtin-witnesses.mjs",
+      "lib/kernel-stages/verify.mjs",
+      "packages/core/src/canon/commit/witness.mjs"
+    ],
+    "inference_router": [
+      "bin/polycode.mjs",
+      "lib/compiler.mjs",
+      "packages/core/src/witness/cross-provider.mjs"
+    ]
+  }
+}
+
+--- stderr ---
+

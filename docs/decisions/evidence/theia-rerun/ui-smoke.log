@@ -1,0 +1,19 @@
+[2026-12-11T04:21:52.133Z] Using browser: C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe
+[2026-12-11T04:21:52.676Z] Navigating to http://127.0.0.1:3100
+[2026-12-11T04:21:59.442Z] PASS T1/T2 shell + custom widget rendered: task console visible
+[2026-12-11T04:21:59.447Z] PASS T4 sample file auto-opened in Monaco: greeter.ts content visible in editor
+[2026-12-11T04:21:59.527Z] screenshot 00-shell.png
+[2026-12-11T04:22:00.632Z] PASS T2/T3 streamed messages + approval request: approval card visible
+[2026-12-11T04:22:00.694Z] screenshot 01-approval.png
+[2026-12-11T04:22:01.550Z] PASS T2/T3 approve -> completed: run completed after approval
+[2026-12-11T04:22:01.661Z] PASS T4 Monaco diff editor opened: DiffUris.encode + Monaco diff visible
+[2026-12-11T04:22:01.935Z] screenshot 02-diff.png
+[2026-12-11T04:22:03.949Z] PASS T3 reconnect(afterSeq) without duplicate renders: {"before":{"live":2,"replayed":0,"dropped while offline":3,"duplicates ignored":0},"after":{"live":2,"replayed":3,"dropped while offline":3,"duplicates ignored":0},"messagesBefore":1,"messagesAfter":3}
+[2026-12-11T04:22:04.018Z] screenshot 03-reconnect.png
+[2026-12-11T04:22:05.166Z] PASS T5 task switching isolates transcripts: beta event absent from alpha view
+[2026-12-11T04:22:05.242Z] screenshot 04-switch.png
+[2026-12-11T04:22:05.334Z] PASS T5 cancellation stops the fake run: beta state cancelled
+[2026-12-11T04:22:05.398Z] screenshot 05-cancel.png
+[2026-12-11T04:22:05.398Z] PASS_WITH_WARNINGS UI smoke complete: 8 checks
+[2026-12-11T04:22:05.398Z] Browser console errors (1): ["Failed to load resource: the server responded with a status of 404 (Not Found)"]
+[2026-12-11T04:22:05.398Z] SMOKE TEST PASSED

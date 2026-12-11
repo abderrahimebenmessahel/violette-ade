@@ -1,0 +1,123 @@
+{
+  "test": "P7",
+  "name": "compile-behavior",
+  "status": "PARTIAL",
+  "sibling_file_merge": {
+    "observed_total_size": 3,
+    "current_file_verify": {
+      "valid": true,
+      "rows": 3,
+      "last_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "active_intent_loaded_from_sibling": "intent_merge",
+    "note": "The current-day file is empty. verify() checks zero current-file rows but reports rows=3 (total, including the sibling) and last_hash=000... as valid. --verify therefore prints \"verified: 3 rows, last 000...\" without checking the sibling chain."
+  },
+  "packet_size_vs_history": [
+    {
+      "history_rows": 102,
+      "packet_bytes": 658,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 1.0483
+    },
+    {
+      "history_rows": 1002,
+      "packet_bytes": 659,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 0.8737
+    },
+    {
+      "history_rows": 5002,
+      "packet_bytes": 659,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 0.7152
+    },
+    {
+      "history_rows": 20002,
+      "packet_bytes": 660,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 1.6374
+    }
+  ],
+  "determinism": {
+    "status": "PASS",
+    "sha256_first": "dee71dbc4d70916a713ad3a9d5021ed4f1e383c92caa9f18d969ad3610aa1667",
+    "sha256_second": "dee71dbc4d70916a713ad3a9d5021ed4f1e383c92caa9f18d969ad3610aa1667",
+    "byte_identical": true,
+    "fixed_selected_row_ids": [
+      2,
+      8,
+      15,
+      22
+    ],
+    "p1_selected_rows": [
+      2,
+      8,
+      15,
+      22
+    ],
+    "p1_fallback": false,
+    "p1_compiler_provider": "groq:llama-3.3-70b-versatile",
+    "p3_selected_rows": [
+      3,
+      9,
+      16
+    ],
+    "p3_fallback": false,
+    "note": "Final assembly is deterministic when selected row IDs and assembly inputs are fixed. The row selector itself is LLM-dependent and is not claimed deterministic.",
+    "different_selector_changes_packet": true,
+    "different_selector_sha256": "ca596524374ec1dafee24c5c88710053da34ed1671f52124aa79c75e727e3160"
+  },
+  "provenance": {
+    "selected_rows": [
+      2,
+      13
+    ],
+    "rendered_rows_in_prompt": [
+      2
+    ],
+    "provenance_gap": true,
+    "packet_excerpt": "[polycode compile-packet · compiler: groq:llama-3.3-70b-versatile]\nworking_directory: D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p7-compile\\work\ncanon_size: 32 rows\ncanon_last_hash: c9692c393078e2f6...\n\nACTIVE INTENT (intent_p7):\n  Build the P7 synthetic project.\n\nSELECTED CANON ROWS (2, compiler-selected by relevance):\n  #2 [VERIFIED] [tool=read_file] Synthetic commitment 0: preserved claim text for compile sizing.\n      result: snippet-0\n\nCURRENT USER MESSAGE:\nProvenance check.",
+    "note": "selectedRows is returned to the caller, but only selected rows of type user_turn / witnessed_commitment are rendered. Other selected row types are silently omitted from the packet text."
+  },
+  "budget": {
+    "explicit_budget_parameter": false,
+    "requested_budget_tokens": 8192,
+    "packet_bytes": 205316,
+    "estimated_tokens": 51329,
+    "budget_exceeded": true,
+    "enforcement_observed": false,
+    "note": "compilePacket(canon, userMessage, cwd, groqClient) has no budget/size argument; it computes estimatedTokens but never trims to a budget."
+  },
+  "packet_headers": {
+    "first_lines": [
+      "[polycode compile-packet · compiler: groq:llama-3.3-70b-versatile]",
+      "working_directory: D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p7-compile\\work",
+      "canon_size: 202 rows",
+      "canon_last_hash: 1d4ca5bc2fc398fe...",
+      "",
+      "ACTIVE INTENT (intent_p7):",
+      "  Build the P7 synthetic project.",
+      ""
+    ],
+    "last_lines": [
+      "  #15 user: Synthetic turn 13 with ordinary content.",
+      "  #22 user: Synthetic turn 20 with ordinary content.",
+      "",
+      "CURRENT USER MESSAGE:",
+      "Explain rows 2, 8, 15 and 22."
+    ]
+  },
+  "latency_note": "Latency is a single-run wall-clock measurement in this harness; it is evidence of growth, not a benchmark."
+}

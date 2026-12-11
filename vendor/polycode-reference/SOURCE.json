@@ -1,0 +1,62 @@
+{
+  "status": "reference-only",
+  "build_wired": false,
+  "imported_at": "2026-12-11",
+  "imported_from": {
+    "branch": "spike/polycode-runtime",
+    "commit": "405a7272544cb5b1d3df7594d8235c4a093b8f36",
+    "tarball_path": "spikes/polycode-runtime/artifacts/download/polylogicai-polycode-2.0.0-rc.0.tgz",
+    "tarball_url": "https://registry.npmjs.org/@polylogicai/polycode/-/polycode-2.0.0-rc.0.tgz"
+  },
+  "package": {
+    "name": "@polylogicai/polycode",
+    "version": "2.0.0-rc.0",
+    "published_at": "2026-04-19T18:55:48.321Z",
+    "bytes": 332045,
+    "unpacked_bytes": 1019947,
+    "file_count": 132,
+    "git_head": "1c62e5d61ee970ba5197693a4dba1497fd4d6d20",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2026 Andrew Salvo / Polylogic AI",
+    "homepage": "https://polylogicai.com/polycode",
+    "maintainers": [
+      "andysalvo"
+    ],
+    "runtime_dependencies": [
+      "@anthropic-ai/sdk@^0.89.0",
+      "dotenv@^16.4.5",
+      "groq-sdk@^0.15.0"
+    ]
+  },
+  "integrity": {
+    "sha512": "sha512-6amPCqmqf5ENugVyScP9QMTg4fpcWbZ86UIbR8uP/zG65eaIHqLRKkc4kXMa2pYSHrLXJhMUL82eMhfBcriTvA==",
+    "sha1": "682108bde26e012cb798fc499b771198fc5356f1",
+    "verified_locally": true,
+    "verification_command": "openssl dgst -sha512 -binary <tarball> | openssl base64 -A; sha1sum <tarball>",
+    "tar_entry_check": "No absolute paths and no parent-directory traversal entries."
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "copyright": "Copyright (c) 2026 Andrew Salvo / Polylogic AI"
+  },
+  "source_tree": {
+    "extracted_to": "vendor/polycode-reference",
+    "note": "Unmodified extraction of the pinned npm tarball. No node_modules, no harness, no loader patches, and no source edits.",
+    "source_kind": "npm-tarball",
+    "why_not_git": "The canonical GitHub repository (https://github.com/polylogicai/polycode) returned HTTP 404 and `git ls-remote` returned `Repository not found` on 2026-12-11. The npm manifest has no repository field."
+  },
+  "upstream_tests": {
+    "declared_command": "node test/run-all.mjs",
+    "available_in_tarball": false,
+    "observed_command_result": "FAIL: MODULE_NOT_FOUND (test/run-all.mjs absent from the published package)",
+    "consequence": "No upstream regression baseline exists for this release."
+  },
+  "restrictions": [
+    "Do not import, require, bundle, execute, or ship this directory.",
+    "Do not add it as a workspace package or dependency.",
+    "No default network egress may be enabled from this source.",
+    "Any reuse requires module-level characterization tests and a license/provenance record.",
+    "The Polycode name and visual identity are not licensed for product use."
+  ]
+}

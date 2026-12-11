@@ -1,0 +1,104 @@
+{
+  "test": "P5",
+  "name": "process-restart-and-resume",
+  "status": "PASS",
+  "separate_process_invocations": true,
+  "pids_observed": {
+    "first": true,
+    "second": true
+  },
+  "first_process": {
+    "exitCode": 0,
+    "signal": null,
+    "sessionId": "p5-session-A",
+    "canonRowsBefore": 1,
+    "canonRowsAfter": 8,
+    "lastHash": "f7fb19611fae75b1cd86250e5127b3c7700d93f5d5a60919f175f497e6dc0463",
+    "rowTypes": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result",
+      "witnessed_commitment",
+      "witnessed_commitment",
+      "learning",
+      "session_end"
+    ],
+    "activeIntent": {
+      "intent_id": "intent_1796962295509_dndl76",
+      "text": "Remember the launch code is ALPHA-7.",
+      "parent_intent_id": null,
+      "intent_type": "primary",
+      "status": "active",
+      "created_at": "2026-12-11T04:11:35.509Z"
+    },
+    "verify": {
+      "valid": true,
+      "rows": 8,
+      "last_hash": "f7fb19611fae75b1cd86250e5127b3c7700d93f5d5a60919f175f497e6dc0463"
+    },
+    "finalMessage": "NOTES.md says the launch code is ALPHA-7."
+  },
+  "second_process": {
+    "exitCode": 0,
+    "signal": null,
+    "sessionId": "p5-session-B",
+    "canonRowsBefore": 9,
+    "canonRowsAfter": 12,
+    "lastHash": "b2749ef367968106b08850471f98e49bcb1a27f577cf2d2c676abb34d5f6942f",
+    "rowTypes": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result",
+      "witnessed_commitment",
+      "witnessed_commitment",
+      "learning",
+      "session_end",
+      "session_start",
+      "user_turn",
+      "compile_result",
+      "witnessed_commitment"
+    ],
+    "activeIntent": {
+      "intent_id": "intent_1796962295509_dndl76",
+      "text": "Remember the launch code is ALPHA-7.",
+      "parent_intent_id": null,
+      "intent_type": "primary",
+      "status": "active",
+      "created_at": "2026-12-11T04:11:35.509Z"
+    },
+    "verify": {
+      "valid": true,
+      "rows": 12,
+      "last_hash": "b2749ef367968106b08850471f98e49bcb1a27f577cf2d2c676abb34d5f6942f"
+    },
+    "finalMessage": "Remembered: launch code ALPHA-7 per NOTES.md.",
+    "packetContainsPriorTurn": true,
+    "packetContainsPriorCommitment": true
+  },
+  "restored_from_disk": {
+    "canon_rows": 9,
+    "intent_reused_by_exact_text": true,
+    "prior_user_turn_visible_in_packet": true,
+    "prior_commitment_visible_in_packet": true,
+    "last_hash_carried": true,
+    "chain_across_processes_valid": true
+  },
+  "not_restored": [
+    "process memory and the runTurn local messages[] array",
+    "any in-flight model request or tool execution",
+    "live provider/client objects",
+    "the prior process session id: phase B appends a new session_start row"
+  ],
+  "prior_rows_visible": true,
+  "packet_excerpt": "[polycode compile-packet · compiler: groq:llama-3.3-70b-versatile]\nworking_directory: D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p5-resume\\work\ncanon_size: 10 rows\ncanon_last_hash: e0f182dbf03afd51...\n\nACTIVE INTENT (intent_1796962295509_dndl76):\n  Remember the launch code is ALPHA-7.\n\nSELECTED CANON ROWS (6, compiler-selected by relevance):\n  #2 user: Remember the launch code is ALPHA-7.\n  #4 [VERIFIED] [tool=read_file] read_file call\n      result: Project notes. The launch code is ALPHA-7. \n  #5 [VERIFIED] [tool=task_done] NOTES.md says the launch code is ALPHA-7.\n      result: NOTES.md says the launch code is ALPHA-7.\n  #9 user: Remember the launch code is ALPHA-7.\n\nCURRENT USER MESSAGE:\nRemember the launch code is ALPHA-7.",
+  "stdout": {
+    "first": "",
+    "second": ""
+  },
+  "stderr": {
+    "first": "(node:23248) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n",
+    "second": "(node:30100) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+  }
+}

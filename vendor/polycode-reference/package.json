@@ -1,0 +1,52 @@
+{
+  "name": "@polylogicai/polycode",
+  "version": "2.0.0-rc.0",
+  "description": "An agentic coding CLI. Runs on your machine with your keys. Every turn is appended to a SHA-256 chained session log, so your history is auditable, replayable, and portable.",
+  "type": "module",
+  "main": "bin/polycode.mjs",
+  "bin": {
+    "polycode": "bin/polycode.mjs",
+    "polycode-replay": "scripts/polycode-replay.mjs",
+    "polycode-mcp": "bin/polycode-mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "packages",
+    "scripts/polycode-replay.mjs",
+    "rules",
+    "mcp.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node bin/polycode.mjs",
+    "test": "node test/run-all.mjs",
+    "release": "node scripts/release.mjs",
+    "publish:gated": "node scripts/publish-gated.mjs",
+    "postpublish": "node scripts/publish-changelog.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.89.0",
+    "dotenv": "^16.4.5",
+    "groq-sdk": "^0.15.0"
+  },
+  "keywords": [
+    "agent",
+    "cli",
+    "coding",
+    "polycode",
+    "polylogic",
+    "llm",
+    "groq"
+  ],
+  "author": "Polylogic AI",
+  "license": "MIT",
+  "homepage": "https://polylogicai.com/polycode",
+  "publishConfig": {
+    "access": "public"
+  }
+}

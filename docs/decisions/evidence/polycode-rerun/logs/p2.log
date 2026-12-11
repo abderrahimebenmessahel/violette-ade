@@ -1,0 +1,226 @@
+$ node --import ./harness/register-fake-groq.mjs harness/p2-headless.mjs
+
+{
+  "test": "P2",
+  "name": "programmatic-headless-execution",
+  "status": "PASS",
+  "started_cli": false,
+  "parsed_terminal_output": false,
+  "import_path": "vendor/polycode/lib/agentic.mjs",
+  "provider_injection": {
+    "official_constructor_parameter": false,
+    "harness_mechanism": "Node ESM resolve hook maps bare specifier \"groq-sdk\" to harness/fake-groq.mjs",
+    "real_sdk_still_installed": true,
+    "vendor_source_modified": false
+  },
+  "provider_requests": [
+    {
+      "index": 0,
+      "at": "2026-12-11T04:11:33.127Z",
+      "model": "llama-3.3-70b-versatile",
+      "hasTools": false,
+      "toolNames": [],
+      "responseFormat": "json_object",
+      "messageCount": 2
+    },
+    {
+      "index": 1,
+      "at": "2026-12-11T04:11:33.128Z",
+      "model": "fake-model",
+      "hasTools": true,
+      "toolNames": [
+        "task_done",
+        "bash",
+        "read_file",
+        "write_file",
+        "edit_file",
+        "glob",
+        "grep",
+        "describe_image",
+        "preview",
+        "fetch_url",
+        "web_search",
+        "delete_file",
+        "generate_image",
+        "evaluate_service",
+        "dispatch_subagent"
+      ],
+      "responseFormat": null,
+      "messageCount": 2
+    },
+    {
+      "index": 2,
+      "at": "2026-12-11T04:11:33.136Z",
+      "model": "fake-model",
+      "hasTools": true,
+      "toolNames": [
+        "task_done",
+        "bash",
+        "read_file",
+        "write_file",
+        "edit_file",
+        "glob",
+        "grep",
+        "describe_image",
+        "preview",
+        "fetch_url",
+        "web_search",
+        "delete_file",
+        "generate_image",
+        "evaluate_service",
+        "dispatch_subagent"
+      ],
+      "responseFormat": null,
+      "messageCount": 4
+    }
+  ],
+  "typed_events": {
+    "count": 10,
+    "phases": [
+      "intent",
+      "ground_complete",
+      "dispatch",
+      "act",
+      "record"
+    ],
+    "kinds": [
+      "tool_call",
+      "tool_result",
+      "message"
+    ],
+    "all_json_serializable": true,
+    "sample_tool_call": {
+      "seq": 3,
+      "phase": "act",
+      "kind": "tool_call",
+      "name": "read_file",
+      "args": {
+        "path": "README.md"
+      },
+      "iteration": 1
+    },
+    "sample_tool_result": {
+      "seq": 4,
+      "phase": "act",
+      "kind": "tool_result",
+      "name": "read_file",
+      "result": "HARNESS FIXTURE\nThis file is read through Polycode read_file.\n",
+      "iteration": 1
+    },
+    "sequence": [
+      {
+        "phase": "intent",
+        "kind": null
+      },
+      {
+        "phase": "ground_complete",
+        "kind": null
+      },
+      {
+        "phase": "dispatch",
+        "kind": null
+      },
+      {
+        "phase": "act",
+        "kind": "tool_call"
+      },
+      {
+        "phase": "act",
+        "kind": "tool_result"
+      },
+      {
+        "phase": "record",
+        "kind": null
+      },
+      {
+        "phase": "dispatch",
+        "kind": null
+      },
+      {
+        "phase": "act",
+        "kind": "tool_call"
+      },
+      {
+        "phase": "act",
+        "kind": "message"
+      },
+      {
+        "phase": "record",
+        "kind": null
+      }
+    ]
+  },
+  "result": {
+    "finalMessage": "Read README.md; it contains the HARNESS FIXTURE line and the read_file description.",
+    "iterations": 2,
+    "durationMs": 31,
+    "commitmentCount": 2,
+    "compilerProvider": "groq:llama-3.3-70b-versatile",
+    "promptTokensUsed": 128
+  },
+  "canon": {
+    "file": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p2-headless\\home\\.polycode\\canon\\2026-12-11.jsonl",
+    "rows": 7,
+    "rowTypes": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result",
+      "witnessed_commitment",
+      "witnessed_commitment",
+      "learning"
+    ],
+    "verify": {
+      "valid": true,
+      "rows": 7,
+      "last_hash": "d37031f0712fff8f61e287862bcbfffee99a325974c545199580f266f7dcd9f5"
+    },
+    "rowHashes": [
+      {
+        "index": 0,
+        "type": "session_start",
+        "hash": "3e57f4ca39de1fb92709cb93a4688a2dd3442d1ece65be9c7585351c377dd229"
+      },
+      {
+        "index": 1,
+        "type": "user_intent",
+        "hash": "cef5d2cdb4da0a7b30fcb1796a557a83854e1c72c42d5f8dd8adb18f92c1cf99"
+      },
+      {
+        "index": 2,
+        "type": "user_turn",
+        "hash": "74aacec1a7c81d8aeed2f9c154881805766b06c8900f8d4ac3219d2a982f3969"
+      },
+      {
+        "index": 3,
+        "type": "compile_result",
+        "hash": "bb97ff83fb1cb0e7d364ee26ea9474b22f48f8b08d8699ac1e8b3f6172670c1a"
+      },
+      {
+        "index": 4,
+        "type": "witnessed_commitment",
+        "hash": "f61d22bc4ae99be3de7ae2016bc161900c37fc2667a1783617ae7950fa8ac6fb"
+      },
+      {
+        "index": 5,
+        "type": "witnessed_commitment",
+        "hash": "9bfac6f7dc8fea8bd2a1469d6137e76c904278c17bdb5d300d1f44a58e3fad22"
+      },
+      {
+        "index": 6,
+        "type": "learning",
+        "hash": "d37031f0712fff8f61e287862bcbfffee99a325974c545199580f266f7dcd9f5"
+      }
+    ]
+  },
+  "wall_ms": 32,
+  "source_patches_required": [
+    "None for direct import; AgenticLoop and createCanon are exported.",
+    "Provider injection has no official seam; a loader shim is required because runTurn constructs new Groq(...) internally."
+  ]
+}
+
+--- stderr ---
+(node:512) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

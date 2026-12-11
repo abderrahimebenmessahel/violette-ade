@@ -1,0 +1,15 @@
+npm notice run nova-ade-theia-spike@0.0.0 build:prod
+npm notice run npm run build:extension && theia build --mode production
+npm notice run nova-ade-theia-spike@0.0.0 build:extension
+npm notice run npm run build --workspace @nova-ade/spike-task-shell
+npm notice run @nova-ade/spike-task-shell@0.0.0 build
+npm notice run tsc -p tsconfig.json
+Could not resolve optional peer dependency '@theia/electron'. Skipping...
+[build/browser] Build started
+
+[build/browser] Finished with 0 errors in 672ms.
+
+[build/node] Build started
+
+[build/node] Finished with 0 errors in 306ms.
+

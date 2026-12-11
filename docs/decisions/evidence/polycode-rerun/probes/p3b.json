@@ -1,0 +1,49 @@
+{
+  "test": "P3b",
+  "name": "experimental-tool-gateway-adapter",
+  "status": "PASS",
+  "host_controlled_implementation": true,
+  "gateway_calls": [
+    {
+      "name": "read_file",
+      "args": {
+        "path": "README.md"
+      },
+      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work"
+    }
+  ],
+  "tool_result_event": {
+    "seq": 4,
+    "phase": "act",
+    "kind": "tool_result",
+    "name": "read_file",
+    "result": "HOST_GATEWAY:read_file:README.md:D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work",
+    "iteration": 1
+  },
+  "finalMessage": "HOST_GATEWAY read_file result was returned to the loop.",
+  "patch_surface": {
+    "file": "vendor/polycode/lib/agentic.mjs",
+    "replacements": 3,
+    "anchors": [
+      {
+        "from": "async function runTool(name, args, cwd, ctx = {}) {",
+        "to": "export async function runTool(name, args, cwd, ctx = {}) { + ToolGateway prologue"
+      },
+      {
+        "from": "runTool(tc.function.name, parsedArgs, cwd, {",
+        "to": "runTool(tc.function.name, parsedArgs, cwd, { toolGateway: this.toolGateway, ... }",
+        "occurrences": 2
+      }
+    ],
+    "applied_in_memory": true,
+    "vendor_source_modified_on_disk": false,
+    "sha256_before": "f2a151a765de6dd38819bf735bca1dcfdf8a93b946265f68610b2bab78ad0f41",
+    "sha256_after": "f2a151a765de6dd38819bf735bca1dcfdf8a93b946265f68610b2bab78ad0f41"
+  },
+  "canon_verify": {
+    "valid": true,
+    "rows": 7,
+    "last_hash": "d591c71bf3d103e965bdda15fb89b73b78fdbe69d7298811c305a93fbceebd69"
+  },
+  "note": "runTool is exported only by the in-memory transform; the published module does not export it."
+}

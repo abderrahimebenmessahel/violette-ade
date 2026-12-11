@@ -1,0 +1,11 @@
+$ node --import ./harness/register-fake-groq.mjs harness/p3a-injection.mjs
+
+{
+  "status": "PASS",
+  "test": "P3a"
+}
+
+--- stderr ---
+(node:28608) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

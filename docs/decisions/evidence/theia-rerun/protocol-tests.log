@@ -1,0 +1,21 @@
+npm notice run nova-ade-theia-spike@0.0.0 test:protocol
+npm notice run npm run build:extension && node --test packages/task-shell/test/fake-runtime.test.mjs
+npm notice run nova-ade-theia-spike@0.0.0 build:extension
+npm notice run npm run build --workspace @nova-ade/spike-task-shell
+npm notice run @nova-ade/spike-task-shell@0.0.0 build
+npm notice run tsc -p tsconfig.json
+✔ T3: events are sequential, uniquely identified and task-tagged (469.9585ms)
+✔ T3/T5: approval continues a run; denial terminates it (963.87ms)
+✔ T5: cancellation stops the stream and is terminal (309.9844ms)
+✔ T5: two tasks stream independently; cancelling one leaves the other intact (156.5957ms)
+✔ T3: subscribe(afterSeq) replays the exact gap, and re-delivery does not duplicate (513.3811ms)
+✔ T5: accumulator rejects events from another task (0.2734ms)
+✔ T3: out-of-order live delivery is buffered until the gap is filled (0.3423ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2492.3156

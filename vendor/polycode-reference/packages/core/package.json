@@ -1,0 +1,38 @@
+{
+  "name": "@polylogicai/polycode-core",
+  "version": "2.0.0-rc.0",
+  "description": "Pure-logic core of polycode: classifier, substrate router, witnesses, canon schema, kernel stages, commitment, intent, learning, values. Runtime-agnostic. Consumed by adapter-cli and adapter-web.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./classifier": "./src/classifier/index.mjs",
+    "./substrate": "./src/substrate/index.mjs",
+    "./substrate/router": "./src/substrate/router.mjs",
+    "./substrate/prompts": "./src/substrate/prompts.mjs",
+    "./witness": "./src/witness/index.mjs",
+    "./canon": "./src/canon/index.mjs",
+    "./canon/commitment": "./src/canon/commitment.mjs",
+    "./canon/intent": "./src/canon/intent.mjs",
+    "./canon/agency-receipt": "./src/canon/agency-receipt.mjs",
+    "./canon/commitment-proof": "./src/canon/commitment-proof.mjs",
+    "./canon/replay": "./src/canon/replay.mjs",
+    "./tools/x402-client": "./src/tools/x402-client.mjs",
+    "./tools/evaluate-service": "./src/tools/evaluate-service.mjs",
+    "./values": "./src/values/index.mjs",
+    "./values/parser": "./src/values/parser.mjs",
+    "./values/placeholder-swapper": "./src/values/placeholder-swapper.mjs",
+    "./learning": "./src/learning/index.mjs",
+    "./learning/self-lessons": "./src/learning/self-lessons.mjs",
+    "./kernel": "./src/kernel/index.mjs",
+    "./kernel/configs": "./src/kernel/configs.mjs"
+  },
+  "files": ["src"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

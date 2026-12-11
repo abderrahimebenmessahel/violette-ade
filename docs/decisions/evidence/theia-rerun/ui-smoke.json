@@ -1,0 +1,69 @@
+{
+  "baseUrl": "http://127.0.0.1:3100",
+  "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "results": [
+    {
+      "name": "T1/T2 shell + custom widget rendered",
+      "status": "PASS",
+      "detail": "task console visible"
+    },
+    {
+      "name": "T4 sample file auto-opened in Monaco",
+      "status": "PASS",
+      "detail": "greeter.ts content visible in editor"
+    },
+    {
+      "name": "T2/T3 streamed messages + approval request",
+      "status": "PASS",
+      "detail": "approval card visible"
+    },
+    {
+      "name": "T2/T3 approve -> completed",
+      "status": "PASS",
+      "detail": "run completed after approval"
+    },
+    {
+      "name": "T4 Monaco diff editor opened",
+      "status": "PASS",
+      "detail": "DiffUris.encode + Monaco diff visible"
+    },
+    {
+      "name": "T3 reconnect(afterSeq) without duplicate renders",
+      "status": "PASS",
+      "detail": {
+        "before": {
+          "live": 2,
+          "replayed": 0,
+          "dropped while offline": 3,
+          "duplicates ignored": 0
+        },
+        "after": {
+          "live": 2,
+          "replayed": 3,
+          "dropped while offline": 3,
+          "duplicates ignored": 0
+        },
+        "messagesBefore": 1,
+        "messagesAfter": 3
+      }
+    },
+    {
+      "name": "T5 task switching isolates transcripts",
+      "status": "PASS",
+      "detail": "beta event absent from alpha view"
+    },
+    {
+      "name": "T5 cancellation stops the fake run",
+      "status": "PASS",
+      "detail": "beta state cancelled"
+    },
+    {
+      "name": "UI smoke complete",
+      "status": "PASS_WITH_WARNINGS",
+      "detail": "8 checks"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

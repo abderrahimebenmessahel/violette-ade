@@ -1,0 +1,54 @@
+$ node --import ./harness/register-fake-groq.mjs harness/p6-canon-verify.mjs
+
+{
+  "status": "PASS",
+  "valid": {
+    "file": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p6-canon-verify\\valid\\2026-12-11.jsonl",
+    "rows": 3,
+    "last_hash": "40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e",
+    "verify": {
+      "valid": true,
+      "rows": 3,
+      "last_hash": "40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e"
+    }
+  },
+  "corruption": {
+    "payload_tamper": {
+      "valid": false,
+      "broken_at": 2,
+      "reason": "row_hash mismatch at row 2"
+    },
+    "prev_hash_tamper": {
+      "valid": false,
+      "broken_at": 2,
+      "reason": "prev_hash mismatch at row 2"
+    },
+    "row_deletion": {
+      "valid": false,
+      "broken_at": 1,
+      "reason": "prev_hash mismatch at row 1"
+    },
+    "row_reorder": {
+      "valid": false,
+      "broken_at": 1,
+      "reason": "prev_hash mismatch at row 1"
+    }
+  },
+  "cli": {
+    "valid": {
+      "exitCode": 0,
+      "stdout": "\u001b[38;5;214msession log verified\u001b[0m: 3 rows, last 40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e",
+      "stderr": ""
+    },
+    "corrupt": {
+      "exitCode": 1,
+      "stdout": "\u001b[31msession log broken\u001b[0m: row_hash mismatch at row 2",
+      "stderr": ""
+    }
+  }
+}
+
+--- stderr ---
+(node:28336) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

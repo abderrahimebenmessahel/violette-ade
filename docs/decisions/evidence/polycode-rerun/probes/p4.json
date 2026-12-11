@@ -1,0 +1,105 @@
+{
+  "test": "P4",
+  "name": "cancellation",
+  "status": "NOT_SUPPORTED",
+  "claim": "Polycode 2.0.0-rc.0 does NOT expose clean run cancellation. A run cannot be cancelled through an API; terminating the process leaves partial canon state.",
+  "in_process_signal": {
+    "abort_controller_passed": true,
+    "run_settled_after_abort": false,
+    "loop_has_cancel_method": false,
+    "runTurn_signature": "async runTurn({ canon, userMessage, cwd, onEvent, maxIterations, mode, subtype, substrate, permissionMode, permissionSettings, sessionId, hookDir, isSubagent, subagentMaxTurns }) {",
+    "canon_rows_after_abort": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result"
+    ],
+    "conclusion": "AbortSignal was ignored; run remained pending. No cancellation seam in AgenticLoop."
+  },
+  "process_kill_model_pending": {
+    "mode": "model",
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "reached": "dispatch",
+    "canonRows": [
+      {
+        "index": 0,
+        "type": "session_start"
+      },
+      {
+        "index": 1,
+        "type": "user_intent"
+      },
+      {
+        "index": 2,
+        "type": "user_turn"
+      },
+      {
+        "index": 3,
+        "type": "compile_result"
+      }
+    ],
+    "hasToolStartedRow": false,
+    "hasToolOutcomeRow": false,
+    "hasAgentResponse": false,
+    "hasSessionEnd": false,
+    "stdoutTail": "",
+    "stderrTail": "(node:25324) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+  },
+  "process_kill_tool_running": {
+    "mode": "tool",
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "reached": "act/tool_call",
+    "canonRows": [
+      {
+        "index": 0,
+        "type": "session_start"
+      },
+      {
+        "index": 1,
+        "type": "user_intent"
+      },
+      {
+        "index": 2,
+        "type": "user_turn"
+      },
+      {
+        "index": 3,
+        "type": "compile_result"
+      }
+    ],
+    "hasToolStartedRow": false,
+    "hasToolOutcomeRow": false,
+    "hasAgentResponse": false,
+    "hasSessionEnd": false,
+    "stdoutTail": "",
+    "stderrTail": "polycode sandbox: platform unsupported, falling back to unsandboxed exec\n(node:22148) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+  },
+  "static_evidence": [
+    "AgenticLoop methods: runChatTurn, runIngestTurn, runTurn only; no cancel/abort/stop.",
+    "runTurn destructures canon,userMessage,cwd,onEvent,maxIterations,mode,subtype,substrate,permissionMode,permissionSettings,sessionId,hookDir,isSubagent,subagentMaxTurns; no signal.",
+    "No AbortController/AbortSignal in lib/agentic.mjs; AbortController only appears in outbound fetch helpers (web-search, fetch-url, hooks/http, generate-image).",
+    "No process SIGINT/SIGTERM handler in bin/polycode.mjs."
+  ],
+  "persisted_state_after_kill": {
+    "model_phase": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result"
+    ],
+    "tool_phase": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result"
+    ],
+    "missing": [
+      "no agent_response row",
+      "no witnessed_commitment for the in-flight tool",
+      "no durable tool.started row",
+      "no session_end row"
+    ]
+  }
+}

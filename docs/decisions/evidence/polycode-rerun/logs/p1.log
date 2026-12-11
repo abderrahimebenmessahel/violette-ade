@@ -1,0 +1,48 @@
+$ node harness/p1-baseline.mjs
+
+{
+  "test": "P1",
+  "name": "baseline",
+  "status": "INCONCLUSIVE",
+  "reason": "Upstream test suite is not present in the published npm tarball; test/run-all.mjs returns MODULE_NOT_FOUND.",
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v26.13.1",
+    "npm": null,
+    "os": "Windows 11 Home",
+    "cpus": 12,
+    "memory_gb": 17
+  },
+  "package": {
+    "name": "@polylogicai/polycode",
+    "version": "2.0.0-rc.0",
+    "license": "MIT",
+    "node_engine": ">=20.0.0",
+    "test_script": "node test/run-all.mjs"
+  },
+  "tarball_integrity": {
+    "sha512": "sha512-6amPCqmqf5ENugVyScP9QMTg4fpcWbZ86UIbR8uP/zG65eaIHqLRKkc4kXMa2pYSHrLXJhMUL82eMhfBcriTvA==",
+    "sha1": "682108bde26e012cb798fc499b771198fc5356f1",
+    "bytes": 332045
+  },
+  "dependency_install": {
+    "command": "npm install --ignore-scripts --no-audit --no-fund",
+    "result": "SUCCESS",
+    "installed_top_level_entries": 43,
+    "node_modules_present": true
+  },
+  "upstream_tests": {
+    "command": "npm test",
+    "declared": "node test/run-all.mjs",
+    "exit_code": 1,
+    "test_directory_present": false,
+    "error": "Error: Cannot find module 'C:\\Users\\rimob\\.zcode\\worktrees\\8319\\Nova ADE\\spikes\\polycode-runtime\\vendor\\polycode\\test\\run-all.mjs'\r",
+    "log_path": "artifacts/p1-upstream-test.log",
+    "outcome": "UPSTREAM_SUITE_UNAVAILABLE"
+  },
+  "consequence": "No pre-modification test baseline exists. All behavioral claims in this spike come from the harness under spikes/polycode-runtime/harness, not from upstream tests."
+}
+
+--- stderr ---
+

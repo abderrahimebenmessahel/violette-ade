@@ -1,0 +1,84 @@
+$ node --import ./harness/register-fake-groq.mjs harness/p4-cancel.mjs
+
+{
+  "status": "NOT_SUPPORTED",
+  "test": "P4",
+  "signalProbe": {
+    "abort_controller_passed": true,
+    "run_settled_after_abort": false,
+    "loop_has_cancel_method": false,
+    "runTurn_signature": "async runTurn({ canon, userMessage, cwd, onEvent, maxIterations, mode, subtype, substrate, permissionMode, permissionSettings, sessionId, hookDir, isSubagent, subagentMaxTurns }) {",
+    "canon_rows_after_abort": [
+      "session_start",
+      "user_intent",
+      "user_turn",
+      "compile_result"
+    ],
+    "conclusion": "AbortSignal was ignored; run remained pending. No cancellation seam in AgenticLoop."
+  },
+  "modelKill": {
+    "mode": "model",
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "reached": "dispatch",
+    "canonRows": [
+      {
+        "index": 0,
+        "type": "session_start"
+      },
+      {
+        "index": 1,
+        "type": "user_intent"
+      },
+      {
+        "index": 2,
+        "type": "user_turn"
+      },
+      {
+        "index": 3,
+        "type": "compile_result"
+      }
+    ],
+    "hasToolStartedRow": false,
+    "hasToolOutcomeRow": false,
+    "hasAgentResponse": false,
+    "hasSessionEnd": false,
+    "stdoutTail": "",
+    "stderrTail": "(node:25324) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+  },
+  "toolKill": {
+    "mode": "tool",
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "reached": "act/tool_call",
+    "canonRows": [
+      {
+        "index": 0,
+        "type": "session_start"
+      },
+      {
+        "index": 1,
+        "type": "user_intent"
+      },
+      {
+        "index": 2,
+        "type": "user_turn"
+      },
+      {
+        "index": 3,
+        "type": "compile_result"
+      }
+    ],
+    "hasToolStartedRow": false,
+    "hasToolOutcomeRow": false,
+    "hasAgentResponse": false,
+    "hasSessionEnd": false,
+    "stdoutTail": "",
+    "stderrTail": "polycode sandbox: platform unsupported, falling back to unsandboxed exec\n(node:22148) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n"
+  }
+}
+
+--- stderr ---
+(node:5256) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

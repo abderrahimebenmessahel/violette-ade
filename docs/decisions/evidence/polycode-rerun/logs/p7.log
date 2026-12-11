@@ -1,0 +1,96 @@
+$ node --import ./harness/register-fake-groq.mjs harness/p7-compile.mjs
+
+{
+  "status": "PARTIAL",
+  "growth": [
+    {
+      "history_rows": 102,
+      "packet_bytes": 658,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 1.0483
+    },
+    {
+      "history_rows": 1002,
+      "packet_bytes": 659,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 0.8737
+    },
+    {
+      "history_rows": 5002,
+      "packet_bytes": 659,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 0.7152
+    },
+    {
+      "history_rows": 20002,
+      "packet_bytes": 660,
+      "estimated_tokens": 165,
+      "selected_rows": 0,
+      "fallback": true,
+      "compiler_provider": "pure-node-fallback",
+      "latency_ms": 1.6374
+    }
+  ],
+  "determinism": {
+    "status": "PASS",
+    "sha256_first": "dee71dbc4d70916a713ad3a9d5021ed4f1e383c92caa9f18d969ad3610aa1667",
+    "sha256_second": "dee71dbc4d70916a713ad3a9d5021ed4f1e383c92caa9f18d969ad3610aa1667",
+    "byte_identical": true,
+    "fixed_selected_row_ids": [
+      2,
+      8,
+      15,
+      22
+    ],
+    "p1_selected_rows": [
+      2,
+      8,
+      15,
+      22
+    ],
+    "p1_fallback": false,
+    "p1_compiler_provider": "groq:llama-3.3-70b-versatile",
+    "p3_selected_rows": [
+      3,
+      9,
+      16
+    ],
+    "p3_fallback": false,
+    "note": "Final assembly is deterministic when selected row IDs and assembly inputs are fixed. The row selector itself is LLM-dependent and is not claimed deterministic.",
+    "different_selector_changes_packet": true,
+    "different_selector_sha256": "ca596524374ec1dafee24c5c88710053da34ed1671f52124aa79c75e727e3160"
+  },
+  "provenance": {
+    "selected_rows": [
+      2,
+      13
+    ],
+    "rendered_rows_in_prompt": [
+      2
+    ],
+    "provenance_gap": true
+  },
+  "budget": {
+    "explicit_budget_parameter": false,
+    "requested_budget_tokens": 8192,
+    "packet_bytes": 205316,
+    "estimated_tokens": 51329,
+    "budget_exceeded": true,
+    "enforcement_observed": false,
+    "note": "compilePacket(canon, userMessage, cwd, groqClient) has no budget/size argument; it computes estimatedTokens but never trims to a budget."
+  }
+}
+
+--- stderr ---
+(node:27244) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+

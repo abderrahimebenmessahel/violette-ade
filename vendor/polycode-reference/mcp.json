@@ -1,0 +1,110 @@
+{
+  "name": "@polylogicai/polycode",
+  "version": "2.0.0-rc.0",
+  "description": "polycode as an MCP server. Runs agentic coding turns with a SHA-256 chained canon log, witness pipeline, and a locked-stack BUILD.website scaffold. Other agents (Claude Desktop, Cursor, Smithery clients) can use polycode as a tool.",
+  "runtime": "node",
+  "entrypoint": "bin/polycode-mcp.mjs",
+  "installCommand": "npm install -g @polylogicai/polycode",
+  "homepage": "https://polylogicai.com/polycode",
+  "author": "Polylogic AI",
+  "license": "MIT",
+  "tools": [
+    {
+      "name": "run_agent_turn",
+      "description": "Run one polycode agent turn on a user prompt. Threads through the full witness pipeline (intent, compile, dispatch, verify, record) and appends every tool call to a SHA-256 chained canon log scoped to the cwd.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "prompt": { "type": "string", "description": "The user prompt for this turn." },
+          "cwd": { "type": "string", "description": "Absolute path of the working directory." }
+        },
+        "required": ["prompt", "cwd"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "completion": { "type": "string" },
+          "tool_calls_made": { "type": "integer" },
+          "witness_verdicts": { "type": "array", "items": { "type": "string" } },
+          "canon_row_shas": { "type": "array", "items": { "type": "string" } },
+          "turn_id": { "type": "string" },
+          "duration_ms": { "type": "integer" }
+        },
+        "required": ["completion", "tool_calls_made", "witness_verdicts", "canon_row_shas"]
+      }
+    },
+    {
+      "name": "get_canon_tail",
+      "description": "Return the last N canon rows for a given cwd. Read-only; does not append to the log.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "n": { "type": "integer", "minimum": 1, "maximum": 500, "description": "Number of rows to return (max 500)." },
+          "cwd": { "type": "string", "description": "Absolute path of the working directory." }
+        },
+        "required": ["n", "cwd"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "canon_path": { "type": "string" },
+          "rows": { "type": "array" },
+          "total_rows": { "type": "integer" }
+        },
+        "required": ["canon_path", "rows", "total_rows"]
+      }
+    },
+    {
+      "name": "replay_turn",
+      "description": "Read-only snapshot at a specific turn (turn_id or row_hash prefix, >=4 chars). Reconstructs the VFS, tool calls, and active intent as of that turn.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "turn_id": { "type": "string", "minLength": 4, "description": "Turn id or prefix (>=4 chars)." },
+          "cwd": { "type": "string", "description": "Absolute path of the working directory." }
+        },
+        "required": ["turn_id", "cwd"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "turn_id": { "type": "string" },
+          "user_message": { "type": "string" },
+          "agent_response": { "type": "string" },
+          "tool_calls": { "type": "array" },
+          "vfs": { "type": "object" },
+          "active_intent": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "generate_site",
+      "description": "Run the BUILD.website locked-stack scaffold (Next.js app-router + Tailwind + shadcn + TypeScript) into a target cwd. Emits 10 scaffold files plus DESIGN.md with a deterministic brand pass keyed off the brief.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "brief": { "type": "string", "description": "A short project brief." },
+          "targetCwd": { "type": "string", "description": "Absolute path where the scaffold should be written." }
+        },
+        "required": ["brief", "targetCwd"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "scaffolded": { "type": "boolean" },
+          "scaffolded_files": { "type": "array", "items": { "type": "string" } },
+          "design_md_present": { "type": "boolean" },
+          "reason": { "type": "string" }
+        },
+        "required": ["scaffolded", "scaffolded_files", "design_md_present"]
+      }
+    }
+  ],
+  "capabilities": {
+    "tools": { "listChanged": false }
+  }
+}
