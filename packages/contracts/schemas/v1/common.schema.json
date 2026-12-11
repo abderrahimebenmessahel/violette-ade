@@ -1,0 +1,617 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOVAADE contract common definitions v1",
+  "description": "Shared definitions for command, event, port, and error schemas. Contract version 1.0.0.",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "UUID (v1-v8), lowercase canonical form."
+    },
+    "slugId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "description": "Project, task, run, or branch identifier."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+      "description": "RFC3339 UTC timestamp with milliseconds."
+    },
+    "canonRef": {
+      "type": "object",
+      "required": [
+        "branchId",
+        "rowIndex"
+      ],
+      "properties": {
+        "branchId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "rowIndex": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "novaError": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "SCHEMA_VERSION_UNSUPPORTED",
+            "ENVELOPE_INVALID",
+            "EVENT_TOO_LARGE",
+            "ILLEGAL_TRANSITION",
+            "RUN_ALREADY_ACTIVE",
+            "RUN_NOT_FOUND",
+            "RUN_TERMINAL",
+            "RUN_BLOCKED",
+            "RUN_HAS_UNRESOLVED_OUTCOMES",
+            "TOOL_NOT_ALLOWED",
+            "TOOL_NOT_FOUND",
+            "TOOL_NOT_APPROVED",
+            "TOOL_ALREADY_FINISHED",
+            "APPROVAL_MISMATCH",
+            "APPROVAL_CONSUMED",
+            "APPROVAL_EXPIRED",
+            "TOOL_IN_PROGRESS",
+            "TOOL_OUTCOME_UNKNOWN",
+            "STALE_BASE",
+            "PATH_ESCAPE",
+            "PATH_CHANGED",
+            "TARGET_NOT_FILE",
+            "POST_HASH_MISMATCH",
+            "PROPOSAL_NOT_FOUND",
+            "PROPOSAL_HASH_MISMATCH",
+            "COMMAND_IN_PROGRESS",
+            "COMMAND_OUTCOME_UNKNOWN",
+            "COMMAND_CONFLICT",
+            "EVENT_GAP",
+            "EVENT_TRUNCATED",
+            "CANON_LOCKED",
+            "CANON_INTEGRITY",
+            "CANON_TRUNCATED_TAIL",
+            "CANON_MALFORMED_ROW",
+            "CANON_HASH_MISMATCH",
+            "CANON_ROW_INDEX_GAP",
+            "COMPILE_BUDGET_EXCEEDED",
+            "COMPILE_UNVERIFIED_CANON",
+            "COMPILE_UNRESOLVED_MISSING",
+            "COMPILE_UNRESOLVED_INVALID",
+            "COMPILE_INVALID_REQUEST",
+            "PROVIDER_CONFIG_REQUIRED",
+            "PROVIDER_OUTPUT_TOO_LARGE",
+            "PROVIDER_ABORTED",
+            "PROVIDER_FAILED",
+            "FRAME_TOO_LARGE",
+            "PARSE_ERROR",
+            "INVALID_PARAMS",
+            "METHOD_NOT_FOUND",
+            "BACKPRESSURE",
+            "INTERNAL_ERROR",
+            "NOT_IMPLEMENTED"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "True only when the same commandId may be retried: no side effect occurred."
+        },
+        "details": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "runPolicy": {
+      "type": "object",
+      "required": [
+        "approvalMode",
+        "maxOutputBytes"
+      ],
+      "properties": {
+        "approvalMode": {
+          "enum": [
+            "all",
+            "mutations_only"
+          ]
+        },
+        "maxOutputBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 262144
+        }
+      },
+      "additionalProperties": false
+    },
+    "toolName": {
+      "enum": [
+        "read",
+        "write",
+        "edit"
+      ]
+    },
+    "readToolArguments": {
+      "type": "object",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseContentHash": {
+          "type": "null"
+        }
+      },
+      "additionalProperties": false
+    },
+    "writeToolArguments": {
+      "type": "object",
+      "required": [
+        "path",
+        "content",
+        "baseContentHash"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "string"
+        },
+        "baseContentHash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "editToolArguments": {
+      "type": "object",
+      "required": [
+        "path",
+        "oldText",
+        "newText",
+        "baseContentHash"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oldText": {
+          "type": "string",
+          "minLength": 1
+        },
+        "newText": {
+          "type": "string"
+        },
+        "baseContentHash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "blobResultRef": {
+      "type": "object",
+      "required": [
+        "ref",
+        "bytes",
+        "hash"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hash": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "patchSummary": {
+      "type": "object",
+      "required": [
+        "hash",
+        "bytes",
+        "addedLines",
+        "removedLines"
+      ],
+      "properties": {
+        "hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "addedLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removedLines": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "reconciliationEvidence": {
+      "type": "object",
+      "required": [
+        "targetPath",
+        "baseContentHash",
+        "plannedPostContentHash",
+        "observedContentHash",
+        "tempPresent",
+        "preImageRef"
+      ],
+      "properties": {
+        "targetPath": {
+          "type": "string"
+        },
+        "baseContentHash": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plannedPostContentHash": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedContentHash": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tempPresent": {
+          "type": "boolean"
+        },
+        "preImageRef": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "commandEnvelope": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "commandId",
+        "eventId",
+        "seq",
+        "projectId",
+        "taskId",
+        "runId",
+        "causationId",
+        "correlationId",
+        "timestamp",
+        "type",
+        "canonRef",
+        "payload"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "commandId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "eventId": {
+          "type": "null"
+        },
+        "seq": {
+          "type": "null"
+        },
+        "projectId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "taskId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/slugId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "causationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "correlationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "type": {
+          "enum": [
+            "command.task.start",
+            "command.run.cancel",
+            "command.tool.propose",
+            "command.tool.decide",
+            "command.tool.execute",
+            "command.tool.reconcile",
+            "command.session.note"
+          ]
+        },
+        "canonRef": {
+          "type": "null"
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "eventEnvelope": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "eventId",
+        "commandId",
+        "seq",
+        "projectId",
+        "taskId",
+        "runId",
+        "causationId",
+        "correlationId",
+        "timestamp",
+        "type",
+        "canonRef",
+        "payload"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "eventId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "commandId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "projectId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "taskId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/slugId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/slugId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "causationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "correlationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timestamp": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "type": {
+          "enum": [
+            "runtime.started",
+            "runtime.restarted",
+            "user.message",
+            "run.started",
+            "run.blocked",
+            "run.unblocked",
+            "run.cancel_requested",
+            "run.cancelled",
+            "run.completed",
+            "run.failed",
+            "provider.started",
+            "provider.message_completed",
+            "provider.aborted",
+            "provider.failed",
+            "session.summary_appended",
+            "tool.proposed",
+            "tool.approval_requested",
+            "tool.approved",
+            "tool.denied",
+            "tool.cancelled",
+            "tool.aborted",
+            "tool.started",
+            "tool.finished",
+            "tool.failed",
+            "tool.outcome_unknown",
+            "tool.reconciled",
+            "command.received",
+            "command.completed"
+          ]
+        },
+        "canonRef": {
+          "$ref": "#/$defs/canonRef"
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "streamFrame": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "frameId",
+        "streamId",
+        "frameSeq",
+        "projectId",
+        "taskId",
+        "runId",
+        "timestamp",
+        "type",
+        "durable",
+        "payload"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.0.0"
+        },
+        "frameId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "streamId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "frameSeq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "projectId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "taskId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "runId": {
+          "$ref": "#/$defs/slugId"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "type": {
+          "enum": [
+            "provider.delta",
+            "tool.progress"
+          ]
+        },
+        "durable": {
+          "const": false
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": [
+                "message"
+              ],
+              "properties": {
+                "message": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
