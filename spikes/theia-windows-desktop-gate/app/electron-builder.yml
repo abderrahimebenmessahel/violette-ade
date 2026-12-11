@@ -1,0 +1,39 @@
+appId: dev.novaade.theia-desktop-gate
+productName: Nova ADE Desktop Gate
+copyright: Nova ADE feasibility gate (unsigned, not for distribution)
+
+directories:
+  output: dist
+
+# Theia bundles all extension frontend/backend code into lib/. The workspace
+# package is build-time input only; it is not required at runtime.
+files:
+  - lib/**/*
+  - src-gen/**/*
+  - package.json
+  - "!**/*.map"
+
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/node-pty/**"
+  - "node_modules/drivelist/**"
+  - "node_modules/native-keymap/**"
+  - "node_modules/keytar/**"
+
+# Monaco must open the sample files through real file:// URIs, so keep them
+# outside the asar archive.
+extraResources:
+  - from: sample-workspace
+    to: sample-workspace
+
+# Native modules are prepared explicitly by scripts/prepare-native.mjs so the
+# gate can prove which ABI each binary targets.
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+
+win:
+  target:
+    - dir
+  signAndEditExecutable: false

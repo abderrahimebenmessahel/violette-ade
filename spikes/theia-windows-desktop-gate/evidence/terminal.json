@@ -1,0 +1,186 @@
+{
+  "test": "G5-terminal-node-pty",
+  "runId": "2026-12-11T15-59-29-735Z",
+  "startedAt": "2026-12-11T15:59:29.735Z",
+  "port": 3213,
+  "checks": {
+    "theiaTerminalOpened": true,
+    "theiaTerminalAcceptedInput": true,
+    "theiaTerminalClosed": true,
+    "theiaTerminalReopened": true,
+    "nodePtyLoaded": true,
+    "ptyCommandOutput": true,
+    "ptyInput": true,
+    "ptyTerminate": true,
+    "ptyReopen": true,
+    "native:node-pty": true,
+    "native:keytar": true,
+    "native:drivelist": true,
+    "native:native-keymap": true,
+    "nativeFfmpegResolved": true
+  },
+  "evidence": {
+    "terminalUi": {
+      "ok": true,
+      "steps": [
+        {
+          "name": "create-terminal",
+          "ok": true,
+          "detail": "terminal id 2112802644"
+        },
+        {
+          "name": "command-output",
+          "ok": true,
+          "detail": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\rimob>echo THEIA_UI_OK\nTHEIA_UI_OK\n\nC:\\Users\\rimob>\n\n\n\n\n\n\n\n"
+        },
+        {
+          "name": "close-terminal",
+          "ok": true
+        },
+        {
+          "name": "reopen-terminal",
+          "ok": true,
+          "detail": "terminal id 612832121"
+        },
+        {
+          "name": "reopened-command-output",
+          "ok": true,
+          "detail": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\rimob>echo THEIA_REOPEN_OK\nTHEIA_REOPEN_OK\n\nC:\\Users\\rimob>\n\n\n\n\n\n\n\n"
+        }
+      ],
+      "firstBuffer": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\rimob>echo THEIA_UI_OK\nTHEIA_UI_OK\n\nC:\\Users\\rimob>\n\n\n\n\n\n\n\n",
+      "secondBuffer": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\rimob>echo THEIA_REOPEN_OK\nTHEIA_REOPEN_OK\n\nC:\\Users\\rimob>\n\n\n\n\n\n\n\n"
+    },
+    "pty": {
+      "collectedAt": 1797004780865,
+      "ok": true,
+      "steps": [
+        {
+          "name": "load-node-pty",
+          "ok": true,
+          "detail": "version 1.2.0-beta.12"
+        },
+        {
+          "name": "spawn-terminal",
+          "ok": true,
+          "detail": "C:\\WINDOWS\\system32\\cmd.exe"
+        },
+        {
+          "name": "run-command-output",
+          "ok": true,
+          "detail": "echo GATE_READY"
+        },
+        {
+          "name": "verify-command-output",
+          "ok": true,
+          "detail": "echo GATE_OUTPUT_123"
+        },
+        {
+          "name": "send-input",
+          "ok": true,
+          "detail": "set /p GATE_INPUT= then hello-from-gate"
+        },
+        {
+          "name": "terminate-process",
+          "ok": true,
+          "detail": "exit code 0"
+        },
+        {
+          "name": "reopen-terminal",
+          "ok": true,
+          "detail": "second pty after first exit"
+        }
+      ],
+      "rawOutput": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_READY\r\n\u001b[?25lGATE_READY\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\r\nGATE_OUTPUT_123\u001b[10;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hset /p GATE_INPUT=\r\n\u001b]0;C:\\WINDOWS\\system32\\cmd.exe - set  /p GATE_INPUT=\u0007hello-from-gate\r\n\r\nC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007echo GATE_INPUT_WAS:%GATE_INPUT%\r\n\u001b[?25lGATE_INPUT_WAS:hello-from-gate\u001b[16;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hexit\r\n\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_REOPEN_OK\r\n\u001b[?25lGATE_REOPEN_OK\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>exit\r\n\u001b[?25h",
+      "cleanOutput": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_READY\nGATE_READYC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\nGATE_OUTPUT_123C:\\Users\\rimob\\AppData\\Local\\Temp>set /p GATE_INPUT=\nhello-from-gate\n\nC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_INPUT_WAS:%GATE_INPUT%\nGATE_INPUT_WAS:hello-from-gateC:\\Users\\rimob\\AppData\\Local\\Temp>exit\nMicrosoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_REOPEN_OK\nGATE_REOPEN_OKC:\\Users\\rimob\\AppData\\Local\\Temp>exit\n",
+      "exitCode": 0,
+      "nodePtyVersion": "1.2.0-beta.12",
+      "versions": {
+        "node": "22.24.0",
+        "modules": "127",
+        "napi": "10",
+        "platform": "win32",
+        "arch": "x64"
+      }
+    },
+    "native": {
+      "collectedAt": 1797004781361,
+      "platform": "win32",
+      "arch": "x64",
+      "versions": {
+        "node": "22.24.0",
+        "modules": "127",
+        "napi": "10",
+        "v8": "12.4.254.21-node.57",
+        "platform": "win32",
+        "arch": "x64"
+      },
+      "modules": [
+        {
+          "name": "node-pty",
+          "resolvedVersion": "1.2.0-beta.12",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\node-pty\\lib\\index.js",
+          "loaded": true,
+          "detail": "createTerminal export present"
+        },
+        {
+          "name": "keytar",
+          "resolvedVersion": "7.9.0",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\keytar\\lib\\keytar.js",
+          "loaded": true,
+          "detail": "Windows Credential Manager set/get round-trip ok"
+        },
+        {
+          "name": "drivelist",
+          "resolvedVersion": "12.0.2",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\drivelist\\js\\index.js",
+          "loaded": true,
+          "detail": "enumerated 1 drive(s)"
+        },
+        {
+          "name": "native-keymap",
+          "resolvedVersion": "2.5.0",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\native-keymap\\index.js",
+          "loaded": true,
+          "detail": "getKeyMap() returned a key map"
+        },
+        {
+          "name": "@theia/ffmpeg",
+          "resolvedVersion": "1.77.1",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
+          "loaded": true,
+          "detail": "exports present; resolved D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\electron\\dist\\ffmpeg.dll"
+        },
+        {
+          "name": "@theia/terminal",
+          "loaded": false,
+          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\terminal\\package.json"
+        },
+        {
+          "name": "@theia/process",
+          "loaded": false,
+          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\process\\package.json"
+        }
+      ]
+    },
+    "gateInfo": {
+      "serverPid": 24560,
+      "bootId": "afe144fa-cb0d-4aa5-8071-d796c49e7110",
+      "startedAt": 1797004772302,
+      "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\terminal-2026-12-11T15-59-29-735Z\\events.jsonl",
+      "journalEvents": 0,
+      "port": 3213,
+      "selftest": false,
+      "versions": {
+        "node": "22.24.0",
+        "modules": "127",
+        "napi": "10",
+        "v8": "12.4.254.21-node.57",
+        "platform": "win32",
+        "arch": "x64"
+      }
+    }
+  },
+  "passed": true,
+  "finishedAt": "2026-12-11T15:59:41.418Z"
+}

@@ -1,0 +1,21 @@
+
+> nova-ade-theia-desktop-gate@0.0.0 test:protocol
+> npm run build:extension && node --test packages/gate-task-shell/test/*.test.mjs
+
+
+> nova-ade-theia-desktop-gate@0.0.0 build:extension
+> tsc -p packages/gate-task-shell/tsconfig.json
+
+✔ run pauses at approval, resumes on approve, and journals contiguous seq (369.6252ms)
+✔ restart loads the journal and preserves completed state (68.1562ms)
+✔ restart during an active run appends run-interrupted instead of resuming (67.3561ms)
+✔ offline-runtime events replay after restart without duplicate rendering (52.1128ms)
+✔ accumulator buffers out-of-order events and ignores cross-task events (0.2952ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 642.3259

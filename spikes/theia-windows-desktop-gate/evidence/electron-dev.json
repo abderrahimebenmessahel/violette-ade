@@ -1,0 +1,161 @@
+{
+  "test": "G1-electron-development-launch",
+  "runId": "2026-12-11T16-00-44-070Z",
+  "startedAt": "2026-12-11T16:00:44.071Z",
+  "checks": {
+    "workbenchWindowOpened": true,
+    "taskConsoleRendered": true,
+    "customCommandContributionLoaded": true,
+    "backendForkedUnderElectron": true,
+    "alphaRunReachedApproval": true,
+    "alphaRunCompleted": true,
+    "nativeModulesLoadedInElectron": true,
+    "nodePtyInElectron": true,
+    "theiaTerminalRenderedInElectron": true
+  },
+  "evidence": {
+    "taskConsoleText": "Nova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeterTask Beta - Draft release notes\nState: idle\nlastSeq: 0\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 0 | replayed: 0 | offline-runtime replayed: 0 | duplicates ignored: 0\nNo events yet. Press Start to stream the deterministic gate runtime.",
+    "gateInfo": {
+      "serverPid": 19268,
+      "bootId": "76ae424c-87e9-4177-8b07-cb995371eefe",
+      "startedAt": 1797004845841,
+      "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\electron-dev-2026-12-11T16-00-44-070Z\\events.jsonl",
+      "journalEvents": 0,
+      "port": 53017,
+      "selftest": false,
+      "versions": {
+        "node": "24.22.3",
+        "electron": "45.4.1",
+        "modules": "150",
+        "napi": "10",
+        "v8": "15.6.75.57-electron.c2a1644ee688c616",
+        "platform": "win32",
+        "arch": "x64"
+      }
+    },
+    "native": {
+      "collectedAt": 1797004855477,
+      "platform": "win32",
+      "arch": "x64",
+      "versions": {
+        "node": "24.22.3",
+        "electron": "45.4.1",
+        "modules": "150",
+        "napi": "10",
+        "v8": "15.6.75.57-electron.c2a1644ee688c616",
+        "chrome": "156.0.8078.100",
+        "platform": "win32",
+        "arch": "x64"
+      },
+      "modules": [
+        {
+          "name": "node-pty",
+          "resolvedVersion": "1.2.0-beta.12",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\node-pty\\lib\\index.js",
+          "loaded": true,
+          "detail": "createTerminal export present"
+        },
+        {
+          "name": "keytar",
+          "resolvedVersion": "7.9.0",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\keytar\\lib\\keytar.js",
+          "loaded": true,
+          "detail": "Windows Credential Manager set/get round-trip ok"
+        },
+        {
+          "name": "drivelist",
+          "resolvedVersion": "12.0.2",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\drivelist\\js\\index.js",
+          "loaded": true,
+          "detail": "enumerated 1 drive(s)"
+        },
+        {
+          "name": "native-keymap",
+          "resolvedVersion": "2.5.0",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\native-keymap\\index.js",
+          "loaded": true,
+          "detail": "getKeyMap() returned a key map"
+        },
+        {
+          "name": "@theia/ffmpeg",
+          "resolvedVersion": "1.77.1",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
+          "loaded": true,
+          "detail": "exports present; resolved D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\electron\\dist\\ffmpeg.dll"
+        },
+        {
+          "name": "@theia/terminal",
+          "loaded": false,
+          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\terminal\\package.json"
+        },
+        {
+          "name": "@theia/process",
+          "loaded": false,
+          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\process\\package.json"
+        }
+      ]
+    },
+    "pty": {
+      "collectedAt": 1797004858937,
+      "ok": true,
+      "steps": [
+        {
+          "name": "load-node-pty",
+          "ok": true,
+          "detail": "version 1.2.0-beta.12"
+        },
+        {
+          "name": "spawn-terminal",
+          "ok": true,
+          "detail": "C:\\WINDOWS\\system32\\cmd.exe"
+        },
+        {
+          "name": "run-command-output",
+          "ok": true,
+          "detail": "echo GATE_READY"
+        },
+        {
+          "name": "verify-command-output",
+          "ok": true,
+          "detail": "echo GATE_OUTPUT_123"
+        },
+        {
+          "name": "send-input",
+          "ok": true,
+          "detail": "set /p GATE_INPUT= then hello-from-gate"
+        },
+        {
+          "name": "terminate-process",
+          "ok": true,
+          "detail": "exit code 0"
+        },
+        {
+          "name": "reopen-terminal",
+          "ok": true,
+          "detail": "second pty after first exit"
+        }
+      ],
+      "rawOutput": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_READY\r\n\u001b[?25lGATE_READY\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\r\nGATE_OUTPUT_123\u001b[10;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hset /p GATE_INPUT=\r\n\u001b]0;C:\\WINDOWS\\system32\\cmd.exe - set  /p GATE_INPUT=\u0007hello-from-gate\r\n\r\nC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007echo GATE_INPUT_WAS:%GATE_INPUT%\r\n\u001b[?25lGATE_INPUT_WAS:hello-from-gate\u001b[16;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hexit\r\n\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_REOPEN_OK\r\n\u001b[?25lGATE_REOPEN_OK\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>exit\r\n\u001b[?25h",
+      "cleanOutput": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_READY\nGATE_READYC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\nGATE_OUTPUT_123C:\\Users\\rimob\\AppData\\Local\\Temp>set /p GATE_INPUT=\nhello-from-gate\n\nC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_INPUT_WAS:%GATE_INPUT%\nGATE_INPUT_WAS:hello-from-gateC:\\Users\\rimob\\AppData\\Local\\Temp>exit\nMicrosoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_REOPEN_OK\nGATE_REOPEN_OKC:\\Users\\rimob\\AppData\\Local\\Temp>exit\n",
+      "exitCode": 0,
+      "nodePtyVersion": "1.2.0-beta.12",
+      "versions": {
+        "node": "24.22.3",
+        "electron": "45.4.1",
+        "modules": "150",
+        "napi": "10",
+        "platform": "win32",
+        "arch": "x64"
+      }
+    },
+    "terminalDom": {
+      "xterm": 3,
+      "terminalContainer": 6,
+      "text": ""
+    },
+    "bodyText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\napp - Nova ADE Desktop Gate\nProblems\nC:\\WINDOWS\\SYSTEM32\\cmd.exe\nC:\\WINDOWS\\SYSTEM32\\cmd.exe\nC:\\WINDOWS\\SYSTEM32\\cmd.exe\ncmd\ncmd\ncmd\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeterTask Beta - Draft release notes\nState: completed\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 9 | replayed: 0 | offline-runtime replayed: 0 | duplicates ignored: 0\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nApproved by the user\nalpha#6Approval approved (alpha-approval-1)\nalpha#7agent: Approval granted. Applying the staged change.\nalpha#8agent: Change staged at sample-workspace/src/greeter.proposed.ts.\nalpha#9Run finished: completed\n0\n0",
+    "consoleErrors": []
+  },
+  "passed": true,
+  "finishedAt": "2026-12-11T16:01:00.315Z"
+}

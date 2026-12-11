@@ -1,0 +1,19 @@
+
+> theia clean
+
+> theia build --mode development
+[build/browser] Build started
+
+[build/browser] Finished with 0 errors in 1322ms.
+
+[build/node] Build started
+
+[build/node] Finished with 0 errors in 680ms.
+
+[build/electron] Build started
+
+[build/electron] Finished with 0 errors in 63ms.
+
+Found cached ffmpeg library.
+Successfully replaced "D:\Nova ADE-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\electron\dist\ffmpeg.dll".
+"D:\Nova ADE-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\electron\dist\ffmpeg.dll" does not contain proprietary codecs (13 found).

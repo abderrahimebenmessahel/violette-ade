@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": {
+    "transportWentOffline": true,
+    "transportReconnected": true,
+    "bootIdChanged": true,
+    "serverPidChanged": true,
+    "threeOfflineEventsReplayed": true,
+    "offlineCounterIsThree": true,
+    "gapReplayReported": true,
+    "noDuplicateSeq": true,
+    "transcriptRenderedEachOnce": true,
+    "runMarkedInterrupted": true,
+    "interruptedEventPresent": true,
+    "noDuplicateRendering": true
+  }
+}

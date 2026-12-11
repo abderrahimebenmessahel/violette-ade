@@ -1,0 +1,393 @@
+{
+  "generatedAt": "2026-12-11T16:04:53.171Z",
+  "sourceRoot": "packages/gate-task-shell/src",
+  "deepImports": [
+    {
+      "specifier": "@theia/core/lib/browser/diff-uris",
+      "package": "@theia/core",
+      "subpath": "lib/browser/diff-uris",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/task-console-widget.tsx"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/frontend-application",
+      "package": "@theia/core",
+      "subpath": "lib/browser/frontend-application",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/contribution.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/frontend-application-contribution",
+      "package": "@theia/core",
+      "subpath": "lib/browser/frontend-application-contribution",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/contribution.ts",
+        "packages/gate-task-shell/src/browser/frontend-module.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/messaging/service-connection-provider",
+      "package": "@theia/core",
+      "subpath": "lib/browser/messaging/service-connection-provider",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/runtime-client.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/messaging/ws-connection-source",
+      "package": "@theia/core",
+      "subpath": "lib/browser/messaging/ws-connection-source",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/runtime-client.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/opener-service",
+      "package": "@theia/core",
+      "subpath": "lib/browser/opener-service",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/task-console-widget.tsx"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/shell/application-shell",
+      "package": "@theia/core",
+      "subpath": "lib/browser/shell/application-shell",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/contribution.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/browser/widgets/react-widget",
+      "package": "@theia/core",
+      "subpath": "lib/browser/widgets/react-widget",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/task-console-widget.tsx"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/common/command",
+      "package": "@theia/core",
+      "subpath": "lib/common/command",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/contribution.ts",
+        "packages/gate-task-shell/src/browser/frontend-module.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/common/event",
+      "package": "@theia/core",
+      "subpath": "lib/common/event",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/runtime-client.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/common/messaging/handler",
+      "package": "@theia/core",
+      "subpath": "lib/common/messaging/handler",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/node/backend-module.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/common/messaging/proxy-factory",
+      "package": "@theia/core",
+      "subpath": "lib/common/messaging/proxy-factory",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/runtime-client.ts",
+        "packages/gate-task-shell/src/node/backend-module.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/common/uri",
+      "package": "@theia/core",
+      "subpath": "lib/common/uri",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/task-console-widget.tsx"
+      ]
+    },
+    {
+      "specifier": "@theia/core/lib/node/backend-global",
+      "package": "@theia/core",
+      "subpath": "lib/node/backend-global",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/node/server.ts"
+      ]
+    },
+    {
+      "specifier": "@theia/terminal/lib/browser/base/terminal-service",
+      "package": "@theia/terminal",
+      "subpath": "lib/browser/base/terminal-service",
+      "deep": true,
+      "files": [
+        "packages/gate-task-shell/src/browser/task-console-widget.tsx"
+      ]
+    }
+  ],
+  "summary": {
+    "importSpecifiers": 15,
+    "deepImportSpecifiers": 15,
+    "packages": 2,
+    "deprecatedSymbols": {
+      "WebSocketConnectionProvider": 0,
+      "Module._load": 0
+    }
+  },
+  "licenses": {
+    "packageCount": 865,
+    "counts": {
+      "MIT": 673,
+      "ISC": 61,
+      "Apache-2.0": 35,
+      "BSD-3-Clause": 28,
+      "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0": 22,
+      "BlueOak-1.0.0": 12,
+      "BSD-2-Clause": 9,
+      "(MIT OR CC0-1.0)": 3,
+      "(MPL-2.0 OR Apache-2.0)": 2,
+      "Unlicense": 2,
+      "UNKNOWN": 2,
+      "(WTFPL OR MIT)": 2,
+      "CC0-1.0": 1,
+      "EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0": 1,
+      "CC-BY-4.0": 1,
+      "Python-2.0": 1,
+      "(Apache-2.0 AND MIT)": 1,
+      "MIT/X11": 1,
+      "(MIT OR WTFPL)": 1,
+      "(OFL-1.1 AND MIT)": 1,
+      "LGPL-2.1+": 1,
+      "Public Domain": 1,
+      "(BSD-2-Clause OR MIT OR Apache-2.0)": 1,
+      "WTFPL OR ISC": 1,
+      "WTFPL": 1,
+      "0BSD": 1
+    },
+    "reviewItems": [
+      {
+        "name": "@theia/bundle-plugin",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "buffers",
+        "version": "0.1.1",
+        "license": "UNKNOWN"
+      },
+      {
+        "name": "jschardet",
+        "version": "2.3.0",
+        "license": "LGPL-2.1+"
+      },
+      {
+        "name": "union",
+        "version": "0.5.0",
+        "license": "UNKNOWN"
+      }
+    ],
+    "otherLicenses": [
+      {
+        "name": "@theia/application-manager",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/application-package",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/cli",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/core",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/editor",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/electron",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/ffmpeg",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/file-search",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/filesystem",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/localization-manager",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/markers",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/monaco",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/outline-view",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/ovsx-client",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/plugin-utils",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/preferences",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/process",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/request",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/terminal",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/userstorage",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/variable-resolver",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@theia/workspace",
+        "version": "1.77.1",
+        "license": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+      },
+      {
+        "name": "@vscode/codicons",
+        "version": "0.0.45",
+        "license": "CC-BY-4.0"
+      },
+      {
+        "name": "bytesish",
+        "version": "0.4.4",
+        "license": "(Apache-2.0 AND MIT)"
+      },
+      {
+        "name": "chainsaw",
+        "version": "0.1.0",
+        "license": "MIT/X11"
+      },
+      {
+        "name": "dompurify",
+        "version": "3.2.7",
+        "license": "(MPL-2.0 OR Apache-2.0)"
+      },
+      {
+        "name": "dompurify",
+        "version": "3.5.1",
+        "license": "(MPL-2.0 OR Apache-2.0)"
+      },
+      {
+        "name": "expand-template",
+        "version": "2.0.3",
+        "license": "(MIT OR WTFPL)"
+      },
+      {
+        "name": "font-awesome",
+        "version": "4.7.0",
+        "license": "(OFL-1.1 AND MIT)"
+      },
+      {
+        "name": "jsonify",
+        "version": "0.0.1",
+        "license": "Public Domain"
+      },
+      {
+        "name": "opener",
+        "version": "1.5.2",
+        "license": "(WTFPL OR MIT)"
+      },
+      {
+        "name": "rc",
+        "version": "1.2.8",
+        "license": "(BSD-2-Clause OR MIT OR Apache-2.0)"
+      },
+      {
+        "name": "sanitize-filename",
+        "version": "1.6.5",
+        "license": "WTFPL OR ISC"
+      },
+      {
+        "name": "type-fest",
+        "version": "0.21.3",
+        "license": "(MIT OR CC0-1.0)"
+      },
+      {
+        "name": "type-fest",
+        "version": "0.13.1",
+        "license": "(MIT OR CC0-1.0)"
+      },
+      {
+        "name": "type-fest",
+        "version": "2.19.0",
+        "license": "(MIT OR CC0-1.0)"
+      },
+      {
+        "name": "utf8-byte-length",
+        "version": "1.0.5",
+        "license": "(WTFPL OR MIT)"
+      }
+    ]
+  }
+}
