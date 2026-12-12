@@ -108,7 +108,20 @@ the standard toolchain gate and must not be used for release.
 
 ## 5. CI
 
-`.github/workflows/windows-packaged-lifecycle.yml` runs the same standard path
-on `windows-latest`, then the packaged lifecycle scenarios and the unsigned
-assertion. It was not executed in this environment because the repository has
-no git remote and publishing one was not authorized.
+`.github/workflows/windows-packaged-lifecycle.yml` runs the same standard path on
+`windows-latest`, plus `verify:unsigned`, `verify:no-shims`,
+`ci:assert-standard`, the unit tests, all three packaged lifecycle scenarios and
+the package metrics, then uploads the unsigned package and the evidence as
+artifacts. It rejects `NOVA_GATE_ALLOW_PREBUILT` / `NOVA_GATE_NATIVE_PREBUILT`
+and refuses any packaged addon that does not match the binary compiled by that
+run.
+
+**It has been executed.** On 2026-12-12 the workflow ran on a private repository
+(`win25-vs2026`, Visual Studio 2026 Enterprise, pinned MSVC `14.44.35207`,
+Windows SDK `10.0.26100.0`), compiled the three source-only addons with
+`cl.exe`/`link.exe`, packaged the app unsigned and passed 12/12 unit tests and
+58/58 packaged lifecycle checks. Two attempts of the tested commit passed; one
+earlier run failed in the unsigned assertion because of a PowerShell
+module-autoload defect in the check, which was fixed. Repository, commit, run
+URLs, artifact SHA-256 values and the remaining limitations are recorded in
+[CI_RESULT.md](CI_RESULT.md).
