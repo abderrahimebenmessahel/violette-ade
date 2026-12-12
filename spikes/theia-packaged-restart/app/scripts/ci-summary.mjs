@@ -20,6 +20,10 @@ const lines = ['## Windows standard-toolchain gate', ''];
 lines.push(`- run: \`${process.env.GITHUB_RUN_ID ?? 'local'}\` attempt ${process.env.GITHUB_RUN_ATTEMPT ?? '-'}`);
 lines.push(`- ref: \`${process.env.GITHUB_REF ?? '-'}\` @ \`${(process.env.GITHUB_SHA ?? '-').slice(0, 12)}\``);
 lines.push(`- runner: \`${process.env.RUNNER_NAME ?? '-'}\` (\`${process.env.ImageOS ?? '-'}\` ${process.env.ImageVersion ?? ''})`);
+const context = read('run-context.json');
+if (context?.startedAt) {
+    lines.push(`- evidence started: \`${context.startedAt}\` (committed baseline moved to evidence/committed-baseline)`);
+}
 lines.push('');
 
 const preflight = read('ci-preflight.json');
@@ -82,9 +86,9 @@ if (noShims) {
 }
 
 const guard = read('ci-standard-toolchain.json');
+lines.push('### CI standard-toolchain guard');
+lines.push('');
 if (guard) {
-    lines.push('### CI standard-toolchain guard');
-    lines.push('');
     lines.push(`- passed: **${guard.passed}**`);
     if ((guard.failures ?? []).length > 0) {
         lines.push('');
@@ -92,18 +96,22 @@ if (guard) {
             lines.push(`- FAIL \`${failure.id}\`${failure.detail ? `: ${failure.detail}` : ''}`);
         }
     }
-    lines.push('');
+} else {
+    lines.push('- not run (earlier step failed)');
 }
+lines.push('');
 
 const lifecycle = read('packaged-lifecycle.json');
+lines.push('### Packaged lifecycle');
+lines.push('');
 if (lifecycle) {
-    lines.push('### Packaged lifecycle');
-    lines.push('');
     for (const [scenario, result] of Object.entries(lifecycle.scenarios ?? {})) {
         lines.push(`- ${scenario}: **${result.passed}** (${result.error ?? 'ok'})`);
     }
-    lines.push('');
+} else {
+    lines.push('- not run (earlier step failed)');
 }
+lines.push('');
 
 fs.appendFileSync(out, `${lines.join('\n')}\n`);
 console.log(lines.join('\n'));
