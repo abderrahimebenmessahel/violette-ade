@@ -266,11 +266,11 @@ package size, `app.asar` size and file count, but **not the same bytes**:
 - package prebuilds are stable (`keytar` `90e35de8…` in both);
 - the packaged exe SHA-256 also differs (`3382a891…` vs `ca86b4d5…`).
 
-The native scripts invoke `link.exe` without `/Brepro`, so the PE timestamp (and
-the absolute PDB path) make each compile byte-different. The packaged exe is
-content-bound: a local control test that changed only `package.json` changed the
-exe hash deterministically, and re-packaging unchanged input reproduced the same
-hash twice.
+The native scripts invoke `link.exe` without `/Brepro`, so MSVC records a
+per-link PE timestamp and an absolute PDB path; that alone is enough to make
+each compile byte-different. The packaged exe is content-bound: a local control
+test that changed only `package.json` changed the exe hash deterministically,
+and re-packaging unchanged input reproduced the same hash twice.
 
 Consequence for the gate's wording: this run proves the **standard toolchain
 path, provenance of the compiled addons and behavioural lifecycle**, and it
