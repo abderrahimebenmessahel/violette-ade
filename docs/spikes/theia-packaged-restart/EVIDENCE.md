@@ -168,11 +168,12 @@ events, and did not start a new run. `reopenToReadyMs = 3.6 s`.
 
 ## 4. D3 — token adapter
 
-Unit tests (5/5) in `npm run test:unit`:
+Unit tests (6/6) in `npm run test:unit`:
 
 - Electron mode never fetches and reports `electron-token-is-main-process-scoped`.
 - Browser mode issues `GET <pathname>?gateTokenRefresh=<ts>` with
-  `cache: no-store`, `credentials: same-origin`.
+  `cache: no-store`, `credentials: same-origin`, preserving an existing query
+  string with `&`.
 - Browser 403 is reported as `refreshed: false`, not as recovery.
 - Fetch failure while the backend is down is reported as `fetch-failed:...`.
 - Renderer detection covers `process.versions.electron`, the preload bridge, and

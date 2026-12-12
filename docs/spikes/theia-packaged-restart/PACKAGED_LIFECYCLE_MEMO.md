@@ -13,7 +13,7 @@
 |---|---|---|
 | **D1 — reproducible build** | **PASS for lockfile/install/build/package/unsigned artifact; INCONCLUSIVE for the standard native toolchain and for CI execution.** | Clean rebuild from the committed lockfile took **92.7 s** and produced an unsigned **546,156,564 B** package. Native addons used an explicit `prebuilt-fallback` because this machine has no VS Build Tools/SDK and no admin rights. The CI workflow is committed but was not executed: the repository has **no git remote**, and publishing one was not authorized. |
 | **D2 — packaged backend restart** | **PASS** | Real `taskkill` of the forked backend in the packaged app; same-port supervisor restart; transcript survived; resubscribe used `afterSeq=5`; 3 downtime events replayed; state `interrupted`; 0 duplicates; no reload. Also passes with all windows closed and reopened. 58/58 packaged checks across the three scenarios. |
-| **D3 — token rotation** | **PASS for the adapter and packaged no-op; INCONCLUSIVE for browser rotation under proxies/multi-tab.** | Adapter isolated and unit-tested (5 cases). Packaged restart observes `electron-security-token`, no fetch, no 403. Stock behavior documented in [TOKEN_ADAPTER.md](TOKEN_ADAPTER.md). |
+| **D3 — token rotation** | **PASS for the adapter and packaged no-op; INCONCLUSIVE for browser rotation under proxies/multi-tab.** | Adapter isolated and unit-tested (6 cases). Packaged restart observes `electron-security-token`, no fetch, no 403. Stock behavior documented in [TOKEN_ADAPTER.md](TOKEN_ADAPTER.md). |
 | **D4 — packaged multi-window** | **PASS** | Two real `BrowserWindow`s: A scoped to alpha, B to alpha+beta. A's socket was closed while B stayed live and streamed beta; A reconnected with `afterSeq=5`; both survived a backend kill; no cross-task leakage. |
 | **D5 — budgets** | **PASS against all proposed budgets** | See §6. Measurements are from the clean-built unsigned package. |
 
@@ -192,7 +192,7 @@ The adapter is a small class with no Theia/Electron imports in its core logic:
 - **Browser mode:** `GET <pathname>?gateTokenRefresh=<ts>` with `cache: no-store`, `credentials: same-origin`, then `socket.connect()`. This makes the restarted backend reissue the rotated `theia-connection-token` cookie before socket.io retries.
 - **Electron mode:** no fetch; returns `electron-token-is-main-process-scoped`; the supervisor still asks socket.io to reconnect. The token belongs to the unchanged main process.
 
-Unit tests (5/5, `npm run test:unit`) cover: Electron no-op, browser success and request shape, 403 rejection, fetch failure while the backend is down, and renderer-mode detection.
+Unit tests (6/6, `npm run test:unit`) cover: Electron no-op, browser success and request shape, existing-query preservation, 403 rejection, fetch failure while the backend is down, and renderer-mode detection.
 
 Packaged proof: the restart evidence records `authMode = electron-security-token`, `lastTokenRefresh.fetched = false`, no auth failure in the backend log, and a successful reconnect. The browser path is unit-tested and was demonstrated by the prior gate, but **rotation under proxies, caches, multiple tabs, or a token change mid-flight remains INCONCLUSIVE**.
 
