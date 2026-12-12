@@ -43,7 +43,10 @@
     "test:restart": "node scripts/packaged-lifecycle-smoke.mjs --scenario restart",
     "test:multi-window": "node scripts/packaged-lifecycle-smoke.mjs --scenario multi-window",
     "test:reopen": "node scripts/packaged-lifecycle-smoke.mjs --scenario reopen",
-    "verify:no-shims": "node scripts/verify-no-shims.mjs"
+    "verify:no-shims": "node scripts/verify-no-shims.mjs",
+    "ci:preflight": "node scripts/ci-assert-standard-toolchain.mjs --preflight",
+    "ci:assert-standard": "node scripts/ci-assert-standard-toolchain.mjs --post",
+    "ci:summary": "node scripts/ci-summary.mjs"
   },
   "dependencies": {
     "@nova-ade/gate-task-shell": "0.0.0",

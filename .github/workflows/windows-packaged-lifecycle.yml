@@ -1,20 +1,20 @@
 name: Windows packaged lifecycle
 
-# D1 reproducibility gate:
-#   clean install -> native rebuild on VS Build Tools -> production build ->
-#   unsigned packaging -> packaged lifecycle smoke.
+# D1 reproducibility gate, standard-toolchain variant:
+#   clean install -> prerequisite check -> native compile on VS Build Tools ->
+#   production build -> unsigned packaging -> shim/native assertions ->
+#   packaged lifecycle smoke.
 #
-# The artifact is never signed. The packaged smoke kills the real backend
-# process and drives the packaged Electron application through Playwright.
-#
-# NOT YET EXECUTED in this environment: the repository has no git remote and
-# publishing one was not authorized. The workflow is committed as the standard
-# toolchain path; the memo records CI execution as INCONCLUSIVE.
+# No prebuilt fallback is allowed here. The workflow rejects
+# NOVA_GATE_ALLOW_PREBUILT / NOVA_GATE_NATIVE_PREBUILT, then asserts that the
+# three source-compiled addons were produced by this run and shipped into the
+# package unmodified. The artifact is never signed.
 
 on:
   workflow_dispatch:
   push:
     branches:
+      - task/ci-standard-toolchain
       - task/build-repro-and-packaged-restart
   pull_request:
     paths:
@@ -31,13 +31,19 @@ concurrency:
 jobs:
   windows-packaged:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: spikes/theia-packaged-restart/app
     env:
       NOVA_GATE_RESTART_DELAY_MS: '1500'
+      # Standard-toolchain gate: a prebuilt fallback cannot satisfy it.
+      NOVA_GATE_CI_STANDARD_ONLY: '1'
+      NOVA_GATE_ALLOW_PREBUILT: ''
+      NOVA_GATE_NATIVE_PREBUILT: ''
       # Pin the native toolchain, not just "whatever windows-latest has".
+      # check:prereqs and prepare:native both read these, so the check and the
+      # compile path can never disagree.
       NOVA_MSVC_VERSION: '14.44.35207'
       NOVA_WINDOWS_SDK_VERSION: '10.0.26100.0'
 
@@ -51,6 +57,9 @@ jobs:
           node-version: '22.24.0'
           cache: npm
           cache-dependency-path: spikes/theia-packaged-restart/app/package-lock.json
+
+      - name: Record runner toolchain and reject prebuilt configuration
+        run: npm run ci:preflight
 
       - name: Clean install (lockfile only, no dependency scripts)
         run: npm ci --ignore-scripts
@@ -67,17 +76,27 @@ jobs:
       - name: Package unsigned win-unpacked
         run: npm run package:win
 
+      - name: Assert artifact is unsigned
+        run: npm run verify:unsigned
+
+      - name: Reject shims, fake binaries and Module._load patches
+        run: npm run verify:no-shims
+
+      - name: Assert standard toolchain (compiled here, not prebuilt)
+        run: npm run ci:assert-standard
+
       - name: Unit tests (journal, accumulator, token adapter)
         run: npm run test:unit
 
       - name: Packaged lifecycle smoke (restart, multi-window, reopen)
         run: npm run test:packaged
 
-      - name: Assert artifact is unsigned
-        run: npm run verify:unsigned
-
       - name: Package metrics
         run: npm run metrics:package
+
+      - name: Run summary
+        if: always()
+        run: npm run ci:summary
 
       - name: Upload unsigned package
         uses: actions/upload-artifact@v4
@@ -95,5 +114,6 @@ jobs:
           path: |
             spikes/theia-packaged-restart/evidence
             spikes/theia-packaged-restart/app/build-electron-production.log
+            spikes/theia-packaged-restart/app/build-electron-development.log
           retention-days: 14
           if-no-files-found: warn
