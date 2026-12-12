@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "checks": {
+    "workbenchWindowOpened": true,
+    "taskConsoleRendered": true,
+    "customCommandContributionLoaded": true,
+    "backendForkedUnderElectron": true,
+    "alphaRunReachedApproval": true,
+    "alphaRunCompleted": true,
+    "nativeModulesLoadedInElectron": true,
+    "nodePtyInElectron": true,
+    "theiaTerminalRenderedInElectron": true
+  }
+}
