@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-12T05:13:25.918Z",
+  "platform": "win32",
+  "arch": "x64",
+  "pinned": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "electron": "45.4.1",
+    "theia": "1.77.1",
+    "typescript": "5.9.3",
+    "electronBuilder": "26.18.0",
+    "msvc": "14.44.35207",
+    "windowsSdk": "10.0.26100.0"
+  },
+  "observed": {
+    "node": "v22.24.0",
+    "npm": "10.9.9",
+    "visualStudio": null,
+    "msvcVersion": null,
+    "electronHeaders": null,
+    "prebuiltFallback": "C:/Users/rimob/AppData/Local/Temp/nova-native-prebuilt"
+  },
+  "checks": {
+    "nodePinned": true,
+    "npmPinned": true,
+    "visualStudioBuildTools": false,
+    "msvcCompiler": false,
+    "msvcPinned": false,
+    "windowsSdk": false,
+    "windowsSdkPinned": false,
+    "electronHeaders": false,
+    "prebuiltFallbackFiles": true,
+    "nativeToolchain": true
+  },
+  "ok": true,
+  "reproducible": false
+}

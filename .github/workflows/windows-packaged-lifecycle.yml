@@ -1,0 +1,99 @@
+name: Windows packaged lifecycle
+
+# D1 reproducibility gate:
+#   clean install -> native rebuild on VS Build Tools -> production build ->
+#   unsigned packaging -> packaged lifecycle smoke.
+#
+# The artifact is never signed. The packaged smoke kills the real backend
+# process and drives the packaged Electron application through Playwright.
+#
+# NOT YET EXECUTED in this environment: the repository has no git remote and
+# publishing one was not authorized. The workflow is committed as the standard
+# toolchain path; the memo records CI execution as INCONCLUSIVE.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - task/build-repro-and-packaged-restart
+  pull_request:
+    paths:
+      - 'spikes/theia-packaged-restart/**'
+      - '.github/workflows/windows-packaged-lifecycle.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-packaged-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-packaged:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: spikes/theia-packaged-restart/app
+    env:
+      NOVA_GATE_RESTART_DELAY_MS: '1500'
+      # Pin the native toolchain, not just "whatever windows-latest has".
+      NOVA_MSVC_VERSION: '14.44.35207'
+      NOVA_WINDOWS_SDK_VERSION: '10.0.26100.0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pin Node 22.24.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: spikes/theia-packaged-restart/app/package-lock.json
+
+      - name: Clean install (lockfile only, no dependency scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Verify prerequisite toolchain
+        run: npm run check:prereqs
+
+      - name: Rebuild native addons against Electron 45.4.1
+        run: npm run prepare:native
+
+      - name: Production Electron build
+        run: npm run build:electron:prod
+
+      - name: Package unsigned win-unpacked
+        run: npm run package:win
+
+      - name: Unit tests (journal, accumulator, token adapter)
+        run: npm run test:unit
+
+      - name: Packaged lifecycle smoke (restart, multi-window, reopen)
+        run: npm run test:packaged
+
+      - name: Assert artifact is unsigned
+        run: npm run verify:unsigned
+
+      - name: Package metrics
+        run: npm run metrics:package
+
+      - name: Upload unsigned package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-ade-packaged-restart-unsigned
+          path: spikes/theia-packaged-restart/app/dist/win-unpacked
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-ade-packaged-restart-evidence
+          path: |
+            spikes/theia-packaged-restart/evidence
+            spikes/theia-packaged-restart/app/build-electron-production.log
+          retention-days: 14
+          if-no-files-found: warn

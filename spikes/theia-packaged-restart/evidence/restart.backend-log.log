@@ -1,0 +1,7 @@
+2026-12-12T05:19:42.135Z [gate-runtime] session-open sessions=1 pid=7828
+2026-12-12T05:19:42.138Z [gate-runtime] backend-ready pid=7828 port=52490 bootId=ed746161-56f9-4672-8695-af0a5821f655 journal=D:\nova-cleanroom\app\.gate-data\lifecycle-restart-2026-12-12T05-19-40-253Z\events.jsonl sessions=1
+2026-12-12T05:19:42.190Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=7828
+2026-12-12T05:19:52.493Z [gate-runtime] session-open sessions=1 pid=29120
+2026-12-12T05:19:52.496Z [gate-runtime] backend-ready pid=29120 port=52490 bootId=40b7f4fb-aa39-4c2f-8747-25d02100fd51 journal=D:\nova-cleanroom\app\.gate-data\lifecycle-restart-2026-12-12T05-19-40-253Z\events.jsonl sessions=1
+2026-12-12T05:19:52.505Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=29120
+2026-12-12T05:19:53.560Z [gate-runtime] session-close sessions=0 pid=29120

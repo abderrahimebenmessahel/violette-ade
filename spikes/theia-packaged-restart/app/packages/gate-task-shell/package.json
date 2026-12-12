@@ -1,0 +1,33 @@
+{
+  "name": "@nova-ade/gate-task-shell",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gate extension: task console, durable event journal, per-connection routing, packaged backend supervisor and connection-token adapter.",
+  "license": "UNLICENSED",
+  "main": "lib/common/protocol.js",
+  "typings": "lib/common/protocol.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@theia/core": "1.77.1",
+    "@theia/editor": "1.77.1",
+    "@theia/filesystem": "1.77.1",
+    "@theia/monaco": "1.77.1",
+    "@theia/terminal": "1.77.1",
+    "@theia/workspace": "1.77.1",
+    "inversify": "6.2.2",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  },
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/frontend-module",
+      "backend": "lib/node/backend-module",
+      "electronMain": "lib/electron-main/electron-main-module"
+    }
+  ]
+}
