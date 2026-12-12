@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-12-12T02:37:16.883Z",
+  "withSmoke": false,
+  "phases": {
+    "clean": {
+      "ok": true,
+      "ms": 6321
+    },
+    "npm-ci": {
+      "ok": true,
+      "ms": 101797
+    },
+    "native": {
+      "ok": true,
+      "ms": 2528
+    },
+    "build": {
+      "ok": true,
+      "ms": 6662
+    },
+    "package": {
+      "ok": true,
+      "ms": 26587
+    },
+    "unsigned": {
+      "ok": true,
+      "ms": 1549
+    },
+    "package-metrics": {
+      "ok": true,
+      "ms": 327
+    }
+  },
+  "versions": {
+    "node": "v22.24.0",
+    "npm": "10.9.9",
+    "electron": "45.4.1",
+    "theia": "1.77.1",
+    "typescript": "5.9.3",
+    "electronBuilder": "26.18.0",
+    "gitCommit": "fdd80a26c41ae76a35cdbe3f2b4015d1b434d6f6"
+  },
+  "package": {
+    "unpackedBytes": 546141004,
+    "appAsarBytes": 155885980,
+    "exeSha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
+    "exeBytes": 249978368
+  },
+  "ok": true,
+  "native": {
+    "mode": "prebuilt-fallback",
+    "reproducible": false,
+    "msvcVersion": "unknown",
+    "windowsSdkVersion": "unknown"
+  },
+  "finishedAt": "2026-12-12T02:39:43.345Z",
+  "totalMs": 146461
+}

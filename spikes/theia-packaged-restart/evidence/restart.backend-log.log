@@ -1,0 +1,7 @@
+2026-12-12T04:00:13.275Z [gate-runtime] session-open sessions=1 pid=11712
+2026-12-12T04:00:13.277Z [gate-runtime] backend-ready pid=11712 port=59230 bootId=0f85a619-ac10-440e-8a88-94e2f5c27023 journal=D:\Nova ADE-worktrees\build-repro\spikes\theia-packaged-restart\app\.gate-data\lifecycle-restart-2026-12-12T04-00-11-300Z\events.jsonl sessions=1
+2026-12-12T04:00:13.417Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=11712
+2026-12-12T04:00:25.525Z [gate-runtime] session-open sessions=1 pid=9552
+2026-12-12T04:00:25.527Z [gate-runtime] backend-ready pid=9552 port=59230 bootId=44e9b595-c7c6-45d6-8cef-a08ab2af79d8 journal=D:\Nova ADE-worktrees\build-repro\spikes\theia-packaged-restart\app\.gate-data\lifecycle-restart-2026-12-12T04-00-11-300Z\events.jsonl sessions=1
+2026-12-12T04:00:25.534Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=9552
+2026-12-12T04:00:26.956Z [gate-runtime] session-close sessions=0 pid=9552

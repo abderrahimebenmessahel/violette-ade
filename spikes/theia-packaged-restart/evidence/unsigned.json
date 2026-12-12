@@ -1,0 +1,8 @@
+{
+  "checkedAt": "2026-12-12T02:39:41.279Z",
+  "exe": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+  "exists": true,
+  "authenticodeStatus": "NotSigned",
+  "sha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
+  "unsigned": true
+}

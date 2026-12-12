@@ -1,0 +1,89 @@
+{
+  "measuredAt": "2026-12-12",
+  "artifact": "dist/win-unpacked/Nova ADE Packaged Restart Gate.exe",
+  "exeSha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
+  "note": "Clean-built unsigned package; native mode prebuilt-fallback (standard VS toolchain gate INCONCLUSIVE locally).",
+  "budgets": [
+    {
+      "metric": "cleanRebuildMs",
+      "proposedMax": 1200000,
+      "measured": 146461,
+      "unit": "ms",
+      "pass": true,
+      "source": "clean-build.json"
+    },
+    {
+      "metric": "packageUnpackedBytes",
+      "proposedMax": 734003200,
+      "measured": 546141004,
+      "unit": "bytes",
+      "pass": true,
+      "source": "clean-build.json / package-metrics.json"
+    },
+    {
+      "metric": "appAsarBytes",
+      "proposedMax": 262144000,
+      "measured": 155885980,
+      "unit": "bytes",
+      "pass": true,
+      "source": "package-metrics.json"
+    },
+    {
+      "metric": "launchToReadyMs",
+      "proposedMax": 10000,
+      "measured": 4439,
+      "unit": "ms",
+      "pass": true,
+      "source": "restart.json (max of restart/multi-window/reopen was 4.44 s)"
+    },
+    {
+      "metric": "backendReadyMs",
+      "proposedMax": 5000,
+      "measured": 577,
+      "unit": "ms",
+      "pass": true,
+      "source": "restart.json / multi-window.json / reopen.json (max 0.58 s)"
+    },
+    {
+      "metric": "idleWorkingSetSingleBytes",
+      "proposedMax": 1610612736,
+      "measured": 934232064,
+      "unit": "bytes",
+      "pass": true,
+      "source": "restart.json"
+    },
+    {
+      "metric": "idleWorkingSetTwoWindowsBytes",
+      "proposedMax": 2147483648,
+      "measured": 1221263360,
+      "unit": "bytes",
+      "pass": true,
+      "source": "multi-window.json"
+    },
+    {
+      "metric": "restartRecoveryMs",
+      "proposedMax": 15000,
+      "measured": 4500,
+      "unit": "ms",
+      "pass": true,
+      "source": "restart.json (multi-window 4.09 s)"
+    },
+    {
+      "metric": "reopenToReadyMs",
+      "proposedMax": 10000,
+      "measured": 3585,
+      "unit": "ms",
+      "pass": true,
+      "source": "reopen.json"
+    },
+    {
+      "metric": "headlessRestartMs",
+      "proposedMax": 10000,
+      "measured": 2234,
+      "unit": "ms",
+      "pass": true,
+      "source": "reopen.json"
+    }
+  ],
+  "allPass": true
+}

@@ -1,0 +1,6 @@
+# Evidence journals are hash-verified byte-for-byte; never apply EOL conversion.
+evidence/** -text
+
+# Keep the lockfile and JSONL logs byte-stable across Windows checkouts.
+app/package-lock.json text eol=lf
+app/**/*.jsonl -text

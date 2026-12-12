@@ -1,0 +1,8 @@
+{"kind":"run-started","title":"Task Alpha - Refactor greeter","eventId":"alpha#1","seq":1,"taskId":"alpha","at":1797048061829}
+{"kind":"message","role":"agent","text":"Scanning the sample workspace for greeting code.","origin":"backend","eventId":"alpha#2","seq":2,"taskId":"alpha","at":1797048061992}
+{"kind":"message","role":"agent","text":"Found sample-workspace/src/greeter.ts (9 lines).","origin":"backend","eventId":"alpha#3","seq":3,"taskId":"alpha","at":1797048062156}
+{"kind":"message","role":"agent","text":"Preparing a safe, single-file refactor proposal.","origin":"backend","eventId":"alpha#4","seq":4,"taskId":"alpha","at":1797048062308}
+{"kind":"approval-requested","approvalId":"alpha-approval-1","title":"Apply refactor to greeter.ts","detail":"Replace string concatenation in greet() with a template literal. No behavior change.","eventId":"alpha#5","seq":5,"taskId":"alpha","at":1797048062560}
+{"kind":"message","role":"agent","text":"runtime-downtime #1","origin":"offline-runtime","eventId":"alpha#6","seq":6,"taskId":"alpha","at":1797048063068}
+{"kind":"message","role":"agent","text":"runtime-downtime #2","origin":"offline-runtime","eventId":"alpha#7","seq":7,"taskId":"alpha","at":1797048063069}
+{"kind":"run-interrupted","reason":"backend-restart","previousState":"waiting-approval","eventId":"alpha#8","seq":8,"taskId":"alpha","at":1797048066279}
