@@ -1,16 +1,16 @@
 {
   "test": "packaged-lifecycle",
-  "startedAt": "2026-12-12T04:00:11.028Z",
-  "exe": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
-  "exeSha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
+  "startedAt": "2026-12-12T05:19:40.015Z",
+  "exe": "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+  "exeSha256": "0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687",
   "scenarios": {
     "restart": {
       "scenario": "restart",
-      "startedAt": "2026-12-12T04:00:11.301Z",
-      "runDir": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z",
-      "journal": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\events.jsonl",
-      "lifecycle": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\lifecycle.jsonl",
-      "backendLog": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\backend.log",
+      "startedAt": "2026-12-12T05:19:40.254Z",
+      "runDir": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z",
+      "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
+      "lifecycle": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\lifecycle.jsonl",
+      "backendLog": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\backend.log",
       "checks": {
         "onlyOneWindow": true,
         "preTranscriptRendered": true,
@@ -35,36 +35,36 @@
         "supervisorDetectedExit": true,
         "resubscribeAfterSeqLogged": true,
         "journalClean": true,
-        "noAuthFailures": true
+        "noUnexpectedRendererErrors": true
       },
       "metrics": {
-        "launchCommandMs": 1288,
-        "launchToReadyMs": 4439,
-        "backendReadyMs": 577,
-        "restartRecoveryMs": 4500,
+        "launchCommandMs": 1108,
+        "launchToReadyMs": 4288,
+        "backendReadyMs": 513,
+        "restartRecoveryMs": 2565,
         "idleProcesses": {
           "count": 6,
-          "workingSetBytes": 934232064,
-          "privateBytes": 666963968,
+          "workingSetBytes": 933228544,
+          "privateBytes": 667971584,
           "pids": [
-            9552,
-            10044,
-            16544,
-            19332,
-            25776,
-            27004
+            9472,
+            17008,
+            21852,
+            24764,
+            27824,
+            29120
           ]
         }
       },
       "evidence": {
         "pre": {
           "gateInfo": {
-            "serverPid": 11712,
-            "bootId": "0f85a619-ac10-440e-8a88-94e2f5c27023",
-            "startedAt": 1797048013274,
-            "journalPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\events.jsonl",
+            "serverPid": 7828,
+            "bootId": "ed746161-56f9-4672-8695-af0a5821f655",
+            "startedAt": 1797052782135,
+            "journalPath": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
             "journalEvents": 5,
-            "port": 59230,
+            "port": 52490,
             "selftest": false,
             "versions": {
               "node": "24.22.3",
@@ -77,9 +77,9 @@
             }
           },
           "boot": {
-            "at": 1797048013389,
-            "timeOrigin": 1797048012377.5,
-            "href": "file:///D:/Nova%20ADE-worktrees/build-repro/spikes/theia-packaged-restart/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=59230&gateTasks=alpha#",
+            "at": 1797052782245,
+            "timeOrigin": 1797052781230,
+            "href": "file:///D:/nova-cleanroom/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52490&gateTasks=alpha#",
             "tasks": "alpha"
           },
           "state": "waiting-approval",
@@ -94,7 +94,7 @@
           }
         },
         "publishedWhileDown": {
-          "journal": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\events.jsonl",
+          "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
           "taskId": "alpha",
           "appended": [
             {
@@ -105,7 +105,7 @@
               "eventId": "alpha#6",
               "seq": 6,
               "taskId": "alpha",
-              "at": 1797048021366
+              "at": 1797052790153
             },
             {
               "kind": "message",
@@ -115,7 +115,7 @@
               "eventId": "alpha#7",
               "seq": 7,
               "taskId": "alpha",
-              "at": 1797048021366
+              "at": 1797052790153
             },
             {
               "kind": "message",
@@ -125,7 +125,7 @@
               "eventId": "alpha#8",
               "seq": 8,
               "taskId": "alpha",
-              "at": 1797048021366
+              "at": 1797052790153
             }
           ]
         },
@@ -136,12 +136,12 @@
         },
         "post": {
           "gateInfo": {
-            "serverPid": 9552,
-            "bootId": "44e9b595-c7c6-45d6-8cef-a08ab2af79d8",
-            "startedAt": 1797048025524,
-            "journalPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\events.jsonl",
+            "serverPid": 29120,
+            "bootId": "40b7f4fb-aa39-4c2f-8747-25d02100fd51",
+            "startedAt": 1797052792492,
+            "journalPath": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
             "journalEvents": 9,
-            "port": 59230,
+            "port": 52490,
             "selftest": false,
             "versions": {
               "node": "24.22.3",
@@ -154,9 +154,9 @@
             }
           },
           "boot": {
-            "at": 1797048013389,
-            "timeOrigin": 1797048012377.5,
-            "href": "file:///D:/Nova%20ADE-worktrees/build-repro/spikes/theia-packaged-restart/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=59230&gateTasks=alpha#",
+            "at": 1797052782245,
+            "timeOrigin": 1797052781230,
+            "href": "file:///D:/nova-cleanroom/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52490&gateTasks=alpha#",
             "tasks": "alpha"
           },
           "state": "interrupted",
@@ -180,7 +180,7 @@
           },
           "reconnect": {
             "reason": "transport",
-            "at": 1797048025542,
+            "at": 1797052792511,
             "tasks": 1,
             "replayedEvents": 4,
             "duplicatesIgnored": 0,
@@ -195,7 +195,7 @@
             "refreshed": true,
             "fetched": false,
             "reason": "electron-token-is-main-process-scoped",
-            "at": 1797048025062
+            "at": 1797052792349
           },
           "transport": {
             "online": true,
@@ -205,11 +205,11 @@
               "refreshed": true,
               "fetched": false,
               "reason": "electron-token-is-main-process-scoped",
-              "at": 1797048025062
+              "at": 1797052792349
             },
             "connected": true,
             "disconnected": false,
-            "id": "HeoiWXCfoam9-D4eAAAB",
+            "id": "BuG_J2evktSX0ftkAAAB",
             "readyState": "open"
           },
           "journalValidEvents": 9,
@@ -219,141 +219,137 @@
             "Error: reconnecting channel",
             "Error: reconnecting channel",
             "Error: reconnecting channel",
-            "Error: reconnecting channel",
-            "Error: reconnecting channel",
             "Error: reconnecting channel"
-          ]
+          ],
+          "unexpectedPageErrors": []
         },
         "lifecycle": [
           {
-            "at": "2026-12-12T04:00:11.692Z",
+            "at": "2026-12-12T05:19:40.609Z",
             "event": "electron-main-start",
-            "pid": 16544,
+            "pid": 27824,
             "electron": "45.4.1",
             "node": "24.22.3",
-            "execPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+            "execPath": "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
             "argv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
             ],
             "keepAlive": true,
             "restartDelayMs": 1500
           },
           {
-            "at": "2026-12-12T04:00:11.708Z",
+            "at": "2026-12-12T05:19:40.627Z",
             "event": "backend-spawn",
-            "pid": 11712,
+            "pid": 7828,
             "portOverride": null,
             "argv": [
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:12.285Z",
+            "at": "2026-12-12T05:19:41.140Z",
             "event": "backend-ready",
-            "pid": 11712,
-            "port": 59230
+            "pid": 7828,
+            "port": 52490
           },
           {
-            "at": "2026-12-12T04:00:12.357Z",
+            "at": "2026-12-12T05:19:41.199Z",
             "event": "cold-start-open-task-window",
             "tasks": "alpha",
             "argv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:12.884Z",
+            "at": "2026-12-12T05:19:41.694Z",
             "event": "task-window-opened",
             "tasks": "alpha",
-            "port": 59230,
+            "port": 52490,
             "webContentsId": 1
           },
           {
-            "at": "2026-12-12T04:00:21.321Z",
+            "at": "2026-12-12T05:19:50.094Z",
             "event": "backend-exit",
-            "pid": 11712,
+            "pid": 7828,
             "code": 1,
             "signal": null,
             "quitting": false,
             "willRestart": true
           },
           {
-            "at": "2026-12-12T04:00:22.843Z",
+            "at": "2026-12-12T05:19:51.615Z",
             "event": "backend-spawn",
-            "pid": 9552,
-            "portOverride": 59230,
+            "pid": 29120,
+            "portOverride": 52490,
             "argv": [
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\electron-user-data",
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data",
               "--port",
-              "59230"
+              "52490"
             ]
           },
           {
-            "at": "2026-12-12T04:00:23.305Z",
+            "at": "2026-12-12T05:19:52.098Z",
             "event": "backend-ready",
-            "pid": 9552,
-            "port": 59230
+            "pid": 29120,
+            "port": 52490
           },
           {
-            "at": "2026-12-12T04:00:23.305Z",
+            "at": "2026-12-12T05:19:52.098Z",
             "event": "backend-restarted",
-            "pid": 9552,
-            "port": 59230,
+            "pid": 29120,
+            "port": 52490,
             "attempt": 1
           }
         ],
         "backendLogTail": [
-          "2026-12-12T04:00:13.275Z [gate-runtime] session-open sessions=1 pid=11712",
-          "2026-12-12T04:00:13.277Z [gate-runtime] backend-ready pid=11712 port=59230 bootId=0f85a619-ac10-440e-8a88-94e2f5c27023 journal=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\events.jsonl sessions=1",
-          "2026-12-12T04:00:13.417Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=11712",
-          "2026-12-12T04:00:25.525Z [gate-runtime] session-open sessions=1 pid=9552",
-          "2026-12-12T04:00:25.527Z [gate-runtime] backend-ready pid=9552 port=59230 bootId=44e9b595-c7c6-45d6-8cef-a08ab2af79d8 journal=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-restart-2026-12-12T04-00-11-300Z\\events.jsonl sessions=1",
-          "2026-12-12T04:00:25.534Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=9552"
+          "2026-12-12T05:19:42.135Z [gate-runtime] session-open sessions=1 pid=7828",
+          "2026-12-12T05:19:42.138Z [gate-runtime] backend-ready pid=7828 port=52490 bootId=ed746161-56f9-4672-8695-af0a5821f655 journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl sessions=1",
+          "2026-12-12T05:19:42.190Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=7828",
+          "2026-12-12T05:19:52.493Z [gate-runtime] session-open sessions=1 pid=29120",
+          "2026-12-12T05:19:52.496Z [gate-runtime] backend-ready pid=29120 port=52490 bootId=40b7f4fb-aa39-4c2f-8747-25d02100fd51 journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl sessions=1",
+          "2026-12-12T05:19:52.505Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=29120"
         ],
         "bodyText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\nNova ADE Packaged Restart Gate\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeter\nState: interrupted\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 5 | replayed: 4 | offline-runtime replayed: 3 | duplicates ignored: 0\nLast transport reconnect: 1 task(s), 4 event(s) replayed, 3 published while the shell backend was down.\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nAwaiting decision...\nalpha#6agent (offline runtime): runtime-downtime #1\nalpha#7agent (offline runtime): runtime-downtime #2\nalpha#8agent (offline runtime): runtime-downtime #3\nalpha#9Run interrupted by backend restart (previous state: waiting-approval)\n0\n0"
       },
       "passed": true,
-      "finishedAt": "2026-12-12T04:00:27.824Z"
+      "finishedAt": "2026-12-12T05:19:54.437Z"
     },
     "multi-window": {
       "scenario": "multi-window",
-      "startedAt": "2026-12-12T04:00:27.837Z",
-      "runDir": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z",
-      "journal": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\events.jsonl",
-      "lifecycle": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\lifecycle.jsonl",
-      "backendLog": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\backend.log",
+      "startedAt": "2026-12-12T05:19:54.441Z",
+      "runDir": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z",
+      "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\events.jsonl",
+      "lifecycle": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\lifecycle.jsonl",
+      "backendLog": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\backend.log",
       "checks": {
         "twoPackagedWindows": true,
         "windowAScopedToAlpha": true,
         "windowBScopedToAlphaAndBeta": true,
         "windowBSeesAlphaJournal": true,
-        "windowADoesNotSeeBeta": true,
         "betaCompletedInWindowB": true,
-        "betaNotDeliveredToWindowA": true,
         "betaDeliveredToWindowB": true,
         "windowAClosedItsSocket": true,
         "windowADroppedTransport": true,
         "windowBStayedOnline": true,
         "windowBReceivedLiveBetaWhileAOffline": true,
-        "windowAAbsorbedNoBetaWhileOffline": true,
         "windowAReconnected": true,
         "windowBWasNotDropped": true,
         "windowAReconnectUsedAfterSeq": true,
@@ -363,33 +359,32 @@
         "downtimeRenderedOnceInA": true,
         "downtimeRenderedOnceInB": true,
         "windowsRecoveredWithoutReload": true,
-        "windowBPaginatedThroughBeta": true,
         "windowAAuthModeElectron": true,
         "windowBAuthModeElectron": true
       },
       "metrics": {
-        "launchCommandMs": 1090,
-        "launchToReadyMs": 3116,
-        "backendReadyMs": 516,
-        "restartRecoveryMs": 4090,
+        "launchCommandMs": 1099,
+        "launchToReadyMs": 3104,
+        "backendReadyMs": 535,
+        "restartRecoveryMs": 4534,
         "idleProcesses": {
           "count": 7,
-          "workingSetBytes": 1221263360,
-          "privateBytes": 907223040,
+          "workingSetBytes": 1221378048,
+          "privateBytes": 905105408,
           "pids": [
-            1896,
-            8404,
-            10456,
-            20624,
-            20964,
-            26672,
-            29464
+            11760,
+            20608,
+            24224,
+            27224,
+            27736,
+            31268,
+            32640
           ]
         }
       },
       "evidence": {
         "publishedWhileDown": {
-          "journal": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\events.jsonl",
+          "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\events.jsonl",
           "taskId": "alpha",
           "appended": [
             {
@@ -400,7 +395,7 @@
               "eventId": "alpha#6",
               "seq": 6,
               "taskId": "alpha",
-              "at": 1797048047055
+              "at": 1797052813704
             },
             {
               "kind": "message",
@@ -410,7 +405,7 @@
               "eventId": "alpha#7",
               "seq": 7,
               "taskId": "alpha",
-              "at": 1797048047055
+              "at": 1797052813704
             },
             {
               "kind": "message",
@@ -420,21 +415,21 @@
               "eventId": "alpha#8",
               "seq": 8,
               "taskId": "alpha",
-              "at": 1797048047055
+              "at": 1797052813704
             }
           ]
         },
         "windowA": {
           "boot": {
-            "at": 1797048029737,
-            "timeOrigin": 1797048028795.8,
-            "href": "file:///D:/Nova%20ADE-worktrees/build-repro/spikes/theia-packaged-restart/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=64153&gateTasks=alpha#",
+            "at": 1797052796439,
+            "timeOrigin": 1797052795408.5,
+            "href": "file:///D:/nova-cleanroom/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52103&gateTasks=alpha#",
             "tasks": "alpha"
           },
           "authMode": "electron-security-token",
           "lastReconnect": {
             "reason": "transport",
-            "at": 1797048050749,
+            "at": 1797052817988,
             "tasks": 1,
             "replayedEvents": 4,
             "duplicatesIgnored": 0,
@@ -466,6 +461,7 @@
             "Error: reconnecting channel",
             "Error: reconnecting channel",
             "Error: reconnecting channel",
+            "Error: reconnecting channel",
             "Error: Another channel with the id '/localization-server' is already open.",
             "Error: Another channel with the id '/os' is already open.",
             "Error: Another channel with the id '/services/logger' is already open.",
@@ -477,21 +473,20 @@
             "Error: Another channel with the id '/services/workspace' is already open.",
             "Error: Another channel with the id '/services/keyboard' is already open.",
             "Error: Another channel with the id '/services/quickInput' is already open.",
-            "Error: Another channel with the id '/services/stopwatch' is already open.",
-            "Error: Another channel with the id '/services/application' is already open."
+            "Error: Another channel with the id '/services/stopwatch' is already open."
           ]
         },
         "windowB": {
           "boot": {
-            "at": 1797048038324,
-            "timeOrigin": 1797048037402.5,
-            "href": "file:///D:/Nova%20ADE-worktrees/build-repro/spikes/theia-packaged-restart/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=64153&gateTasks=alpha,beta#",
+            "at": 1797052805000,
+            "timeOrigin": 1797052804077.3,
+            "href": "file:///D:/nova-cleanroom/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52103&gateTasks=alpha,beta#",
             "tasks": "alpha,beta"
           },
           "authMode": "electron-security-token",
           "lastReconnect": {
             "reason": "transport",
-            "at": 1797048050629,
+            "at": 1797052817571,
             "tasks": 2,
             "replayedEvents": 4,
             "duplicatesIgnored": 0,
@@ -534,6 +529,7 @@
             "Error: reconnecting channel",
             "Error: reconnecting channel",
             "Error: reconnecting channel",
+            "Error: reconnecting channel",
             "Error: reconnecting channel"
           ]
         },
@@ -543,146 +539,146 @@
         },
         "lifecycle": [
           {
-            "at": "2026-12-12T04:00:28.181Z",
+            "at": "2026-12-12T05:19:54.771Z",
             "event": "electron-main-start",
-            "pid": 20624,
+            "pid": 27224,
             "electron": "45.4.1",
             "node": "24.22.3",
-            "execPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+            "execPath": "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
             "argv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\electron-user-data"
             ],
             "keepAlive": true,
             "restartDelayMs": 1500
           },
           {
-            "at": "2026-12-12T04:00:28.198Z",
+            "at": "2026-12-12T05:19:54.789Z",
             "event": "backend-spawn",
-            "pid": 17116,
+            "pid": 28628,
             "portOverride": null,
             "argv": [
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:28.714Z",
+            "at": "2026-12-12T05:19:55.324Z",
             "event": "backend-ready",
-            "pid": 17116,
-            "port": 64153
+            "pid": 28628,
+            "port": 52103
           },
           {
-            "at": "2026-12-12T04:00:28.773Z",
+            "at": "2026-12-12T05:19:55.388Z",
             "event": "cold-start-open-task-window",
             "tasks": "alpha",
             "argv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:29.237Z",
+            "at": "2026-12-12T05:19:55.877Z",
             "event": "task-window-opened",
             "tasks": "alpha",
-            "port": 64153,
+            "port": 52103,
             "webContentsId": 1
           },
           {
-            "at": "2026-12-12T04:00:37.394Z",
+            "at": "2026-12-12T05:20:04.069Z",
             "event": "second-instance-open-task-window",
             "tasks": "alpha,beta",
             "originalArgv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--gate-tasks=alpha,beta",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:37.820Z",
+            "at": "2026-12-12T05:20:04.505Z",
             "event": "task-window-opened",
             "tasks": "alpha,beta",
-            "port": 64153,
+            "port": 52103,
             "webContentsId": 2
           },
           {
-            "at": "2026-12-12T04:00:47.022Z",
+            "at": "2026-12-12T05:20:13.661Z",
             "event": "backend-exit",
-            "pid": 17116,
+            "pid": 28628,
             "code": 1,
             "signal": null,
             "quitting": false,
             "willRestart": true
           },
           {
-            "at": "2026-12-12T04:00:48.544Z",
+            "at": "2026-12-12T05:20:15.178Z",
             "event": "backend-spawn",
-            "pid": 20964,
-            "portOverride": 64153,
+            "pid": 11760,
+            "portOverride": 52103,
             "argv": [
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\electron-user-data",
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\electron-user-data",
               "--port",
-              "64153"
+              "52103"
             ]
           },
           {
-            "at": "2026-12-12T04:00:49.017Z",
+            "at": "2026-12-12T05:20:15.650Z",
             "event": "backend-ready",
-            "pid": 20964,
-            "port": 64153
+            "pid": 11760,
+            "port": 52103
           },
           {
-            "at": "2026-12-12T04:00:49.017Z",
+            "at": "2026-12-12T05:20:15.651Z",
             "event": "backend-restarted",
-            "pid": 20964,
-            "port": 64153,
+            "pid": 11760,
+            "port": 52103,
             "attempt": 1
           }
         ],
         "backendLogTail": [
-          "2026-12-12T04:00:29.636Z [gate-runtime] session-open sessions=1 pid=17116",
-          "2026-12-12T04:00:29.638Z [gate-runtime] backend-ready pid=17116 port=64153 bootId=2fc944c7-d32d-4d89-8c24-6ea3ba1718bd journal=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\events.jsonl sessions=1",
-          "2026-12-12T04:00:29.775Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=17116",
-          "2026-12-12T04:00:38.217Z [gate-runtime] session-open sessions=2 pid=17116",
-          "2026-12-12T04:00:38.358Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=5 state=waiting-approval lastSeq=5 sessions=2 pid=17116",
-          "2026-12-12T04:00:38.361Z [gate-runtime] subscribe task=beta afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=2 pid=17116",
-          "2026-12-12T04:00:46.637Z [gate-runtime] session-close sessions=1 pid=17116",
-          "2026-12-12T04:00:46.664Z [gate-runtime] session-open sessions=2 pid=17116",
-          "2026-12-12T04:00:46.667Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=0 state=waiting-approval lastSeq=5 sessions=2 pid=17116",
-          "2026-12-12T04:00:50.598Z [gate-runtime] session-open sessions=1 pid=20964",
-          "2026-12-12T04:00:50.600Z [gate-runtime] backend-ready pid=20964 port=64153 bootId=e8fb4c4d-288a-442d-af2f-cd85ab84b986 journal=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T04-00-27-836Z\\events.jsonl sessions=1",
-          "2026-12-12T04:00:50.606Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=20964",
-          "2026-12-12T04:00:50.626Z [gate-runtime] subscribe task=beta afterSeq=12 replayed=0 state=completed lastSeq=12 sessions=1 pid=20964",
-          "2026-12-12T04:00:50.739Z [gate-runtime] session-open sessions=2 pid=20964",
-          "2026-12-12T04:00:50.745Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=2 pid=20964"
+          "2026-12-12T05:19:56.336Z [gate-runtime] session-open sessions=1 pid=28628",
+          "2026-12-12T05:19:56.338Z [gate-runtime] backend-ready pid=28628 port=52103 bootId=cc70ca8a-93f4-4c06-8bd5-731ac4bbdceb journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\events.jsonl sessions=1",
+          "2026-12-12T05:19:56.389Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=28628",
+          "2026-12-12T05:20:04.886Z [gate-runtime] session-open sessions=2 pid=28628",
+          "2026-12-12T05:20:04.947Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=5 state=waiting-approval lastSeq=5 sessions=2 pid=28628",
+          "2026-12-12T05:20:05.002Z [gate-runtime] subscribe task=beta afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=2 pid=28628",
+          "2026-12-12T05:20:13.288Z [gate-runtime] session-close sessions=1 pid=28628",
+          "2026-12-12T05:20:13.316Z [gate-runtime] session-open sessions=2 pid=28628",
+          "2026-12-12T05:20:13.322Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=0 state=waiting-approval lastSeq=5 sessions=2 pid=28628",
+          "2026-12-12T05:20:17.526Z [gate-runtime] session-open sessions=1 pid=11760",
+          "2026-12-12T05:20:17.529Z [gate-runtime] backend-ready pid=11760 port=52103 bootId=0f5648b5-d9f5-4895-93b9-2345c3500be9 journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-multi-window-2026-12-12T05-19-54-441Z\\events.jsonl sessions=1",
+          "2026-12-12T05:20:17.535Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=11760",
+          "2026-12-12T05:20:17.557Z [gate-runtime] subscribe task=beta afterSeq=12 replayed=0 state=completed lastSeq=12 sessions=1 pid=11760",
+          "2026-12-12T05:20:17.967Z [gate-runtime] session-open sessions=2 pid=11760",
+          "2026-12-12T05:20:17.972Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=2 pid=11760"
         ]
       },
       "passed": true,
-      "finishedAt": "2026-12-12T04:00:53.541Z"
+      "finishedAt": "2026-12-12T05:20:24.340Z"
     },
     "reopen": {
       "scenario": "reopen",
-      "startedAt": "2026-12-12T04:00:53.544Z",
-      "runDir": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z",
-      "journal": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\events.jsonl",
-      "lifecycle": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\lifecycle.jsonl",
-      "backendLog": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\backend.log",
+      "startedAt": "2026-12-12T05:20:24.342Z",
+      "runDir": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z",
+      "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\events.jsonl",
+      "lifecycle": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\lifecycle.jsonl",
+      "backendLog": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\backend.log",
       "checks": {
         "allWindowsClosedAppStayedAlive": true,
         "processAliveWithoutWindows": true,
@@ -692,35 +688,35 @@
         "reopenedWindowStateInterrupted": true,
         "reopenedWindowRenderedEachEventOnce": true,
         "reopenedWindowUsedAfterSeqZero": true,
-        "newWindowProcess": true,
+        "backendRestartedDuringReopen": true,
         "journalClean": true,
         "keepAliveLogged": true,
         "noPageErrorsBeforeClose": true,
         "noPageErrorsAfterReopen": true
       },
       "metrics": {
-        "launchCommandMs": 1060,
-        "launchToReadyMs": 3585,
-        "backendReadyMs": 520,
-        "headlessRestartMs": 2234,
-        "reopenToReadyMs": 3585,
+        "launchCommandMs": 1064,
+        "launchToReadyMs": 3588,
+        "backendReadyMs": 525,
+        "headlessRestartMs": 2250,
+        "reopenToReadyMs": 3588,
         "idleProcesses": {
           "count": 6,
-          "workingSetBytes": 917856256,
-          "privateBytes": 673353728,
+          "workingSetBytes": 916594688,
+          "privateBytes": 670973952,
           "pids": [
-            720,
-            21560,
-            27732,
-            27888,
-            31976,
-            32216
+            2444,
+            19924,
+            20420,
+            26524,
+            29648,
+            31948
           ]
         }
       },
       "evidence": {
         "publishedWhileDown": {
-          "journal": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\events.jsonl",
+          "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\events.jsonl",
           "taskId": "alpha",
           "appended": [
             {
@@ -731,7 +727,7 @@
               "eventId": "alpha#6",
               "seq": 6,
               "taskId": "alpha",
-              "at": 1797048063068
+              "at": 1797052833867
             },
             {
               "kind": "message",
@@ -741,18 +737,18 @@
               "eventId": "alpha#7",
               "seq": 7,
               "taskId": "alpha",
-              "at": 1797048063069
+              "at": 1797052833867
             }
           ]
         },
         "pre": {
           "gateInfo": {
-            "serverPid": 5832,
-            "bootId": "114caf13-1eef-436a-b8df-4905711363fe",
-            "startedAt": 1797048055301,
-            "journalPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\events.jsonl",
+            "serverPid": 19020,
+            "bootId": "6ca76f0f-61e1-4855-ac45-6deb28b602f0",
+            "startedAt": 1797052826131,
+            "journalPath": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\events.jsonl",
             "journalEvents": 5,
-            "port": 62657,
+            "port": 53781,
             "selftest": false,
             "versions": {
               "node": "24.22.3",
@@ -772,12 +768,12 @@
         },
         "post": {
           "gateInfo": {
-            "serverPid": 21560,
-            "bootId": "2093d303-2c0d-4548-a4e0-f523a0ef47a7",
-            "startedAt": 1797048066279,
-            "journalPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\events.jsonl",
+            "serverPid": 20420,
+            "bootId": "63f62b19-36d7-46e0-9d1d-f04a2301509a",
+            "startedAt": 1797052837140,
+            "journalPath": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\events.jsonl",
             "journalEvents": 8,
-            "port": 62657,
+            "port": 53781,
             "selftest": false,
             "versions": {
               "node": "24.22.3",
@@ -805,137 +801,137 @@
         },
         "lifecycle": [
           {
-            "at": "2026-12-12T04:00:53.859Z",
+            "at": "2026-12-12T05:20:24.660Z",
             "event": "electron-main-start",
-            "pid": 27888,
+            "pid": 29648,
             "electron": "45.4.1",
             "node": "24.22.3",
-            "execPath": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+            "execPath": "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
             "argv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\electron-user-data"
             ],
             "keepAlive": true,
             "restartDelayMs": 1500
           },
           {
-            "at": "2026-12-12T04:00:53.876Z",
+            "at": "2026-12-12T05:20:24.677Z",
             "event": "backend-spawn",
-            "pid": 5832,
+            "pid": 19020,
             "portOverride": null,
             "argv": [
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:54.396Z",
+            "at": "2026-12-12T05:20:25.202Z",
             "event": "backend-ready",
-            "pid": 5832,
-            "port": 62657
+            "pid": 19020,
+            "port": 53781
           },
           {
-            "at": "2026-12-12T04:00:54.451Z",
+            "at": "2026-12-12T05:20:25.256Z",
             "event": "cold-start-open-task-window",
             "tasks": "alpha",
             "argv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:00:54.885Z",
+            "at": "2026-12-12T05:20:25.699Z",
             "event": "task-window-opened",
             "tasks": "alpha",
-            "port": 62657,
+            "port": 53781,
             "webContentsId": 1
           },
           {
-            "at": "2026-12-12T04:01:02.707Z",
+            "at": "2026-12-12T05:20:33.513Z",
             "event": "all-windows-closed-keep-alive",
             "windowCount": 0
           },
           {
-            "at": "2026-12-12T04:01:03.025Z",
+            "at": "2026-12-12T05:20:33.833Z",
             "event": "backend-exit",
-            "pid": 5832,
+            "pid": 19020,
             "code": 1,
             "signal": null,
             "quitting": false,
             "willRestart": true
           },
           {
-            "at": "2026-12-12T04:01:04.542Z",
+            "at": "2026-12-12T05:20:35.351Z",
             "event": "backend-spawn",
-            "pid": 21560,
-            "portOverride": 62657,
+            "pid": 20420,
+            "portOverride": 53781,
             "argv": [
               "--inspect=0",
               "--remote-debugging-port=0",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\electron-user-data",
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\electron-user-data",
               "--port",
-              "62657"
+              "53781"
             ]
           },
           {
-            "at": "2026-12-12T04:01:05.020Z",
+            "at": "2026-12-12T05:20:35.845Z",
             "event": "backend-ready",
-            "pid": 21560,
-            "port": 62657
+            "pid": 20420,
+            "port": 53781
           },
           {
-            "at": "2026-12-12T04:01:05.021Z",
+            "at": "2026-12-12T05:20:35.846Z",
             "event": "backend-restarted",
-            "pid": 21560,
-            "port": 62657,
+            "pid": 20420,
+            "port": 53781,
             "attempt": 1
           },
           {
-            "at": "2026-12-12T04:01:05.421Z",
+            "at": "2026-12-12T05:20:36.269Z",
             "event": "second-instance-open-task-window",
             "tasks": "alpha",
             "originalArgv": [
-              "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+              "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
               "--gate-tasks=alpha",
               "--gate-keep-alive",
-              "--user-data-dir=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\electron-user-data"
+              "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\electron-user-data"
             ]
           },
           {
-            "at": "2026-12-12T04:01:05.855Z",
+            "at": "2026-12-12T05:20:36.731Z",
             "event": "task-window-opened",
             "tasks": "alpha",
-            "port": 62657,
+            "port": 53781,
             "webContentsId": 2
           }
         ],
         "backendLogTail": [
-          "2026-12-12T04:00:55.301Z [gate-runtime] session-open sessions=1 pid=5832",
-          "2026-12-12T04:00:55.304Z [gate-runtime] backend-ready pid=5832 port=62657 bootId=114caf13-1eef-436a-b8df-4905711363fe journal=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\events.jsonl sessions=1",
-          "2026-12-12T04:00:55.438Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=5832",
-          "2026-12-12T04:01:02.706Z [gate-runtime] session-close sessions=0 pid=5832",
-          "2026-12-12T04:01:06.280Z [gate-runtime] session-open sessions=1 pid=21560",
-          "2026-12-12T04:01:06.282Z [gate-runtime] backend-ready pid=21560 port=62657 bootId=2093d303-2c0d-4548-a4e0-f523a0ef47a7 journal=D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\lifecycle-reopen-2026-12-12T04-00-53-544Z\\events.jsonl sessions=1",
-          "2026-12-12T04:01:06.415Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=8 state=interrupted lastSeq=8 sessions=1 pid=21560"
+          "2026-12-12T05:20:26.132Z [gate-runtime] session-open sessions=1 pid=19020",
+          "2026-12-12T05:20:26.134Z [gate-runtime] backend-ready pid=19020 port=53781 bootId=6ca76f0f-61e1-4855-ac45-6deb28b602f0 journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\events.jsonl sessions=1",
+          "2026-12-12T05:20:26.184Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=19020",
+          "2026-12-12T05:20:33.510Z [gate-runtime] session-close sessions=0 pid=19020",
+          "2026-12-12T05:20:37.141Z [gate-runtime] session-open sessions=1 pid=20420",
+          "2026-12-12T05:20:37.144Z [gate-runtime] backend-ready pid=20420 port=53781 bootId=63f62b19-36d7-46e0-9d1d-f04a2301509a journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-reopen-2026-12-12T05-20-24-342Z\\events.jsonl sessions=1",
+          "2026-12-12T05:20:37.197Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=8 state=interrupted lastSeq=8 sessions=1 pid=20420"
         ]
       },
       "passed": true,
-      "finishedAt": "2026-12-12T04:01:14.272Z"
+      "finishedAt": "2026-12-12T05:20:45.045Z"
     }
   },
   "passed": true,
-  "finishedAt": "2026-12-12T04:01:14.276Z"
+  "finishedAt": "2026-12-12T05:20:45.048Z"
 }

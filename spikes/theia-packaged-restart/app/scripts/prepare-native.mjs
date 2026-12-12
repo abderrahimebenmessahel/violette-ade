@@ -46,7 +46,8 @@ const detectedVs = fs.existsSync(vswhere)
     ], { encoding: 'utf8' }).stdout?.trim()
     : undefined;
 const prebuiltSource = process.env.NOVA_GATE_NATIVE_PREBUILT;
-const usePrebuilt = !detectedVs && Boolean(prebuiltSource);
+const allowPrebuilt = process.env.NOVA_GATE_ALLOW_PREBUILT === '1';
+const usePrebuilt = !detectedVs && Boolean(prebuiltSource) && allowPrebuilt;
 
 const msvcRoot = detectedVs;
 const sdkRoot = process.env.NOVA_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
@@ -247,9 +248,15 @@ function compileAddon({ name, sources, includes, defines, libraries, out }) {
 
 try {
     if (!msvcRoot && !usePrebuilt) {
+        if (prebuiltSource) {
+            throw new Error(
+                'NOVA_GATE_NATIVE_PREBUILT is set, but NOVA_GATE_ALLOW_PREBUILT is not 1.\n'
+                + 'The prebuilt fallback is local lifecycle evidence only, never the reproducible build path.'
+            );
+        }
         throw new Error(
             'Visual Studio 2022 Build Tools with the Desktop development with C++ workload was not found.\n'
-            + 'Install it (with Windows SDK 10.0.26100.0) and rerun, or set NOVA_GATE_NATIVE_PREBUILT to a directory of real PE addons for local lifecycle evidence only.'
+            + 'Install it (with Windows SDK 10.0.26100.0) and rerun, or set NOVA_GATE_ALLOW_PREBUILT=1 and NOVA_GATE_NATIVE_PREBUILT to a directory of real PE addons for local lifecycle evidence only.'
         );
     }
 

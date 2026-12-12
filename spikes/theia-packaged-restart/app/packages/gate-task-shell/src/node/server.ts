@@ -40,6 +40,7 @@ export class GateRuntimeServer {
 
     protected readonly sessions = new Set<GateConnectionSession>();
     protected readonly sampleRoot: string;
+    protected journalPoll: ReturnType<typeof setInterval> | undefined;
 
     constructor() {
         this.journalPath = resolveJournalPath();
@@ -50,6 +51,20 @@ export class GateRuntimeServer {
             journal: new TaskEventJournal(this.journalPath)
         });
         this.engine.setListener(event => this.deliver(event));
+        // A runtime-side writer may append while this backend is alive (not
+        // only while it is down). Merge those events into the in-memory
+        // records so `subscribe()` never hides durable journal rows.
+        this.journalPoll = setInterval(() => {
+            try {
+                const applied = this.engine.refreshFromJournal();
+                if (applied > 0) {
+                    logBackend(`[gate-runtime] journal-refresh applied=${applied} pid=${process.pid}`);
+                }
+            } catch (error) {
+                logBackend(`[gate-runtime] journal-refresh failed: ${errorMessage(error)}`);
+            }
+        }, 750);
+        this.journalPoll.unref?.();
         const addressPromise = backendGlobal.serverAddress;
         if (addressPromise) {
             void addressPromise.then(address => {
@@ -70,7 +85,10 @@ export class GateRuntimeServer {
             const closeEvent = (client as GateRuntimeClient & {
                 onDidCloseConnection?: (listener: () => void) => { dispose(): void };
             }).onDidCloseConnection;
-            closeEvent?.(() => this.removeSession(session));
+            const disposable = closeEvent?.(() => this.removeSession(session));
+            if (disposable) {
+                session.setCloseDisposable(disposable);
+            }
         } catch (error) {
             console.warn('[gate-runtime] could not attach close listener:', error);
         }
@@ -163,6 +181,10 @@ export class GateRuntimeServer {
     }
 
     dispose(): void {
+        if (this.journalPoll !== undefined) {
+            clearInterval(this.journalPoll);
+            this.journalPoll = undefined;
+        }
         this.engine.dispose();
         this.sessions.clear();
     }
@@ -184,11 +206,16 @@ export class GateConnectionSession implements GateRuntimeService {
 
     protected readonly subscriptions = new Set<TaskId>();
     protected closed = false;
+    protected closeDisposable: { dispose(): void } | undefined;
 
     constructor(
         protected readonly server: GateRuntimeServer,
         protected readonly client: GateRuntimeClient
     ) { }
+
+    setCloseDisposable(disposable: { dispose(): void }): void {
+        this.closeDisposable = disposable;
+    }
 
     async listTasks(): Promise<TaskSummary[]> {
         return this.server.engine.listTasks();
@@ -262,6 +289,12 @@ export class GateConnectionSession implements GateRuntimeService {
     close(): void {
         this.closed = true;
         this.subscriptions.clear();
+        try {
+            this.closeDisposable?.dispose();
+        } catch {
+            // The connection may already have been closed by the channel.
+        }
+        this.closeDisposable = undefined;
     }
 }
 
@@ -314,4 +347,8 @@ function logBackend(message: string): void {
     } catch {
         // Evidence logging must not affect the runtime.
     }
+}
+
+function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
 }

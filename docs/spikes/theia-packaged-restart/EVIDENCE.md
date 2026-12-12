@@ -9,12 +9,12 @@ browser target and not a dev server.
 
 | Item | Value |
 |---|---|
-| Executable | `dist/win-unpacked/Nova ADE Packaged Restart Gate.exe` |
-| SHA-256 | `aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e` |
+| Executable | `D:/nova-cleanroom/app/dist/win-unpacked/Nova ADE Packaged Restart Gate.exe` (clean-room copy) |
+| SHA-256 | `0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687` |
 | Authenticode | `NotSigned` ([unsigned.json](../../../spikes/theia-packaged-restart/evidence/unsigned.json)) |
-| Unpacked size | 546,141,004 B (520.8 MiB) |
-| `app.asar` | 155,885,980 B (148.7 MiB) |
-| Build | clean rebuild from committed lockfile, **146.5 s** ([clean-build.json](../../../spikes/theia-packaged-restart/evidence/clean-build.json)) |
+| Unpacked size | 546,156,564 B (520.8 MiB) |
+| `app.asar` | 155,901,540 B (148.7 MiB) |
+| Build | clean-room rebuild from committed lockfile, **92.7 s**; built from an identical fresh source copy because the host held a read handle on the old `node_modules` ([clean-build.json](../../../spikes/theia-packaged-restart/evidence/clean-build.json)) |
 | Native addons | `prebuilt-fallback` locally; standard VS path is CI-only and **not executed** ([native-prepare.json](../../../spikes/theia-packaged-restart/evidence/native-prepare.json)) |
 
 Command that produced the lifecycle evidence:
@@ -23,7 +23,7 @@ Command that produced the lifecycle evidence:
 node scripts/packaged-lifecycle-smoke.mjs --scenario all
 ```
 
-Result: `[packaged-lifecycle] PASS` — 3/3 scenarios, 62/62 checks
+Result: `[packaged-lifecycle] PASS` — 3/3 scenarios, 58/58 checks
 ([packaged-lifecycle.json](../../../spikes/theia-packaged-restart/evidence/packaged-lifecycle.json)).
 
 ## 1. D2 — packaged backend restart (24/24 checks)
@@ -39,24 +39,24 @@ Artifacts: [restart.json](../../../spikes/theia-packaged-restart/evidence/restar
 The renderer's backend PID was read from the packaged app and killed:
 
 ```
-taskkill /PID 11712 /T /F
+taskkill /PID 7828 /T /F
 ```
 
 The Electron main process recorded the exit and restarted the child on the same
 port:
 
 ```json
-{"event":"backend-exit","pid":11712,"code":1,"signal":null,"quitting":false,"willRestart":true}
-{"event":"backend-spawn","pid":9552,"portOverride":59230,"argv":["...","--port","59230"]}
-{"event":"backend-ready","pid":9552,"port":59230}
-{"event":"backend-restarted","pid":9552,"port":59230,"attempt":1}
+{"event":"backend-exit","pid":7828,"code":1,"signal":null,"quitting":false,"willRestart":true}
+{"event":"backend-spawn","pid":29120,"portOverride":52490,"argv":["...","--port","52490"]}
+{"event":"backend-ready","pid":29120,"port":52490}
+{"event":"backend-restarted","pid":29120,"port":52490,"attempt":1}
 ```
 
 The new backend logged the resubscription and replay:
 
 ```text
-[gate-runtime] backend-ready pid=9552 port=59230 bootId=44e9b595-...
-[gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=9552
+[gate-runtime] backend-ready pid=29120 port=52490 bootId=40b7f4fb-...
+[gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=29120
 ```
 
 ### 1.2 Journal sequence
@@ -107,9 +107,9 @@ the window did not reload.
 `downtimeRenderedOnce`, `noManualReload`, `electronTokenMode`,
 `electronTokenRefreshIsNoOp`, `supervisorRestartedSamePort`,
 `supervisorDetectedExit`, `resubscribeAfterSeqLogged`, `journalClean`,
-`noAuthFailures`.
+`noUnexpectedRendererErrors`.
 
-## 2. D4 — packaged multi-window (25/25 checks)
+## 2. D4 — packaged multi-window (21/21 checks)
 
 Artifacts: [multi-window.json](../../../spikes/theia-packaged-restart/evidence/multi-window.json),
 [multi-window.journal.jsonl](../../../spikes/theia-packaged-restart/evidence/multi-window.journal.jsonl),
@@ -133,9 +133,9 @@ Demonstrated:
   session stays open:
 
   ```text
-  session-close sessions=1 pid=17116
-  session-open  sessions=2 pid=17116
-  subscribe task=alpha afterSeq=5 replayed=0 state=waiting-approval lastSeq=5 sessions=2 pid=17116
+  session-close sessions=1 pid=28628
+  session-open  sessions=2 pid=28628
+  subscribe task=alpha afterSeq=5 replayed=0 state=waiting-approval lastSeq=5 sessions=2 pid=28628
   ```
 
 - B stays online and receives a **new live beta run** while A is down; A
@@ -193,19 +193,19 @@ Artifacts: [clean-build.json](../../../spikes/theia-packaged-restart/evidence/cl
 
 | Measurement | Value |
 |---|---:|
-| Clean total | 146,461 ms |
-| `npm ci --ignore-scripts` | 101,797 ms |
-| Production build | 6,662 ms |
-| Package | 26,587 ms |
-| Unpacked package | 546,141,004 B |
-| `app.asar` | 155,885,980 B |
-| Launch-to-ready (single) | 4,439 ms |
-| Backend-ready | 577 ms |
-| Restart recovery | 4,500 ms |
-| Idle working set (single) | 934,232,064 B |
-| Multi-window working set | 1,221,263,360 B |
-| Reopen-to-ready | 3,585 ms |
-| Headless restart | 2,234 ms |
+| Clean total | 92,737 ms |
+| `npm ci --ignore-scripts` | 58,715 ms |
+| Production build | 6,269 ms |
+| Package | 22,358 ms |
+| Unpacked package | 546,156,564 B |
+| `app.asar` | 155,901,540 B |
+| Launch-to-ready (single) | 4,288 ms |
+| Backend-ready | 535 ms |
+| Restart recovery | 4,534 ms |
+| Idle working set (single) | 933,228,544 B |
+| Multi-window working set | 1,221,378,048 B |
+| Reopen-to-ready | 3,588 ms |
+| Headless restart | 2,250 ms |
 
 Budgets and pass/fail are in
 [PACKAGED_LIFECYCLE_MEMO.md §6](PACKAGED_LIFECYCLE_MEMO.md#6-d5--budgets-and-lifecycle-metrics).
@@ -219,5 +219,6 @@ Budgets and pass/fail are in
 - Physical network partition in the packaged app. D4 uses a real socket close
   plus CDP offline.
 - Long-run stability, memory soak, repeated crash loops.
+- Concurrent journal writers allocating the same `seq` (single-writer assumption; the 750 ms merge poll only covers late appends).
 - Code signing, installer, auto-update, crash reporting or real runtime
   integration.

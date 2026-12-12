@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-12T02:39:41.279Z",
-  "exe": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+  "checkedAt": "2026-12-12T05:13:57.349Z",
+  "exe": "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
   "exists": true,
   "authenticodeStatus": "NotSigned",
-  "sha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
+  "sha256": "0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687",
   "unsigned": true
 }

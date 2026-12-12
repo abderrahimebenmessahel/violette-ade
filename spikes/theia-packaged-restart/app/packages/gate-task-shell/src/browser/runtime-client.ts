@@ -78,6 +78,7 @@ export class TaskRuntimeClient implements GateRuntimeClient {
     protected lastReconnectInternal: ReconnectSummary | undefined;
     protected lastTokenRefreshInternal: TokenRefreshResult | undefined;
     protected transportEverOpened = false;
+    protected socketClosed = false;
     protected recoveryTimer: ReturnType<typeof setInterval> | undefined;
     /** Gate test control: hold the transport down after an explicit socket close. */
     protected transportHoldForTest = false;
@@ -103,6 +104,7 @@ export class TaskRuntimeClient implements GateRuntimeClient {
         // close is the earliest reliable transport signal. It is a real network
         // event, not a client-side simulation.
         socketSource.onSocketDidClose(() => {
+            this.socketClosed = true;
             if (this.onlineInternal) {
                 this.onlineInternal = false;
                 this.fireChange();
@@ -113,9 +115,17 @@ export class TaskRuntimeClient implements GateRuntimeClient {
         this.service.onDidOpenConnection(() => {
             const reconnected = this.transportEverOpened;
             this.transportEverOpened = true;
+            this.socketClosed = false;
             this.onlineInternal = true;
             this.stopTransportRecovery();
-            if (reconnected && this.initialized) {
+            if (!this.initialized) {
+                // A previous initialization may have failed while the backend
+                // was still starting. Do not latch that failure for the page
+                // lifetime: retry on this connection.
+                void this.initialize().catch(error => {
+                    console.error('[gate-runtime] initialization retry failed', error);
+                });
+            } else if (reconnected) {
                 void this.resyncAll();
             }
             this.fireChange();
@@ -200,9 +210,14 @@ export class TaskRuntimeClient implements GateRuntimeClient {
                 model.resetCounters();
             }
             this.initialized = true;
-            this.onlineInternal = true;
+            // A socket close can race the last RPC response. Do not report
+            // online over a dead socket; the close handler already set false.
+            this.onlineInternal = !this.socketClosed;
             this.lastErrorInternal = undefined;
         } catch (error) {
+            // Allow a later connection to retry instead of returning a
+            // permanently rejected promise.
+            this.initializePromise = undefined;
             this.lastErrorInternal = `Initialization failed: ${errorMessage(error)}`;
             throw error;
         } finally {
@@ -400,11 +415,6 @@ export class TaskRuntimeClient implements GateRuntimeClient {
                 duplicates += model.counters.duplicatesIgnored - duplicatesBefore;
                 offlineRuntimeEvents += model.counters.offlineRuntimeReplayed - offlineBefore;
                 model.title = backlog.title;
-                if (backlog.events.length === 0 && backlog.lastSeq < model.lastSeq) {
-                    // Never move the client backwards because a restarted
-                    // backend has a shorter journal than the client.
-                    model.lastSeq = Math.max(model.lastSeq, backlog.lastSeq);
-                }
             }
             this.lastReconnectInternal = {
                 reason: 'transport',
@@ -462,6 +472,11 @@ export class TaskRuntimeClient implements GateRuntimeClient {
 
     protected fireChange(): void {
         this.onDidChangeEmitter.fire(undefined);
+    }
+
+    dispose(): void {
+        this.stopTransportRecovery();
+        this.initializePromise = undefined;
     }
 }
 

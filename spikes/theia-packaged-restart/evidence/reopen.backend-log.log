@@ -1,8 +1,8 @@
-2026-12-12T04:00:55.301Z [gate-runtime] session-open sessions=1 pid=5832
-2026-12-12T04:00:55.304Z [gate-runtime] backend-ready pid=5832 port=62657 bootId=114caf13-1eef-436a-b8df-4905711363fe journal=D:\Nova ADE-worktrees\build-repro\spikes\theia-packaged-restart\app\.gate-data\lifecycle-reopen-2026-12-12T04-00-53-544Z\events.jsonl sessions=1
-2026-12-12T04:00:55.438Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=5832
-2026-12-12T04:01:02.706Z [gate-runtime] session-close sessions=0 pid=5832
-2026-12-12T04:01:06.280Z [gate-runtime] session-open sessions=1 pid=21560
-2026-12-12T04:01:06.282Z [gate-runtime] backend-ready pid=21560 port=62657 bootId=2093d303-2c0d-4548-a4e0-f523a0ef47a7 journal=D:\Nova ADE-worktrees\build-repro\spikes\theia-packaged-restart\app\.gate-data\lifecycle-reopen-2026-12-12T04-00-53-544Z\events.jsonl sessions=1
-2026-12-12T04:01:06.415Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=8 state=interrupted lastSeq=8 sessions=1 pid=21560
-2026-12-12T04:01:13.392Z [gate-runtime] session-close sessions=0 pid=21560
+2026-12-12T05:20:26.132Z [gate-runtime] session-open sessions=1 pid=19020
+2026-12-12T05:20:26.134Z [gate-runtime] backend-ready pid=19020 port=53781 bootId=6ca76f0f-61e1-4855-ac45-6deb28b602f0 journal=D:\nova-cleanroom\app\.gate-data\lifecycle-reopen-2026-12-12T05-20-24-342Z\events.jsonl sessions=1
+2026-12-12T05:20:26.184Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=19020
+2026-12-12T05:20:33.510Z [gate-runtime] session-close sessions=0 pid=19020
+2026-12-12T05:20:37.141Z [gate-runtime] session-open sessions=1 pid=20420
+2026-12-12T05:20:37.144Z [gate-runtime] backend-ready pid=20420 port=53781 bootId=63f62b19-36d7-46e0-9d1d-f04a2301509a journal=D:\nova-cleanroom\app\.gate-data\lifecycle-reopen-2026-12-12T05-20-24-342Z\events.jsonl sessions=1
+2026-12-12T05:20:37.197Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=8 state=interrupted lastSeq=8 sessions=1 pid=20420
+2026-12-12T05:20:44.184Z [gate-runtime] session-close sessions=0 pid=20420

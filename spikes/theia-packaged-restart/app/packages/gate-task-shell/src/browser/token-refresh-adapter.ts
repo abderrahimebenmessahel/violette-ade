@@ -90,7 +90,7 @@ export class ConnectionTokenRefreshAdapter {
             };
         }
 
-        const url = `${this.pathname}?gateTokenRefresh=${at}`;
+        const url = `${this.pathname}${this.pathname.includes('?') ? '&' : '?'}gateTokenRefresh=${at}`;
         const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
         const timer = controller
             ? setTimeout(() => controller.abort(), this.timeoutMs)
@@ -151,7 +151,7 @@ export function detectConnectionAuthMode(candidate: unknown = globalThis): Conne
 
 function defaultPathname(): string {
     if (typeof window !== 'undefined' && window.location) {
-        return window.location.pathname || '/';
+        return `${window.location.pathname || '/'}${window.location.search || ''}`;
     }
     return '/';
 }

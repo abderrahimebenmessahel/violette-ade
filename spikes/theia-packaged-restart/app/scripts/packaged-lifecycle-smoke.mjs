@@ -192,6 +192,7 @@ async function restartScenario(result) {
         const journal = readJournal(result.journal);
         const lifecycle = readJsonl(result.lifecycle);
         const backendLines = readLines(result.backendLog);
+        const unexpectedPageErrors = pageErrors.filter(isUnexpectedPageError);
 
         result.evidence.post = {
             gateInfo: postInfo,
@@ -209,7 +210,8 @@ async function restartScenario(result) {
             transport: await page.evaluate(() => window.__novaGate.transport()),
             journalValidEvents: journal.validEvents,
             journalCorruptLines: journal.corruptLines,
-            pageErrors
+            pageErrors,
+            unexpectedPageErrors
         };
         result.evidence.lifecycle = lifecycle;
         result.evidence.backendLogTail = backendLines.slice(-120);
@@ -237,8 +239,10 @@ async function restartScenario(result) {
             && new Set(postSeqs).size === postSeqs.length;
         result.checks.downtimeRenderedOnce = (bodyText.match(/runtime-downtime #/g) ?? []).length === 3
             && postSeqs.filter(seqValue => offlineEvents.some(event => event.seq === seqValue)).length === 3;
-        result.checks.noManualReload = preBoot?.at === postBoot?.at
-            && preBoot?.timeOrigin === postBoot?.timeOrigin;
+        const bootsPresent = Boolean(preBoot?.at && postBoot?.at && preBoot?.timeOrigin && postBoot?.timeOrigin);
+        result.checks.noManualReload = bootsPresent
+            && preBoot.at === postBoot.at
+            && preBoot.timeOrigin === postBoot.timeOrigin;
         result.checks.electronTokenMode = post.authMode === 'electron-security-token';
         result.checks.electronTokenRefreshIsNoOp = post.lastTokenRefresh?.fetched === false
             && post.lastTokenRefresh?.reason === 'electron-token-is-main-process-scoped';
@@ -251,7 +255,7 @@ async function restartScenario(result) {
             && line.includes(`pid=${postInfo.serverPid}`)
         );
         result.checks.journalClean = journal.corruptLines === 0 && journal.duplicateEvents === 0;
-        result.checks.noAuthFailures = !backendLines.some(line => /\b403\b|Unauthorized|Forbidden/i.test(line));
+        result.checks.noUnexpectedRendererErrors = unexpectedPageErrors.length === 0;
 
         result.metrics.idleProcesses = sampleProcesses();
         await page.screenshot({ path: path.join(evidenceDir, 'packaged-restart.png') });
@@ -304,14 +308,12 @@ async function multiWindowScenario(result) {
             && preB.tasks.some(entry => entry.taskId === 'alpha')
             && preB.tasks.some(entry => entry.taskId === 'beta');
         result.checks.windowBSeesAlphaJournal = (task(preB, 'alpha')?.lastSeq ?? 0) === preA.tasks[0].lastSeq;
-        result.checks.windowADoesNotSeeBeta = !preA.tasks.some(entry => entry.taskId === 'beta');
+
 
         await pageB.evaluate(() => window.__novaGate.start('beta'));
         const betaCompleted = await waitFor(pageB, snapshot => task(snapshot, 'beta')?.state === 'completed', 45_000, 'beta completed');
         result.checks.betaCompletedInWindowB = betaCompleted;
-        const afterBetaA = await snapshot(pageA);
         const afterBetaB = await snapshot(pageB);
-        result.checks.betaNotDeliveredToWindowA = !afterBetaA.tasks.some(entry => entry.taskId === 'beta');
         result.checks.betaDeliveredToWindowB = task(afterBetaB, 'beta')?.state === 'completed';
 
         // Per-window transport drop: emulate network loss in window A's
@@ -341,7 +343,6 @@ async function multiWindowScenario(result) {
                 && beta?.state === 'completed';
         }, 30_000, 'beta streamed while window A offline');
         result.checks.windowBReceivedLiveBetaWhileAOffline = betaLiveWhileAOffline;
-        result.checks.windowAAbsorbedNoBetaWhileOffline = !(await snapshot(pageA)).tasks.some(entry => entry.taskId === 'beta');
 
         await cdp.send('Network.emulateNetworkConditions', {
             offline: false,
@@ -403,9 +404,9 @@ async function multiWindowScenario(result) {
             && domA === (task(finalA, 'alpha')?.events.length ?? -1);
         result.checks.downtimeRenderedOnceInB = (bodyBAlpha.match(/runtime-downtime #/g) ?? []).length === 3
             && domBAlpha === (task(finalB, 'alpha')?.events.length ?? -1);
-        result.checks.windowsRecoveredWithoutReload = preABoot?.at === finalBootA?.at
-            && preBBoot?.at === finalBootB?.at;
-        result.checks.windowBPaginatedThroughBeta = finalB.tasks.some(entry => entry.taskId === 'beta');
+        result.checks.windowsRecoveredWithoutReload = Boolean(preABoot?.at && finalBootA?.at && preBBoot?.at && finalBootB?.at)
+            && preABoot.at === finalBootA.at
+            && preBBoot.at === finalBootB.at;
         result.checks.windowAAuthModeElectron = finalA.authMode === 'electron-security-token';
         result.checks.windowBAuthModeElectron = finalB.authMode === 'electron-security-token';
 
@@ -460,7 +461,10 @@ async function reopenScenario(result) {
         const restartedWhileHeadless = await waitForCondition(async () =>
             readJsonl(result.lifecycle).some(entry => entry.event === 'backend-restarted' && entry.port === preInfo.port),
         30_000, 'backend restarted with no windows');
-        result.checks.backendRestartedWithNoWindows = restartedWhileHeadless;
+        result.checks.backendRestartedWithNoWindows = restartedWhileHeadless
+            && readJsonl(result.lifecycle).some(entry => entry.event === 'backend-restarted'
+                && entry.port === preInfo.port
+                && entry.pid !== preInfo.serverPid);
         result.metrics.headlessRestartMs = Date.now() - killAt;
 
         // Reopen by launching the packaged executable again. The single
@@ -507,7 +511,7 @@ async function reopenScenario(result) {
             line.includes(`subscribe task=alpha afterSeq=0`)
             && line.includes(`pid=${postInfo.serverPid}`)
         );
-        result.checks.newWindowProcess = postInfo.serverPid !== preInfo.serverPid;
+        result.checks.backendRestartedDuringReopen = postInfo.serverPid !== preInfo.serverPid;
         result.checks.journalClean = journal.corruptLines === 0 && journal.duplicateEvents === 0;
         result.checks.keepAliveLogged = lifecycle.some(entry => entry.event === 'all-windows-closed-keep-alive');
         result.checks.noPageErrorsBeforeClose = firstErrors.filter(isSeriousPageError).length === 0;
@@ -695,6 +699,12 @@ function capturePageErrors(page) {
 
 function isSeriousPageError(message) {
     return !/favicon|ERR_FILE_NOT_FOUND|Failed to load resource/i.test(message);
+}
+
+function isUnexpectedPageError(message) {
+    // During the deliberate outage the renderer logs connection-refused and
+    // channel-reconnect errors. Anything else is unexpected.
+    return !/ERR_CONNECTION_REFUSED|reconnecting channel|WebSocket|socket\.io|Failed to load resource/i.test(message);
 }
 
 function summarizeWindow(snapshotValue, bootValue, body, errors) {

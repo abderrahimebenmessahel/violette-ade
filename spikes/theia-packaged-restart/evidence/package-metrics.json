@@ -1,10 +1,10 @@
 {
-  "measuredAt": "2026-12-12T02:39:42.818Z",
-  "unpackedBytes": 546141004,
-  "appAsarBytes": 155885980,
+  "measuredAt": "2026-12-12T05:13:58.948Z",
+  "unpackedBytes": 546156564,
+  "appAsarBytes": 155901540,
   "executable": {
     "bytes": 249978368,
-    "sha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e"
+    "sha256": "0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687"
   },
   "nativeAddons": [
     {

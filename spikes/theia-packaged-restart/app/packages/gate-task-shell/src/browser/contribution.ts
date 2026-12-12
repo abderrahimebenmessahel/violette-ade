@@ -40,8 +40,7 @@ export class GateConsoleContribution implements FrontendApplicationContribution,
         app.shell.resize(420, 'right');
     }
 
-    async onStart(app: FrontendApplication): Promise<void> {
-        // A page reload would replace this marker and reset performance.timeOrigin.
+    async onStart(app: FrontendApplication): Promise<void> {        // A page reload would replace this marker and reset performance.timeOrigin.
         // The packaged restart evidence uses both to prove recovery without reload.
         (window as unknown as { __gateBoot?: unknown }).__gateBoot = {
             at: Date.now(),
@@ -71,6 +70,10 @@ export class GateConsoleContribution implements FrontendApplicationContribution,
         } catch (error) {
             console.error('[gate-task-console] could not read gate info', error);
         }
+    }
+
+    onStop(): void {
+        this.runtime.dispose();
     }
 
     /** Gate-only helper: click Theia's Workspace Trust confirmation if shown. */

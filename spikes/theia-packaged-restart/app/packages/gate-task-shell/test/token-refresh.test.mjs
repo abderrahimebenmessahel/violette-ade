@@ -48,6 +48,21 @@ test('browser mode performs a cache-busting same-origin request', async () => {
     assert.equal(result.reason, 'browser-token-reissued');
 });
 
+test('browser mode preserves an existing query string when adding the cache buster', async () => {
+    const calls = [];
+    const adapter = new ConnectionTokenRefreshAdapter({
+        mode: 'browser-connection-token',
+        pathname: '/index.html?port=59230',
+        now: () => 77,
+        fetchFn: async url => {
+            calls.push(url);
+            return { ok: true, status: 200 };
+        }
+    });
+    await adapter.refresh();
+    assert.equal(calls[0], '/index.html?port=59230&gateTokenRefresh=77');
+});
+
 test('browser mode reports a rejected token refresh without claiming recovery', async () => {
     const adapter = new ConnectionTokenRefreshAdapter({
         mode: 'browser-connection-token',

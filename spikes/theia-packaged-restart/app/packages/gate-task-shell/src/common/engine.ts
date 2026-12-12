@@ -201,6 +201,46 @@ export class GateRuntimeEngine {
         }
     }
 
+    /**
+     * Merge events another writer appended to the journal after this engine
+     * loaded it. `subscribe()` serves the in-memory record, so without this a
+     * runtime-side append that lands after backend boot would be invisible
+     * until the next process restart. The journal is authoritative.
+     *
+     * @returns the number of newly applied events.
+     */
+    refreshFromJournal(): number {
+        if (this.disposed) {
+            return 0;
+        }
+        const loaded = this.journal.load();
+        let applied = 0;
+        for (const [taskId, events] of loaded.eventsByTask) {
+            const record = this.records.get(taskId);
+            if (!record) {
+                continue;
+            }
+            for (const event of events) {
+                if (event.seq <= record.seq) {
+                    continue;
+                }
+                record.events.push(event);
+                record.seq = event.seq;
+                if (event.kind === 'run-started') {
+                    record.title = event.title;
+                }
+                record.state = reduceState(record.state, event);
+                applied++;
+                try {
+                    this.listener?.(event);
+                } catch (error) {
+                    console.error('[gate-runtime] journal refresh listener failed:', error);
+                }
+            }
+        }
+        return applied;
+    }
+
     protected restoreFromJournal(): void {
         const loaded = this.journal.load();
         for (const [taskId, events] of loaded.eventsByTask) {

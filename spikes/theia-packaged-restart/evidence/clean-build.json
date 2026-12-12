@@ -1,34 +1,42 @@
 {
-  "startedAt": "2026-12-12T02:37:16.883Z",
+  "startedAt": "2026-12-12T05:12:26.720Z",
   "withSmoke": false,
+  "allowPrebuilt": true,
+  "buildRoot": "D:/nova-cleanroom/app",
+  "sourceRoot": "D:/Nova ADE-worktrees/build-repro/spikes/theia-packaged-restart/app",
+  "cleanRoomCopy": true,
   "phases": {
     "clean": {
       "ok": true,
-      "ms": 6321
+      "ms": 10
     },
     "npm-ci": {
       "ok": true,
-      "ms": 101797
+      "ms": 58715
+    },
+    "prerequisites": {
+      "ok": true,
+      "ms": 351
     },
     "native": {
       "ok": true,
-      "ms": 2528
+      "ms": 2441
     },
     "build": {
       "ok": true,
-      "ms": 6662
+      "ms": 6269
     },
     "package": {
       "ok": true,
-      "ms": 26587
+      "ms": 22358
     },
     "unsigned": {
       "ok": true,
-      "ms": 1549
+      "ms": 1617
     },
     "package-metrics": {
       "ok": true,
-      "ms": 327
+      "ms": 315
     }
   },
   "versions": {
@@ -38,14 +46,16 @@
     "theia": "1.77.1",
     "typescript": "5.9.3",
     "electronBuilder": "26.18.0",
-    "gitCommit": "fdd80a26c41ae76a35cdbe3f2b4015d1b434d6f6"
+    "gitCommit": "5bc818d"
   },
   "package": {
-    "unpackedBytes": 546141004,
-    "appAsarBytes": 155885980,
-    "exeSha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
+    "unpackedBytes": 546156564,
+    "appAsarBytes": 155901540,
+    "exeSha256": "0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687",
     "exeBytes": 249978368
   },
+  "reproducible": false,
+  "gate": "INCONCLUSIVE",
   "ok": true,
   "native": {
     "mode": "prebuilt-fallback",
@@ -53,6 +63,9 @@
     "msvcVersion": "unknown",
     "windowsSdkVersion": "unknown"
   },
-  "finishedAt": "2026-12-12T02:39:43.345Z",
-  "totalMs": 146461
+  "finishedAt": "2026-12-12T05:13:59.458Z",
+  "totalMs": 92737,
+  "cleanRoomReason": "The host process held a read handle on the old app/node_modules/electron/dist/resources/default_app.asar, so the clean-room build ran from an identical fresh source copy.",
+  "workingTree": true,
+  "sourceRevision": "5bc818d + review fixes committed immediately after; clean-room copy of the task worktree"
 }

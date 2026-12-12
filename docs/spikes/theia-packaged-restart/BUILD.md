@@ -62,6 +62,13 @@ npm run package-metrics
 the package size and the executable SHA-256. `evidence/unsigned.json` asserts
 the Authenticode status is `NotSigned`.
 
+If a host process holds a read handle on the old `node_modules` (this machine's
+editor held `electron/dist/resources/default_app.asar`), copy the app source
+without `node_modules` to a fresh directory and run the same script there with
+`NOVA_GATE_BUILD_ROOT`, `NOVA_GATE_SOURCE_ROOT` and `NOVA_GATE_EVIDENCE_DIR` so
+the report still names the task source and lands in the repository's evidence
+directory.
+
 ## 3. Native addons
 
 `prepare:native` handles five modules:

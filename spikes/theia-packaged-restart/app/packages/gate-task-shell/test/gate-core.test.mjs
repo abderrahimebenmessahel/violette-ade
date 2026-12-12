@@ -7,7 +7,7 @@ import test from 'node:test';
 
 const require = createRequire(import.meta.url);
 const { GateRuntimeEngine } = require('../lib/common/engine.js');
-const { TaskEventJournal, readJournal } = require('../lib/common/journal.js');
+const { TaskEventJournal, readJournal, appendJournalEvent } = require('../lib/common/journal.js');
 const { TaskEventAccumulator } = require('../lib/common/accumulator.js');
 
 function tempJournal() {
@@ -138,6 +138,33 @@ test('offline-runtime events replay after restart without duplicate rendering', 
     );
     assert.equal(second.subscribe('alpha', 0).state, 'interrupted');
     second.dispose();
+});
+
+test('refreshFromJournal merges a late external append exactly once', async () => {
+    const journalPath = tempJournal();
+    const engine = new GateRuntimeEngine({ journal: new TaskEventJournal(journalPath), stepDelayMs: 1 });
+    engine.startRun('beta');
+    assert.ok(await waitFor(() => engine.subscribe('beta', 0).state === 'completed'));
+    const before = engine.subscribe('beta', 0);
+    const seq = before.lastSeq + 1;
+    appendJournalEvent(journalPath, {
+        kind: 'message',
+        role: 'agent',
+        text: 'late runtime append',
+        origin: 'offline-runtime',
+        eventId: `beta#${seq}`,
+        seq,
+        taskId: 'beta',
+        at: Date.now()
+    });
+
+    assert.equal(engine.refreshFromJournal(), 1);
+    const after = engine.subscribe('beta', 0);
+    assert.equal(after.lastSeq, seq);
+    assert.ok(after.events.some(event => event.text === 'late runtime append'));
+    assert.equal(engine.refreshFromJournal(), 0, 'a second refresh does not duplicate the event');
+    assert.equal(engine.subscribe('beta', 0).events.filter(event => event.seq === seq).length, 1);
+    engine.dispose();
 });
 
 test('accumulator buffers out-of-order events and ignores cross-task events', () => {

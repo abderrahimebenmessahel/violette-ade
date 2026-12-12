@@ -22,15 +22,33 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const appRoot = path.resolve(here, '..');
-const evidenceDir = path.resolve(appRoot, '..', 'evidence');
+const defaultAppRoot = path.resolve(here, '..');
+const appRoot = process.env.NOVA_GATE_BUILD_ROOT
+    ? path.resolve(process.env.NOVA_GATE_BUILD_ROOT)
+    : defaultAppRoot;
+const sourceRoot = process.env.NOVA_GATE_SOURCE_ROOT
+    ? path.resolve(process.env.NOVA_GATE_SOURCE_ROOT)
+    : appRoot;
+const evidenceDir = process.env.NOVA_GATE_EVIDENCE_DIR
+    ? path.resolve(process.env.NOVA_GATE_EVIDENCE_DIR)
+    : path.resolve(appRoot, '..', 'evidence');
 const withSmoke = process.argv.includes('--with-smoke');
+if (process.argv.includes('--allow-prebuilt')) {
+    process.env.NOVA_GATE_ALLOW_PREBUILT = '1';
+}
+const allowPrebuilt = process.env.NOVA_GATE_ALLOW_PREBUILT === '1';
 const report = {
     startedAt: new Date().toISOString(),
     withSmoke,
+    allowPrebuilt,
+    buildRoot: appRoot,
+    sourceRoot,
+    cleanRoomCopy: appRoot !== defaultAppRoot,
     phases: {},
     versions: {},
     package: {},
+    reproducible: false,
+    gate: 'FAIL',
     ok: false,
     error: undefined
 };
@@ -44,15 +62,16 @@ try {
 
     phase('clean', () => {
         for (const name of ['node_modules', 'lib', 'src-gen', 'dist']) {
-            fs.rmSync(path.join(appRoot, name), { recursive: true, force: true });
+            fs.rmSync(path.join(appRoot, name), { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
         }
-        fs.rmSync(path.join(appRoot, 'packages', 'gate-task-shell', 'lib'), { recursive: true, force: true });
+        fs.rmSync(path.join(appRoot, 'packages', 'gate-task-shell', 'lib'), { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
         for (const name of ['esbuild.mjs', 'gen-esbuild.browser.mjs', 'gen-esbuild.node.mjs', 'gen-esbuild.electron.mjs']) {
             fs.rmSync(path.join(appRoot, name), { force: true });
         }
     });
 
     phase('npm-ci', () => runNpm(['ci', '--ignore-scripts']));
+    phase('prerequisites', () => runNode(['scripts/check-prerequisites.mjs']));
     phase('native', () => runNpm(['run', 'prepare:native']));
     phase('build', () => runNpm(['run', 'build:electron:prod']));
     phase('package', () => runNpm(['run', 'package:win']));
@@ -82,16 +101,19 @@ try {
             msvcVersion: native.toolchain?.msvcVersion,
             windowsSdkVersion: native.toolchain?.sdkVersion
         };
+        report.reproducible = native.reproducible === true;
     }
+    report.gate = report.reproducible ? 'PASS' : 'INCONCLUSIVE';
     report.ok = true;
 } catch (error) {
+    report.gate = 'FAIL';
     report.error = error instanceof Error ? error.stack ?? error.message : String(error);
 }
 
 report.finishedAt = new Date().toISOString();
 report.totalMs = Date.now() - started;
 fs.writeFileSync(path.join(evidenceDir, 'clean-build.json'), `${JSON.stringify(report, undefined, 2)}\n`);
-console.log(JSON.stringify({ ok: report.ok, totalMs: report.totalMs, phases: report.phases, package: report.package, native: report.native, error: report.error?.slice(0, 2000) }, undefined, 2));
+console.log(JSON.stringify({ ok: report.ok, gate: report.gate, reproducible: report.reproducible, totalMs: report.totalMs, phases: report.phases, package: report.package, native: report.native, error: report.error?.slice(0, 2000) }, undefined, 2));
 process.exitCode = report.ok ? 0 : 1;
 
 function phase(name, action) {
@@ -150,7 +172,7 @@ function toolVersions() {
         theia: pkg.dependencies['@theia/core'],
         typescript: pkg.devDependencies.typescript,
         electronBuilder: pkg.devDependencies['electron-builder'],
-        gitCommit: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: appRoot, encoding: 'utf8' }).stdout?.trim() ?? null
+        gitCommit: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).stdout?.trim() ?? null
     };
 }
 

@@ -67,8 +67,7 @@ report.checks.msvcCompiler = Boolean(report.observed.msvcVersion);
 report.checks.msvcPinned = report.observed.msvcVersion === report.pinned.msvc;
 report.checks.windowsSdk = Boolean(report.observed.windowsSdkVersion);
 report.checks.windowsSdkPinned = report.observed.windowsSdkVersion === report.pinned.windowsSdk;
-report.checks.electronHeaders = Boolean(report.observed.electronHeaders)
-    || fs.existsSync(path.join(appRoot, '.gate-data', 'toolchain'));
+report.checks.electronHeaders = Boolean(report.observed.electronHeaders);
 report.checks.prebuiltFallbackFiles = !report.observed.prebuiltFallback
     ? false
     : ['drivelist.node', 'keymapping.node', 'ffmpeg.node']

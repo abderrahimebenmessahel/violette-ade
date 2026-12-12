@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-12T02:39:05.829Z",
+  "startedAt": "2026-12-12T05:13:26.583Z",
   "mode": "prebuilt-fallback",
   "reproducible": false,
   "electronVersion": "45.4.1",
@@ -9,11 +9,11 @@
     "msvcVersion": "unknown",
     "sdkRoot": "C:/Program Files (x86)/Windows Kits/10",
     "sdkVersion": "unknown",
-    "electronHeadersRoot": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\toolchain\\electron-headers-45.4.1",
+    "electronHeadersRoot": "D:\\nova-cleanroom\\app\\.gate-data\\toolchain\\electron-headers-45.4.1",
     "cl": null,
     "link": null,
-    "nodeHeaders": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\toolchain\\electron-headers-45.4.1\\node_headers\\include\\node",
-    "nodeLib": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\.gate-data\\toolchain\\electron-headers-45.4.1\\node.lib",
+    "nodeHeaders": "D:\\nova-cleanroom\\app\\.gate-data\\toolchain\\electron-headers-45.4.1\\node_headers\\include\\node",
+    "nodeLib": "D:\\nova-cleanroom\\app\\.gate-data\\toolchain\\electron-headers-45.4.1\\node.lib",
     "prebuiltSource": "C:/Users/rimob/AppData/Local/Temp/nova-native-prebuilt"
   },
   "actions": [
@@ -25,14 +25,14 @@
     {
       "name": "keytar",
       "action": "prebuild",
-      "out": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\node_modules\\keytar\\build\\Release\\keytar.node",
+      "out": "D:\\nova-cleanroom\\app\\node_modules\\keytar\\build\\Release\\keytar.node",
       "size": 707584,
       "sha256": "90e35de89ab5e5f9290e4ff1bbadcf221a82b2aa0d9b922187dc980adff3c831"
     },
     {
       "name": "node-pty",
       "action": "verify-prebuild",
-      "prebuilds": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\node_modules\\node-pty\\prebuilds\\win32-x64",
+      "prebuilds": "D:\\nova-cleanroom\\app\\node_modules\\node-pty\\prebuilds\\win32-x64",
       "files": [
         "conpty.node",
         "conpty_console_list.node"
@@ -41,7 +41,7 @@
     {
       "name": "drivelist.node",
       "action": "copy-prebuilt",
-      "out": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\node_modules\\drivelist\\build\\Release\\drivelist.node",
+      "out": "D:\\nova-cleanroom\\app\\node_modules\\drivelist\\build\\Release\\drivelist.node",
       "size": 88064,
       "sha256": "2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17",
       "source": "C:\\Users\\rimob\\AppData\\Local\\Temp\\nova-native-prebuilt\\drivelist.node"
@@ -49,7 +49,7 @@
     {
       "name": "keymapping.node",
       "action": "copy-prebuilt",
-      "out": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\node_modules\\native-keymap\\build\\Release\\keymapping.node",
+      "out": "D:\\nova-cleanroom\\app\\node_modules\\native-keymap\\build\\Release\\keymapping.node",
       "size": 46080,
       "sha256": "4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb",
       "source": "C:\\Users\\rimob\\AppData\\Local\\Temp\\nova-native-prebuilt\\keymapping.node"
@@ -57,12 +57,12 @@
     {
       "name": "ffmpeg.node",
       "action": "copy-prebuilt",
-      "out": "D:\\Nova ADE-worktrees\\build-repro\\spikes\\theia-packaged-restart\\app\\node_modules\\@theia\\ffmpeg\\build\\Release\\ffmpeg.node",
+      "out": "D:\\nova-cleanroom\\app\\node_modules\\@theia\\ffmpeg\\build\\Release\\ffmpeg.node",
       "size": 16384,
       "sha256": "84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f",
       "source": "C:\\Users\\rimob\\AppData\\Local\\Temp\\nova-native-prebuilt\\ffmpeg.node"
     }
   ],
-  "finishedAt": "2026-12-12T02:39:07.938Z",
+  "finishedAt": "2026-12-12T05:13:28.628Z",
   "ok": true
 }

@@ -39,9 +39,7 @@ try {
     if (!result.unsigned) {
         throw new Error(`Expected NotSigned, got '${result.authenticodeStatus}'.`);
     }
-    const signingFiles = fs.existsSync(unpacked)
-        ? fs.readdirSync(unpacked).filter(name => /\.(pfx|p12|cer)$/i.test(name))
-        : [];
+    const signingFiles = fs.existsSync(unpacked) ? findSigningMaterial(unpacked) : [];
     if (signingFiles.length > 0) {
         throw new Error(`Signing material found in the package: ${signingFiles.join(', ')}`);
     }
@@ -54,4 +52,16 @@ try {
     if (!result.unsigned) {
         process.exitCode = 1;
     }
+}
+
+function findSigningMaterial(dir, found = []) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            findSigningMaterial(full, found);
+        } else if (/\.(pfx|p12|cer|crt|key)$/i.test(entry.name)) {
+            found.push(full);
+        }
+    }
+    return found;
 }

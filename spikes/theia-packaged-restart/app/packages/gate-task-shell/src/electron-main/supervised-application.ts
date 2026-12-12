@@ -81,6 +81,10 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
      * method is the supported extension point documented on the base class.
      */
     protected async startBackend(): Promise<number> {
+        // Keep the base class's side effect: the forked backend must know it is
+        // serving an Electron frontend, otherwise Theia's Electron defaults
+        // (including DEFAULT_PORT=0) are not selected.
+        process.env.THEIA_ELECTRON_VERSION = process.versions.electron;
         if (process.argv.includes('--no-cluster')) {
             // In-process backends cannot be killed or restarted independently.
             // The gate builds and tests the forked path only.
@@ -89,6 +93,9 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
         }
         let lastError: unknown;
         for (let attempt = 1; attempt <= 5; attempt++) {
+            if (this.quitting) {
+                throw new Error('Supervisor is shutting down.');
+            }
             try {
                 const port = await this.spawnBackend(attempt === 1 ? undefined : this.backendPortValue);
                 this.backendPortValue = port;
@@ -100,6 +107,9 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
                     attempt,
                     error: errorMessage(error)
                 });
+                if (this.quitting) {
+                    throw error;
+                }
                 await delay(400 * attempt);
             }
         }
@@ -107,8 +117,13 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     }
 
     protected spawnBackend(portOverride: number | undefined): Promise<number> {
+        const readinessTimeoutMs = Number(process.env.NOVA_GATE_BACKEND_READY_TIMEOUT_MS ?? 60_000);
         return new Promise<number>((resolve, reject) => {
             this.getForkOptions().then((forkOptions: ForkOptions) => {
+                if (this.quitting) {
+                    reject(new Error('Supervisor is shutting down.'));
+                    return;
+                }
                 const argv = [...this.processArgv.getProcessArgvWithoutBin()];
                 if (portOverride !== undefined) {
                     argv.push('--port', String(portOverride));
@@ -122,7 +137,29 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
                     argv
                 });
 
+                if (this.quitting) {
+                    this.killChild(child, 'quit-race');
+                    this.backendProcess = undefined;
+                    this.backendPidValue = undefined;
+                    reject(new Error('Supervisor is shutting down.'));
+                    return;
+                }
+
                 let settled = false;
+                let ready = false;
+                let readinessTimer: ReturnType<typeof setTimeout> | undefined;
+                const settle = (): boolean => {
+                    if (settled) {
+                        return false;
+                    }
+                    settled = true;
+                    if (readinessTimer !== undefined) {
+                        clearTimeout(readinessTimer);
+                        readinessTimer = undefined;
+                    }
+                    child.off('message', onMessage);
+                    return true;
+                };
                 const onMessage = (message: unknown): void => {
                     if (settled || !message || typeof message !== 'object') {
                         return;
@@ -131,27 +168,39 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
                     if (typeof port !== 'number') {
                         return;
                     }
-                    settled = true;
-                    child.off('message', onMessage);
+                    ready = true;
+                    settle();
                     this.logLifecycle('backend-ready', { pid: child.pid, port });
                     resolve(port);
                 };
+                readinessTimer = setTimeout(() => {
+                    if (!settle()) {
+                        return;
+                    }
+                    this.logLifecycle('backend-ready-timeout', {
+                        pid: child.pid,
+                        timeoutMs: readinessTimeoutMs
+                    });
+                    this.killChild(child, 'ready-timeout');
+                    reject(new Error(`Backend did not report a port within ${readinessTimeoutMs} ms.`));
+                }, Math.max(1000, readinessTimeoutMs));
+                if (typeof readinessTimer.unref === 'function') {
+                    readinessTimer.unref();
+                }
                 child.on('message', onMessage);
                 child.once('error', error => {
-                    if (!settled) {
-                        settled = true;
-                        child.off('message', onMessage);
+                    if (settle()) {
                         reject(error);
                     }
                 });
                 child.once('exit', (code, signal) => {
-                    if (!settled) {
-                        settled = true;
-                        child.off('message', onMessage);
+                    if (settle()) {
                         reject(new Error(`Backend exited before ready (code=${code}, signal=${signal}).`));
                         return;
                     }
-                    this.onBackendExit(child, code, signal);
+                    if (ready) {
+                        this.onBackendExit(child, code, signal);
+                    }
                 });
             }).catch(reject);
         });
@@ -180,10 +229,17 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
 
     protected scheduleRestart(delayMs: number, attempt: number): void {
         this.clearRestartTimer();
+        this.restartAttempt = attempt;
         this.restartTimer = setTimeout(async () => {
             this.restartTimer = undefined;
+            if (this.quitting) {
+                return;
+            }
             try {
                 const port = await this.spawnBackend(this.backendPortValue);
+                if (this.quitting) {
+                    return;
+                }
                 this.backendPortValue = port;
                 this.logLifecycle('backend-restarted', {
                     pid: this.backendPidValue,
@@ -216,19 +272,32 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
         this.quitting = true;
         this.clearRestartTimer();
         const child = this.backendProcess;
-        if (child?.pid) {
-            this.logLifecycle('app-quit-backend-kill', { pid: child.pid });
-            try {
-                if (process.platform === 'win32') {
-                    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-                } else {
-                    process.kill(child.pid);
-                }
-            } catch (error) {
-                this.logLifecycle('app-quit-backend-kill-failed', { pid: child.pid, error: errorMessage(error) });
-            }
-        }
+        this.killChild(child, 'app-quit');
         super.onWillQuit(event);
+    }
+
+    protected killChild(child: ChildProcess | undefined, reason: string): void {
+        if (!child?.pid) {
+            return;
+        }
+        this.logLifecycle('backend-kill', { pid: child.pid, reason });
+        try {
+            if (process.platform === 'win32') {
+                const result = spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+                if (result.status !== 0) {
+                    // The child may have exited between the check and taskkill.
+                    try {
+                        process.kill(child.pid);
+                    } catch {
+                        // Ignore ESRCH.
+                    }
+                }
+            } else {
+                process.kill(child.pid);
+            }
+        } catch (error) {
+            this.logLifecycle('app-quit-backend-kill-failed', { pid: child.pid, error: errorMessage(error) });
+        }
     }
 
     protected onWindowAllClosed(event: ElectronEvent): void {
@@ -261,7 +330,10 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     }
 
     protected async handleMainCommand(options: ElectronMainCommandOptions): Promise<void> {
-        const tasks = readFlag(process.argv, '--gate-tasks');
+        // A forwarded second-instance launch must keep Theia's normal routing
+        // (file/workspace/claimed launch). Only the cold-start path is
+        // intercepted for the gate's task-scoped window.
+        const tasks = options.secondInstance ? undefined : readFlag(process.argv, '--gate-tasks');
         if (tasks) {
             this.logLifecycle('cold-start-open-task-window', { tasks, argv: process.argv });
             await this.openTaskWindow(tasks);
@@ -344,7 +416,8 @@ function readFlag(argv: ReadonlyArray<string>, name: string): string | undefined
     for (let index = 0; index < argv.length; index++) {
         const value = argv[index];
         if (value === name) {
-            return argv[index + 1];
+            const next = argv[index + 1];
+            return next && !next.startsWith('--') ? next : undefined;
         }
         if (value.startsWith(`${name}=`)) {
             return value.slice(name.length + 1);

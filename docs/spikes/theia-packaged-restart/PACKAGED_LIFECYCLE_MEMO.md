@@ -11,8 +11,8 @@
 
 | Gate | Result | Strength / caveat |
 |---|---|---|
-| **D1 — reproducible build** | **PASS for lockfile/install/build/package/unsigned artifact; INCONCLUSIVE for the standard native toolchain and for CI execution.** | Clean rebuild from the committed lockfile took **146.5 s** and produced an unsigned **546,141,004 B** package. Native addons used an explicit `prebuilt-fallback` because this machine has no VS Build Tools/SDK and no admin rights. The CI workflow is committed but was not executed: the repository has **no git remote**, and publishing one was not authorized. |
-| **D2 — packaged backend restart** | **PASS** | Real `taskkill` of the forked backend in the packaged app; same-port supervisor restart; transcript survived; resubscribe used `afterSeq=5`; 3 downtime events replayed; state `interrupted`; 0 duplicates; no reload. Also passes with all windows closed and reopened. 62/62 packaged checks across the three scenarios. |
+| **D1 — reproducible build** | **PASS for lockfile/install/build/package/unsigned artifact; INCONCLUSIVE for the standard native toolchain and for CI execution.** | Clean rebuild from the committed lockfile took **92.7 s** and produced an unsigned **546,156,564 B** package. Native addons used an explicit `prebuilt-fallback` because this machine has no VS Build Tools/SDK and no admin rights. The CI workflow is committed but was not executed: the repository has **no git remote**, and publishing one was not authorized. |
+| **D2 — packaged backend restart** | **PASS** | Real `taskkill` of the forked backend in the packaged app; same-port supervisor restart; transcript survived; resubscribe used `afterSeq=5`; 3 downtime events replayed; state `interrupted`; 0 duplicates; no reload. Also passes with all windows closed and reopened. 58/58 packaged checks across the three scenarios. |
 | **D3 — token rotation** | **PASS for the adapter and packaged no-op; INCONCLUSIVE for browser rotation under proxies/multi-tab.** | Adapter isolated and unit-tested (5 cases). Packaged restart observes `electron-security-token`, no fetch, no 403. Stock behavior documented in [TOKEN_ADAPTER.md](TOKEN_ADAPTER.md). |
 | **D4 — packaged multi-window** | **PASS** | Two real `BrowserWindow`s: A scoped to alpha, B to alpha+beta. A's socket was closed while B stayed live and streamed beta; A reconnected with `afterSeq=5`; both survived a backend kill; no cross-task leakage. |
 | **D5 — budgets** | **PASS against all proposed budgets** | See §6. Measurements are from the clean-built unsigned package. |
@@ -59,28 +59,29 @@ No global `Module._load` patch, fake native binary, or drivelist shim was carrie
 
 ### 2.2 Clean rebuild and unsigned artifact
 
-`node scripts/clean-build.mjs` deletes `node_modules/lib/src-gen/dist`, runs `npm ci --ignore-scripts` from the committed `package-lock.json`, prepares native addons, builds production Electron, packages, verifies Authenticode `NotSigned`, and records metrics.
+`node scripts/clean-build.mjs` deletes `node_modules`, `lib`, `src-gen`, `dist` and the extension's compiled `lib`, runs `npm ci --ignore-scripts` from the committed `package-lock.json`, prepares native addons, builds production Electron, packages, verifies Authenticode `NotSigned`, and records metrics.
 
 | Phase | Time |
 |---|---:|
-| clean | 6.3 s |
-| `npm ci --ignore-scripts` | 101.8 s |
-| native prepare | 2.5 s |
-| production build | 6.7 s |
-| package (`--win --dir`) | 26.6 s |
-| unsigned check | 1.5 s |
-| **total** | **146.5 s (2 m 27 s)** |
+| clean (fresh copy) | 0.01 s |
+| `npm ci --ignore-scripts` | 58.7 s |
+| prerequisites | 0.4 s |
+| native prepare | 2.4 s |
+| production build | 6.3 s |
+| package (`--win --dir`) | 22.4 s |
+| unsigned check | 1.6 s |
+| **total** | **92.7 s (1 m 33 s)** |
 
 Artifact:
 
-- `dist/win-unpacked/Nova ADE Packaged Restart Gate.exe`, **249,978,368 B**, SHA-256 `aad8e7a7…b97e`.
-- Unpacked package **546,141,004 B** (520.8 MiB); `app.asar` **155,885,980 B** (148.7 MiB); 300 files.
+- `D:/nova-cleanroom/app/dist/win-unpacked/Nova ADE Packaged Restart Gate.exe` (clean-room copy), **249,978,368 B**, SHA-256 `0a88dff2…2687`.
+- Unpacked package **546,156,564 B** (520.8 MiB); `app.asar` **155,901,540 B** (148.7 MiB); 300 files.
 - Authenticode status **`NotSigned`** (`evidence/unsigned.json`).
 - `signAndEditExecutable: false`; no signing material in the package.
 
 Evidence: [clean-build.json](../../../spikes/theia-packaged-restart/evidence/clean-build.json), [package-metrics.json](../../../spikes/theia-packaged-restart/evidence/package-metrics.json), [unsigned.json](../../../spikes/theia-packaged-restart/evidence/unsigned.json), [no-shims.json](../../../spikes/theia-packaged-restart/evidence/no-shims.json).
 
-`clean-build.json` records `gitCommit: fdd80a2` because the clean build ran from the working tree before this task's commit. The committed source is identical; a rerun on the commit produces the same phase script and package identity, but it was not duplicated.
+`clean-build.json` records the clean-room source copy and `gitCommit: 5bc818d`; the working tree also contains the review fixes committed immediately after. The host process held a read handle on the old `node_modules/electron/dist/resources/default_app.asar`, so the clean build ran from an identical fresh source copy at `D:/nova-cleanroom/app` rather than deleting the locked directory in place. The build/package/unsigned phases are the same scripts; `cleanRoomCopy: true` and `cleanRoomReason` record the substitution.
 
 ### 2.3 Native toolchain: INCONCLUSIVE locally
 
@@ -137,7 +138,7 @@ The renderer is not reloaded and no in-page flag is set. The harness reads `gate
 taskkill /PID <serverPid> /T /F
 ```
 
-That is the forked Node backend process; the Electron main process detects the exit. While the backend is dead, a separate Node process appends three `origin: offline-runtime` messages to the same journal. The supervisor restarts the child on the **same learned port** (`--port 59230` in the recorded run), so the existing window's `?port=` remains valid.
+That is the forked Node backend process; the Electron main process detects the exit. While the backend is dead, a separate Node process appends three `origin: offline-runtime` messages to the same journal. The supervisor restarts the child on the **same learned port** (`--port 52490` in the recorded run), so the existing window's `?port=` remains valid.
 
 ### 3.2 Demonstrated checks (24/24)
 
@@ -158,7 +159,9 @@ That is the forked Node backend process; the Electron main process detects the e
 - `electronTokenMode`: `authMode = electron-security-token`.
 - `electronTokenRefreshIsNoOp`: `fetched = false`, reason `electron-token-is-main-process-scoped`.
 - `journalClean`: 0 corrupt lines, 0 duplicate events.
-- `noAuthFailures`: no 403/Unauthorized/Forbidden in the backend log.
+- `noUnexpectedRendererErrors`: no renderer error outside the expected connection-refused/reconnect set.
+
+The backend also polls the journal every 750 ms and merges late external appends into the in-memory records (`refreshFromJournal`), so a runtime-side write that lands after boot is not invisible until the next process restart. The gate still assumes a single journal writer: two writers allocating the same seq concurrently is not serialized.
 
 The run did **not** resume the interrupted run. The restarted backend appended `run-interrupted` (seq 9) and the UI shows `State: interrupted`.
 
@@ -207,7 +210,7 @@ Two real `BrowserWindow`s in one packaged process:
 - **Window A:** `--gate-tasks=alpha`; its frontend creates accumulators only for alpha.
 - **Window B:** `--gate-tasks=alpha,beta`; it sees the alpha journal and can run beta.
 
-Demonstrated (25/25 checks):
+Demonstrated (21/21 checks):
 
 - `twoPackagedWindows`, `windowAScopedToAlpha`, `windowBScopedToAlphaAndBeta`.
 - B sees the alpha journal; A does not acquire beta.
@@ -228,21 +231,21 @@ Measured on the clean-built unsigned package (`--scenario all`):
 
 | Metric | Proposed budget | Measured | Pass? |
 |---|---|---:|---|
-| Rebuild from clean (lockfile install + build + package) | ≤ 20 min | **2 m 27 s** (native fallback) | **PASS**, native caveat |
-| Package size, unpacked | ≤ 700 MB | **520.8 MiB** (546,141,004 B) | **PASS** |
-| `app.asar` size | ≤ 250 MB | **148.7 MiB** (155,885,980 B) | **PASS** |
-| Launch-to-ready (packaged, single window) | ≤ 10 s | **4.44 / 3.12 / 3.59 s** (restart / multi / reopen) | **PASS** |
-| Backend-ready (spawn → IPC port) | ≤ 5 s | **0.52–0.58 s** | **PASS** |
-| Idle working set, one window | ≤ 1.5 GB | **0.87 GiB** (934,232,064 B) | **PASS** |
-| Idle working set, two windows | ≤ 2.0 GB | **1.14 GiB** (1,221,263,360 B) | **PASS** |
-| Restart recovery (kill → replay rendered) | ≤ 15 s | **4.09–4.50 s** | **PASS** |
+| Rebuild from clean (lockfile install + build + package) | ≤ 20 min | **1 m 33 s** (native fallback) | **PASS**, native caveat |
+| Package size, unpacked | ≤ 700 MB | **520.8 MiB** (546,156,564 B) | **PASS** |
+| `app.asar` size | ≤ 250 MB | **148.7 MiB** (155,901,540 B) | **PASS** |
+| Launch-to-ready (packaged, single window) | ≤ 10 s | **4.29 / 3.10 / 3.59 s** (restart / multi / reopen) | **PASS** |
+| Backend-ready (spawn → IPC port) | ≤ 5 s | **0.51–0.54 s** | **PASS** |
+| Idle working set, one window | ≤ 1.5 GB | **0.87 GiB** (933,228,544 B) | **PASS** |
+| Idle working set, two windows | ≤ 2.0 GB | **1.14 GiB** (1,221,378,048 B) | **PASS** |
+| Restart recovery (kill → replay rendered) | ≤ 15 s | **2.57–4.53 s** | **PASS** |
 | Reopen-to-ready (relaunch → new window ready) | ≤ 10 s | **3.59 s** | **PASS** |
-| Headless backend restart (no windows) | ≤ 10 s | **2.23 s** | **PASS** |
+| Headless backend restart (no windows) | ≤ 10 s | **2.25 s** | **PASS** |
 
 Observations:
 
 - The package is large because it keeps the full prior-gate Theia stack (terminal, Monaco, filesystem, process). A lifecycle-only shell could be trimmed substantially; that is a product decision, not a gate failure.
-- The first `launchToReadyMs` includes Playwright's launch and the first-window wait. The backend itself is ready in ~0.52–0.58 s and the frontend paints in a few seconds.
+- The first `launchToReadyMs` includes Playwright's launch and the first-window wait. The backend itself is ready in ~0.51–0.54 s and the frontend paints in a few seconds.
 - Memory is a single idle sample, not a soak. Two windows add ~0.27 GiB working set.
 - Restart recovery is dominated by the deliberate 1.5 s supervisor delay (to allow the offline journal writer to append) plus socket.io reconnect/replay. A production backoff can be shorter.
 
@@ -270,6 +273,7 @@ Machine-readable pass/fail: [budgets.json](../../../spikes/theia-packaged-restar
 5. **Long-run stability / memory soak.** One idle sample per scenario; no leak or multi-hour churn test.
 6. **`@theia/ffmpeg` codec behavior.** The addon is built/loaded; no playback matrix.
 7. **Repeated crash loops.** The supervisor has bounded backoff, but only one restart per scenario was exercised.
+8. **Concurrent journal writers.** The runtime-side writer is assumed to append while the shell backend is down (or to be the only writer). The 750 ms merge poll handles late appends, but two writers allocating the same `seq` concurrently is not serialized; that needs a defined single-writer/runtime protocol before production.
 
 ### Release-only
 
@@ -291,8 +295,8 @@ Machine-readable pass/fail: [budgets.json](../../../spikes/theia-packaged-restar
 2. **Native addon build/ABI coupling.**
    `drivelist` and `native-keymap` have no usable win32 prebuilds for Electron 45; `native-keymap` is a raw V8 addon and must match Electron's V8 ABI. The standard build needs VS Build Tools 14.44 + Windows SDK 10.0.26100 + the Electron 45.4.1 headers, and uses a direct `cl/link` invocation for `NOMINMAX` and the delay-load hook. An Electron upgrade changes the headers, ABI and possibly the compile flags; an MSVC/SDK upgrade changes the toolchain. The local `prebuilt-fallback` is explicitly non-reproducible and must not become the default.
 
-3. **Stable-port and token assumptions.**
-   Restart only works because the supervisor pins the learned port and reuses the main-process `THEIA_ELECTRON_TOKEN`. If Theia changes how the Electron backend port is allocated, how the token is injected (header vs cookie vs IPC), or how it validates WebSocket upgrades, existing windows can fail to reconnect. The browser adapter is a compatibility shim for a rotating server token; if Theia changes that mechanism, the adapter could become unnecessary or wrong. Mitigation: keep [TOKEN_ADAPTER.md](TOKEN_ADAPTER.md)'s source checklist, and rerun the packaged scenarios after every Theia/Electron bump.
+3. **Lifecycle assumptions: stable port, token and journal writer.**
+   Restart only works because the supervisor pins the learned port and reuses the main-process `THEIA_ELECTRON_TOKEN`. If Theia changes how the Electron backend port is allocated, how the token is injected (header vs cookie vs IPC), or how it validates WebSocket upgrades, existing windows can fail to reconnect. The journal merge poll assumes one writer allocating `seq`; a real sidecar needs a defined single-writer or sequenced publish protocol. The browser adapter is a compatibility shim for a rotating server token; if Theia changes that mechanism, the adapter could become unnecessary or wrong. Mitigation: keep [TOKEN_ADAPTER.md](TOKEN_ADAPTER.md)'s source checklist, and rerun the packaged scenarios after every Theia/Electron bump.
 
 ---
 

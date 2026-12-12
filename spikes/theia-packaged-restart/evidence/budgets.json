@@ -7,7 +7,7 @@
     {
       "metric": "cleanRebuildMs",
       "proposedMax": 1200000,
-      "measured": 146461,
+      "measured": 92737,
       "unit": "ms",
       "pass": true,
       "source": "clean-build.json"
@@ -15,7 +15,7 @@
     {
       "metric": "packageUnpackedBytes",
       "proposedMax": 734003200,
-      "measured": 546141004,
+      "measured": 546156564,
       "unit": "bytes",
       "pass": true,
       "source": "clean-build.json / package-metrics.json"
@@ -23,7 +23,7 @@
     {
       "metric": "appAsarBytes",
       "proposedMax": 262144000,
-      "measured": 155885980,
+      "measured": 155901540,
       "unit": "bytes",
       "pass": true,
       "source": "package-metrics.json"
@@ -31,23 +31,23 @@
     {
       "metric": "launchToReadyMs",
       "proposedMax": 10000,
-      "measured": 4439,
+      "measured": 4288,
       "unit": "ms",
       "pass": true,
-      "source": "restart.json (max of restart/multi-window/reopen was 4.44 s)"
+      "source": "restart.json (max of restart/multi-window/reopen was 4.29 s)"
     },
     {
       "metric": "backendReadyMs",
       "proposedMax": 5000,
-      "measured": 577,
+      "measured": 535,
       "unit": "ms",
       "pass": true,
-      "source": "restart.json / multi-window.json / reopen.json (max 0.58 s)"
+      "source": "restart.json / multi-window.json / reopen.json (max 0.54 s)"
     },
     {
       "metric": "idleWorkingSetSingleBytes",
       "proposedMax": 1610612736,
-      "measured": 934232064,
+      "measured": 933228544,
       "unit": "bytes",
       "pass": true,
       "source": "restart.json"
@@ -55,7 +55,7 @@
     {
       "metric": "idleWorkingSetTwoWindowsBytes",
       "proposedMax": 2147483648,
-      "measured": 1221263360,
+      "measured": 1221378048,
       "unit": "bytes",
       "pass": true,
       "source": "multi-window.json"
@@ -63,15 +63,15 @@
     {
       "metric": "restartRecoveryMs",
       "proposedMax": 15000,
-      "measured": 4500,
+      "measured": 4534,
       "unit": "ms",
       "pass": true,
-      "source": "restart.json (multi-window 4.09 s)"
+      "source": "restart.json (restart 2.57 s; multi-window 4.53 s)"
     },
     {
       "metric": "reopenToReadyMs",
       "proposedMax": 10000,
-      "measured": 3585,
+      "measured": 3588,
       "unit": "ms",
       "pass": true,
       "source": "reopen.json"
@@ -79,7 +79,7 @@
     {
       "metric": "headlessRestartMs",
       "proposedMax": 10000,
-      "measured": 2234,
+      "measured": 2250,
       "unit": "ms",
       "pass": true,
       "source": "reopen.json"
