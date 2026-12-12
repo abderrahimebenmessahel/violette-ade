@@ -1,0 +1,23 @@
+{
+  "name": "@novaade/conformance-adversarial",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adversarial conformance tests for the NOVAADE v1 contracts. Review artefact, not production code.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "npm run typecheck && node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "probe": "node probes/probe.ts"
+  },
+  "dependencies": {
+    "@novaade/conformance": "file:../conformance",
+    "@novaade/contracts": "file:../contracts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.3"
+  }
+}

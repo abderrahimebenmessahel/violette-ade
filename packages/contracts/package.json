@@ -1,0 +1,21 @@
+{
+  "name": "@novaade/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NOVAADE runtime contracts: versioned envelopes, events, commands, ports, state machines, schemas.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas/*": "./schemas/*"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.3"
+  }
+}
