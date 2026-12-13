@@ -11,7 +11,7 @@
 
 | Gate | Result | Strength / caveat |
 |---|---|---|
-| **D1 — reproducible build** | **PASS for lockfile/install/build/package/unsigned artifact; INCONCLUSIVE for the standard native toolchain and for CI execution.** | Clean rebuild from the committed lockfile took **92.7 s** and produced an unsigned **546,156,564 B** package. Native addons used an explicit `prebuilt-fallback` because this machine has no VS Build Tools/SDK and no admin rights. The CI workflow is committed but was not executed: the repository has **no git remote**, and publishing one was not authorized. |
+| **D1 — reproducible build** | **PASS on the standard toolchain and in CI; INCONCLUSIVE for byte-for-byte rebuilds.** | The standard path was executed for real on `windows-latest` (VS 2026, pinned MSVC `14.44.35207`, SDK `10.0.26100.0`): all three source-only addons compiled, the package is unsigned, 12/12 unit tests and 58/58 packaged checks passed. See [CI_RESULT.md](CI_RESULT.md). The earlier local clean rebuild (92.7 s) used an explicit `prebuilt-fallback` and is local evidence only. Recompiled addons are not byte-identical across CI attempts (§9 of CI_RESULT). |
 | **D2 — packaged backend restart** | **PASS** | Real `taskkill` of the forked backend in the packaged app; same-port supervisor restart; transcript survived; resubscribe used `afterSeq=5`; 3 downtime events replayed; state `interrupted`; 0 duplicates; no reload. Also passes with all windows closed and reopened. 58/58 packaged checks across the three scenarios. |
 | **D3 — token rotation** | **PASS for the adapter and packaged no-op; INCONCLUSIVE for browser rotation under proxies/multi-tab.** | Adapter isolated and unit-tested (6 cases). Packaged restart observes `electron-security-token`, no fetch, no 403. Stock behavior documented in [TOKEN_ADAPTER.md](TOKEN_ADAPTER.md). |
 | **D4 — packaged multi-window** | **PASS** | Two real `BrowserWindow`s: A scoped to alpha, B to alpha+beta. A's socket was closed while B stayed live and streamed beta; A reconnected with `afterSeq=5`; both survived a backend kill; no cross-task leakage. |
@@ -83,7 +83,7 @@ Evidence: [clean-build.json](../../../spikes/theia-packaged-restart/evidence/cle
 
 `clean-build.json` records the clean-room source copy and `gitCommit: 5bc818d`; the working tree also contains the review fixes committed immediately after. The host process held a read handle on the old `node_modules/electron/dist/resources/default_app.asar`, so the clean build ran from an identical fresh source copy at `D:/nova-cleanroom/app` rather than deleting the locked directory in place. The build/package/unsigned phases are the same scripts; `cleanRoomCopy: true` and `cleanRoomReason` record the substitution.
 
-### 2.3 Native toolchain: INCONCLUSIVE locally
+### 2.3 Native toolchain: standard path executed in CI
 
 This machine has:
 
@@ -103,25 +103,33 @@ NOVA_GATE_NATIVE_PREBUILT=<dir with real drivelist.node, keymapping.node, ffmpeg
 
 `native-prepare.json` records `mode: prebuilt-fallback`, `reproducible: false`. The addons are real PE files compiled from source against Electron 45 by the prior gate; they are **not** a pass of the standard-toolchain gate.
 
-### 2.4 CI: committed, not executed — exact blocker
+**Resolved in CI.** The standard path has now been executed for real: CI downloaded the Electron 45.4.1 headers/`node.lib`, compiled `drivelist`, `native-keymap` and `@theia/ffmpeg` with `cl.exe`/`link.exe` from MSVC `14.44.35207`, and hash-bound the packaged addons to that compile. The prebuilt path is refused by CI. Full result: [CI_RESULT.md](CI_RESULT.md).
 
-`.github/workflows/windows-packaged-lifecycle.yml` performs:
+### 2.4 CI: executed on windows-latest — `STANDARD_WINDOWS_BUILD_PASS`
+
+`.github/workflows/windows-packaged-lifecycle.yml` (branch `task/ci-standard-toolchain`, commit `db2726a`) runs:
 
 ```
+npm run ci:preflight           # toolchain inventory + prebuilt rejection
 npm ci --ignore-scripts
-npm run check:prereqs
-npm run prepare:native        # standard VS Build Tools path
+npm run check:prereqs          # pinned MSVC/SDK must be installed
+npm run prepare:native         # standard VS Build Tools path
 npm run build:electron:prod
 npm run package:win
+npm run verify:unsigned        # PE security dir + Authenticode NotSigned
+npm run verify:no-shims        # Module._load patch / shim / fake binary scan
+npm run ci:assert-standard     # compiled-here provenance + packaged hash match
 npm run test:unit
-npm run test:packaged         # all three packaged scenarios
-npm run verify:unsigned
+npm run test:packaged          # all three packaged scenarios
 npm run metrics:package
 ```
 
-with `windows-latest` (VS 2022 + Windows SDK preinstalled) and uploads the unsigned `win-unpacked` directory plus evidence.
+**It was run**, twice, on `windows-latest` (image `win25-vs2026`, VS 2026 Enterprise):
 
-**It was not run.** The repository has no git remote (`git remote -v` is empty) and creating/publishing one was not authorized. This is recorded as **INCONCLUSIVE**, not emulated. The exact remaining action is: add a remote, push this branch, and run the workflow once; the expected failure modes are native compile path differences and GUI availability on the hosted runner.
+- run [48980277777](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48980277777) attempt 1 and attempt 2: **success** on commit `db2726a`;
+- run [48978867562](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48978867562) failed once in `verify:unsigned` because of a Windows PowerShell module-autoload defect in the check itself (the compile/package phases had already passed); the fix and the full evidence are in [CI_RESULT.md](CI_RESULT.md).
+
+The repository is private, and both the unsigned package and the evidence were uploaded as CI artifacts. The two CI attempts are not byte-identical (recompiled native addons differ; no `/Brepro`); the gate therefore proves the standard toolchain path, addon provenance and lifecycle behaviour, not bit-for-bit rebuilds.
 
 ---
 

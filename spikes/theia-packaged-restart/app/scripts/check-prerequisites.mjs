@@ -15,6 +15,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf8'));
 const vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe';
+// CI pins the toolchain through the same environment variables prepare-native
+// uses, so the check and the compile path can never disagree about which
+// MSVC/SDK version is expected.
+const pinnedMsvc = process.env.NOVA_MSVC_VERSION ?? '14.44.35207';
+const pinnedSdk = process.env.NOVA_WINDOWS_SDK_VERSION ?? '10.0.26100.0';
 
 const report = {
     checkedAt: new Date().toISOString(),
@@ -27,8 +32,8 @@ const report = {
         theia: pkg.dependencies['@theia/core'],
         typescript: pkg.devDependencies.typescript,
         electronBuilder: pkg.devDependencies['electron-builder'],
-        msvc: '14.44.35207',
-        windowsSdk: '10.0.26100.0'
+        msvc: pinnedMsvc,
+        windowsSdk: pinnedSdk
     },
     observed: {
         node: process.version,
@@ -64,9 +69,17 @@ report.checks.nodePinned = process.version === `v${report.pinned.node}`;
 report.checks.npmPinned = report.observed.npm === report.pinned.npm;
 report.checks.visualStudioBuildTools = Boolean(vsPath);
 report.checks.msvcCompiler = Boolean(report.observed.msvcVersion);
-report.checks.msvcPinned = report.observed.msvcVersion === report.pinned.msvc;
+// "Pinned" means the pinned version is actually installed and will be used.
+// The newest installed version stays in observed.msvcVersion for the record.
+const pinnedCl = vsPath
+    ? path.join(vsPath, 'VC', 'Tools', 'MSVC', pinnedMsvc, 'bin', 'Hostx64', 'x64', 'cl.exe')
+    : undefined;
+const pinnedSdkHeader = path.join(sdkRoot, 'Include', pinnedSdk, 'um', 'windows.h');
+report.observed.pinnedMsvcCl = pinnedCl && fs.existsSync(pinnedCl) ? pinnedCl : null;
+report.observed.pinnedWindowsSdkHeader = fs.existsSync(pinnedSdkHeader) ? pinnedSdkHeader : null;
+report.checks.msvcPinned = Boolean(report.observed.pinnedMsvcCl);
 report.checks.windowsSdk = Boolean(report.observed.windowsSdkVersion);
-report.checks.windowsSdkPinned = report.observed.windowsSdkVersion === report.pinned.windowsSdk;
+report.checks.windowsSdkPinned = Boolean(report.observed.pinnedWindowsSdkHeader);
 report.checks.electronHeaders = Boolean(report.observed.electronHeaders);
 report.checks.prebuiltFallbackFiles = !report.observed.prebuiltFallback
     ? false
@@ -74,8 +87,12 @@ report.checks.prebuiltFallbackFiles = !report.observed.prebuiltFallback
         .every(name => fs.existsSync(path.join(report.observed.prebuiltFallback, name)));
 
 const allowPrebuilt = process.env.NOVA_GATE_ALLOW_PREBUILT === '1';
+// CI sets NOVA_GATE_CI_STANDARD_ONLY=1: the prebuilt fallback is not a
+// toolchain, so it cannot satisfy the check there even if someone enables it.
+const strictStandard = process.env.NOVA_GATE_CI_STANDARD_ONLY === '1';
+report.checks.strictStandardOnly = strictStandard;
 report.checks.nativeToolchain = report.checks.visualStudioBuildTools
-    || (allowPrebuilt && report.checks.prebuiltFallbackFiles);
+    || (!strictStandard && allowPrebuilt && report.checks.prebuiltFallbackFiles);
 report.reproducible = report.checks.visualStudioBuildTools
     && report.checks.msvcCompiler
     && report.checks.windowsSdk
@@ -85,7 +102,7 @@ report.reproducible = report.checks.visualStudioBuildTools
 report.ok = report.checks.nodePinned
     && report.checks.npmPinned
     && report.checks.nativeToolchain
-    && (report.reproducible || (allowPrebuilt && report.checks.prebuiltFallbackFiles));
+    && (report.reproducible || (!strictStandard && allowPrebuilt && report.checks.prebuiltFallbackFiles));
 
 fs.mkdirSync(path.resolve(appRoot, '..', 'evidence'), { recursive: true });
 fs.writeFileSync(
@@ -96,6 +113,7 @@ fs.writeFileSync(
 console.log(JSON.stringify(report, undefined, 2));
 if (!report.ok) {
     console.error('\n[native toolchain] Missing standard Visual Studio 2022 Build Tools / Windows SDK.');
+    console.error(`Expected MSVC ${pinnedMsvc} and Windows SDK ${pinnedSdk} (NOVA_MSVC_VERSION / NOVA_WINDOWS_SDK_VERSION).`);
     console.error('Install "Desktop development with C++" with Windows SDK 10.0.26100.0.');
     console.error('For local lifecycle evidence only, set NOVA_GATE_ALLOW_PREBUILT=1 and NOVA_GATE_NATIVE_PREBUILT to real PE addons.');
     process.exitCode = 1;
