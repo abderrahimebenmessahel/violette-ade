@@ -207,7 +207,7 @@ export function decodeCanonFrames(bytes: Buffer, branchId: string): CanonDecodeR
     if (
       typeof row !== "object" ||
       row === null ||
-      row.canonVersion !== "2.0.0-draft" ||
+      row.canonVersion !== "2.0.0" ||
       row.branchId !== branchId ||
       typeof row.rowIndex !== "number" ||
       typeof row.rowHash !== "string" ||

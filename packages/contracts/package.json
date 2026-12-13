@@ -1,8 +1,8 @@
 {
   "name": "@novaade/contracts",
-  "version": "2.0.0-draft",
+  "version": "2.0.0",
   "private": true,
-  "description": "NOVAADE runtime contracts 2.0.0-draft: versioned envelopes, events, commands, ports, state machines, Canon framing, schemas.",
+  "description": "NOVAADE runtime contracts 2.0.0: versioned envelopes, events, commands, ports, state machines, Canon framing, schemas.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

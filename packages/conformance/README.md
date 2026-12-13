@@ -1,6 +1,6 @@
 # @novaade/conformance
 
-Executable conformance kit and reference fakes for the NOVAADE `2.0.0-draft` runtime
+Executable conformance kit and reference fakes for the NOVAADE `2.0.0` runtime
 contracts.
 
 ## Run the self-tests

@@ -1,8 +1,11 @@
 import type { DurableEventDraft, EventEnvelope } from "../envelope.ts";
 import type { CanonRepairedPayload, CanonLeaseRecord } from "../events.ts";
 
-/** Canon framing/row version. Independent of the envelope schemaVersion. */
-export const CANON_VERSION = "2.0.0-draft" as const;
+/**
+ * Canon framing/row version. Independent of the envelope schemaVersion.
+ * Frozen with the contract; see docs/decisions/CONTRACTS_FREEZE_V2.md.
+ */
+export const CANON_VERSION = "2.0.0" as const;
 
 /**
  * One durable Canon row. `rowHash` is SHA-256 over canonical JSON of

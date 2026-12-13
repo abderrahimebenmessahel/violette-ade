@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "NOVAADE port schemas v2",
-  "description": "Provider, tool, Canon snapshot, and Compile port shapes. Contract version 2.0.0-draft.",
+  "description": "Provider, tool, Canon snapshot, and Compile port shapes. Contract version 2.0.0.",
   "$defs": {
     "providerConfig": {
       "type": "object",
@@ -253,7 +253,7 @@
           "const": "novaade.tool-proposal"
         },
         "contractVersion": {
-          "const": "2.0.0-draft"
+          "const": "2.0.0"
         },
         "projectId": {
           "$ref": "common.schema.json#/$defs/slugId"
@@ -377,7 +377,7 @@
           "const": "novaade.tool-proposal"
         },
         "contractVersion": {
-          "const": "2.0.0-draft"
+          "const": "2.0.0"
         },
         "projectId": {
           "$ref": "common.schema.json#/$defs/slugId"
@@ -835,7 +835,7 @@
           ],
           "properties": {
             "contractVersion": {
-              "const": "2.0.0-draft"
+              "const": "2.0.0"
             },
             "compileId": {
               "$ref": "common.schema.json#/$defs/uuid"

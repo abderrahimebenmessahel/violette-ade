@@ -1,5 +1,10 @@
 # V2 Remediation Decisions
 
+> **Finalization note (2026-12-13).** These remediation targets were implemented. The
+> resulting contract is frozen as `2.0.0` by
+> [CONTRACTS_FREEZE_V2.md](CONTRACTS_FREEZE_V2.md). The body below records the decisions
+> taken before the freeze and is unchanged.
+
 - **Recorded:** 2026-12-12
 - **Status:** Approved. These are decisions, not proposals.
 - **Contract under decision:** `1.0.0` (rejected, never frozen) → next contract `2.0.0-draft`

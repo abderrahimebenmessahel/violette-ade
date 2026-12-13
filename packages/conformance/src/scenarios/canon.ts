@@ -12,7 +12,7 @@ export const malformedCanonTailScenario = scenario(
     assert.ok(system.hooks.appendCanonBytes, "reference target exposes the corruption hook");
 
     // A crash inside the final append: a partial frame header.
-    await system.hooks.appendCanonBytes?.('{"canonVersion":"2.0.0-draft","rowIndex":5');
+    await system.hooks.appendCanonBytes?.('{"canonVersion":"2.0.0","rowIndex":5');
     const truncated = await system.verifyCanon();
     assert.equal(truncated.ok, false);
     if (truncated.ok) throw new Error("expected verification failure");

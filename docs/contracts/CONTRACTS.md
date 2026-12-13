@@ -1,8 +1,9 @@
 # NOVAADE Runtime Contracts
 
-- **Contract version:** `2.0.0-draft`
-- **Status:** Draft for the walking skeleton. **Not frozen.** Not an authorization to
-  build the production runtime, import Polycode, or integrate Theia.
+- **Contract version:** `2.0.0`
+- **Status:** **Frozen** at `2.0.0` for the walking skeleton (freeze record:
+  [CONTRACTS_FREEZE_V2.md](../decisions/CONTRACTS_FREEZE_V2.md)). Not an authorization
+  to build the production runtime, import Polycode, or integrate Theia.
 - **Supersedes:** `1.0.0`, which was reviewed adversarially, rejected, and never frozen.
   The v1 schemas under `packages/contracts/schemas/v1/` and the v1 review artifacts are
   retained as historical evidence; they are not a compatibility promise.
@@ -67,7 +68,7 @@ Both kinds of message share one field set. Nulls are explicit, never missing.
 
 | Field | Command | Durable event |
 |---|---|---|
-| `schemaVersion` | `"2.0.0-draft"` | `"2.0.0-draft"` |
+| `schemaVersion` | `"2.0.0"` | `"2.0.0"` |
 | `commandId` | required UUID | the causing command, or `null` |
 | `eventId` | `null` | required UUID |
 | `seq` | `null` | non-negative integer |
@@ -408,8 +409,8 @@ NOVAADE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
 COMMIT <frameDigest>
 ```
 
-`frameDigest = SHA-256(header + "\n" + payload + "\n")`. The row is the v1 row shape:
-`{canonVersion: "2.0.0-draft", branchId, rowIndex, prevRowHash, rowHash, envelope}`;
+`frameDigest = SHA-256(header + "\n" + payload + "\n")`. The canonical row shape is:
+`{canonVersion: "2.0.0", branchId, rowIndex, prevRowHash, rowHash, envelope}`;
 `rowHash = SHA-256(canonical JSON of {canonVersion, branchId, rowIndex, prevRowHash, envelope})`.
 
 - **CANON-1** Exactly one writer per branch. The writer takes an exclusive lease; a second

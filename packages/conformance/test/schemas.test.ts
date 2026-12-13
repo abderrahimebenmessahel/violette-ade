@@ -310,7 +310,7 @@ test("event schema rejects missing fields, wrong version, malformed ids, and neg
 
 test("contract caps and version are stated", () => {
   assert.equal(MAX_EVENT_BYTES, 256 * 1024);
-  assert.equal(CONTRACT_VERSION, "2.0.0-draft");
+  assert.equal(CONTRACT_VERSION, "2.0.0");
   assert.equal(READ_DEFAULT_LIMIT_BYTES, 64 * 1024);
   assert.equal(READ_MAX_LIMIT_BYTES, 256 * 1024);
 });

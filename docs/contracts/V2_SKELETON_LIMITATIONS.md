@@ -1,6 +1,7 @@
 # v2 Skeleton Limitations
 
-- **Contract version:** `2.0.0-draft` (draft, **not frozen**)
+- **Contract version:** `2.0.0` (frozen; non-claims accepted by
+  [CONTRACTS_FREEZE_V2.md](../decisions/CONTRACTS_FREEZE_V2.md))
 - **Applies to:** the v2 contract pack and the walking skeleton that will implement it
 - **Owner vocabulary:** `A1`–`A6` are the implementation tracks defined in
   [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md).

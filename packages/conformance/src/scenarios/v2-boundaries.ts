@@ -513,7 +513,7 @@ export const stdioRpcScenario = scenario(
     let headAfterProposal: number;
     try {
       const init = await client.initialize();
-      assert.equal(init.contractVersion, "2.0.0-draft");
+      assert.equal(init.contractVersion, "2.0.0");
       assert.equal(init.runState, "idle");
 
       const startEnvelope = buildCommandEnvelope({

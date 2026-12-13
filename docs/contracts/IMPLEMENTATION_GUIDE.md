@@ -5,8 +5,9 @@ separates **normative** behavior (an implementation must reproduce it and confor
 fail if it does not) from **reference-fake choices** (one executable way to satisfy the
 contract, not a requirement).
 
-Contract version: `2.0.0-draft`. See [CONTRACTS.md](CONTRACTS.md) and
-[TRACEABILITY.md](TRACEABILITY.md).
+Contract version: `2.0.0` (frozen; see
+[CONTRACTS_FREEZE_V2.md](../decisions/CONTRACTS_FREEZE_V2.md)). See
+[CONTRACTS.md](CONTRACTS.md) and [TRACEABILITY.md](TRACEABILITY.md).
 
 **Normative** means: the ID is enforced by at least one test that can fail, and an
 implementation that behaves differently fails that test.

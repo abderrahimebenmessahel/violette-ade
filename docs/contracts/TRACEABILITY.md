@@ -1,6 +1,6 @@
 # Contract Traceability Matrix
 
-- **Contract version:** `2.0.0-draft`
+- **Contract version:** `2.0.0` (frozen)
 - **Main suite:** `packages/conformance` — `npm test` (TypeScript `--noEmit` plus
   `node --test`), 71 tests, 46 scenarios.
 - **Adversarial regression pack:** `packages/conformance-adversarial` — 30 tests.

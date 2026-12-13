@@ -117,7 +117,7 @@ test("CANON-9: repair quarantines the original file and discards only the torn s
   const dir = await newDir("torn-tail");
   const system = await referenceTarget.create({ dir });
   await system.startTask(CONFIG);
-  await system.hooks.appendCanonBytes?.('{"canonVersion":"2.0.0-draft",');
+  await system.hooks.appendCanonBytes?.('{"canonVersion":"2.0.0",');
   await system.dispose();
 
   const branchPath = join(dir, ".novaade", "canon", "main.branch");

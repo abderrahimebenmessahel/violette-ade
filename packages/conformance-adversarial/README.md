@@ -1,7 +1,7 @@
 # @novaade/conformance-adversarial
 
 Regression tests for the findings of the v1 adversarial review, run against the
-`2.0.0-draft` contract and reference. This package is a **review/regression artefact**, not
+`2.0.0` contract and reference. This package is a **review/regression artefact**, not
 production code and not part of the shipped conformance kit. It depends only on
 `@novaade/contracts` and `@novaade/conformance`; it does not modify them.
 

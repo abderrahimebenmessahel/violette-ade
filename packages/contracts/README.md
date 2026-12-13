@@ -9,7 +9,8 @@ Versioned runtime contracts for the NOVAADE walking skeleton.
   shared definitions, plus an `index.json` manifest. This is the normative schema set.
 - `schemas/v1/` — retained untouched as historical evidence of what the v1 adversarial
   review examined. Nothing in v2 reads it.
-- Contract version: `2.0.0-draft` (draft, not frozen).
+- Contract version: `2.0.0` (frozen; see
+  [CONTRACTS_FREEZE_V2.md](../../docs/decisions/CONTRACTS_FREEZE_V2.md)).
 
 No imports from Theia, Polycode, or the vendor reference tree are permitted in this
 package. `npm run typecheck` enforces type soundness; the conformance package runs the

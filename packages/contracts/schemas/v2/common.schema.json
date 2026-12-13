@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "NOVAADE contract common definitions v2",
-  "description": "Shared definitions for command, event, port, and error schemas. Contract version 2.0.0-draft.",
+  "description": "Shared definitions for command, event, port, and error schemas. Contract version 2.0.0.",
   "$defs": {
     "uuid": {
       "type": "string",
@@ -344,7 +344,7 @@
       ],
       "properties": {
         "schemaVersion": {
-          "const": "2.0.0-draft"
+          "const": "2.0.0"
         },
         "commandId": {
           "$ref": "#/$defs/uuid"
@@ -433,7 +433,7 @@
       ],
       "properties": {
         "schemaVersion": {
-          "const": "2.0.0-draft"
+          "const": "2.0.0"
         },
         "eventId": {
           "$ref": "#/$defs/uuid"
@@ -559,7 +559,7 @@
       ],
       "properties": {
         "schemaVersion": {
-          "const": "2.0.0-draft"
+          "const": "2.0.0"
         },
         "frameId": {
           "$ref": "#/$defs/uuid"

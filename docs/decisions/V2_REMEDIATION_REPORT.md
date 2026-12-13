@@ -1,5 +1,12 @@
 # V2 Remediation Report
 
+> **Finalization note (2026-12-13).** The pack described here was committed as
+> `fb56549` (tip `126147f`) and then frozen as contract `2.0.0` by
+> [CONTRACTS_FREEZE_V2.md](CONTRACTS_FREEZE_V2.md). This report records the pre-freeze
+> self-assessment; its §8 advisory items are not production evidence and remain owned
+> by the A1–A6 tracks as recorded in the freeze document and
+> [V2_SKELETON_LIMITATIONS.md](../contracts/V2_SKELETON_LIMITATIONS.md).
+
 - **Contract:** `1.0.0` (rejected, never frozen) → `2.0.0-draft` (draft, not frozen)
 - **Branch:** `task/contracts-v2-remediation`
 - **Governing record:** [V2_REMEDIATION_DECISIONS.md](V2_REMEDIATION_DECISIONS.md)
