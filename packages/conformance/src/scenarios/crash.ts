@@ -68,7 +68,7 @@ export const crashBeforeStartedScenario = scenario(
         proposalHash: proposal.proposalHash,
         commandId: "77777777-7777-4777-8777-777777777777",
       }),
-      "TOOL_NOT_APPROVED",
+      "TOOL_ALREADY_FINISHED",
     );
     assert.equal(await readProjectFile(system, "safe.txt"), base);
 

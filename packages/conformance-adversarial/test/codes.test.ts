@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { FsAudit, JsonlCanon, referenceTarget } from "@novaade/conformance";
 import {
@@ -11,10 +11,8 @@ import {
 import { CONFIG, newDir } from "./util.ts";
 
 /**
- * ENV-6 says an oversized event is rejected with EVENT_TOO_LARGE. The only
- * producer of that code is the schema description; `append` reports
- * ENVELOPE_INVALID. The traceability row for ENV-6 only asserts `ok === false`,
- * so it cannot fail on the wrong code.
+ * F12: ENV-6 names EVENT_TOO_LARGE. v2's `append` classifies the rejection
+ * instead of collapsing every envelope failure into ENVELOPE_INVALID.
  */
 test("ENV-6: an oversized durable event is rejected with EVENT_TOO_LARGE", async () => {
   const dir = await newDir("oversized-event");
@@ -45,8 +43,7 @@ test("ENV-6: an oversized durable event is rejected with EVENT_TOO_LARGE", async
 });
 
 /**
- * ENV-2 says an unsupported schemaVersion is rejected with
- * SCHEMA_VERSION_UNSUPPORTED. The reference reports ENVELOPE_INVALID.
+ * F12: ENV-2 names SCHEMA_VERSION_UNSUPPORTED. v2 throws that code.
  */
 test("ENV-2: an unsupported schemaVersion is rejected with SCHEMA_VERSION_UNSUPPORTED", async () => {
   const dir = await newDir("bad-version");
@@ -61,7 +58,7 @@ test("ENV-2: an unsupported schemaVersion is rejected with SCHEMA_VERSION_UNSUPP
       taskId: "review-task",
       runId: "run-1",
       timestamp: new Date().toISOString(),
-      schemaVersion: "2.0.0",
+      schemaVersion: "1.0.0",
     });
     await assert.rejects(
       canon.append(draft as DurableEventDraft),
@@ -74,46 +71,84 @@ test("ENV-2: an unsupported schemaVersion is rejected with SCHEMA_VERSION_UNSUPP
 });
 
 /**
- * CANON-3 names CANON_TRUNCATED_TAIL and CANON_MALFORMED_ROW as the explicit
- * failures. `init()` collapses both into CANON_INTEGRITY. A caller cannot
- * distinguish "torn tail" (potentially repairable) from "hash mismatch"
- * (tampered) by code.
+ * F5/F12: CANON-3 names CANON_TRUNCATED_TAIL for an incomplete final frame. The
+ * v2 reopen path refuses without repair and reports that code.
  */
-test("CANON-3: a truncated tail reports CANON_TRUNCATED_TAIL", async () => {
+test("CANON-3: a torn final frame reports CANON_TRUNCATED_TAIL and is repairable only by a human", async () => {
   const dir = await newDir("tail-code");
   const system = await referenceTarget.create({ dir });
   await system.startTask(CONFIG);
-  await system.hooks.appendCanonBytes?.('{"canonVersion":"1.0.0","branchId":"main","rowIndex":9');
+  await system.hooks.appendCanonBytes?.("NOVAADE-CANON-FRAME 2 40 ");
   await system.dispose();
 
   const error = await referenceTarget.create({ dir }).then(
     () => null,
-    (reason: unknown) => reason as { code?: string },
+    (reason: unknown) => reason as { code?: string; details?: { repairable?: boolean } },
   );
   assert.equal(error?.code, "CANON_TRUNCATED_TAIL");
+  assert.equal(error?.details?.repairable, true, "only an incomplete final frame is repairable");
+
+  // A repair without confirmation is refused.
+  await assert.rejects(
+    referenceTarget.create({ dir, repair: { decisionId: "", confirmed: true } }),
+    (reason: unknown) => (reason as { code?: string }).code === "CANON_REPAIR_REFUSED",
+  );
+
+  const repaired = await referenceTarget.create({
+    dir,
+    repair: { decisionId: "human-repair-observation", confirmed: true },
+  });
+  try {
+    assert.equal(
+      (await repaired.events()).filter((event) => event.type === "canon.repaired").length,
+      1,
+    );
+    assert.equal((await repaired.verifyCanon()).ok, true);
+  } finally {
+    await repaired.dispose();
+  }
 });
 
 /**
- * Observation for the durability chapter: a torn append is fatal and there is
- * no repair entry point. This test passes and records the behaviour; the
- * review explains why a crash during `tool.started` makes recovery
- * unreachable.
+ * F5 (was an observation): v1 had no repair API at all. v2 preserves the
+ * original bytes in quarantine and appends `canon.repaired` before resuming.
  */
-test("durability observation: a torn append is fatal with no repair API", async () => {
+test("CANON-9: repair quarantines the original file and discards only the torn suffix", async () => {
   const dir = await newDir("torn-tail");
   const system = await referenceTarget.create({ dir });
   await system.startTask(CONFIG);
-  await system.hooks.appendCanonBytes?.("{\"canonVersion\":\"1.0.0\",");
+  await system.hooks.appendCanonBytes?.('{"canonVersion":"2.0.0-draft",');
   await system.dispose();
 
-  const error = await referenceTarget.create({ dir }).then(
-    () => null,
-    (reason: unknown) => reason as { code?: string },
+  const branchPath = join(dir, ".novaade", "canon", "main.branch");
+  const tornBytes = await readFile(branchPath);
+  assert.equal(tornBytes.toString("utf8").endsWith("\n"), false);
+
+  await assert.rejects(
+    referenceTarget.create({ dir }),
+    (reason: unknown) => (reason as { code?: string }).code === "CANON_TRUNCATED_TAIL",
   );
-  assert.equal(error?.code, "CANON_INTEGRITY");
 
-  // The directory still has the torn file and no sidecar repair file.
-  const text = await readFile(join(dir, ".novaade", "canon", "main.jsonl"), "utf8");
-  assert.equal(text.endsWith("\n"), false);
+  const repaired = await referenceTarget.create({
+    dir,
+    repair: { decisionId: "human-repair-2", confirmed: true },
+  });
+  try {
+    const repairedEvent = (await repaired.events()).find(
+      (event) => event.type === "canon.repaired",
+    );
+    assert.ok(repairedEvent !== undefined && repairedEvent.type === "canon.repaired");
+    assert.equal(repairedEvent.payload.originalFileDigest, sha256Hex(tornBytes));
+    assert.ok(repairedEvent.payload.discardedSuffixBytes > 0);
+
+    const quarantineDir = join(dir, ".novaade", "canon", "quarantine");
+    await mkdir(quarantineDir, { recursive: true });
+    const files = await readdir(quarantineDir);
+    const frame = files.find((name) => name.endsWith(".frame"));
+    assert.ok(frame !== undefined, "original bytes must be preserved");
+    const preserved = await readFile(join(quarantineDir, frame));
+    assert.deepEqual(preserved, tornBytes);
+  } finally {
+    await repaired.dispose();
+  }
 });
-

@@ -6,7 +6,9 @@ import {
   CANON_VERSION,
   buildEventDraft,
   computeCanonRowHash,
-  validateEventEnvelope,
+  decodeCanonFrames,
+  encodeCanonFrame,
+  type CanonRow,
   type EventPayloads,
   type EventType,
 } from "@novaade/contracts";
@@ -41,31 +43,25 @@ export async function tryReopen(dir: string): Promise<ReopenResult> {
   }
 }
 
-interface RowShape {
-  rowIndex: number;
-  rowHash: string;
-  envelope: { seq: number };
-}
-
-/** Reads the last row of the branch file (or null when absent/empty). */
-export async function lastRow(canonPath: string): Promise<RowShape | null> {
+/** Reads every verified frame in the branch (or an empty list). */
+export async function readBranchRows(canonPath: string): Promise<CanonRow[]> {
   try {
-    const text = await readFile(canonPath, "utf8");
-    if (!text.endsWith("\n")) throw new Error(`branch tail is not newline-terminated: ${canonPath}`);
-    const lines = text.slice(0, -1).split("\n");
-    const line = lines[lines.length - 1];
-    if (line === undefined || line.length === 0) return null;
-    return JSON.parse(line) as RowShape;
+    const bytes = await readFile(canonPath);
+    const decoded = decodeCanonFrames(bytes, "main");
+    if (decoded.failures.length > 0) {
+      throw new Error(`branch does not verify: ${decoded.failures[0]?.kind}`);
+    }
+    return decoded.rows;
   } catch (error) {
-    if ((error as { code?: string }).code === "ENOENT") return null;
+    if ((error as { code?: string }).code === "ENOENT") return [];
     throw error;
   }
 }
 
 /**
- * Appends a well-formed, chain-correct row to the branch. This models a torn
- * *multi-event* recovery: the runtime wrote this row and then died before the
- * event that should have followed it.
+ * Appends a well-formed, chain-correct framed row to the branch. This models a
+ * torn *multi-event* recovery: the runtime wrote this row and then died before
+ * the event that should have followed it.
  */
 export async function appendRow<T extends EventType>(
   appendBytes: (bytes: string) => Promise<void>,
@@ -74,9 +70,9 @@ export async function appendRow<T extends EventType>(
   payload: EventPayloads[T],
   runId: string,
 ): Promise<number> {
-  const previous = await lastRow(canonPath);
-  const seq = previous === null ? 0 : previous.rowIndex + 1;
-  const prevHash = previous === null ? null : previous.rowHash;
+  const rows = await readBranchRows(canonPath);
+  const seq = rows.length;
+  const previous = rows.at(-1);
   const draft = buildEventDraft<T>({
     type,
     payload,
@@ -88,17 +84,21 @@ export async function appendRow<T extends EventType>(
     commandId: null,
   });
   const envelope = { ...draft, seq, canonRef: { branchId: "main", rowIndex: seq } };
-  const check = validateEventEnvelope(envelope);
-  if (!check.ok) throw new Error(`fabricated envelope invalid: ${JSON.stringify(check.issues)}`);
-  const rowHash = computeCanonRowHash(CANON_VERSION, "main", seq, prevHash, envelope as never);
-  const row = {
+  const rowHash = computeCanonRowHash(
+    CANON_VERSION,
+    "main",
+    seq,
+    previous?.rowHash ?? null,
+    envelope as never,
+  );
+  const frame = encodeCanonFrame({
     canonVersion: CANON_VERSION,
     branchId: "main",
     rowIndex: seq,
-    prevRowHash: prevHash,
+    prevRowHash: previous?.rowHash ?? null,
     rowHash,
-    envelope,
-  };
-  await appendBytes(`${JSON.stringify(row)}\n`);
+    envelope: envelope as never,
+  });
+  await appendBytes(frame.text);
   return seq;
 }

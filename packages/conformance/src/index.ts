@@ -38,10 +38,20 @@ export { BlobStore } from "./reference/blob-store.ts";
 export {
   ToolFileMutator,
   ToolProtocolFailure,
+  sliceUtf8Range,
   simpleUnifiedDiff,
   countDiffLines,
   type MutationOutcome,
+  type ReadOutcome,
 } from "./reference/file-mutator.ts";
+export { redactProjection } from "./reference/redaction.ts";
+export { NovaadeRpcServer, type NovaadeRpcServerOptions } from "./reference/rpc-server.ts";
+export {
+  StdioRpcClient,
+  RpcSubscription,
+  type SpawnOptions,
+  type InitializeResult,
+} from "./reference/rpc-client.ts";
 export {
   FsAudit,
   SimulatedCrash,

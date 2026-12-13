@@ -5,18 +5,28 @@ import {
   type ProviderFrame,
   type ProviderPort,
   type ProviderRequest,
+  type ProviderToolCall,
+  type ToolName,
 } from "@novaade/contracts";
 import { ProviderAbortError } from "@novaade/contracts";
 
+export interface FakeProviderToolCall {
+  providerToolCallId: string;
+  toolName: ToolName;
+  arguments: unknown;
+}
+
 export interface FakeProviderScript {
-  /** Deterministic full output. Must be non-empty. */
-  text: string;
+  /** Deterministic text output. Defaults to empty. */
+  text?: string;
   /** Code-point chunk size. Default 7. */
   chunkSize?: number;
   /** Yield a provider error frame instead of completion. */
   failWith?: NovaError;
   /** Pause after emitting this many deltas until releaseGate() is called. */
   gateAfterFrame?: number;
+  /** Emit a tool call instead of a completed message. */
+  toolCall?: FakeProviderToolCall;
 }
 
 interface Gate {
@@ -36,8 +46,9 @@ function makeGate(): Gate {
  * Deterministic provider used by conformance tests and the walking skeleton.
  *
  * No network, no environment reads, no module-level state. Each instance owns
- * its script, call log, and gate. Abort is checked before and after every
- * yield, so cancellation during streaming terminates promptly.
+ * its scripts, call log, and gate. Abort is checked before and after every
+ * yield, so cancellation during streaming terminates promptly. When several
+ * scripts are supplied, the Nth call uses the Nth script (the last repeats).
  */
 export class FakeProvider implements ProviderPort {
   readonly providerId: string;
@@ -45,11 +56,12 @@ export class FakeProvider implements ProviderPort {
   readonly config: ProviderConfig;
   readonly calls: ProviderRequest[] = [];
 
-  private readonly script: Required<Pick<FakeProviderScript, "chunkSize">> & FakeProviderScript;
+  private readonly scripts: FakeProviderScript[];
   private readonly frameWaiters = new Map<number, () => void>();
   private gate: Gate | null = null;
+  private callIndex = 0;
 
-  constructor(config: ProviderConfig, script: FakeProviderScript) {
+  constructor(config: ProviderConfig, script: FakeProviderScript | FakeProviderScript[]) {
     if (
       typeof config !== "object" ||
       config === null ||
@@ -66,13 +78,14 @@ export class FakeProvider implements ProviderPort {
         "FakeProvider requires an explicit transport: \"fake\" configuration",
       );
     }
-    if (typeof script.text !== "string" || script.text.length === 0) {
-      throw novaError("INVALID_PARAMS", "FakeProviderScript.text must be non-empty");
+    const scripts = Array.isArray(script) ? script : [script];
+    if (scripts.length === 0) {
+      throw novaError("INVALID_PARAMS", "FakeProvider requires at least one script");
     }
     this.config = config;
     this.providerId = config.providerId;
     this.model = config.model;
-    this.script = { chunkSize: 7, ...script };
+    this.scripts = scripts;
   }
 
   async *stream(
@@ -80,12 +93,16 @@ export class FakeProvider implements ProviderPort {
     options: { signal: AbortSignal },
   ): AsyncIterable<ProviderFrame> {
     this.calls.push(request);
+    const script = this.scripts[Math.min(this.callIndex, this.scripts.length - 1)] ?? {};
+    this.callIndex += 1;
     const { signal } = options;
-    const chunks = chunkText(this.script.text, this.script.chunkSize);
+    const text = script.text ?? "";
+    const chunkSize = script.chunkSize ?? 7;
+    const chunks = text.length === 0 ? [] : chunkText(text, chunkSize);
     let emitted = 0;
     let accumulated = "";
 
-    if (this.script.gateAfterFrame !== undefined) {
+    if (script.gateAfterFrame !== undefined) {
       this.gate = makeGate();
     }
 
@@ -93,8 +110,8 @@ export class FakeProvider implements ProviderPort {
       if (signal.aborted) throw new ProviderAbortError();
       await Promise.resolve();
 
-      if (this.script.failWith !== undefined) {
-        yield { type: "error", error: this.script.failWith };
+      if (script.failWith !== undefined) {
+        yield { type: "error", error: script.failWith };
         return;
       }
 
@@ -110,19 +127,30 @@ export class FakeProvider implements ProviderPort {
       yield { type: "delta", text: chunk };
       this.notifyFrame(emitted);
 
-      if (this.script.gateAfterFrame === emitted && this.gate !== null) {
+      if (script.gateAfterFrame === emitted && this.gate !== null) {
         await this.gate.promise;
       }
       if (signal.aborted) throw new ProviderAbortError();
     }
 
-    if (this.script.failWith !== undefined) {
-      // Empty script path: still surface the configured failure once.
-      yield { type: "error", error: this.script.failWith };
+    if (script.failWith !== undefined) {
+      yield { type: "error", error: script.failWith };
       return;
     }
 
     if (signal.aborted) throw new ProviderAbortError();
+    if (script.toolCall !== undefined) {
+      const toolCall: ProviderToolCall = {
+        providerToolCallId: script.toolCall.providerToolCallId,
+        toolName: script.toolCall.toolName,
+        arguments: structuredClone(script.toolCall.arguments),
+      };
+      yield { type: "tool_call", toolCall, frameCount: emitted };
+      return;
+    }
+    if (text.length === 0) {
+      throw novaError("INVALID_PARAMS", "FakeProviderScript produced neither text nor a tool call");
+    }
     yield { type: "completed", message: accumulated, frameCount: emitted };
   }
 
@@ -159,6 +187,9 @@ export function chunkText(text: string, size: number): string[] {
   return chunks;
 }
 
-export function createFakeProvider(config: ProviderConfig, script: FakeProviderScript): FakeProvider {
+export function createFakeProvider(
+  config: ProviderConfig,
+  script: FakeProviderScript | FakeProviderScript[],
+): FakeProvider {
   return new FakeProvider(config, script);
 }

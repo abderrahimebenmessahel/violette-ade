@@ -232,13 +232,10 @@ export const unknownOutcomeBlocksScenario = scenario(
         "RUN_BLOCKED",
       );
 
-      // Read-only work remains available while blocked.
+      // Read-only work remains available while blocked. Reads are approved by
+      // policy under mutations_only, so no decision is needed.
       const readProposal = await proposeRead(system, "doc.txt");
-      await system.decide({
-        toolCallId: readProposal.toolCallId,
-        proposalHash: readProposal.proposalHash,
-        decision: "approve",
-      });
+      assert.equal(readProposal.state, "approved");
       const readResult = await system.execute({
         toolCallId: readProposal.toolCallId,
         proposalHash: readProposal.proposalHash,
@@ -255,13 +252,7 @@ export const unknownOutcomeBlocksScenario = scenario(
       );
 
       // Compile refuses a request that omits a mandatory unresolved outcome.
-      const snapshot = {
-        branchId: compiled.provenance.canonBranchId,
-        rows: await system.events(),
-        verified: true as const,
-        lastRowHash: compiled.provenance.canonLastRowHash,
-        rowCount: compiled.provenance.canonRowCount,
-      };
+      const snapshot = await system.attestCanonSnapshot();
       assert.throws(
         () =>
           new ReferenceCompiler().compile({

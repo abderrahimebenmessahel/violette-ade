@@ -3,8 +3,9 @@ import type { NovaError, NovaErrorCode } from "./errors.ts";
 import { isMutatingTool, type ToolName } from "./tool-types.ts";
 
 /**
- * Explicit run lifecycle. `blocked` is not terminal: it resolves through
- * reconciliation (`run.unblocked`) or ends with cancellation/failure.
+ * Explicit run lifecycle. Run state is keyed by `runId`; `idle` is the
+ * task-level state before any run exists. A terminal run record is immutable
+ * and a later run starts with a new `runId` (RUN-3a).
  *
  *   idle ──run.started──▶ running ──run.completed──▶ completed
  *                          │  ▲
@@ -95,6 +96,15 @@ export function isTerminalToolState(state: ToolState): boolean {
   return TERMINAL_TOOL_STATES.has(state);
 }
 
+/**
+ * Tool states that count as "outstanding": exactly one may exist per run
+ * (F10/§5). A tool in `outcome_unknown` is parked pending reconciliation and
+ * does not block an independent read.
+ */
+export function isOutstandingToolState(state: ToolState): boolean {
+  return state === "awaiting_approval" || state === "approved" || state === "executing";
+}
+
 const RUN_TRANSITIONS: Readonly<Record<RunState, Partial<Record<RunEventType, RunState>>>> = {
   idle: {
     "run.started": "running",
@@ -149,6 +159,8 @@ export function applyRunEvent(state: RunState, event: RunEventType): TransitionR
 const TOOL_TRANSITIONS: Readonly<Record<ToolState, Partial<Record<ToolEventType, ToolState>>>> = {
   proposed: {
     "tool.approval_requested": "awaiting_approval",
+    // `read` is approved by policy under mutations_only (TOOL-9).
+    "tool.approved": "approved",
     "tool.denied": "denied",
     "tool.cancelled": "cancelled",
   },
@@ -168,6 +180,8 @@ const TOOL_TRANSITIONS: Readonly<Record<ToolState, Partial<Record<ToolEventType,
   executing: {
     "tool.finished": "succeeded",
     "tool.failed": "failed",
+    // A read that crashed mid-execution is aborted, not left unknown (REC-1).
+    "tool.aborted": "aborted",
     "tool.outcome_unknown": "outcome_unknown",
   },
   outcome_unknown: {

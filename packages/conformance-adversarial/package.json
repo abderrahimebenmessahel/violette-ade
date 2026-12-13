@@ -1,8 +1,8 @@
 {
   "name": "@novaade/conformance-adversarial",
-  "version": "1.0.0",
+  "version": "2.0.0-draft",
   "private": true,
-  "description": "Adversarial conformance tests for the NOVAADE v1 contracts. Review artefact, not production code.",
+  "description": "Adversarial conformance tests for the NOVAADE contracts 2.0.0-draft. Review artefact, not production code.",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"

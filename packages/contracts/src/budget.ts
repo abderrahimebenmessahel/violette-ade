@@ -5,9 +5,8 @@ import type { CompileBudget } from "./ports/compile.ts";
  * Token estimation is deliberately simple and stated, not learned:
  *   estimatedTokens = ceil(utf8Bytes / 4)
  *
- * The hard budget is always UTF-8 bytes. Tokens are advisory unless
- * `maxEstimatedTokens` is non-null, in which case the same formula is enforced
- * so tests and hosts agree.
+ * The hard budget is always UTF-8 bytes. Tokens are advisory provenance in
+ * v2 (CMP-13): they are reported, never enforced.
  */
 export const TOKEN_ESTIMATE_BYTES_PER_TOKEN = 4;
 
@@ -29,6 +28,10 @@ export function measurePrompt(prompt: string): PromptMeasurement {
   return { bytes, estimatedTokens: estimateTokensFromBytes(bytes) };
 }
 
+/**
+ * Enforces the byte budget only. `maxEstimatedTokens` is advisory and is
+ * never a rejection condition.
+ */
 export function assertWithinBudget(measurement: PromptMeasurement, budget: CompileBudget): void {
   if (measurement.bytes > budget.maxPromptBytes) {
     throw novaError(
@@ -39,22 +42,7 @@ export function assertWithinBudget(measurement: PromptMeasurement, budget: Compi
           promptBytes: measurement.bytes,
           maxPromptBytes: budget.maxPromptBytes,
           estimatedTokens: measurement.estimatedTokens,
-        },
-      },
-    );
-  }
-  if (
-    budget.maxEstimatedTokens !== null &&
-    measurement.estimatedTokens > budget.maxEstimatedTokens
-  ) {
-    throw novaError(
-      "COMPILE_BUDGET_EXCEEDED",
-      `prompt estimates ${measurement.estimatedTokens} tokens, budget is ${budget.maxEstimatedTokens}`,
-      {
-        details: {
-          promptBytes: measurement.bytes,
-          estimatedTokens: measurement.estimatedTokens,
-          maxEstimatedTokens: budget.maxEstimatedTokens,
+          advisoryTokenCap: budget.maxEstimatedTokens,
         },
       },
     );

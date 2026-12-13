@@ -24,16 +24,19 @@ import {
   CONTRACT_VERSION,
   EVENT_TYPES,
   MAX_EVENT_BYTES,
+  READ_DEFAULT_LIMIT_BYTES,
+  READ_MAX_LIMIT_BYTES,
   TOOL_NAMES,
   novaError,
   sha256Hex,
   type CommandType,
+  type EventPayloads,
   type EventType,
 } from "@novaade/contracts";
 import { newFakeProvider, startRun } from "../src/kit/helpers.ts";
 import { referenceTarget } from "../src/reference/target.ts";
 
-const schemaDir = fileURLToPath(new URL("../../contracts/schemas/v1/", import.meta.url));
+const schemaDir = fileURLToPath(new URL("../../contracts/schemas/v2/", import.meta.url));
 
 async function loadSchema(name: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(join(schemaDir, name), "utf8")) as Record<string, unknown>;
@@ -59,8 +62,15 @@ const hash = "a".repeat(64);
 const otherHash = "b".repeat(64);
 const timestamp = "2026-12-11T00:00:00.000Z";
 
+const RUNTIME_SCOPED = new Set<EventType>([
+  "runtime.started",
+  "runtime.restarted",
+  "canon.repaired",
+  "canon.lease_broken",
+]);
+
 function makeEvent(type: EventType, payload: unknown): Record<string, unknown> {
-  const runtime = type === "runtime.started" || type === "runtime.restarted";
+  const runtime = RUNTIME_SCOPED.has(type);
   return {
     schemaVersion: CONTRACT_VERSION,
     eventId,
@@ -87,6 +97,8 @@ const evidence = {
   preImageRef: hash,
 };
 
+const policy = { approvalMode: "mutations_only", maxOutputBytes: 1024, maxToolIterations: 8 };
+
 const payloadSamples: Record<EventType, unknown> = {
   "runtime.started": {
     runtimeId: eventId,
@@ -102,10 +114,7 @@ const payloadSamples: Record<EventType, unknown> = {
     unresolvedOutcomes: 0,
   },
   "user.message": { text: "hello", textHash: hash, bytes: 5 },
-  "run.started": {
-    objective: "do work",
-    policy: { approvalMode: "all", maxOutputBytes: 1024 },
-  },
+  "run.started": { objective: "do work", policy },
   "run.blocked": { reason: "unresolved_side_effect", toolCallIds: [toolCallId] },
   "run.unblocked": { reconciledToolCallIds: [toolCallId] },
   "run.cancel_requested": { requestedBy: "user", reason: null },
@@ -119,6 +128,8 @@ const payloadSamples: Record<EventType, unknown> = {
     promptBytes: 10,
     estimatedTokens: 3,
     messageCount: 1,
+    toolsProvided: 3,
+    iteration: 1,
   },
   "provider.message_completed": {
     providerId: "fake",
@@ -135,6 +146,8 @@ const payloadSamples: Record<EventType, unknown> = {
   "session.summary_appended": { summary: "summary", summaryHash: hash, bytes: 7 },
   "tool.proposed": {
     toolCallId,
+    providerToolCallId: "provider-tool-1",
+    origin: "provider",
     toolName: "write",
     proposalHash: hash,
     proposalRef: otherHash,
@@ -161,7 +174,7 @@ const payloadSamples: Record<EventType, unknown> = {
     reason: null,
   },
   "tool.cancelled": { toolCallId, stage: "approved" },
-  "tool.aborted": { toolCallId, reason: "crashed_before_start" },
+  "tool.aborted": { toolCallId, reason: "crashed_during_read" },
   "tool.started": {
     toolCallId,
     commandId,
@@ -182,6 +195,7 @@ const payloadSamples: Record<EventType, unknown> = {
     targetPath: "a.txt",
     postContentHash: otherHash,
     result: null,
+    read: null,
     patch: { hash, bytes: 10, addedLines: 1, removedLines: 1 },
     directorySync: "unsupported_platform",
     verification: "content_hash",
@@ -210,6 +224,19 @@ const payloadSamples: Record<EventType, unknown> = {
     decidedBy: "runtime",
     decisionId: null,
   },
+  "tool.result_projected": {
+    toolCallId,
+    providerToolCallId: "provider-tool-1",
+    toolName: "read",
+    status: "succeeded",
+    originalHash: hash,
+    projectionHash: otherHash,
+    originalBytes: 100,
+    projectionBytes: 50,
+    truncated: true,
+    redactions: ["openai"],
+    summary: "read succeeded: 100 -> 50 bytes (truncated)",
+  },
   "command.received": {
     commandId,
     commandType: "command.task.start",
@@ -219,6 +246,22 @@ const payloadSamples: Record<EventType, unknown> = {
     commandId,
     commandType: "command.task.start",
     outcome: "succeeded",
+  },
+  "canon.repaired": {
+    decisionId: "human-1",
+    originalFileDigest: hash,
+    lastValidRowIndex: 4,
+    discardedSuffixBytes: 12,
+    discardedSuffixDigest: otherHash,
+    quarantineFile: "main-2026-01-01T00-00-00-000Z-abcdef123456.frame",
+    repairedFrameCount: 5,
+  },
+  "canon.lease_broken": {
+    decisionId: "human-2",
+    previous: null,
+    newOwnerId: "runtime-owner",
+    newFencingToken: "fence-2",
+    reason: "legacy_lock",
   },
 };
 
@@ -233,14 +276,14 @@ test("event schema validates every catalog payload", () => {
 
 test("event schema rejects missing fields, wrong version, malformed ids, and negative seq", () => {
   // Cross-field rules (seq === canonRef.rowIndex, runId required except for
-  // runtime/task-start receipts) are enforced by the hand validator because
-  // JSON Schema 2020-12 has no standard data-to-data equality keyword. That
-  // split is documented in CONTRACTS.md §3.
+  // runtime-scoped events and task-start receipts) are enforced by the hand
+  // validator because JSON Schema 2020-12 has no standard data-to-data
+  // equality keyword. That split is documented in CONTRACTS.md §3.
   const good = makeEvent("user.message", payloadSamples["user.message"]);
   const mutations: Array<(copy: Record<string, unknown>) => void> = [
     (copy) => delete copy["eventId"],
     (copy) => {
-      copy["schemaVersion"] = "2.0.0";
+      copy["schemaVersion"] = "1.0.0";
     },
     (copy) => {
       copy["eventId"] = "not-a-uuid";
@@ -267,7 +310,9 @@ test("event schema rejects missing fields, wrong version, malformed ids, and neg
 
 test("contract caps and version are stated", () => {
   assert.equal(MAX_EVENT_BYTES, 256 * 1024);
-  assert.equal(CONTRACT_VERSION, "1.0.0");
+  assert.equal(CONTRACT_VERSION, "2.0.0-draft");
+  assert.equal(READ_DEFAULT_LIMIT_BYTES, 64 * 1024);
+  assert.equal(READ_MAX_LIMIT_BYTES, 256 * 1024);
 });
 
 const commandRunId: Record<CommandType, string | null> = {
@@ -327,6 +372,17 @@ test("command schema validates every catalog payload", () => {
     const valid: boolean = validateCommand(makeCommand(type, commandSamples[type]));
     assert.equal(valid, true, `${type}: ${JSON.stringify(validateCommand.errors)}`);
   }
+  // Read ranges are part of the v2 argument schema.
+  assert.equal(
+    validateCommand(
+      makeCommand("command.tool.propose", {
+        toolName: "read",
+        arguments: { path: "a.txt", offset: 10, limit: 1024 },
+      }),
+    ),
+    true,
+    JSON.stringify(validateCommand.errors),
+  );
 });
 
 test("command schema rejects a mutating command without runId", () => {
@@ -335,7 +391,7 @@ test("command schema rejects a mutating command without runId", () => {
   assert.equal(validateCommand(envelope), false);
 });
 
-test("port schemas validate provider, proposal, execute result, and compile request", () => {
+test("port schemas validate provider, tool-call, execute result, and compile request", () => {
   const portDefs = (schemas["ports"] as { $defs: Record<string, unknown> }).$defs;
   const compileDef = (name: string): SchemaValidator =>
     ajv.compile({ $defs: portDefs, $ref: `#/$defs/${name}` });
@@ -346,8 +402,16 @@ test("port schemas validate provider, proposal, execute result, and compile requ
       requestId: eventId,
       model: "model",
       messages: [{ role: "user", content: "hello" }],
+      tools: [
+        {
+          name: "read",
+          description: "read a file",
+          parameters: { type: "object" },
+        },
+      ],
       maxOutputBytes: 1024,
       temperature: 0,
+      iteration: 1,
     }),
     true,
     JSON.stringify(providerRequest.errors),
@@ -356,6 +420,19 @@ test("port schemas validate provider, proposal, execute result, and compile requ
   const frame = compileDef("providerFrame");
   assert.equal(frame({ type: "delta", text: "x" }), true);
   assert.equal(frame({ type: "completed", message: "x", frameCount: 1 }), true);
+  assert.equal(
+    frame({
+      type: "tool_call",
+      toolCall: {
+        providerToolCallId: "p-1",
+        toolName: "write",
+        arguments: { path: "a.txt", content: "x", baseContentHash: hash },
+      },
+      frameCount: 2,
+    }),
+    true,
+    JSON.stringify(frame.errors),
+  );
   assert.equal(frame({ type: "delta", text: 3 }), false);
 
   const executeResult = compileDef("toolExecuteResult");
@@ -404,6 +481,7 @@ test("port schemas validate provider, proposal, execute result, and compile requ
         verified: true,
         lastRowHash: hash,
         rowCount: 0,
+        snapshotDigest: hash,
       },
       userMessage: "hello",
       budget: { maxPromptBytes: 1024, maxEstimatedTokens: null },
@@ -443,6 +521,15 @@ test("stream frames are not durable events and validate against the shared schem
   const withDurableSeq = { ...frame, seq: 0 };
   assert.equal(streamFrame(withDurableSeq), false, "stream frames must not carry a durable seq");
   assert.equal(streamFrame({ ...frame, durable: true }), false);
+  assert.equal(
+    streamFrame({
+      ...frame,
+      type: "provider.tool_call",
+      payload: { providerToolCallId: "p-1", toolName: "read", argumentsBytes: 12 },
+    }),
+    true,
+    JSON.stringify(streamFrame.errors),
+  );
 });
 
 test("errors schema validates canon failures and RPC errors", () => {
@@ -454,7 +541,11 @@ test("errors schema validates canon failures and RPC errors", () => {
   );
   const canon = ajv.compile(errorDefs["canonFailure"] as object);
   assert.equal(
-    canon({ kind: "truncated_tail", rowIndex: null, line: 4, message: "truncated" }),
+    canon({ kind: "incomplete_final_frame", rowIndex: null, line: 4, message: "truncated" }),
+    true,
+  );
+  assert.equal(
+    canon({ kind: "commit_mismatch", rowIndex: null, line: 4, message: "bad commit" }),
     true,
   );
   assert.equal(canon({ kind: "unknown_kind", rowIndex: null, line: 4, message: "x" }), false);
@@ -463,11 +554,24 @@ test("errors schema validates canon failures and RPC errors", () => {
 test("manifest enums match the TypeScript contract", async () => {
   const manifest = JSON.parse(
     await readFile(join(schemaDir, "index.json"), "utf8"),
-  ) as { eventTypes: string[]; commandTypes: string[]; toolNames: string[]; maxEventBytes: number };
+  ) as {
+    contractVersion: string;
+    eventTypes: string[];
+    commandTypes: string[];
+    toolNames: string[];
+    maxEventBytes: number;
+    canonSizeWarningBytes: number;
+    readDefaultLimitBytes: number;
+    readMaxLimitBytes: number;
+  };
+  assert.equal(manifest.contractVersion, CONTRACT_VERSION);
   assert.deepEqual([...manifest.eventTypes].sort(), [...EVENT_TYPES].sort());
   assert.deepEqual([...manifest.commandTypes].sort(), [...COMMAND_TYPES].sort());
   assert.deepEqual([...manifest.toolNames].sort(), [...TOOL_NAMES].sort());
   assert.equal(manifest.maxEventBytes, MAX_EVENT_BYTES);
+  assert.equal(manifest.canonSizeWarningBytes, 64 * 1024 * 1024);
+  assert.equal(manifest.readDefaultLimitBytes, READ_DEFAULT_LIMIT_BYTES);
+  assert.equal(manifest.readMaxLimitBytes, READ_MAX_LIMIT_BYTES);
 });
 
 test("events produced by the reference runtime validate against the event schema", async () => {
@@ -491,6 +595,10 @@ test("events produced by the reference runtime validate against the event schema
         toolCallId: proposal.toolCallId,
         proposalHash: proposal.proposalHash,
       });
+      // Reads are policy-approved under mutations_only.
+      const read = await system.propose({ toolName: "read", args: { path: "a.txt", limit: 3 } });
+      assert.equal(read.state, "approved");
+      await system.execute({ toolCallId: read.toolCallId, proposalHash: read.proposalHash });
       const provider = newFakeProvider({ text: "done" });
       await system.startTurn(provider);
       await system.appendSessionSummary({ summary: "summary" });
@@ -512,3 +620,8 @@ test("events produced by the reference runtime validate against the event schema
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+// Keep the mapped type exercised so a new event type cannot be added without a
+// sample (the assignment fails to typecheck otherwise).
+const _sampleCoverage: Record<keyof EventPayloads, unknown> = payloadSamples;
+void _sampleCoverage;
