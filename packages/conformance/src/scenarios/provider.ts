@@ -24,12 +24,15 @@ export const providerCancellationScenario = scenario(
 
       const turnPromise = system.startTurn(provider);
       await provider.waitForFrame(1);
-      const cancelResult = await system.cancel({
+      const cancelPromise = system.cancel({
         reason: "user pressed stop",
         commandId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
       });
-      assert.equal(cancelResult.stage, "provider");
+      // Release inside the cancellation window: the provider observes the
+      // abort and the runtime must record provider.aborted before run.cancelled.
       provider.releaseGate();
+      const cancelResult = await cancelPromise;
+      assert.equal(cancelResult.stage, "provider");
 
       const turn = await turnPromise;
       assert.equal(turn.aborted, true);

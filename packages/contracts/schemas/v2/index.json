@@ -1,0 +1,68 @@
+{
+  "contractVersion": "2.0.0-draft",
+  "rpcProtocolVersion": "1.0",
+  "canonVersion": "2.0.0-draft",
+  "maxEventBytes": 262144,
+  "canonSizeWarningBytes": 67108864,
+  "readDefaultLimitBytes": 65536,
+  "readMaxLimitBytes": 262144,
+  "providerToolResultMaxBytes": 4096,
+  "toolNames": [
+    "read",
+    "write",
+    "edit"
+  ],
+  "mutatingToolNames": [
+    "write",
+    "edit"
+  ],
+  "eventTypes": [
+    "runtime.started",
+    "runtime.restarted",
+    "user.message",
+    "run.started",
+    "run.blocked",
+    "run.unblocked",
+    "run.cancel_requested",
+    "run.cancelled",
+    "run.completed",
+    "run.failed",
+    "provider.started",
+    "provider.message_completed",
+    "provider.aborted",
+    "provider.failed",
+    "session.summary_appended",
+    "tool.proposed",
+    "tool.approval_requested",
+    "tool.approved",
+    "tool.denied",
+    "tool.cancelled",
+    "tool.aborted",
+    "tool.started",
+    "tool.finished",
+    "tool.failed",
+    "tool.outcome_unknown",
+    "tool.reconciled",
+    "tool.result_projected",
+    "command.received",
+    "command.completed",
+    "canon.repaired",
+    "canon.lease_broken"
+  ],
+  "commandTypes": [
+    "command.task.start",
+    "command.run.cancel",
+    "command.tool.propose",
+    "command.tool.decide",
+    "command.tool.execute",
+    "command.tool.reconcile",
+    "command.session.note"
+  ],
+  "schemas": {
+    "common": "common.schema.json",
+    "command": "command.schema.json",
+    "event": "event.schema.json",
+    "ports": "ports.schema.json",
+    "errors": "errors.schema.json"
+  }
+}

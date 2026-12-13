@@ -2,8 +2,8 @@
  * The complete walking-skeleton tool surface.
  *
  * `bash`, shell execution, network tools, and process tools are NOT part of
- * v1. Adding any tool requires a contract MINOR bump and a new security
- * review; silently widening this union is a review failure.
+ * this contract. Adding any tool requires a contract MINOR bump and a new
+ * security review; silently widening this union is a review failure.
  */
 export type ToolName = "read" | "write" | "edit";
 
@@ -20,9 +20,18 @@ export function isMutatingTool(value: unknown): value is ToolName {
   return value === "write" || value === "edit";
 }
 
+/** Default read range (bytes) when the caller does not specify a limit. */
+export const READ_DEFAULT_LIMIT_BYTES = 64 * 1024;
+/** Hard maximum read range (bytes). A larger request is clamped, not rejected. */
+export const READ_MAX_LIMIT_BYTES = 256 * 1024;
+
 export interface ReadToolArguments {
   /** Project-relative POSIX path after normalization. */
   path: string;
+  /** 0-based byte offset. Defaults to 0. */
+  offset?: number;
+  /** Maximum bytes to return. Defaults to 64 KiB, clamped to 256 KiB. */
+  limit?: number;
 }
 
 export interface WriteToolArguments {
@@ -75,3 +84,60 @@ export interface StoredProposal extends ProposalCore {
   toolCallId: string;
   createdAt: string;
 }
+
+/** Metadata-only description of a tool sent to a provider. */
+export interface ToolDefinition {
+  name: ToolName;
+  description: string;
+  /** JSON Schema object describing the arguments; never contains file content. */
+  parameters: Readonly<Record<string, unknown>>;
+}
+
+export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
+  {
+    name: "read",
+    description:
+      "Read project-relative bytes. Returns at most 256 KiB per call; use offset and limit (bytes) to page.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path"],
+      properties: {
+        path: { type: "string" },
+        offset: { type: "integer", minimum: 0 },
+        limit: { type: "integer", minimum: 1, maximum: READ_MAX_LIMIT_BYTES },
+      },
+    },
+  },
+  {
+    name: "write",
+    description:
+      "Replace a project file. baseContentHash must be the SHA-256 of the exact bytes the change is based on.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path", "content", "baseContentHash"],
+      properties: {
+        path: { type: "string" },
+        content: { type: "string" },
+        baseContentHash: { type: "string", pattern: "^[0-9a-f]{64}$" },
+      },
+    },
+  },
+  {
+    name: "edit",
+    description:
+      "Replace exactly one occurrence of oldText. baseContentHash must be the SHA-256 of the exact bytes the change is based on.",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path", "oldText", "newText", "baseContentHash"],
+      properties: {
+        path: { type: "string" },
+        oldText: { type: "string" },
+        newText: { type: "string" },
+        baseContentHash: { type: "string", pattern: "^[0-9a-f]{64}$" },
+      },
+    },
+  },
+];

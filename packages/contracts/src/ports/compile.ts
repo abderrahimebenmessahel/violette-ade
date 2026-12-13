@@ -2,9 +2,13 @@ import type { EventType } from "../events.ts";
 import type { CanonSnapshot } from "./canon.ts";
 
 export interface CompileBudget {
-  /** Hard limit in UTF-8 bytes. Authoritative. */
+  /** Hard limit in UTF-8 bytes. The only normative budget (CMP-13). */
   maxPromptBytes: number;
-  /** Advisory token cap; enforced when non-null. */
+  /**
+   * Advisory token cap: recorded in provenance, never enforced. `null` when
+   * the caller has no estimate. A host needing exact tokens must supply a
+   * different metric (CONTRACTS §17).
+   */
   maxEstimatedTokens: number | null;
 }
 
@@ -34,16 +38,24 @@ export interface UnresolvedSideEffect {
 }
 
 export interface CompileRequest {
+  /**
+   * Explicit identity supplied by the caller. The pure compiler never
+   * generates an id (CMP-1). The runtime preparation component may generate
+   * one before calling Compile.
+   */
   compileId: string;
   projectId: string;
   taskId: string;
   runId: string;
-  /** Verified read-only snapshot. Compile performs no Canon writes. */
+  /** Immutable, verified read-only snapshot. Compile performs no Canon writes. */
   canon: CanonSnapshot;
   userMessage: string;
   budget: CompileBudget;
   selection: SelectionInput;
-  /** Every unresolved side effect must be supplied and is rendered mandatorily. */
+  /**
+   * Every task-scoped unresolved mutating outcome must be supplied and is
+   * rendered mandatorily (RUN-14, REC-11).
+   */
   unresolvedSideEffects: readonly UnresolvedSideEffect[];
 }
 
@@ -85,6 +97,7 @@ export interface CompileProvenance {
   canonBranchId: string;
   canonRowCount: number;
   canonLastRowHash: string;
+  canonSnapshotDigest: string;
   selectionMode: SelectionInput["mode"];
   selectionHash: string | null;
   sectionBytes: readonly SectionBytes[];
@@ -115,15 +128,20 @@ export interface CompileResult {
  *
  * Contract obligations:
  * - Pure and read-only: no Canon append, no filesystem read, no provider call,
- *   no clock, no randomness. All inputs arrive in `request`.
+ *   no clock, no randomness. All inputs arrive in `request`, including an
+ *   explicit `compileId` and an attested snapshot.
  * - Byte-deterministic for a fixed request: same rows + same assembly inputs
  *   produce the same prompt bytes.
+ * - The selected-section header is charged to the budget; when one more row
+ *   would exceed the budget the compiler trims instead of failing (CMP-3).
  * - Every selected row is either rendered or listed in
  *   `provenance.omittedRows` with a reason.
  * - User input is never truncated. If mandatory content exceeds budget, throw
  *   COMPILE_BUDGET_EXCEEDED.
  * - Unresolved side effects are mandatory and never trimmed.
- * - A snapshot that is not verified must be rejected.
+ * - A snapshot whose `snapshotDigest` does not match its rows, or that is not
+ *   verified, must be rejected (CMP-7/CMP-12).
+ * - Token estimates are advisory and never cause rejection (CMP-13).
  */
 export interface CompilePort {
   compile(request: CompileRequest): CompileResult;

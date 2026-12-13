@@ -1,14 +1,17 @@
-import { lstat, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   EMPTY_CONTENT_HASH,
   RACE_DOCTRINE,
+  READ_DEFAULT_LIMIT_BYTES,
+  READ_MAX_LIMIT_BYTES,
   normalizeProjectPath,
   novaError,
   sha256Hex,
   type EditToolArguments,
   type NovaError,
   type PatchSummary,
+  type ReadResultSummary,
   type StoredProposal,
   type ToolStartedPayload,
   type WriteToolArguments,
@@ -50,6 +53,12 @@ export interface MutationOutcome {
   tempFileName: string;
 }
 
+export interface ReadOutcome {
+  content: Buffer;
+  hash: string;
+  summary: ReadResultSummary;
+}
+
 export interface ApplyMutationContext {
   toolCallId: string;
   commandId: string;
@@ -70,7 +79,14 @@ function inside(root: string, candidate: string): boolean {
 }
 
 function failure(
-  code: "PATH_ESCAPE" | "PATH_CHANGED" | "STALE_BASE" | "TARGET_NOT_FILE" | "INVALID_PARAMS" | "POST_HASH_MISMATCH",
+  code:
+    | "PATH_ESCAPE"
+    | "PATH_CHANGED"
+    | "PATH_HARD_LINK"
+    | "STALE_BASE"
+    | "TARGET_NOT_FILE"
+    | "INVALID_PARAMS"
+    | "POST_HASH_MISMATCH",
   message: string,
   stage: FailureStage,
   sideEffectPossible: boolean,
@@ -81,6 +97,55 @@ function failure(
     ...(details === undefined ? {} : { details }),
   });
   return new ToolProtocolFailure(error, stage, sideEffectPossible);
+}
+
+/**
+ * Normalizes a byte range so the returned slice never splits a UTF-8 code
+ * point. The start advances to the next boundary; the end retreats to the
+ * previous boundary. CRLF is preserved byte-for-byte.
+ */
+export function sliceUtf8Range(
+  bytes: Buffer,
+  requestedOffset: number,
+  requestedLimit: number,
+  totalOverride?: number,
+): { content: Buffer; summary: ReadResultSummary } {
+  const totalBytes = totalOverride ?? bytes.length;
+  if (!Number.isSafeInteger(requestedOffset) || requestedOffset < 0) {
+    throw failure("INVALID_PARAMS", "read offset must be a non-negative integer", "preflight", false);
+  }
+  if (!Number.isSafeInteger(requestedLimit) || requestedLimit < 1) {
+    throw failure("INVALID_PARAMS", "read limit must be a positive integer", "preflight", false);
+  }
+  if (requestedOffset > totalBytes) {
+    throw failure(
+      "INVALID_PARAMS",
+      `read offset ${requestedOffset} is past the end of the file (${totalBytes} bytes)`,
+      "preflight",
+      false,
+    );
+  }
+  const limit = Math.min(requestedLimit, READ_MAX_LIMIT_BYTES);
+  let start = requestedOffset;
+  while (start < totalBytes && isContinuationByte(bytes[start] ?? 0)) start += 1;
+  let end = Math.min(totalBytes, start + limit);
+  while (end > start && end < totalBytes && isContinuationByte(bytes[end] ?? 0)) end -= 1;
+  const content = bytes.subarray(start, end);
+  const truncated = end < totalBytes;
+  return {
+    content,
+    summary: {
+      offset: start,
+      totalBytes,
+      returnedBytes: content.length,
+      truncated,
+      nextOffset: truncated ? end : null,
+    },
+  };
+}
+
+function isContinuationByte(byte: number): boolean {
+  return (byte & 0xc0) === 0x80;
 }
 
 /**
@@ -96,6 +161,11 @@ function failure(
  *  7. directory durability (or honest unsupported_platform on Windows)
  *  8. post-content verification
  *  9. caller persists tool.finished
+ *
+ * v2 link policy (TEX-7): symlinks and junctions that resolve inside the
+ * project are allowed; links that resolve outside are rejected. Hard-linked
+ * targets (nlink > 1) are rejected where the platform exposes the count,
+ * because a read through an in-project hard link can return outside bytes.
  *
  * Residual risk is explicit: hash revalidation is not a compare-and-swap. An
  * external writer can change the file between the last revalidation and the
@@ -114,15 +184,20 @@ export class ToolFileMutator {
     this.crashAt = options.crashAt;
   }
 
-  async read(proposal: StoredProposal): Promise<{ content: Buffer; hash: string }> {
+  async read(proposal: StoredProposal): Promise<ReadOutcome> {
     if (proposal.toolName !== "read") {
       throw failure("INVALID_PARAMS", "read() requires a read proposal", "preflight", false);
     }
     const path = this.readPath(proposal);
     const target = await this.resolveTarget(path, true);
-    const content = await readFile(target);
-    this.audit.record("target.read", target, String(content.length));
-    return { content, hash: sha256Hex(content) };
+    await this.assertNotHardLinked(target, path);
+    const all = await readFile(target);
+    this.audit.record("target.read", target, String(all.length));
+    const args = proposal.arguments as { offset?: unknown; limit?: unknown };
+    const offset = typeof args.offset === "number" ? args.offset : 0;
+    const limit = typeof args.limit === "number" ? args.limit : READ_DEFAULT_LIMIT_BYTES;
+    const { content, summary } = sliceUtf8Range(all, offset, limit);
+    return { content, hash: sha256Hex(content), summary };
   }
 
   async apply(proposal: StoredProposal, ctx: ApplyMutationContext): Promise<MutationOutcome> {
@@ -132,6 +207,7 @@ export class ToolFileMutator {
     const path = this.readPath(proposal);
     const mustExist = proposal.toolName === "edit";
     const target = await this.resolveTarget(path, mustExist);
+    await this.assertNotHardLinked(target, path);
     const current = await this.readCurrent(target, mustExist);
     const currentHash = sha256Hex(current);
 
@@ -188,6 +264,7 @@ export class ToolFileMutator {
       if (targetAgain !== target) {
         throw failure("PATH_CHANGED", "target resolved to a different file", "pre_start", false);
       }
+      await this.assertNotHardLinked(targetAgain, path);
       const revalidated = await this.readCurrent(target, mustExist);
       const revalidatedHash = sha256Hex(revalidated);
       this.audit.record("target.revalidate", target, revalidatedHash);
@@ -257,7 +334,7 @@ export class ToolFileMutator {
 
   async hashExisting(path: string): Promise<string | null> {
     try {
-      const target = await this.resolveTarget(path, true);
+      const target = await this.resolveForEvidence(path, true);
       const bytes = await readFile(target);
       return sha256Hex(bytes);
     } catch {
@@ -268,7 +345,7 @@ export class ToolFileMutator {
   async tempPresent(path: string, toolCallId: string): Promise<boolean> {
     const tempFileName = `.novaade-tmp-${toolCallId}`;
     try {
-      const target = await this.resolveTarget(path, false);
+      const target = await this.resolveForEvidence(path, false);
       return await pathExists(join(dirname(target), tempFileName));
     } catch {
       return false;
@@ -278,7 +355,7 @@ export class ToolFileMutator {
   async cleanupTemp(path: string, toolCallId: string): Promise<void> {
     const tempFileName = `.novaade-tmp-${toolCallId}`;
     try {
-      const target = await this.resolveTarget(path, false);
+      const target = await this.resolveForEvidence(path, false);
       const tempPath = join(dirname(target), tempFileName);
       await rm(tempPath, { force: true });
       this.audit.record("temp.remove", tempPath, "reconciliation_cleanup");
@@ -317,9 +394,6 @@ export class ToolFileMutator {
   private async readCurrent(target: string, mustExist: boolean): Promise<Buffer> {
     try {
       const stat = await lstat(target);
-      if (stat.isSymbolicLink()) {
-        throw failure("PATH_ESCAPE", "target is a symbolic link", "preflight", false);
-      }
       if (!stat.isFile()) {
         throw failure("TARGET_NOT_FILE", "target is not a regular file", "preflight", false);
       }
@@ -332,6 +406,33 @@ export class ToolFileMutator {
         return Buffer.alloc(0);
       }
       throw error;
+    }
+  }
+
+  /**
+   * Rejects a target with more than one hard link. A path check cannot see a
+   * hard link; `nlink` is the only available signal, and it is absent on some
+   * filesystems, in which case the residual risk (SEC-5) remains.
+   */
+  private async assertNotHardLinked(target: string, path: string): Promise<void> {
+    let info;
+    try {
+      info = await stat(target);
+    } catch (error) {
+      if (isNotFound(error)) return;
+      throw error;
+    }
+    if (!info.isFile()) {
+      throw failure("TARGET_NOT_FILE", "target is not a regular file", "preflight", false);
+    }
+    if (typeof info.nlink === "number" && info.nlink > 1) {
+      throw failure(
+        "PATH_HARD_LINK",
+        "target has multiple hard links; refusing to read or mutate outside content",
+        "preflight",
+        false,
+        { path, nlink: String(info.nlink) },
+      );
     }
   }
 
@@ -355,7 +456,6 @@ export class ToolFileMutator {
       if (!inside(rootReal, targetResolved)) {
         throw failure("PATH_ESCAPE", "resolved target is outside the project root", "preflight", false);
       }
-      await this.assertNoReparsePoints(rootReal, targetResolved);
       return targetResolved;
     }
 
@@ -372,15 +472,11 @@ export class ToolFileMutator {
     if (!inside(rootReal, parentReal)) {
       throw failure("PATH_ESCAPE", "resolved parent is outside the project root", "preflight", false);
     }
-    await this.assertNoReparsePoints(rootReal, parentReal);
 
     const target = join(parentReal, basename(lexical));
     try {
-      const stat = await lstat(target);
-      if (stat.isSymbolicLink()) {
-        throw failure("PATH_ESCAPE", "target is a symbolic link", "preflight", false);
-      }
-      if (!stat.isFile()) {
+      const linkStat = await lstat(target);
+      if (!linkStat.isFile()) {
         throw failure("TARGET_NOT_FILE", "target is not a regular file", "preflight", false);
       }
     } catch (error) {
@@ -390,30 +486,30 @@ export class ToolFileMutator {
   }
 
   /**
-   * Rejects symlinks and Windows junctions anywhere from the project root to
-   * the target. This shrinks but does not eliminate the symlink race: a
-   * component can be replaced between this check and the rename.
+   * Recovery evidence must be readable even for a path that the tool policy
+   * would now reject, so the runtime can decide `not_applied` rather than
+   * strand the run. Confinement still applies: evidence never leaves the root.
    */
-  private async assertNoReparsePoints(rootReal: string, targetPath: string): Promise<void> {
-    const rel = relative(rootReal, targetPath);
-    if (rel === "") return;
-    let current = rootReal;
-    for (const part of rel.split(sep)) {
-      if (part === "") continue;
-      current = join(current, part);
-      let stat;
-      try {
-        stat = await lstat(current);
-      } catch (error) {
-        if (isNotFound(error)) {
-          throw failure("PATH_CHANGED", "path component disappeared during confinement check", "preflight", false);
-        }
-        throw error;
-      }
-      if (stat.isSymbolicLink()) {
-        throw failure("PATH_ESCAPE", "path traverses a symbolic link or junction", "preflight", false);
-      }
+  private async resolveForEvidence(path: string, mustExist: boolean): Promise<string> {
+    const rootReal = await realpath(this.projectRoot);
+    const lexical = resolve(rootReal, path);
+    if (!inside(rootReal, lexical)) {
+      throw failure("PATH_ESCAPE", "path escapes the project root", "preflight", false);
     }
+    if (!mustExist) {
+      const parentReal = await realpath(dirname(lexical)).catch(() => {
+        throw failure("TARGET_NOT_FILE", "target directory does not exist", "preflight", false);
+      });
+      if (!inside(rootReal, parentReal)) {
+        throw failure("PATH_ESCAPE", "resolved parent is outside the project root", "preflight", false);
+      }
+      return join(parentReal, basename(lexical));
+    }
+    const resolved = await realpath(lexical);
+    if (!inside(rootReal, resolved)) {
+      throw failure("PATH_ESCAPE", "resolved target is outside the project root", "preflight", false);
+    }
+    return resolved;
   }
 }
 
@@ -456,3 +552,5 @@ export function countDiffLines(patch: string): { added: number; removed: number 
   }
   return { added, removed };
 }
+
+export { EMPTY_CONTENT_HASH };

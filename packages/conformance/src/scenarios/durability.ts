@@ -63,7 +63,7 @@ export const approvalBindingScenario = scenario(
       });
       assert.equal(executed.status, "succeeded");
 
-      const deniedProposal = await proposeRead(system, "bound.txt");
+      const deniedProposal = await proposeWrite(system, "denied.txt", "never\n", EMPTY_HASH);
       await system.decide({
         toolCallId: deniedProposal.toolCallId,
         proposalHash: deniedProposal.proposalHash,
@@ -79,7 +79,7 @@ export const approvalBindingScenario = scenario(
           toolCallId: deniedProposal.toolCallId,
           proposalHash: deniedProposal.proposalHash,
         }),
-        "TOOL_NOT_APPROVED",
+        "TOOL_ALREADY_FINISHED",
       );
     } finally {
       await system.dispose();

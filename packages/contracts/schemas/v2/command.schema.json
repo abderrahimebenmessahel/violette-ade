@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOVAADE durable command schema v2",
+  "description": "Command envelope and payloads. Contract version 2.0.0-draft.",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/commandEnvelope"
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.task.start"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/TaskStartPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.run.cancel"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunCancelPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.tool.propose"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolProposePayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.tool.decide"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolDecidePayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.tool.execute"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolExecutePayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.tool.reconcile"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolReconcilePayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.session.note"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/SessionNotePayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "type": {
+              "const": "command.task.start"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      },
+      "then": {
+        "properties": {
+          "runId": {
+            "$ref": "common.schema.json#/$defs/slugId"
+          }
+        },
+        "type": "object"
+      }
+    }
+  ],
+  "$defs": {
+    "TaskStartPayload": {
+      "type": "object",
+      "required": [
+        "objective",
+        "message"
+      ],
+      "properties": {
+        "objective": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunCancelPayload": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolProposePayload": {
+      "type": "object",
+      "required": [
+        "toolName",
+        "arguments"
+      ],
+      "properties": {
+        "toolName": {
+          "$ref": "common.schema.json#/$defs/toolName"
+        },
+        "arguments": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "toolName": {
+                "const": "read"
+              }
+            },
+            "required": [
+              "toolName"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "arguments": {
+                "$ref": "common.schema.json#/$defs/readToolArguments"
+              }
+            },
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "toolName": {
+                "const": "write"
+              }
+            },
+            "required": [
+              "toolName"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "arguments": {
+                "$ref": "common.schema.json#/$defs/writeToolArguments"
+              }
+            },
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "toolName": {
+                "const": "edit"
+              }
+            },
+            "required": [
+              "toolName"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "arguments": {
+                "$ref": "common.schema.json#/$defs/editToolArguments"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "ToolDecidePayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "proposalHash",
+        "decision",
+        "approvalId",
+        "reason"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "decision": {
+          "enum": [
+            "approve",
+            "deny"
+          ]
+        },
+        "approvalId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolExecutePayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "proposalHash"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolReconcilePayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "resolution",
+        "decisionId",
+        "note"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "resolution": {
+          "enum": [
+            "applied",
+            "not_applied"
+          ]
+        },
+        "decisionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionNotePayload": {
+      "type": "object",
+      "required": [
+        "noteType",
+        "summary"
+      ],
+      "properties": {
+        "noteType": {
+          "const": "session_summary"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

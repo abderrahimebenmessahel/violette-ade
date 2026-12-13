@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { ReferenceCompiler, ReferenceSystem } from "@novaade/conformance";
 import {
   buildEventDraft,
+  computeSnapshotDigest,
   sha256Hex,
   type EventEnvelope,
   type EventPayloads,
@@ -32,11 +33,21 @@ function selection(rowIndices: number[]) {
   return { mode: "provided" as const, rowIndices, sessionSummary: null, selectionHash: null };
 }
 
+function snapshot(rows: EventEnvelope[]) {
+  return {
+    branchId: "main",
+    rows,
+    verified: true as const,
+    lastRowHash: sha256Hex(Buffer.from("head")),
+    rowCount: rows.length,
+    snapshotDigest: computeSnapshotDigest(rows),
+  };
+}
+
 /**
- * Finding R8: `ReferenceSystem.compile()` calls `ensureReady()`, which runs
- * `init()` and appends `runtime.started`. Compile is defined as a read-only
- * function (CMP-1). The pure `ReferenceCompiler` is pure; the boundary method
- * the conformance suite calls is not.
+ * F6 (was R8): `ReferenceSystem.compile()` used to call `init()` and append
+ * `runtime.started`, contradicting the pure read-only claim. In v2 Compile
+ * never initializes storage.
  */
 test("CMP-1: compile does not append to Canon even when the system is not yet initialized", async () => {
   const dir = await newDir("compile-init");
@@ -45,6 +56,7 @@ test("CMP-1: compile does not append to Canon even when the system is not yet in
     const before = (await system.events()).length;
     await system
       .compile({
+        compileId: randomUUID(),
         userMessage: "x",
         budget: { maxPromptBytes: 1024, maxEstimatedTokens: null },
         selection: selection([]),
@@ -58,17 +70,15 @@ test("CMP-1: compile does not append to Canon even when the system is not yet in
 });
 
 /**
- * Finding R9: the selector-prefix budget projection omits the
- * `SELECTED CANON ROWS (N, ...)` section header. A selection can therefore pass
- * the per-row projection and then fail the final assembled-prompt check, where
- * CMP-3 requires the last row to be omitted instead. Consequence: a packet that
- * fits after trimming one more row is a hard COMPILE_BUDGET_EXCEEDED error.
+ * F8 (was R9): the selected-section header was not charged, so a packet with a
+ * valid trimmed form failed after projection. v2 measures the exact assembled
+ * prompt for every candidate prefix.
  */
 test("CMP-3: when trimming one more selected row would fit the budget, Compile trims instead of failing", () => {
   const summaries: EventEnvelope[] = [
     row(0, "run.started", {
       objective: "budget review",
-      policy: { approvalMode: "all", maxOutputBytes: 65536 },
+      policy: { approvalMode: "mutations_only", maxOutputBytes: 65536, maxToolIterations: 8 },
     }),
   ];
   const selected: number[] = [];
@@ -90,13 +100,7 @@ test("CMP-3: when trimming one more selected row would fit the budget, Compile t
     projectId: "review-project",
     taskId: "review-task",
     runId: "run-1",
-    canon: {
-      branchId: "main",
-      rows: summaries,
-      verified: true as const,
-      lastRowHash: sha256Hex(Buffer.from("head")),
-      rowCount: summaries.length,
-    },
+    canon: snapshot(summaries),
     userMessage: "next",
     selection: selection(selected),
     unresolvedSideEffects: [],
@@ -106,7 +110,6 @@ test("CMP-3: when trimming one more selected row would fit the budget, Compile t
     ...base,
     budget: { maxPromptBytes: 1_000_000, maxEstimatedTokens: null },
   });
-  // One byte below the full prompt: the prefix policy must drop the last row.
   const budget = full.promptBytes - 1;
   const trimmed = compiler.compile({
     ...base,
@@ -125,15 +128,15 @@ test("CMP-3: when trimming one more selected row would fit the budget, Compile t
 });
 
 /**
- * Observation: CMP-7's second clause ("or the caller passes a snapshot that
- * fails verification") cannot be enforced by a pure compiler: the compiler has
- * no chain data and trusts `verified: true`. Trimming the snapshot and passing
- * an empty unresolved list produces a packet with no mandatory section.
+ * F19 (was an observation): v1's compiler trusted `verified: true` and had no
+ * chain data. v2 binds the snapshot to `snapshotDigest`, which the runtime
+ * attestation component computes after full chain verification; the pure
+ * compiler recomputes it, so a snapshot whose rows were edited is rejected.
  */
-test("CMP-7 observation: a snapshot claiming verified:true is trusted even when a mandatory row is absent", () => {
+test("CMP-7/CMP-12: a snapshot whose rows do not match its digest is rejected", () => {
   const unknownPayload = {
-    toolCallId: "tool-1",
-    commandId: "command-1",
+    toolCallId: "11111111-1111-4111-8111-111111111111",
+    commandId: "22222222-2222-4222-8222-222222222222",
     proposalHash: sha256Hex(Buffer.from("proposal")),
     reason: "crash_after_started" as const,
     evidence: {
@@ -148,7 +151,7 @@ test("CMP-7 observation: a snapshot claiming verified:true is trusted even when 
   const rows = [
     row(0, "run.started", {
       objective: "o",
-      policy: { approvalMode: "all", maxOutputBytes: 65536 },
+      policy: { approvalMode: "mutations_only", maxOutputBytes: 65536, maxToolIterations: 8 },
     }),
     row(1, "tool.outcome_unknown", unknownPayload),
   ];
@@ -161,61 +164,68 @@ test("CMP-7 observation: a snapshot claiming verified:true is trusted even when 
     userMessage: "x",
     budget: { maxPromptBytes: 65536, maxEstimatedTokens: null },
     selection: selection([]),
-    unresolvedSideEffects: [],
   };
 
   assert.throws(
     () =>
       compiler.compile({
         ...base,
-        canon: {
-          branchId: "main",
-          rows,
-          verified: true,
-          lastRowHash: sha256Hex(Buffer.from("head")),
-          rowCount: rows.length,
-        },
+        canon: snapshot(rows),
         unresolvedSideEffects: [],
       }),
     (error: unknown) => (error as { code?: string }).code === "COMPILE_UNRESOLVED_MISSING",
   );
 
-  // Remove the mandatory row but keep the "verified" claim.
-  const tampered = [rows[0] as EventEnvelope];
-  const packet = compiler.compile({
-    ...base,
-    canon: {
-      branchId: "main",
-      rows: tampered,
-      verified: true,
-      lastRowHash: sha256Hex(Buffer.from("head")),
-      rowCount: tampered.length,
-    },
-    unresolvedSideEffects: [],
-  });
-  assert.equal(packet.provenance.unresolvedToolCallIds.length, 0);
-  assert.equal(packet.prompt.includes("UNRESOLVED SIDE EFFECTS"), false);
+  // Remove the mandatory row but keep the old digest: the compiler rejects the
+  // attestation instead of compiling a packet with no mandatory section.
+  const attested = snapshot(rows);
+  const tampered = { ...attested, rows: [rows[0] as EventEnvelope], rowCount: 1 };
+  assert.throws(
+    () =>
+      compiler.compile({
+        ...base,
+        canon: tampered,
+        unresolvedSideEffects: [],
+      }),
+    (error: unknown) => (error as { code?: string }).code === "COMPILE_UNVERIFIED_CANON",
+  );
 });
 
 /**
- * Observation: the reference's compileId is generated from the crypto id
- * factory when the caller omits it. CMP-1 says Compile performs no randomness.
- * The generated id is not part of the prompt, so this is a scope defect in the
- * statement, not a determinism defect in the packet.
+ * F6 (was an observation): the boundary generated a random compileId. v2 makes
+ * `compileId` an explicit caller input; neither the port nor the runtime
+ * generates one inside Compile.
  */
-test("CMP-1 observation: the boundary generates a new compileId on every call when the caller omits one", async () => {
+test("CMP-1: compileId is explicit caller input, never generated by Compile", async () => {
   const dir = await newDir("compile-id");
-  const system = await new ReferenceSystem({ dir, projectId: "p", taskId: "t" });
+  const system = new ReferenceSystem({ dir, projectId: "p", taskId: "t" });
   await system.startTask({ objective: "o", message: "m" });
   const budget = { maxPromptBytes: 4096, maxEstimatedTokens: null };
-  const first = await system.compile({ userMessage: "x", budget, selection: selection([]) });
-  const second = await system.compile({ userMessage: "x", budget, selection: selection([]) });
-  assert.equal(first.prompt, second.prompt, "prompt bytes are deterministic");
-  assert.notEqual(
-    first.provenance.compileId,
-    second.provenance.compileId,
-    "the boundary reads a random id source",
+  const compileId = randomUUID();
+  const first = await system.compile({
+    compileId,
+    userMessage: "x",
+    budget,
+    selection: selection([]),
+  });
+  const second = await system.compile({
+    compileId,
+    userMessage: "x",
+    budget,
+    selection: selection([]),
+  });
+  assert.equal(first.prompt, second.prompt);
+  assert.equal(first.provenance.compileId, compileId);
+  assert.equal(second.provenance.compileId, compileId);
+
+  await assert.rejects(
+    system.compile({
+      compileId: undefined as unknown as string,
+      userMessage: "x",
+      budget,
+      selection: selection([]),
+    }),
+    (error: unknown) => (error as { code?: string }).code === "COMPILE_INVALID_REQUEST",
   );
   await system.dispose();
 });
-

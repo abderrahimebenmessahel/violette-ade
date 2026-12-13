@@ -5,12 +5,18 @@ import type { EventEnvelope } from "./envelope.ts";
  * Consumer-side at-least-once / out-of-order protection.
  *
  * The transport promises ascending order, but restart replay merges can
- * duplicate events and a hostile/buggy producer can reorder. This consumer:
- * - deduplicates by eventId and by seq;
+ * duplicate events and a buggy producer can reorder. This consumer:
+ * - deduplicates by `eventId` and by already-applied `seq`;
  * - buffers future events until the gap fills;
  * - applies handlers strictly in seq order;
- * - fails loudly when the buffer exceeds its bound or two different events
- *   claim the same seq.
+ * - fails loudly when the buffer exceeds its bound or when two different
+ *   *buffered* events claim the same seq.
+ *
+ * It does not detect a different event that arrives for an already-applied
+ * seq: TRANS-4 permits dedupe by applied seq, and the event is dropped as a
+ * duplicate without comparing ids. The transport's chain verification is the
+ * authority for "two events at one seq"; a consumer that needs stronger
+ * id-conflict detection must retain ids per applied seq itself.
  */
 export interface OrderedEventConsumerOptions {
   /** Last already-applied seq. Use -1 to consume from the beginning. */

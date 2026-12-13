@@ -6,7 +6,7 @@ import { referenceTarget } from "@novaade/conformance";
 import { RACE_DOCTRINE, sha256Hex } from "@novaade/contracts";
 import { CONFIG, appendRow, newDir } from "./util.ts";
 
-const canonPath = (root: string) => join(root, ".novaade", "canon", "main.jsonl");
+const canonPath = (root: string) => join(root, ".novaade", "canon", "main.branch");
 
 /**
  * Finding R5: REC-6 says a run leaves `blocked` when the unresolved set is
@@ -91,11 +91,7 @@ test("REC-1: a read that started but never finished does not require a human sid
   await writeFile(join(system.root, "doc.txt"), content);
   await system.startTask(CONFIG);
   const proposal = await system.propose({ toolName: "read", args: { path: "doc.txt" } });
-  await system.decide({
-    toolCallId: proposal.toolCallId,
-    proposalHash: proposal.proposalHash,
-    decision: "approve",
-  });
+  // Reads are policy-approved in v2; no decision is needed.
   const runId = (await system.events()).find((event) => event.type === "run.started")?.runId;
   if (typeof runId !== "string") throw new Error("run.started is missing");
   await appendRow(

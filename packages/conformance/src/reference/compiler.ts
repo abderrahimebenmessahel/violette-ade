@@ -1,6 +1,7 @@
 import {
   CONTRACT_VERSION,
   RENDERABLE_EVENT_TYPES,
+  computeSnapshotDigest,
   estimateTokensFromBytes,
   normalizeNewlines,
   novaError,
@@ -22,8 +23,13 @@ import {
  * Pure, read-only Compile reference implementation.
  *
  * Assembly is deterministic for a fixed request: no clock, no filesystem, no
- * provider call, no Canon write. Selection is an INPUT; this function never
- * claims that LLM selection is deterministic.
+ * provider call, no Canon write, no id generation. Selection is an INPUT; this
+ * function never claims that LLM selection is deterministic.
+ *
+ * The byte budget is charged against the *assembled prompt*, including the
+ * `SELECTED CANON ROWS (N, ...)` header. When one more selected row would
+ * exceed the budget the row is omitted for `budget` and the prefix stops
+ * (CMP-3); Compile never fails a request that has a valid trimmed form.
  */
 export class ReferenceCompiler {
   compile(request: CompileRequest): CompileResult {
@@ -44,12 +50,10 @@ export class ReferenceCompiler {
 
     const renderedRows: RenderedRowProvenance[] = [];
     const omittedRows: OmittedRowProvenance[] = [];
-    const sectionBytes: SectionBytes[] = [];
     const mandatoryRowIndices: number[] = [];
 
     const line = (text: string): string => normalizeNewlines(text);
 
-    // Mandatory 1: header.
     const headerSection = [
       `[novaade compile-packet v${CONTRACT_VERSION}]`,
       `project_id: ${request.projectId}`,
@@ -58,12 +62,10 @@ export class ReferenceCompiler {
       `canon_branch: ${request.canon.branchId}`,
       `canon_rows: ${request.canon.rowCount}`,
       `canon_last_row_hash: ${request.canon.lastRowHash}`,
+      `canon_snapshot_digest: ${request.canon.snapshotDigest}`,
       `selection_mode: ${request.selection.mode}`,
     ].join("\n");
-    sectionBytes.push({ section: "header", bytes: utf8ByteLength(headerSection) });
 
-    // Mandatory 2: unresolved side effects, rendered from Canon rows in seq
-    // order. These are never trimmed; if they do not fit, Compile fails.
     const unresolvedBlocks: string[] = [];
     for (const unresolved of unresolvedFromSnapshot) {
       const row = rowsByIndex.get(rowIndexForUnknown(rowsByIndex, unresolved.unknownEventId));
@@ -91,23 +93,15 @@ export class ReferenceCompiler {
     const unresolvedSection =
       unresolvedBlocks.length === 0
         ? ""
-        : [
-            `UNRESOLVED SIDE EFFECTS (${unresolvedBlocks.length}) — MANDATORY`,
-            ...unresolvedBlocks,
-          ].join("\n\n");
-    sectionBytes.push({
-      section: "unresolved_side_effects",
-      bytes: utf8ByteLength(unresolvedSection),
-    });
+        : [`UNRESOLVED SIDE EFFECTS (${unresolvedBlocks.length}) — MANDATORY`, ...unresolvedBlocks].join(
+            "\n\n",
+          );
 
-    // Mandatory 3: session summary input (never appended by Compile).
     const summarySection =
       request.selection.sessionSummary === null
         ? ""
         : `SESSION SUMMARY (provided by caller; not written to Canon):\n${line(request.selection.sessionSummary)}`;
-    sectionBytes.push({ section: "session_summary", bytes: utf8ByteLength(summarySection) });
 
-    // Mandatory 4: active intent, from the latest run.started row.
     const intentRow = findActiveIntentRow(rowsByIndex);
     const intentSection =
       intentRow === null
@@ -122,20 +116,30 @@ export class ReferenceCompiler {
         bytes: utf8ByteLength(intentSection),
       });
     }
-    sectionBytes.push({ section: "active_intent", bytes: utf8ByteLength(intentSection) });
 
-    // Mandatory 5: user message, never truncated.
     const userSection = `CURRENT USER MESSAGE:\n${line(request.userMessage)}`;
-    sectionBytes.push({ section: "user_message", bytes: utf8ByteLength(userSection) });
-
     const footerSection = "[end of compile packet]";
-    sectionBytes.push({ section: "footer", bytes: utf8ByteLength(footerSection) });
 
-    const mandatorySections = [headerSection, unresolvedSection, summarySection, intentSection]
-      .filter((section) => section.length > 0)
-      .concat([userSection, footerSection]);
-    const mandatoryBytes = utf8ByteLength(mandatorySections.join("\n\n"));
+    const assemble = (rowBlocks: readonly string[]): string => {
+      const selectedSection =
+        rowBlocks.length === 0
+          ? ""
+          : `SELECTED CANON ROWS (${rowBlocks.length}, in selector priority order):\n\n${rowBlocks.join("\n\n")}`;
+      return [
+        headerSection,
+        unresolvedSection,
+        summarySection,
+        intentSection,
+        selectedSection,
+        userSection,
+        footerSection,
+      ]
+        .filter((section) => section.length > 0)
+        .join("\n\n");
+    };
 
+    const mandatoryPrompt = assemble([]);
+    const mandatoryBytes = utf8ByteLength(mandatoryPrompt);
     if (mandatoryBytes > request.budget.maxPromptBytes) {
       throw novaError(
         "COMPILE_BUDGET_EXCEEDED",
@@ -149,25 +153,14 @@ export class ReferenceCompiler {
         },
       );
     }
-    if (
-      request.budget.maxEstimatedTokens !== null &&
-      estimateTokensFromBytes(mandatoryBytes) > request.budget.maxEstimatedTokens
-    ) {
-      throw novaError("COMPILE_BUDGET_EXCEEDED", "mandatory content exceeds the token budget", {
-        details: {
-          mandatoryBytes,
-          maxEstimatedTokens: request.budget.maxEstimatedTokens,
-        },
-      });
-    }
 
-    // Optional: selected rows, in selector priority order. Once one row does
-    // not fit, all remaining selected rows are omitted as `budget` (prefix
-    // policy; deterministic and easy to audit).
+    // Optional: selected rows, in selector priority order. The exact assembled
+    // prompt (including the section header) is measured for each candidate
+    // prefix; the first row that does not fit ends the prefix. Deterministic
+    // and auditable, and it never rejects a request with a valid trimmed form.
     const alreadyRendered = new Set<number>(renderedRows.map((entry) => entry.rowIndex));
     const seenSelection = new Set<number>();
     const rowBlocks: string[] = [];
-    let usedBytes = mandatoryBytes;
     let budgetExhausted = false;
 
     for (const selectedIndex of request.selection.rowIndices) {
@@ -180,9 +173,9 @@ export class ReferenceCompiler {
       }
       seenSelection.add(selectedIndex);
 
-      // Mandatory rows (active intent, unresolved outcomes) were already
-      // rendered in their dedicated section; selecting them again is not an
-      // omission, because the row is represented in provenance as rendered.
+      // Mandatory rows were already rendered in their dedicated section;
+      // selecting them again is not an omission, because the row is
+      // represented in provenance as rendered.
       if (alreadyRendered.has(selectedIndex)) continue;
 
       const row = rowsByIndex.get(selectedIndex);
@@ -195,70 +188,53 @@ export class ReferenceCompiler {
         continue;
       }
 
-      const block = renderRow(row);
-      const blockBytes = utf8ByteLength(block);
-      // Adding the first row creates two separators (base → rows → user);
-      // each later row adds one.
-      const overhead = rowBlocks.length === 0 ? 4 : 2;
-      const projected = usedBytes + overhead + blockBytes;
-      if (budgetExhausted || projected > request.budget.maxPromptBytes) {
-        budgetExhausted = true;
+      if (budgetExhausted) {
         omittedRows.push({ rowIndex: selectedIndex, reason: "budget" });
         continue;
       }
-      if (
-        request.budget.maxEstimatedTokens !== null &&
-        estimateTokensFromBytes(projected) > request.budget.maxEstimatedTokens
-      ) {
+
+      const block = renderRow(row);
+      const candidate = assemble([...rowBlocks, block]);
+      if (utf8ByteLength(candidate) > request.budget.maxPromptBytes) {
         budgetExhausted = true;
         omittedRows.push({ rowIndex: selectedIndex, reason: "budget" });
         continue;
       }
 
       rowBlocks.push(block);
-      usedBytes = projected;
       alreadyRendered.add(selectedIndex);
       renderedRows.push({
         rowIndex: row.seq,
         seq: row.seq,
         type: row.type,
-        bytes: blockBytes,
+        bytes: utf8ByteLength(block),
       });
     }
 
-    const selectedSection =
-      rowBlocks.length === 0
-        ? ""
-        : `SELECTED CANON ROWS (${rowBlocks.length}, in selector priority order):\n\n${rowBlocks.join("\n\n")}`;
-    sectionBytes.push({ section: "selected_rows", bytes: utf8ByteLength(selectedSection) });
-
-    const prompt = [
-      headerSection,
-      unresolvedSection,
-      summarySection,
-      intentSection,
-      selectedSection,
-      userSection,
-      footerSection,
-    ]
-      .filter((section) => section.length > 0)
-      .join("\n\n");
-
+    const prompt = assemble(rowBlocks);
     const promptBytes = utf8ByteLength(prompt);
     if (promptBytes > request.budget.maxPromptBytes) {
+      // Defensive: the loop measured this exact assembly, so a violation here
+      // means the assembler is inconsistent with its own measurement.
       throw novaError("COMPILE_BUDGET_EXCEEDED", "assembled prompt exceeds the byte budget", {
         details: { promptBytes, maxPromptBytes: request.budget.maxPromptBytes },
       });
     }
     const estimatedTokens = estimateTokensFromBytes(promptBytes);
-    if (
-      request.budget.maxEstimatedTokens !== null &&
-      estimatedTokens > request.budget.maxEstimatedTokens
-    ) {
-      throw novaError("COMPILE_BUDGET_EXCEEDED", "assembled prompt exceeds the token budget", {
-        details: { estimatedTokens, maxEstimatedTokens: request.budget.maxEstimatedTokens },
-      });
-    }
+
+    const selectedSection =
+      rowBlocks.length === 0
+        ? ""
+        : `SELECTED CANON ROWS (${rowBlocks.length}, in selector priority order):\n\n${rowBlocks.join("\n\n")}`;
+    const sectionBytes: SectionBytes[] = [
+      { section: "header", bytes: utf8ByteLength(headerSection) },
+      { section: "unresolved_side_effects", bytes: utf8ByteLength(unresolvedSection) },
+      { section: "session_summary", bytes: utf8ByteLength(summarySection) },
+      { section: "active_intent", bytes: utf8ByteLength(intentSection) },
+      { section: "selected_rows", bytes: utf8ByteLength(selectedSection) },
+      { section: "user_message", bytes: utf8ByteLength(userSection) },
+      { section: "footer", bytes: utf8ByteLength(footerSection) },
+    ].filter((entry): entry is SectionBytes => entry.bytes > 0);
 
     mandatoryRowIndices.sort((a, b) => a - b);
 
@@ -268,6 +244,7 @@ export class ReferenceCompiler {
       canonBranchId: request.canon.branchId,
       canonRowCount: request.canon.rowCount,
       canonLastRowHash: request.canon.lastRowHash,
+      canonSnapshotDigest: request.canon.snapshotDigest,
       selectionMode: request.selection.mode,
       selectionHash: request.selection.selectionHash,
       sectionBytes,
@@ -298,6 +275,17 @@ function assertRequest(request: CompileRequest): void {
   }
   if (request.canon.rowCount !== request.canon.rows.length) {
     throw novaError("COMPILE_INVALID_REQUEST", "canon.rowCount does not match rows.length");
+  }
+  const digest = computeSnapshotDigest(request.canon.rows);
+  if (digest !== request.canon.snapshotDigest) {
+    throw novaError(
+      "COMPILE_UNVERIFIED_CANON",
+      "the snapshot rows do not match the attested snapshotDigest",
+      { details: { expected: request.canon.snapshotDigest, observed: digest } },
+    );
+  }
+  if (typeof request.compileId !== "string" || request.compileId.length === 0) {
+    throw novaError("COMPILE_INVALID_REQUEST", "compileId is required and must be non-empty");
   }
   if (!Number.isSafeInteger(request.budget.maxPromptBytes) || request.budget.maxPromptBytes < 1) {
     throw novaError("COMPILE_INVALID_REQUEST", "maxPromptBytes must be a positive integer");
@@ -367,10 +355,7 @@ function assertUnresolvedConsistency(
   }
 }
 
-function rowIndexForUnknown(
-  rowsByIndex: Map<number, EventEnvelope>,
-  eventId: string,
-): number {
+function rowIndexForUnknown(rowsByIndex: Map<number, EventEnvelope>, eventId: string): number {
   for (const row of rowsByIndex.values()) {
     if (row.eventId === eventId) return row.seq;
   }
@@ -417,7 +402,7 @@ function renderRow(row: EventEnvelope): string {
     case "tool.cancelled":
       return `${prefix}TOOL CANCELLED`;
     case "tool.aborted":
-      return `${prefix}TOOL ABORTED (crashed before start)`;
+      return `${prefix}TOOL ABORTED (${(row.payload as { reason: string }).reason})`;
     case "tool.started": {
       const payload = row.payload as { toolName: string; targetPath: string };
       return `${prefix}TOOL STARTED: ${payload.toolName} ${payload.targetPath}`;
@@ -433,6 +418,10 @@ function renderRow(row: EventEnvelope): string {
     case "tool.reconciled": {
       const payload = row.payload as { resolution: string; mode: string };
       return `${prefix}TOOL RECONCILED: ${payload.resolution} via ${payload.mode}`;
+    }
+    case "tool.result_projected": {
+      const payload = row.payload as { toolName: string; status: string; truncated: boolean };
+      return `${prefix}TOOL RESULT: ${payload.toolName} ${payload.status}${payload.truncated ? " (truncated)" : ""}`;
     }
     default:
       return `${prefix}${row.type}`;

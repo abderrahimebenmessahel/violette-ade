@@ -14,6 +14,10 @@ import type {
   TurnResult,
 } from "../kit/target.ts";
 import type {
+  AgentLoopOptions,
+  AgentLoopResult,
+  CanonSizeMetric,
+  CanonSnapshot,
   CanonVerifyResult,
   CompileResult,
   DecisionResult,
@@ -24,8 +28,11 @@ import type {
   ReconcileResult,
   RunState,
   StreamFrame,
+  ToolDefinition,
   ToolExecuteResult,
   ToolState,
+  ToolArguments,
+  ToolName,
 } from "@novaade/contracts";
 
 const PROJECT_ID = "novaade-project";
@@ -38,6 +45,9 @@ export const referenceTarget: ConformanceTarget = {
     retentionSimulation: true,
     canonCorruptionHook: true,
     fsAudit: true,
+    symlinks: true,
+    canonRepair: true,
+    agentLoop: true,
   },
   async create(options: CreateSystemOptions): Promise<ConformanceSystem> {
     await mkdir(options.dir, { recursive: true });
@@ -47,8 +57,18 @@ export const referenceTarget: ConformanceTarget = {
       projectId: PROJECT_ID,
       taskId: TASK_ID,
       crashAt: options.crashAt as CrashPoint | undefined,
-      retainFromSeq: options.retainFromSeq,
-      reconcilePolicy: options.reconcilePolicy,
+      ...(options.retainFromSeq === undefined ? {} : { retainFromSeq: options.retainFromSeq }),
+      ...(options.reconcilePolicy === undefined
+        ? {}
+        : { reconcilePolicy: options.reconcilePolicy }),
+      ...(options.leaseOverride === undefined ? {} : { leaseOverride: options.leaseOverride }),
+      ...(options.repair === undefined ? {} : { repair: options.repair }),
+      ...(options.sizeWarningBytes === undefined
+        ? {}
+        : { sizeWarningBytes: options.sizeWarningBytes }),
+      ...(options.maxQueuedEvents === undefined
+        ? {}
+        : { maxQueuedEvents: options.maxQueuedEvents }),
     });
     await system.init();
     return new ReferenceSystemAdapter(system);
@@ -76,11 +96,16 @@ class ReferenceSystemAdapter implements ConformanceSystem {
     };
   }
 
-  startTask(input: Parameters<ConformanceSystem["startTask"]>[0]): Promise<TaskResult> {
+  startTask(input: { objective: string; message: string; commandId?: string }): Promise<TaskResult> {
     return this.system.startTask(input);
   }
 
-  propose(input: Parameters<ConformanceSystem["propose"]>[0]): Promise<ProposalResult> {
+  propose(input: {
+    toolName: ToolName;
+    args: ToolArguments;
+    commandId?: string;
+    providerToolCallId?: string | null;
+  }): Promise<ProposalResult> {
     return this.system.propose(input);
   }
 
@@ -114,8 +139,19 @@ class ReferenceSystemAdapter implements ConformanceSystem {
     return this.system.compile(input);
   }
 
-  startTurn(provider: ProviderPort, options?: { messages?: readonly ProviderMessage[] }): Promise<TurnResult> {
+  startTurn(
+    provider: ProviderPort,
+    options?: {
+      messages?: readonly ProviderMessage[];
+      tools?: readonly ToolDefinition[];
+      iteration?: number;
+    },
+  ): Promise<TurnResult> {
     return this.system.startTurn(provider, options ?? {});
+  }
+
+  runAgentLoop(provider: ProviderPort, options?: AgentLoopOptions): Promise<AgentLoopResult> {
+    return this.system.runAgentLoop(provider, options ?? {});
   }
 
   subscribe(afterSeq: number): AsyncIterable<EventEnvelope> {
@@ -128,6 +164,22 @@ class ReferenceSystemAdapter implements ConformanceSystem {
 
   verifyCanon(): Promise<CanonVerifyResult> {
     return this.system.verifyCanon();
+  }
+
+  attestCanonSnapshot(): Promise<CanonSnapshot> {
+    return this.system.attestCanonSnapshot();
+  }
+
+  sizeMetric(): Promise<CanonSizeMetric> {
+    return this.system.sizeMetric();
+  }
+
+  verificationCost(): Promise<{ bytes: number; rows: number; durationMs: number }> {
+    return this.system.verificationCost();
+  }
+
+  unresolvedToolCallIds(): readonly string[] {
+    return this.system.unresolvedToolCallIds();
   }
 
   readFile(path: string): Promise<string | null> {
@@ -144,6 +196,10 @@ class ReferenceSystemAdapter implements ConformanceSystem {
 
   runState(): RunState {
     return this.system.runState();
+  }
+
+  runId(): string | null {
+    return this.system.runId();
   }
 
   dispose(): Promise<void> {

@@ -2,31 +2,52 @@ import type { EventEnvelope } from "@novaade/contracts";
 import { novaError, type EventTransport } from "@novaade/contracts";
 import type { JsonlCanon } from "./canon.ts";
 
-class AsyncQueue<T> {
-  private readonly values: T[] = [];
-  private readonly waiters: Array<(result: IteratorResult<T>) => void> = [];
-  private ended = false;
+type Next<T> =
+  | { kind: "value"; value: T }
+  | { kind: "done" }
+  | { kind: "overflow" };
 
-  push(value: T): void {
+/**
+ * Bounded subscriber queue (TRANS-10). A slow consumer never grows the queue
+ * without bound; on overflow the subscription fails with BACKPRESSURE and the
+ * last delivered seq, and the caller resynchronizes with subscribe(afterSeq).
+ */
+class BoundedQueue<T> {
+  private readonly values: T[] = [];
+  private readonly waiters: Array<(result: Next<T>) => void> = [];
+  private ended = false;
+  private overflowed = false;
+  private readonly maxQueued: number;
+
+  constructor(maxQueued: number) {
+    this.maxQueued = maxQueued;
+  }
+
+  push(value: T): boolean {
+    if (this.overflowed) return false;
     const waiter = this.waiters.shift();
     if (waiter !== undefined) {
-      waiter({ value, done: false });
-    } else {
-      this.values.push(value);
+      waiter({ kind: "value", value });
+      return true;
     }
+    if (this.values.length >= this.maxQueued) {
+      this.overflowed = true;
+      return false;
+    }
+    this.values.push(value);
+    return true;
   }
 
   end(): void {
     this.ended = true;
-    for (const waiter of this.waiters.splice(0)) {
-      waiter({ value: undefined, done: true });
-    }
+    for (const waiter of this.waiters.splice(0)) waiter({ kind: "done" });
   }
 
-  next(): Promise<IteratorResult<T>> {
+  next(): Promise<Next<T>> {
     const value = this.values.shift();
-    if (value !== undefined) return Promise.resolve({ value, done: false });
-    if (this.ended) return Promise.resolve({ value: undefined, done: true });
+    if (value !== undefined) return Promise.resolve({ kind: "value", value });
+    if (this.overflowed) return Promise.resolve({ kind: "overflow" });
+    if (this.ended) return Promise.resolve({ kind: "done" });
     return new Promise((resolve) => this.waiters.push(resolve));
   }
 }
@@ -41,13 +62,15 @@ class AsyncQueue<T> {
 export class DurableTransport implements EventTransport {
   private readonly canon: JsonlCanon;
   private readonly retainFromSeq: number;
-  private readonly subscribers = new Set<AsyncQueue<EventEnvelope>>();
+  private readonly maxQueuedEvents: number;
+  private readonly subscribers = new Set<BoundedQueue<EventEnvelope>>();
   private tail: Promise<void> = Promise.resolve();
   private closed = false;
 
-  constructor(canon: JsonlCanon, options: { retainFromSeq?: number } = {}) {
+  constructor(canon: JsonlCanon, options: { retainFromSeq?: number; maxQueuedEvents?: number } = {}) {
     this.canon = canon;
     this.retainFromSeq = options.retainFromSeq ?? 0;
+    this.maxQueuedEvents = options.maxQueuedEvents ?? 512;
   }
 
   async append(draft: Parameters<EventTransport["append"]>[0]): Promise<EventEnvelope> {
@@ -82,7 +105,7 @@ export class DurableTransport implements EventTransport {
       );
     }
 
-    const queue = new AsyncQueue<EventEnvelope>();
+    const queue = new BoundedQueue<EventEnvelope>(this.maxQueuedEvents);
     this.subscribers.add(queue);
     try {
       let last = afterSeq;
@@ -101,7 +124,19 @@ export class DurableTransport implements EventTransport {
 
       for (;;) {
         const next = await queue.next();
-        if (next.done) return;
+        if (next.kind === "done") return;
+        if (next.kind === "overflow") {
+          throw novaError(
+            "BACKPRESSURE",
+            "subscriber queue overflowed; resynchronize with subscribe(afterSeq)",
+            {
+              details: {
+                lastDeliveredSeq: last,
+                maxQueuedEvents: this.maxQueuedEvents,
+              },
+            },
+          );
+        }
         const event = next.value;
         if (event.seq <= last) continue;
         if (event.seq !== last + 1) {

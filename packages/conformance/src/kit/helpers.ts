@@ -2,11 +2,18 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  CANON_VERSION,
   EMPTY_CONTENT_HASH,
+  buildEventDraft,
+  computeCanonRowHash,
+  decodeCanonFrames,
+  encodeCanonFrame,
+  newUuid,
   sha256Hex,
   type CompileBudget,
   type CompileResult,
   type EventEnvelope,
+  type EventPayloads,
   type EventType,
   type NovaError,
   type NovaErrorCode,
@@ -120,7 +127,7 @@ export function newProviderConfig(overrides: Partial<ProviderConfig> = {}): Prov
 }
 
 export function newFakeProvider(
-  script: FakeProviderScript,
+  script: FakeProviderScript | FakeProviderScript[],
   overrides: Partial<ProviderConfig> = {},
 ): FakeProvider {
   return new FakeProvider(newProviderConfig(overrides), script);
@@ -143,10 +150,8 @@ export async function compileWithDefaults(
   return system.compile({
     userMessage,
     budget: overrides.budget ?? DEFAULT_BUDGET,
-    selection:
-      overrides.selection ??
-      selection(overrides.rowIndices ?? [], null),
-    ...(overrides.compileId === undefined ? {} : { compileId: overrides.compileId }),
+    selection: overrides.selection ?? selection(overrides.rowIndices ?? [], null),
+    compileId: overrides.compileId ?? newUuid(),
   });
 }
 
@@ -203,4 +208,59 @@ export async function cleanupDir(dir: string): Promise<void> {
 
 export function scenario(id: string, title: string, invariants: string[], run: (ctx: ScenarioContext) => Promise<void>, requires?: ConformanceScenario["requires"]): ConformanceScenario {
   return { id, title, invariants, run, ...(requires === undefined ? {} : { requires }) };
+}
+
+/**
+ * Appends a well-formed, chain-correct *framed* row to a branch. This models a
+ * crash between two events that the runtime would otherwise have written
+ * together (for example `tool.reconciled` without `run.unblocked`).
+ */
+export async function appendFramedRow<T extends EventType>(
+  system: ConformanceSystem,
+  type: T,
+  payload: EventPayloads[T],
+  runId: string,
+): Promise<number> {
+  const { readFile } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const branchPath = join(system.root, ".novaade", "canon", "main.branch");
+  const branchId = "main";
+  let bytes: Buffer;
+  try {
+    bytes = await readFile(branchPath);
+  } catch {
+    bytes = Buffer.alloc(0);
+  }
+  const decoded = decodeCanonFrames(bytes, branchId);
+  if (decoded.failures.length > 0) throw new Error("branch does not verify before fabrication");
+  const seq = decoded.rows.length;
+  const previous = decoded.rows.at(-1);
+  const draft = buildEventDraft<T>({
+    type,
+    payload,
+    eventId: newUuid(),
+    projectId: "novaade-project",
+    taskId: "task-1",
+    runId,
+    timestamp: new Date().toISOString(),
+    commandId: null,
+  });
+  const envelope = { ...draft, seq, canonRef: { branchId, rowIndex: seq } };
+  const rowHash = computeCanonRowHash(
+    CANON_VERSION,
+    branchId,
+    seq,
+    previous?.rowHash ?? null,
+    envelope as never,
+  );
+  const frame = encodeCanonFrame({
+    canonVersion: CANON_VERSION,
+    branchId,
+    rowIndex: seq,
+    prevRowHash: previous?.rowHash ?? null,
+    rowHash,
+    envelope: envelope as never,
+  });
+  await system.hooks.appendCanonBytes?.(frame.text);
+  return seq;
 }

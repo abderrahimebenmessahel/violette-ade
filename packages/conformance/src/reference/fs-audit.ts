@@ -10,6 +10,10 @@ import { createHash } from "node:crypto";
 export type FsOperation =
   | "lock.acquire"
   | "lock.release"
+  | "lock.break"
+  | "canon.quarantine"
+  | "canon.truncate"
+  | "canon.fsync_dir"
   | "blob.write_temp"
   | "blob.fsync_temp"
   | "blob.rename"
@@ -66,6 +70,9 @@ export class FsAudit {
  */
 export type CrashPoint =
   | "tool.after_receipt"
+  | "tool.read_after_started"
+  | "canon.torn_tool_started"
+  | "canon.torn_tool_finished"
   | "tool.after_preimage_persist"
   | "tool.before_started_persist"
   | "tool.after_started_persist"

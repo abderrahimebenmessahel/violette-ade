@@ -3,6 +3,12 @@ import type { JsonObject } from "./canonical-json.ts";
 /**
  * Stable error codes. Implementations MUST NOT invent ad-hoc codes on the
  * wire; additive codes require a MINOR contract bump.
+ *
+ * Contract v2 rule (F12): a code listed here either has a producer in the
+ * reference implementation or is documented in CONTRACTS.md as a port-level
+ * obligation. Codes that named unimplemented behaviour in v1
+ * (`APPROVAL_EXPIRED`, `APPROVAL_CONSUMED`, `EVENT_TRUNCATED`,
+ * `COMMAND_CONFLICT`, `NOT_IMPLEMENTED`) were removed rather than left dead.
  */
 export type NovaErrorCode =
   | "SCHEMA_VERSION_UNSUPPORTED"
@@ -19,28 +25,28 @@ export type NovaErrorCode =
   | "TOOL_NOT_APPROVED"
   | "TOOL_ALREADY_FINISHED"
   | "APPROVAL_MISMATCH"
-  | "APPROVAL_CONSUMED"
-  | "APPROVAL_EXPIRED"
   | "TOOL_IN_PROGRESS"
   | "TOOL_OUTCOME_UNKNOWN"
+  | "TURN_IN_PROGRESS"
   | "STALE_BASE"
   | "PATH_ESCAPE"
   | "PATH_CHANGED"
+  | "PATH_HARD_LINK"
   | "TARGET_NOT_FILE"
   | "POST_HASH_MISMATCH"
   | "PROPOSAL_NOT_FOUND"
   | "PROPOSAL_HASH_MISMATCH"
   | "COMMAND_IN_PROGRESS"
   | "COMMAND_OUTCOME_UNKNOWN"
-  | "COMMAND_CONFLICT"
   | "EVENT_GAP"
-  | "EVENT_TRUNCATED"
+  | "BACKPRESSURE"
   | "CANON_LOCKED"
   | "CANON_INTEGRITY"
   | "CANON_TRUNCATED_TAIL"
   | "CANON_MALFORMED_ROW"
   | "CANON_HASH_MISMATCH"
   | "CANON_ROW_INDEX_GAP"
+  | "CANON_REPAIR_REFUSED"
   | "COMPILE_BUDGET_EXCEEDED"
   | "COMPILE_UNVERIFIED_CANON"
   | "COMPILE_UNRESOLVED_MISSING"
@@ -54,9 +60,7 @@ export type NovaErrorCode =
   | "PARSE_ERROR"
   | "INVALID_PARAMS"
   | "METHOD_NOT_FOUND"
-  | "BACKPRESSURE"
-  | "INTERNAL_ERROR"
-  | "NOT_IMPLEMENTED";
+  | "INTERNAL_ERROR";
 
 /**
  * Structured error carried in events, tool results, and JSON-RPC responses.

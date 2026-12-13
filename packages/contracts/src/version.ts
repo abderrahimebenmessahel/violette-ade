@@ -2,12 +2,16 @@
  * Contract version. This is the only version this package emits or accepts
  * without an explicit compatibility adapter.
  *
- * Versioning policy (see docs/contracts/CONTRACTS.md §17):
- * - MAJOR: breaking envelope, state machine, or durability semantic change.
+ * v2 is a draft: the semantics are executable, but the contract is not frozen.
+ * See docs/decisions/V2_REMEDIATION_REPORT.md for the remaining blockers before
+ * `2.0.0` may be frozen.
+ *
+ * Versioning policy (see docs/contracts/CONTRACTS.md §2):
+ * - MAJOR: breaking envelope, state machine, durability, or framing semantics.
  * - MINOR: additive event/command/error code, additive optional payload field.
  * - PATCH: documentation or schema clarification with no wire change.
  */
-export const CONTRACT_VERSION = "1.0.0" as const;
+export const CONTRACT_VERSION = "2.0.0-draft" as const;
 
 export type ContractVersion = typeof CONTRACT_VERSION;
 

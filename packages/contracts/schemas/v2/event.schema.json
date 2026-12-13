@@ -1,0 +1,1733 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOVAADE durable event schema v2",
+  "description": "Durable Canon event envelope and payloads. Contract version 2.0.0-draft.",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/eventEnvelope"
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "runtime.started"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RuntimeStartedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "runtime.restarted"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RuntimeRestartedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "user.message"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/UserMessagePayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.started"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunStartedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.blocked"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunBlockedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.unblocked"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunUnblockedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.cancel_requested"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunCancelRequestedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.cancelled"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunCancelledPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.completed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunCompletedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "run.failed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/RunFailedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider.started"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProviderStartedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider.message_completed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProviderMessageCompletedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider.aborted"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProviderAbortedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "provider.failed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ProviderFailedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "session.summary_appended"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/SessionSummaryAppendedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.proposed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolProposedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.approval_requested"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolApprovalRequestedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.approved"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolApprovedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.denied"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolDeniedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.cancelled"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolCancelledPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.aborted"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolAbortedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.started"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolStartedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.finished"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolFinishedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.failed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolFailedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.outcome_unknown"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolOutcomeUnknownPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.reconciled"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolReconciledPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool.result_projected"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/ToolResultProjectedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.received"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/CommandReceivedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command.completed"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/CommandCompletedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "canon.repaired"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/CanonRepairedPayload"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "canon.lease_broken"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/CanonLeaseBrokenPayload"
+          }
+        },
+        "type": "object"
+      }
+    }
+  ],
+  "$defs": {
+    "RuntimeStartedPayload": {
+      "type": "object",
+      "required": [
+        "runtimeId",
+        "contractVersion",
+        "platform",
+        "nodeVersion",
+        "pid"
+      ],
+      "properties": {
+        "runtimeId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "contractVersion": {
+          "const": "2.0.0-draft"
+        },
+        "platform": {
+          "enum": [
+            "win32",
+            "linux",
+            "darwin",
+            "other"
+          ]
+        },
+        "nodeVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "RuntimeRestartedPayload": {
+      "type": "object",
+      "required": [
+        "runtimeId",
+        "previousRuntimeId",
+        "recoveredTools",
+        "unresolvedOutcomes"
+      ],
+      "properties": {
+        "runtimeId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "previousRuntimeId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recoveredTools": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolvedOutcomes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "UserMessagePayload": {
+      "type": "object",
+      "required": [
+        "text",
+        "textHash",
+        "bytes"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "textHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunStartedPayload": {
+      "type": "object",
+      "required": [
+        "objective",
+        "policy"
+      ],
+      "properties": {
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policy": {
+          "$ref": "common.schema.json#/$defs/runPolicy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunBlockedPayload": {
+      "type": "object",
+      "required": [
+        "reason",
+        "toolCallIds"
+      ],
+      "properties": {
+        "reason": {
+          "const": "unresolved_side_effect"
+        },
+        "toolCallIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunUnblockedPayload": {
+      "type": "object",
+      "required": [
+        "reconciledToolCallIds"
+      ],
+      "properties": {
+        "reconciledToolCallIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/uuid"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunCancelRequestedPayload": {
+      "type": "object",
+      "required": [
+        "requestedBy",
+        "reason"
+      ],
+      "properties": {
+        "requestedBy": {
+          "const": "user"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunCancelledPayload": {
+      "type": "object",
+      "required": [
+        "reason",
+        "stage",
+        "framesEmitted"
+      ],
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage": {
+          "enum": [
+            "provider",
+            "approval",
+            "idle",
+            "tool"
+          ]
+        },
+        "framesEmitted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunCompletedPayload": {
+      "type": "object",
+      "required": [
+        "turnsCompleted"
+      ],
+      "properties": {
+        "turnsCompleted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunFailedPayload": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "$ref": "common.schema.json#/$defs/novaError"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProviderStartedPayload": {
+      "type": "object",
+      "required": [
+        "providerId",
+        "model",
+        "requestHash",
+        "promptBytes",
+        "estimatedTokens",
+        "messageCount",
+        "toolsProvided",
+        "iteration"
+      ],
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "promptBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimatedTokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "messageCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "toolsProvided": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "iteration": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProviderMessageCompletedPayload": {
+      "type": "object",
+      "required": [
+        "providerId",
+        "model",
+        "requestHash",
+        "messageHash",
+        "text",
+        "textBytes",
+        "frameCount",
+        "finishReason"
+      ],
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "messageHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "text": {
+          "type": "string"
+        },
+        "textBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frameCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "finishReason": {
+          "enum": [
+            "stop",
+            "tool_call"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProviderAbortedPayload": {
+      "type": "object",
+      "required": [
+        "requestHash",
+        "reason",
+        "framesEmitted"
+      ],
+      "properties": {
+        "requestHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "reason": {
+          "const": "run_cancelled"
+        },
+        "framesEmitted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProviderFailedPayload": {
+      "type": "object",
+      "required": [
+        "requestHash",
+        "error"
+      ],
+      "properties": {
+        "requestHash": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/novaError"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionSummaryAppendedPayload": {
+      "type": "object",
+      "required": [
+        "summary",
+        "summaryHash",
+        "bytes"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summaryHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolProposedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "providerToolCallId",
+        "origin",
+        "toolName",
+        "proposalHash",
+        "proposalRef",
+        "targetPath",
+        "baseContentHash",
+        "argumentsBytes"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "providerToolCallId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "provider",
+            "host"
+          ]
+        },
+        "toolName": {
+          "$ref": "common.schema.json#/$defs/toolName"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "proposalRef": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "targetPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseContentHash": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "argumentsBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolApprovalRequestedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "proposalHash",
+        "summary",
+        "expiresAt"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expiresAt": {
+          "type": "null"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolApprovedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "proposalHash",
+        "approvalId",
+        "approvedBy"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "approvalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvedBy": {
+          "enum": [
+            "user",
+            "policy"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolDeniedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "proposalHash",
+        "deniedBy",
+        "reason"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "deniedBy": {
+          "const": "user"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolCancelledPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "stage"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "stage": {
+          "enum": [
+            "proposed",
+            "approved"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolAbortedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "reason"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "reason": {
+          "enum": [
+            "crashed_before_start",
+            "crashed_during_read"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolStartedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "commandId",
+        "toolName",
+        "proposalHash",
+        "targetPath",
+        "baseContentHash",
+        "plannedPostContentHash",
+        "preImageRef",
+        "tempFileName",
+        "raceDoctrine"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "commandId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "toolName": {
+          "$ref": "common.schema.json#/$defs/toolName"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "targetPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseContentHash": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plannedPostContentHash": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "preImageRef": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tempFileName": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raceDoctrine": {
+          "const": "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolFinishedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "commandId",
+        "toolName",
+        "proposalHash",
+        "targetPath",
+        "postContentHash",
+        "result",
+        "patch",
+        "directorySync",
+        "verification",
+        "read"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "commandId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "toolName": {
+          "$ref": "common.schema.json#/$defs/toolName"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "targetPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "postContentHash": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/blobResultRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "patch": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/patchSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "directorySync": {
+          "enum": [
+            "fsynced",
+            "unsupported_platform",
+            "not_applicable"
+          ]
+        },
+        "verification": {
+          "enum": [
+            "content_hash",
+            "read_completed"
+          ]
+        },
+        "read": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/readResultSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolFailedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "commandId",
+        "toolName",
+        "proposalHash",
+        "error",
+        "sideEffectPossible",
+        "stage"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "commandId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolName": {
+          "$ref": "common.schema.json#/$defs/toolName"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/novaError"
+        },
+        "sideEffectPossible": {
+          "type": "boolean"
+        },
+        "stage": {
+          "enum": [
+            "preflight",
+            "pre_start",
+            "post_start"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolOutcomeUnknownPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "commandId",
+        "proposalHash",
+        "reason",
+        "evidence"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "commandId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "proposalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "reason": {
+          "enum": [
+            "crash_after_started",
+            "post_verify_mismatch",
+            "external_race"
+          ]
+        },
+        "evidence": {
+          "$ref": "common.schema.json#/$defs/reconciliationEvidence"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolReconciledPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "mode",
+        "resolution",
+        "evidence",
+        "decidedBy",
+        "decisionId"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "mode": {
+          "enum": [
+            "hash_evidence",
+            "user_decision"
+          ]
+        },
+        "resolution": {
+          "enum": [
+            "applied",
+            "not_applied"
+          ]
+        },
+        "evidence": {
+          "$ref": "common.schema.json#/$defs/reconciliationEvidence"
+        },
+        "decidedBy": {
+          "enum": [
+            "runtime",
+            "user"
+          ]
+        },
+        "decisionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CommandReceivedPayload": {
+      "type": "object",
+      "required": [
+        "commandId",
+        "commandType",
+        "toolCallId"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "commandType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolCallId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CommandCompletedPayload": {
+      "type": "object",
+      "required": [
+        "commandId",
+        "commandType",
+        "outcome"
+      ],
+      "properties": {
+        "commandId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "commandType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "unknown"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ToolResultProjectedPayload": {
+      "type": "object",
+      "required": [
+        "toolCallId",
+        "providerToolCallId",
+        "toolName",
+        "status",
+        "originalHash",
+        "projectionHash",
+        "originalBytes",
+        "projectionBytes",
+        "truncated",
+        "redactions",
+        "summary"
+      ],
+      "properties": {
+        "toolCallId": {
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "providerToolCallId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolName": {
+          "$ref": "common.schema.json#/$defs/toolName"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "outcome_unknown",
+            "cancelled"
+          ]
+        },
+        "originalHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "projectionHash": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "originalBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "projectionBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "redactions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": false
+    },
+    "CanonRepairedPayload": {
+      "type": "object",
+      "required": [
+        "decisionId",
+        "originalFileDigest",
+        "lastValidRowIndex",
+        "discardedSuffixBytes",
+        "discardedSuffixDigest",
+        "quarantineFile",
+        "repairedFrameCount"
+      ],
+      "properties": {
+        "decisionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalFileDigest": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "lastValidRowIndex": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "discardedSuffixBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "discardedSuffixDigest": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "quarantineFile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repairedFrameCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "CanonLeaseBrokenPayload": {
+      "type": "object",
+      "required": [
+        "decisionId",
+        "previous",
+        "newOwnerId",
+        "newFencingToken",
+        "reason"
+      ],
+      "properties": {
+        "decisionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/canonLeaseRecord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "newOwnerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "newFencingToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "enum": [
+            "ambiguous_ownership",
+            "legacy_lock"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

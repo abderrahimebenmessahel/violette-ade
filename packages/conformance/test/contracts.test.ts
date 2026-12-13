@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  CANON_VERSION,
   CONTRACT_VERSION,
   CanonicalJsonError,
   JsonLineDecoder,
@@ -10,7 +11,12 @@ import {
   assertWithinBudget,
   RACE_DOCTRINE,
   buildCommandEnvelope,
+  buildEventDraft,
   canonicalJson,
+  computeCanonRowHash,
+  decodeCanonFrames,
+  encodeCanonFrame,
+  eventEnvelopeError,
   encodeRpcMessage,
   estimateTokensFromBytes,
   rpcErrorResponse,
@@ -62,6 +68,11 @@ test("tool proposal, approval, execution, and reconciliation transitions are exp
     ok: true,
     next: "awaiting_approval",
   });
+  // TOOL-9: reads are approved by policy directly from `proposed`.
+  assert.deepEqual(applyToolEvent("proposed", "tool.approved"), {
+    ok: true,
+    next: "approved",
+  });
   assert.deepEqual(applyToolEvent("awaiting_approval", "tool.approved"), {
     ok: true,
     next: "approved",
@@ -69,6 +80,8 @@ test("tool proposal, approval, execution, and reconciliation transitions are exp
   assert.deepEqual(applyToolEvent("approved", "tool.started"), { ok: true, next: "executing" });
   assert.deepEqual(applyToolEvent("executing", "tool.finished"), { ok: true, next: "succeeded" });
   assert.deepEqual(applyToolEvent("approved", "tool.failed"), { ok: true, next: "failed" });
+  // REC-1: a crashed read is aborted from executing.
+  assert.deepEqual(applyToolEvent("executing", "tool.aborted"), { ok: true, next: "aborted" });
   assert.deepEqual(applyToolEvent("executing", "tool.outcome_unknown"), {
     ok: true,
     next: "outcome_unknown",
@@ -133,7 +146,7 @@ test("admission policy blocks mutating work but keeps reads and reconciliation a
   if (!terminal.ok) assert.equal(terminal.error.code, "RUN_TERMINAL");
 });
 
-test("token estimation and budget enforcement are deterministic", () => {
+test("token estimation is deterministic and advisory; bytes are enforced", () => {
   assert.equal(estimateTokensFromBytes(0), 0);
   assert.equal(estimateTokensFromBytes(1), 1);
   assert.equal(estimateTokensFromBytes(4), 1);
@@ -143,13 +156,12 @@ test("token estimation and budget enforcement are deterministic", () => {
     () => assertWithinBudget(measurePrompt("x".repeat(10)), { maxPromptBytes: 5, maxEstimatedTokens: null }),
     (error: unknown) => (error as { code?: string }).code === "COMPILE_BUDGET_EXCEEDED",
   );
-  assert.throws(
-    () =>
-      assertWithinBudget(measurePrompt("abcdefgh"), {
-        maxPromptBytes: 100,
-        maxEstimatedTokens: 1,
-      }),
-    (error: unknown) => (error as { code?: string }).code === "COMPILE_BUDGET_EXCEEDED",
+  // CMP-13: a token cap is recorded, never enforced.
+  assert.doesNotThrow(() =>
+    assertWithinBudget(measurePrompt("abcdefgh"), {
+      maxPromptBytes: 100,
+      maxEstimatedTokens: 1,
+    }),
   );
 });
 
@@ -220,9 +232,12 @@ test("envelope validation enforces version, ids, and seq/canonRef equality", () 
   };
   const oversizedResult = validateEventEnvelope(oversized);
   assert.equal(oversizedResult.ok, false);
-  assert.ok(
-    oversizedResult.issues.some((issue) => issue.message.includes("limit")),
-    JSON.stringify(oversizedResult.issues),
+  assert.equal(eventEnvelopeError(oversized, oversizedResult.issues).code, "EVENT_TOO_LARGE");
+  const badVersion = { ...valid, schemaVersion: "9.9.9" };
+  const badVersionResult = validateEventEnvelope(badVersion);
+  assert.equal(
+    eventEnvelopeError(badVersion, badVersionResult.issues).code,
+    "SCHEMA_VERSION_UNSUPPORTED",
   );
 
   const command = buildCommandEnvelope({
@@ -253,6 +268,51 @@ test("envelope validation enforces version, ids, and seq/canonRef equality", () 
   assert.equal((rpcError.error.data as { code?: string }).code, "STALE_BASE");
 
   assert.match(RACE_DOCTRINE, /not_atomic_cas/);
+});
+
+test("Canon frames are length-prefixed, digest-protected, and detect a torn final frame", () => {
+  const draft = buildEventDraft({
+    type: "user.message",
+    payload: { text: "hi", textHash: "a".repeat(64), bytes: 2 },
+    eventId: "11111111-1111-4111-8111-111111111111",
+    projectId: "project-1",
+    taskId: "task-1",
+    runId: "run-1",
+    timestamp: "2026-12-11T00:00:00.000Z",
+  });
+  const envelope = {
+    ...draft,
+    seq: 0,
+    canonRef: { branchId: "main", rowIndex: 0 },
+  };
+  const rowHash = computeCanonRowHash(CANON_VERSION, "main", 0, null, envelope as never);
+  const frame = encodeCanonFrame({
+    canonVersion: CANON_VERSION,
+    branchId: "main",
+    rowIndex: 0,
+    prevRowHash: null,
+    rowHash,
+    envelope: envelope as never,
+  });
+  const whole = Buffer.from(frame.text, "utf8");
+  const decoded = decodeCanonFrames(whole, "main");
+  assert.equal(decoded.failures.length, 0);
+  assert.equal(decoded.rows.length, 1);
+  assert.equal(decoded.validBytes, whole.length);
+
+  // A torn append: everything except the last few bytes of the final frame.
+  const torn = decodeCanonFrames(whole.subarray(0, whole.length - 9), "main");
+  assert.equal(torn.rows.length, 0);
+  assert.equal(torn.failures[0]?.kind, "incomplete_final_frame");
+  assert.equal(torn.incompleteTailBytes > 0, true);
+
+  // A complete frame with a flipped payload byte is fatal, not repairable.
+  const tampered = Buffer.from(whole);
+  const payloadIndex = tampered.indexOf(Buffer.from("\"hi\"", "utf8"));
+  tampered[payloadIndex + 1] = "x".charCodeAt(0);
+  const bad = decodeCanonFrames(tampered, "main");
+  assert.equal(bad.failures[0]?.kind, "payload_digest_mismatch");
+  assert.equal(bad.incompleteTailBytes, 0);
 });
 
 test("path normalization rejects traversal, absolute, drive-qualified, and control paths", () => {

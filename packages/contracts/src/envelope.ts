@@ -2,10 +2,10 @@ import { canonicalJsonBytes } from "./canonical-json.ts";
 import type { CommandPayloads, CommandType } from "./commands.ts";
 import { isCommandType } from "./commands.ts";
 import type { EventPayloads, EventType } from "./events.ts";
-import { isEventType } from "./events.ts";
+import { RUNTIME_SCOPED_EVENT_TYPES, isEventType } from "./events.ts";
 import type { NovaError } from "./errors.ts";
 import { isSha256Hex, isSlugId, isUuid } from "./ids.ts";
-import { isSupportedContractVersion } from "./version.ts";
+import { CONTRACT_VERSION, isSupportedContractVersion } from "./version.ts";
 
 /** Maximum canonical size of one durable event, in bytes. */
 export const MAX_EVENT_BYTES = 256 * 1024;
@@ -211,9 +211,9 @@ export function validateEventEnvelope(value: unknown): ValidationResult {
   if (!isEventType(type)) {
     issues.push(issue("type", "unknown event type"));
   } else {
-    const runtimeEvent = type === "runtime.started" || type === "runtime.restarted";
+    const runtimeEvent = RUNTIME_SCOPED_EVENT_TYPES.has(type);
     if (!runtimeEvent && envelope["taskId"] === null) {
-      issues.push(issue("taskId", "only runtime.* events may omit taskId"));
+      issues.push(issue("taskId", "only runtime-scoped events may omit taskId"));
     }
     const taskStartCommand =
       (type === "command.received" || type === "command.completed") &&
@@ -222,7 +222,10 @@ export function validateEventEnvelope(value: unknown): ValidationResult {
       (envelope["payload"] as Record<string, unknown>)["commandType"] === "command.task.start";
     if (!runtimeEvent && !taskStartCommand && envelope["runId"] === null) {
       issues.push(
-        issue("runId", "event requires runId except runtime.* and task-start command receipts"),
+        issue(
+          "runId",
+          "event requires runId except runtime-scoped events and task-start command receipts",
+        ),
       );
     }
   }
@@ -269,6 +272,39 @@ export function envelopeError(issues: ValidationIssue[]): NovaError {
   };
 }
 
+/**
+ * Maps a rejected durable-event envelope to the specific code the contract
+ * names (F12): SCHEMA_VERSION_UNSUPPORTED for a version mismatch,
+ * EVENT_TOO_LARGE for the size cap, ENVELOPE_INVALID otherwise.
+ */
+export function eventEnvelopeError(value: unknown, issues: ValidationIssue[]): NovaError {
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    const envelope = value as Record<string, unknown>;
+    if (!isSupportedContractVersion(envelope["schemaVersion"])) {
+      return {
+        code: "SCHEMA_VERSION_UNSUPPORTED",
+        message: "durable event carries an unsupported schemaVersion",
+        retryable: true,
+        details: { schemaVersion: String(envelope["schemaVersion"] ?? "missing") },
+      };
+    }
+    try {
+      const bytes = canonicalJsonBytes(envelope).length;
+      if (bytes > MAX_EVENT_BYTES) {
+        return {
+          code: "EVENT_TOO_LARGE",
+          message: `durable event is ${bytes} bytes; limit is ${MAX_EVENT_BYTES}`,
+          retryable: false,
+          details: { bytes, maxEventBytes: MAX_EVENT_BYTES },
+        };
+      }
+    } catch {
+      // canonicalization failure is reported as ENVELOPE_INVALID below
+    }
+  }
+  return envelopeError(issues);
+}
+
 export function assertValidEventEnvelope(value: unknown): asserts value is EventEnvelope {
   const result = validateEventEnvelope(value);
   if (!result.ok) throw envelopeError(result.issues);
@@ -312,7 +348,7 @@ export function buildCommandEnvelope<TType extends CommandType>(input: {
   schemaVersion?: string;
 }): CommandEnvelope<TType> {
   return {
-    schemaVersion: input.schemaVersion ?? "1.0.0",
+    schemaVersion: input.schemaVersion ?? CONTRACT_VERSION,
     commandId: input.commandId,
     eventId: null,
     seq: null,
@@ -343,7 +379,7 @@ export function buildEventDraft<TType extends EventType>(input: {
   schemaVersion?: string;
 }): DurableEventDraft<TType> {
   return {
-    schemaVersion: input.schemaVersion ?? "1.0.0",
+    schemaVersion: input.schemaVersion ?? CONTRACT_VERSION,
     eventId: input.eventId,
     commandId: input.commandId ?? null,
     seq: null,

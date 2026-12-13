@@ -13,6 +13,7 @@ import {
   type ProviderPort,
   type ProviderRequest,
 } from "@novaade/contracts";
+import { randomUUID } from "node:crypto";
 
 const target = referenceTarget;
 let base: string;
@@ -158,6 +159,7 @@ async function main() {
     let result = "unexpected";
     try {
       await system.compile({
+        compileId: randomUUID(),
         userMessage: "x",
         budget: { maxPromptBytes: 1024, maxEstimatedTokens: null },
         selection: { mode: "provided", rowIndices: [], sessionSummary: null, selectionHash: null },
@@ -169,11 +171,13 @@ async function main() {
     const afterInit = (await system.events()).length;
     await system.startTask({ objective: "o", message: "m" });
     const a = await system.compile({
+      compileId: randomUUID(),
       userMessage: "x",
       budget: { maxPromptBytes: 4096, maxEstimatedTokens: null },
       selection: { mode: "provided", rowIndices: [], sessionSummary: null, selectionHash: null },
     });
     const b = await system.compile({
+      compileId: randomUUID(),
       userMessage: "x",
       budget: { maxPromptBytes: 4096, maxEstimatedTokens: null },
       selection: { mode: "provided", rowIndices: [], sessionSummary: null, selectionHash: null },

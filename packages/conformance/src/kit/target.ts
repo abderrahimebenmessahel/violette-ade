@@ -1,11 +1,13 @@
 import type {
+  AgentLoopOptions,
+  AgentLoopResult,
+  CanonSizeMetric,
   CanonVerifyResult,
   CompileBudget,
   CompileResult,
   DecisionResult,
   EventEnvelope,
   NovaError,
-  ProviderMessage,
   ProviderPort,
   ProposalResult,
   ReconcileResult,
@@ -16,7 +18,10 @@ import type {
   ToolExecuteResult,
   ToolName,
   ToolState,
+  TurnResult,
 } from "@novaade/contracts";
+
+export type { TurnResult };
 
 export interface FsAuditEntry {
   seq: number;
@@ -37,13 +42,6 @@ export interface CancelResult {
   replayed: boolean;
 }
 
-export interface TurnResult {
-  aborted: boolean;
-  message: string | null;
-  frames: readonly StreamFrame[];
-  error: NovaError | null;
-}
-
 export interface CompleteRunResult {
   seq: number;
   replayed: boolean;
@@ -53,7 +51,8 @@ export interface CompileInput {
   userMessage: string;
   budget: CompileBudget;
   selection: SelectionInput;
-  compileId?: string;
+  /** Caller-supplied identity. The pure compiler never generates one. */
+  compileId: string;
 }
 
 export interface ConformanceHooks {
@@ -72,6 +71,7 @@ export interface ConformanceSystem {
     toolName: ToolName;
     args: ToolArguments;
     commandId?: string;
+    providerToolCallId?: string | null;
   }): Promise<ProposalResult>;
   decide(input: {
     toolCallId: string;
@@ -102,16 +102,26 @@ export interface ConformanceSystem {
   compile(input: CompileInput): Promise<CompileResult>;
   startTurn(
     provider: ProviderPort,
-    options?: { messages?: readonly ProviderMessage[] },
+    options?: {
+      messages?: readonly import("@novaade/contracts").ProviderMessage[];
+      tools?: readonly import("@novaade/contracts").ToolDefinition[];
+      iteration?: number;
+    },
   ): Promise<TurnResult>;
+  runAgentLoop(provider: ProviderPort, options?: AgentLoopOptions): Promise<AgentLoopResult>;
 
   subscribe(afterSeq: number): AsyncIterable<EventEnvelope>;
   events(): Promise<readonly EventEnvelope[]>;
   verifyCanon(): Promise<CanonVerifyResult>;
+  attestCanonSnapshot(): Promise<import("@novaade/contracts").CanonSnapshot>;
+  sizeMetric(): Promise<CanonSizeMetric>;
+  verificationCost(): Promise<{ bytes: number; rows: number; durationMs: number }>;
+  unresolvedToolCallIds(): readonly string[];
   readFile(path: string): Promise<string | null>;
   streamFrames(): readonly StreamFrame[];
   toolState(toolCallId: string): ToolState | null;
   runState(): RunState;
+  runId(): string | null;
 
   dispose(): Promise<void>;
 }
@@ -121,6 +131,10 @@ export interface CreateSystemOptions {
   crashAt?: string;
   retainFromSeq?: number;
   reconcilePolicy?: "hash_if_decisive" | "always_ask";
+  leaseOverride?: { decisionId: string; confirmed: true };
+  repair?: { decisionId: string; confirmed: true };
+  sizeWarningBytes?: number;
+  maxQueuedEvents?: number;
 }
 
 export interface TargetCapabilities {
@@ -128,6 +142,12 @@ export interface TargetCapabilities {
   retentionSimulation: boolean;
   canonCorruptionHook: boolean;
   fsAudit: boolean;
+  /** Target can create and follow symlinks/junctions for confinement tests. */
+  symlinks: boolean;
+  /** Target exposes the runtime Canon repair entry point. */
+  canonRepair: boolean;
+  /** Target exposes the agent loop. */
+  agentLoop: boolean;
 }
 
 /**
@@ -154,6 +174,8 @@ export interface ScenarioRequirements {
   canonCorruptionHook?: boolean;
   fsAudit?: boolean;
   symlinks?: boolean;
+  canonRepair?: boolean;
+  agentLoop?: boolean;
 }
 
 export interface ConformanceScenario {
@@ -189,5 +211,16 @@ export function scenarioRequirementsMet(
   if (requires.fsAudit === true && !target.capabilities.fsAudit) {
     return "target does not expose the protocol fs audit";
   }
+  if (requires.symlinks === true && !target.capabilities.symlinks) {
+    return "target cannot create symlinks/junctions";
+  }
+  if (requires.canonRepair === true && !target.capabilities.canonRepair) {
+    return "target does not expose Canon repair";
+  }
+  if (requires.agentLoop === true && !target.capabilities.agentLoop) {
+    return "target does not expose the model-driven agent loop";
+  }
   return null;
 }
+
+export type { NovaError };

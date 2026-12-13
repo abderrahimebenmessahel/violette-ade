@@ -12,7 +12,19 @@ import { CONFIG, newDir, tryReopen } from "./util.ts";
  *
  * These tests assert the contract, not the reference: each failure is the
  * evidence for the review.
+ *
+ * CMD-3 is asserted directly wherever the contract names a code: the handler
+ * that loses the race returns the current state's typed error (or the recorded
+ * result) and never appends a row it then throws about.
  */
+
+/** Reads the stable `code` off a rejected command without trusting the shape. */
+function novaCode(reason: unknown): string | undefined {
+  if (typeof reason !== "object" || reason === null) return undefined;
+  if (!("code" in reason)) return undefined;
+  const code = (reason as { code?: unknown }).code;
+  return typeof code === "string" ? code : undefined;
+}
 
 test("TOOL-5: concurrent decisions approve a tool at most once and keep the branch replayable", async () => {
   const dir = await newDir("double-approve");
@@ -48,6 +60,20 @@ test("TOOL-5: concurrent decisions approve a tool at most once and keep the bran
       decisions.filter((result) => result.status === "fulfilled").length,
       1,
       "exactly one decision may succeed",
+    );
+
+    // CMD-3: the loser returns the current state's typed error. Without this the
+    // row could be marked covered by a reference that appends and then throws.
+    const rejected = decisions.filter(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
+    assert.equal(rejected.length, 1, "the losing decision must be rejected, not silently dropped");
+    const loser: PromiseRejectedResult | undefined = rejected[0];
+    assert.ok(loser !== undefined, "one decision must be the loser");
+    assert.equal(
+      novaCode(loser.reason),
+      "TOOL_NOT_APPROVED",
+      "CMD-3 requires the losing approval to surface TOOL_NOT_APPROVED",
     );
   } finally {
     await system.dispose();
@@ -101,6 +127,28 @@ test("RUN-5/CAN-4: concurrent cancellation with distinct commandIds appends one 
       cancels.filter((result) => result.status === "fulfilled").length,
       cancels.length,
       "a duplicate cancel is absorbed, not rejected with an internal error",
+    );
+
+    // RUN-6 defines the loser's outcome as the *recorded result*, not an error
+    // code: a new command ID against a terminal run is a no-op that returns the
+    // terminal stage. The typed assertion is therefore on the result union, and
+    // it fails if a loser ever returns a fabricated stage or throws INTERNAL_ERROR.
+    const settled = cancels.filter(
+      (result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof system.cancel>>> =>
+        result.status === "fulfilled",
+    );
+    assert.equal(settled.length, cancels.length, "both cancellations must return a result");
+    const stages = settled.map((result) => result.value.stage);
+    for (const stage of stages) {
+      assert.ok(
+        stage === "provider" || stage === "approval" || stage === "idle" || stage === "tool",
+        `a cancel result stage must be a CancelResult.stage member; saw ${String(stage)}`,
+      );
+    }
+    assert.equal(
+      new Set(stages).size,
+      1,
+      `RUN-6 requires both cancellations to observe the same recorded stage; saw ${stages.join(", ")}`,
     );
   } finally {
     await system.dispose();
@@ -162,6 +210,21 @@ test("REC-4/REC-5: concurrent reconciliations resolve a tool exactly once", asyn
   const reconciled = (await system.events()).filter((event) => event.type === "tool.reconciled");
   assert.equal(reconciled.length, 1, `REC-4 requires one resolution; saw ${reconciled.length}`);
   assert.equal(both.filter((result) => result.status === "fulfilled").length, 1);
+
+  // CMD-3: the losing reconciliation returns ILLEGAL_TRANSITION ("tool is
+  // <state>, not outcome_unknown"), because REC-5 makes a reconciled tool
+  // terminal. REC-4 forbids a second, contradictory resolution.
+  const rejected = both.filter(
+    (result): result is PromiseRejectedResult => result.status === "rejected",
+  );
+  assert.equal(rejected.length, 1, "the losing reconciliation must be rejected");
+  const loser: PromiseRejectedResult | undefined = rejected[0];
+  assert.ok(loser !== undefined, "one reconciliation must be the loser");
+  assert.equal(
+    novaCode(loser.reason),
+    "ILLEGAL_TRANSITION",
+    "CMD-3 requires the losing reconciliation to surface ILLEGAL_TRANSITION",
+  );
   await system.dispose();
 
   const reopened = await tryReopen(dir);

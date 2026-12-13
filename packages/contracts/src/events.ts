@@ -6,16 +6,19 @@ import type { ToolName } from "./tool-types.ts";
  *
  * Payloads contain hashes and metadata, not file contents or credentials.
  * The only free text allowed is user/model conversation text; see
- * CONTRACTS.md §15 for the secret-handling rule.
+ * CONTRACTS.md §15 for the secret-handling rule. Provider-bound tool-result
+ * projections are ephemeral and are never written to Canon.
  */
 export interface RunPolicy {
   /**
-   * v1 walking skeleton: every tool proposal requires an explicit decision.
-   * A future policy may auto-approve reads; that is a contract MINOR bump.
+   * v2: `mutations_only` is the only mode. `read` is approved by policy;
+   * `write`/`edit` require a durable user approval bound to the proposal.
    */
-  approvalMode: "all" | "mutations_only";
+  approvalMode: "mutations_only";
   /** Provider output cap applied by the runtime, independent of provider. */
   maxOutputBytes: number;
+  /** Hard bound on provider turns in one agent loop. Default 8. */
+  maxToolIterations: number;
 }
 
 export interface RunStartedPayload {
@@ -79,6 +82,10 @@ export interface ProviderStartedPayload {
   promptBytes: number;
   estimatedTokens: number;
   messageCount: number;
+  /** Number of tool definitions carried by the request. */
+  toolsProvided: number;
+  /** 1-based provider turn within the current agent loop. */
+  iteration: number;
 }
 
 export interface ProviderMessageCompletedPayload {
@@ -89,7 +96,7 @@ export interface ProviderMessageCompletedPayload {
   text: string;
   textBytes: number;
   frameCount: number;
-  finishReason: "stop";
+  finishReason: "stop" | "tool_call";
 }
 
 export interface ProviderAbortedPayload {
@@ -104,7 +111,11 @@ export interface ProviderFailedPayload {
 }
 
 export interface ToolProposedPayload {
+  /** Runtime authority. Never equal to `providerToolCallId`. */
   toolCallId: string;
+  /** The provider's identifier, or null for a host-originated proposal. */
+  providerToolCallId: string | null;
+  origin: "provider" | "host";
   toolName: ToolName;
   proposalHash: string;
   proposalRef: string;
@@ -117,7 +128,8 @@ export interface ToolApprovalRequestedPayload {
   toolCallId: string;
   proposalHash: string;
   summary: string;
-  expiresAt: string | null;
+  /** v2: always null. Approval expiry is deferred. */
+  expiresAt: null;
 }
 
 export interface ToolApprovedPayload {
@@ -141,7 +153,12 @@ export interface ToolCancelledPayload {
 
 export interface ToolAbortedPayload {
   toolCallId: string;
-  reason: "crashed_before_start";
+  /**
+   * `crashed_before_start`: no side effect.
+   * `crashed_during_read`: a read has no external side effect, so it is
+   * aborted rather than becoming an unresolved outcome.
+   */
+  reason: "crashed_before_start" | "crashed_during_read";
 }
 
 /**
@@ -171,6 +188,16 @@ export interface BlobResultRef {
   hash: string;
 }
 
+/** Byte range returned by a `read`. Applies to the stored blob, not the file. */
+export interface ReadResultSummary {
+  offset: number;
+  totalBytes: number;
+  returnedBytes: number;
+  truncated: boolean;
+  /** Byte offset to request next, or null at end of file. */
+  nextOffset: number | null;
+}
+
 export interface PatchSummary {
   hash: string;
   bytes: number;
@@ -186,6 +213,8 @@ export interface ToolFinishedPayload {
   targetPath: string;
   postContentHash: string | null;
   result: BlobResultRef | null;
+  /** Present for `read` only. */
+  read: ReadResultSummary | null;
   patch: PatchSummary | null;
   directorySync: "fsynced" | "unsupported_platform" | "not_applicable";
   verification: "content_hash" | "read_completed";
@@ -227,6 +256,26 @@ export interface ToolReconciledPayload {
   decisionId: string | null;
 }
 
+/**
+ * Durable metadata for the bounded, redacted tool-result projection that was
+ * sent back to the provider. The projection content itself is ephemeral and
+ * never written to Canon.
+ */
+export interface ToolResultProjectedPayload {
+  toolCallId: string;
+  providerToolCallId: string | null;
+  toolName: ToolName;
+  status: "succeeded" | "failed" | "outcome_unknown" | "cancelled";
+  originalHash: string;
+  projectionHash: string;
+  originalBytes: number;
+  projectionBytes: number;
+  truncated: boolean;
+  redactions: string[];
+  /** Bounded summary only; never raw file content. */
+  summary: string;
+}
+
 export interface SessionSummaryAppendedPayload {
   /** Explicitly written by a command handler, never by Compile. */
   summary: string;
@@ -249,6 +298,38 @@ export interface CommandCompletedPayload {
   commandId: string;
   commandType: string;
   outcome: "succeeded" | "failed" | "unknown";
+}
+
+/** Durable record of a human-approved repair of an incomplete final frame. */
+export interface CanonRepairedPayload {
+  decisionId: string;
+  /** SHA-256 of the branch file bytes before repair. */
+  originalFileDigest: string;
+  /** Last valid row index before repair; -1 for an empty prefix. */
+  lastValidRowIndex: number;
+  discardedSuffixBytes: number;
+  discardedSuffixDigest: string;
+  /** File name in the Canon quarantine directory. */
+  quarantineFile: string;
+  repairedFrameCount: number;
+}
+
+export interface CanonLeaseRecord {
+  ownerId: string;
+  pid: number;
+  processCreationTime: string | null;
+  bootId: string | null;
+  fencingToken: string;
+  acquiredAt: string;
+}
+
+/** Durable record of a human-authorized lease break. */
+export interface CanonLeaseBrokenPayload {
+  decisionId: string;
+  previous: CanonLeaseRecord | null;
+  newOwnerId: string;
+  newFencingToken: string;
+  reason: "ambiguous_ownership" | "legacy_lock";
 }
 
 export interface EventPayloads {
@@ -278,8 +359,11 @@ export interface EventPayloads {
   "tool.failed": ToolFailedPayload;
   "tool.outcome_unknown": ToolOutcomeUnknownPayload;
   "tool.reconciled": ToolReconciledPayload;
+  "tool.result_projected": ToolResultProjectedPayload;
   "command.received": CommandReceivedPayload;
   "command.completed": CommandCompletedPayload;
+  "canon.repaired": CanonRepairedPayload;
+  "canon.lease_broken": CanonLeaseBrokenPayload;
 }
 
 export type EventType = keyof EventPayloads;
@@ -311,9 +395,20 @@ export const EVENT_TYPES: readonly EventType[] = [
   "tool.failed",
   "tool.outcome_unknown",
   "tool.reconciled",
+  "tool.result_projected",
   "command.received",
   "command.completed",
+  "canon.repaired",
+  "canon.lease_broken",
 ];
+
+/** Events that are runtime-scoped (no task/run). */
+export const RUNTIME_SCOPED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
+  "runtime.started",
+  "runtime.restarted",
+  "canon.repaired",
+  "canon.lease_broken",
+]);
 
 export function isEventType(value: unknown): value is EventType {
   return typeof value === "string" && (EVENT_TYPES as readonly string[]).includes(value);
@@ -339,12 +434,23 @@ export const RENDERABLE_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>
   "tool.failed",
   "tool.outcome_unknown",
   "tool.reconciled",
+  "tool.result_projected",
 ]);
 
 /**
  * Ephemeral stream frames are ordered but not durable and are never replayed.
  * They deliberately do not carry a durable `seq` or `eventId`.
  */
+export type StreamFramePayload =
+  | { text: string }
+  | { message: string }
+  | {
+      providerToolCallId: string;
+      toolName: ToolName;
+      /** Argument bytes only; arguments may contain file content. */
+      argumentsBytes: number;
+    };
+
 export interface StreamFrame {
   schemaVersion: string;
   frameId: string;
@@ -354,7 +460,7 @@ export interface StreamFrame {
   taskId: string;
   runId: string;
   timestamp: string;
-  type: "provider.delta" | "tool.progress";
+  type: "provider.delta" | "tool.progress" | "provider.tool_call";
   durable: false;
-  payload: { text: string } | { message: string };
+  payload: StreamFramePayload;
 }

@@ -1,6 +1,6 @@
 {
   "name": "@novaade/conformance",
-  "version": "1.0.0",
+  "version": "2.0.0-draft",
   "private": true,
   "description": "Reusable NOVAADE contract conformance kit and reference fakes.",
   "type": "module",
