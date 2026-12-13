@@ -301,12 +301,17 @@ Node 26.13.1):
 | adversarial regression suite | **30 tests, 30 pass, 0 fail** |
 | static guard | pass — no forbidden imports/network/shell/env reads (the harness exemption is asserted) |
 
-- **Pack commit:** identified in the documentation-only commit that follows this one,
-  because a commit cannot contain its own hash. `git log -2 --oneline` on
-  `task/contracts-v2-remediation` shows the pack commit and that follow-up.
+- **Pack commit:** `fb565493571d3b0b4b8904a1b49809f83c3e5539` on
+  `task/contracts-v2-remediation`, tree `12b5fa68ab8faaafa91ab044927be3d6116b29db`,
+  70 files. It is the commit that contains the whole v2 pack, including
+  `packages/contracts/schemas/v2/`, this report, and
+  `docs/contracts/V2_SKELETON_LIMITATIONS.md`. This paragraph — which names its own
+  commit's hash — is added by the documentation-only commit that follows, because a
+  commit cannot contain its own hash. `git log -2 --oneline` shows both.
 - **Provenance of these numbers:** they come from this working tree's own run, not from a
-  CI job, and not from an earlier commit or a different branch. The CI run cited in §8.11
-  belongs to a separate workstream and does **not** test this pack.
+  CI job, and not from an earlier commit or a different branch. The commit tree recorded
+  above is the tree those runs were executed on. The CI run cited in §8.11 belongs to a
+  separate workstream and does **not** test this pack.
 
 These are the only acceptance results claimed. They do not prove production behavior,
 OS-level execution, power-loss durability, or performance
