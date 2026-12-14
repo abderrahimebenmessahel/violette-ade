@@ -1,0 +1,992 @@
+{
+  "test": "novaade-packaged-walking-skeleton",
+  "startedAt": "2026-12-14T17:31:55.853Z",
+  "exe": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+  "exeSha256": "10b71d6f48f31e260febe9f4bf4e97367de5d50eb3a8976926ac7593217c0a37",
+  "runtime": {
+    "path": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\test-resources\\test-runtime\\novaade-test-runtime.cjs",
+    "label": "TEST ONLY — not A1–A4"
+  },
+  "scenarios": {
+    "launch": {
+      "scenario": "launch",
+      "startedAt": "2026-12-14T17:31:56.130Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "projectPathRendered": true,
+        "runtimeStartedEvent": true,
+        "contractVersion": true,
+        "protocolVersion": true,
+        "electronTokenMode": true,
+        "electronTokenRefreshIsNoOp": true,
+        "userTerminalOpened": true,
+        "noReloadMarker": true
+      },
+      "metrics": {},
+      "evidence": {
+        "boot": {
+          "at": 1797269518416,
+          "timeOrigin": 1797269517235.4,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=64755&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "transport": {
+          "online": true,
+          "authMode": "electron-security-token",
+          "lastTokenRefresh": null,
+          "connected": true,
+          "disconnected": false,
+          "id": "P8PZhCOYpm5GCiHrAAAA",
+          "readyState": "open"
+        },
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z\\projectChange projectTerminalshell connectedruntime: ready (pid 33296)contract: 2.0.0last seq: 0idlerun — · task mainStart runCancel#0 18:31:57runtime test-runtime-33296 started (contract 2.0.0, node 24.22.3, pid 33296)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.ProblemsC:\\WINDOWS\\SYSTEM32\\cmd.execmd  Follow link (ctrl + click)Follow link (ctrl + click)WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWOutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269518416,
+          "timeOrigin": 1797269517235.4,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=64755&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:31:56.518Z",
+            "event": "electron-main-start",
+            "pid": 16552,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:31:56.544Z",
+            "event": "backend-spawn",
+            "pid": 16280,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:31:57.151Z",
+            "event": "backend-ready",
+            "pid": 16280,
+            "port": 64755
+          },
+          {
+            "at": "2026-12-14T17:31:57.211Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:31:57.810Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 64755,
+            "webContentsId": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:31:57.003Z [novaade-ade] backend-ready pid=16280 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\launch-2026-12-14T17-31-56-121Z\\project",
+          "2026-12-14T17:31:57.151Z [novaade-ade] backend-address port=64755",
+          "2026-12-14T17:31:58.239Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:31:58.342Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:02.713Z"
+    },
+    "approval": {
+      "scenario": "approval",
+      "startedAt": "2026-12-14T17:32:02.714Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "approvalPending": true,
+        "approvalBindsProposalHash": true,
+        "approvalBindsBaseHash": true,
+        "approvalCardShowsProposal": true,
+        "approvalCardShowsBase": true,
+        "noApprovalExpiryCopy": true,
+        "writeSucceeded": true,
+        "durabilityWording": true,
+        "fileChanged": true,
+        "directoryDurabilityHonest": true,
+        "reviewFromTestRuntime": true,
+        "reviewHasBothSides": true,
+        "monacoDiffOpened": true
+      },
+      "metrics": {},
+      "evidence": {
+        "review": {
+          "source": "test-runtime",
+          "before": "2302896fa64197438e1865ca6e0a2b89eee35787ef4b15c501e52d83f82d7658",
+          "after": "1b62a78a3a6207b6cfe72762a3f34e0171936408ece64c39ce4c5b9feba876ea",
+          "note": "write proposal executed by the test runtime. Test-runtime review data; not a real A4 blob read."
+        },
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelp after.ts - Nova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z\\projectChange projectTerminalshell connectedruntime: ready (pid 10580)contract: 2.0.0last seq: 13completedrun run-1 · task mainStart runCancelAll runs (1)run-1 · completed#0 18:32:03runtime test-runtime-10580 started (contract 2.0.0, node 24.22.3, pid 10580)#1 18:32:08You[write] update the greeting#2 18:32:08Run run-1 started — [write] update the greeting#3 18:32:08provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:08Assistant · tool_callI will update src/greeter.ts.#5 18:32:08proposal a36f3edf-6ca7-4d88-934c-ef396128e5ef: write src/greeter.ts (provider, 198 argument bytes)#6 18:32:08approval request for a36f3edf-6ca7-4d88-934c-ef396128e5ef (succeeded)#7 18:32:08approved by user (approval-a36f3edf-6ca7-4d88-934c-ef396128e5ef)#8 18:32:08executing write src/greeter.ts; pre-image durable before mutation; revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_caswrite src/greeter.ts: committed in the running systemCommitted in the running system. Directory durability: unsupported_platform. This is not a claim that the change survives power loss.proposal bcb1bbf26921460e… · base 2302896fa6419743… · post 1b62a78a3a6207b6…Review diffOpen file#10 18:32:08projection succeeded: 15/72 bytes, truncated=false#11 18:32:08provider turn 2 started (test-provider/deterministic-test-model)#12 18:32:08Assistant · stopUpdated src/greeter.ts (committed in the running system).#13 18:32:08Run completed after 2 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.src/greeter.ts (review: test-runtime)12export const greeting = 'hello';1234export const greetingUpdated = 'hello';// updated by the test runtimeProblemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269525051,
+          "timeOrigin": 1797269523797.3,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=50599&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:03.081Z",
+            "event": "electron-main-start",
+            "pid": 19648,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:03.107Z",
+            "event": "backend-spawn",
+            "pid": 34624,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:03.711Z",
+            "event": "backend-ready",
+            "pid": 34624,
+            "port": 50599
+          },
+          {
+            "at": "2026-12-14T17:32:03.772Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:04.424Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 50599,
+            "webContentsId": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:03.563Z [novaade-ade] backend-ready pid=34624 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\approval-2026-12-14T17-32-02-713Z\\project",
+          "2026-12-14T17:32:03.711Z [novaade-ade] backend-address port=50599",
+          "2026-12-14T17:32:04.885Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:04.985Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:08.405Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:08.709Z [novaade-ade] subscribe task=main afterSeq=13 replayed=0",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:09.853Z"
+    },
+    "cancel": {
+      "scenario": "cancel",
+      "startedAt": "2026-12-14T17:32:09.855Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "exactlyOneTerminalRunEvent": true,
+        "cancelIsDurableCommand": true,
+        "cancelWordingDoesNotAbsolveUnknown": true,
+        "noInterruptedError": true
+      },
+      "metrics": {},
+      "evidence": {
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z\\projectChange projectTerminalshell connectedruntime: ready (pid 25016)contract: 2.0.0last seq: 6cancelledrun run-1 · task mainStart runCancelAll runs (1)run-1 · cancelled#0 18:32:10runtime test-runtime-25016 started (contract 2.0.0, node 24.22.3, pid 25016)#1 18:32:15You[cancel] wait for Stop#2 18:32:15Run run-1 started — [cancel] wait for Stop#3 18:32:15provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:15Cancellation requested#5 18:32:15provider turn aborted (run_cancelled); partial output is not a completed message#6 18:32:15Run cancelled at stage provider after 0 frame(s). A cancellation is not an absolution of an unknown side effect.SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269532157,
+          "timeOrigin": 1797269530971.5,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=54196&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:10.218Z",
+            "event": "electron-main-start",
+            "pid": 29164,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:10.241Z",
+            "event": "backend-spawn",
+            "pid": 25888,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:10.884Z",
+            "event": "backend-ready",
+            "pid": 25888,
+            "port": 54196
+          },
+          {
+            "at": "2026-12-14T17:32:10.944Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:11.530Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 54196,
+            "webContentsId": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:10.731Z [novaade-ade] backend-ready pid=25888 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\cancel-2026-12-14T17-32-09-853Z\\project",
+          "2026-12-14T17:32:10.883Z [novaade-ade] backend-address port=54196",
+          "2026-12-14T17:32:11.985Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:12.083Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:15.527Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:15.611Z [novaade-ade] subscribe task=main afterSeq=6 replayed=0",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:16.520Z"
+    },
+    "sequential": {
+      "scenario": "sequential",
+      "startedAt": "2026-12-14T17:32:16.522Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "noPageReloadAcrossRuns": true,
+        "twoRunsRetained": true,
+        "newRunId": true,
+        "firstRunStillTerminal": true,
+        "firstRunRecordRetained": true,
+        "taskScopedSeqContiguous": true,
+        "bothUserMessagesRendered": true
+      },
+      "metrics": {},
+      "evidence": {
+        "afterFirst": {
+          "boot": {
+            "at": 1797269538811,
+            "timeOrigin": 1797269537623,
+            "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=51720&novaTask=main&novaTest=1#",
+            "task": "main"
+          },
+          "body": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\projectChange projectTerminalshell connectedruntime: ready (pid 31336)contract: 2.0.0last seq: 5completedrun run-1 · task mainStart runCancelAll runs (1)run-1 · completed#0 18:32:17runtime test-runtime-31336 started (contract 2.0.0, node 24.22.3, pid 31336)#1 18:32:22Youfirst sequential run#2 18:32:22Run run-1 started — first sequential run#3 18:32:22provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:22Assistant · stopEcho: first sequential run#5 18:32:22Run completed after 1 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n"
+        },
+        "afterSecond": {
+          "boot": {
+            "at": 1797269538811,
+            "timeOrigin": 1797269537623,
+            "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=51720&novaTask=main&novaTest=1#",
+            "task": "main"
+          },
+          "body": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\projectChange projectTerminalshell connectedruntime: ready (pid 31336)contract: 2.0.0last seq: 10completedrun run-2 · task mainStart runCancelAll runs (2)run-1 · completedrun-2 · completed#0 18:32:17runtime test-runtime-31336 started (contract 2.0.0, node 24.22.3, pid 31336)#1 18:32:22Youfirst sequential run#2 18:32:22Run run-1 started — first sequential run#3 18:32:22provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:22Assistant · stopEcho: first sequential run#5 18:32:22Run completed after 1 turn(s)#6 18:32:22Yousecond sequential run#7 18:32:22Run run-2 started — second sequential run#8 18:32:22provider turn 1 started (test-provider/deterministic-test-model)#9 18:32:22Assistant · stopEcho: second sequential run#10 18:32:22Run completed after 1 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n"
+        },
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\projectChange projectTerminalshell connectedruntime: ready (pid 31336)contract: 2.0.0last seq: 10completedrun run-2 · task mainStart runCancelAll runs (2)run-1 · completedrun-2 · completed#0 18:32:17runtime test-runtime-31336 started (contract 2.0.0, node 24.22.3, pid 31336)#1 18:32:22Youfirst sequential run#2 18:32:22Run run-1 started — first sequential run#3 18:32:22provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:22Assistant · stopEcho: first sequential run#5 18:32:22Run completed after 1 turn(s)#6 18:32:22Yousecond sequential run#7 18:32:22Run run-2 started — second sequential run#8 18:32:22provider turn 1 started (test-provider/deterministic-test-model)#9 18:32:22Assistant · stopEcho: second sequential run#10 18:32:22Run completed after 1 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269538811,
+          "timeOrigin": 1797269537623,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=51720&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:16.896Z",
+            "event": "electron-main-start",
+            "pid": 23340,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:16.916Z",
+            "event": "backend-spawn",
+            "pid": 26788,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:17.534Z",
+            "event": "backend-ready",
+            "pid": 26788,
+            "port": 51720
+          },
+          {
+            "at": "2026-12-14T17:32:17.598Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:18.168Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 51720,
+            "webContentsId": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:17.376Z [novaade-ade] backend-ready pid=26788 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\sequential-2026-12-14T17-32-16-521Z\\project",
+          "2026-12-14T17:32:17.533Z [novaade-ade] backend-address port=51720",
+          "2026-12-14T17:32:18.639Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:18.741Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:22.177Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:22.436Z [novaade-ade] subscribe task=main afterSeq=7 replayed=1",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:23.350Z"
+    },
+    "unknown": {
+      "scenario": "unknown",
+      "startedAt": "2026-12-14T17:32:23.352Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "runBlocked": true,
+        "unresolvedPaneShown": true,
+        "showsTargetPath": true,
+        "showsBaseHash": true,
+        "showsPlannedHash": true,
+        "showsObservedHash": true,
+        "showsPreImageRef": true,
+        "cancelDoesNotResolveCopy": true,
+        "cancelAvailableWhileBlocked": true,
+        "userReconciled": true,
+        "reconcileModeUserDecision": true,
+        "reconcileResolutionApplied": true,
+        "runUnblockedThenCompleted": true
+      },
+      "metrics": {},
+      "evidence": {
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z\\projectChange projectTerminalshell connectedruntime: ready (pid 7896)contract: 2.0.0last seq: 13completedrun run-1 · task mainStart runCancelAll runs (1)run-1 · completed#0 18:32:24runtime test-runtime-7896 started (contract 2.0.0, node 24.22.3, pid 7896)#1 18:32:29You[unknown] update the greeting#2 18:32:29Run run-1 started — [unknown] update the greeting#3 18:32:29provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:29Assistant · tool_callI will update src/greeter.ts.#5 18:32:29proposal 0ae16e14-f52e-49f0-95ed-347f6feb26fc: write src/greeter.ts (provider, 198 argument bytes)#6 18:32:29approval request for 0ae16e14-f52e-49f0-95ed-347f6feb26fc (reconciled)#7 18:32:29approved by user (approval-0ae16e14-f52e-49f0-95ed-347f6feb26fc)#8 18:32:29executing write src/greeter.ts; pre-image durable before mutation; revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas#9 18:32:29Outcome unknown for src/greeter.ts. The task-scoped unresolved panel above is the mandatory resolution surface; cancelling the run does not resolve it.#10 18:32:29Run blocked: unresolved side effect(s) 0ae16e14-f52e-49f0-95ed-347f6feb26fcwrite src/greeter.ts: reconcileduser_decision / applied / decided by user / ecea409b-e0ee-4271-8f50-60cd2e340cadproposal d2f063e66639e2fb… · base 2302896fa6419743… · post 1b62a78a3a6207b6…Review diffOpen file#12 18:32:29Run unblocked after reconciliation of 0ae16e14-f52e-49f0-95ed-347f6feb26fc#13 18:32:29Run completed after 1 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269545711,
+          "timeOrigin": 1797269544441.5,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=58173&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:23.716Z",
+            "event": "electron-main-start",
+            "pid": 34544,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:23.748Z",
+            "event": "backend-spawn",
+            "pid": 14840,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:24.353Z",
+            "event": "backend-ready",
+            "pid": 14840,
+            "port": 58173
+          },
+          {
+            "at": "2026-12-14T17:32:24.412Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:25.075Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 58173,
+            "webContentsId": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:24.199Z [novaade-ade] backend-ready pid=14840 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\unknown-2026-12-14T17-32-23-350Z\\project",
+          "2026-12-14T17:32:24.353Z [novaade-ade] backend-address port=58173",
+          "2026-12-14T17:32:25.534Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:25.633Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:29.032Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:29.323Z [novaade-ade] subscribe task=main afterSeq=10 replayed=0",
+          "2026-12-14T17:32:29.675Z [novaade-ade] subscribe task=main afterSeq=13 replayed=0",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:30.593Z"
+    },
+    "stale": {
+      "scenario": "stale",
+      "startedAt": "2026-12-14T17:32:30.594Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "staleBaseCode": true,
+        "staleBaseNoSideEffect": true,
+        "staleBaseUiCopy": true,
+        "noStartedMutation": true,
+        "externalBytesSurvive": true
+      },
+      "metrics": {},
+      "evidence": {
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z\\projectChange projectTerminalshell connectedruntime: ready (pid 4936)contract: 2.0.0last seq: 9completedrun run-1 · task mainStart runCancelAll runs (1)run-1 · completed#0 18:32:31runtime test-runtime-4936 started (contract 2.0.0, node 24.22.3, pid 4936)#1 18:32:36You[stale] update the greeting#2 18:32:36Run run-1 started — [stale] update the greeting#3 18:32:36provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:36Assistant · tool_callI will update src/greeter.ts (and the test runtime will simulate an external change).#5 18:32:36proposal 09867b75-89ea-43bf-b995-6837ad478516: write src/greeter.ts (provider, 198 argument bytes)#6 18:32:36approval request for 09867b75-89ea-43bf-b995-6837ad478516 (failed)#7 18:32:36approved by user (approval-09867b75-89ea-43bf-b995-6837ad478516)Stale base — src/greeter.ts was not writtenSTALE_BASE: target bytes changed after the proposal; nothing was writtenThe file changed after the proposal. sideEffectPossible = false. Nothing was written. Re-read the file to review its current bytes.proposal ed8b363d6e180e9c… · base 2302896fa6419743… · post noneReview diffOpen file#9 18:32:36Run completed after 1 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269552945,
+          "timeOrigin": 1797269551721.4,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=51705&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:30.954Z",
+            "event": "electron-main-start",
+            "pid": 25712,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:30.977Z",
+            "event": "backend-spawn",
+            "pid": 11960,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:31.632Z",
+            "event": "backend-ready",
+            "pid": 11960,
+            "port": 51705
+          },
+          {
+            "at": "2026-12-14T17:32:31.694Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:32.291Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 51705,
+            "webContentsId": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:31.473Z [novaade-ade] backend-ready pid=11960 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\stale-2026-12-14T17-32-30-593Z\\project",
+          "2026-12-14T17:32:31.632Z [novaade-ade] backend-address port=51705",
+          "2026-12-14T17:32:32.783Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:32.875Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:36.317Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:36.624Z [novaade-ade] subscribe task=main afterSeq=9 replayed=0",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:37.485Z"
+    },
+    "restart": {
+      "scenario": "restart",
+      "startedAt": "2026-12-14T17:32:37.487Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "backendPidKnown": true,
+        "recovered": true,
+        "noPageReload": true,
+        "backendPidChanged": true,
+        "samePortBackendSupervision": true,
+        "supervisorDetectedExit": true,
+        "seqContinued": true,
+        "runNotResumedBlindly": true,
+        "historyReplayed": true,
+        "snapshotContiguous": true
+      },
+      "metrics": {},
+      "evidence": {
+        "before": {
+          "boot": {
+            "at": 1797269559765,
+            "timeOrigin": 1797269558606.1,
+            "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=54315&novaTask=main&novaTest=1#",
+            "task": "main"
+          },
+          "lastSeq": 0
+        },
+        "after": {
+          "boot": {
+            "at": 1797269559765,
+            "timeOrigin": 1797269558606.1,
+            "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=54315&novaTask=main&novaTest=1#",
+            "task": "main"
+          },
+          "lastSeq": 5,
+          "reconnect": null
+        },
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\projectChange projectTerminalshell connectedruntime: ready (pid 34400)contract: 2.0.0last seq: 5reconnected after seq 5; replayed 0failedrun run-1 · task mainStart runCancelAll runs (1)run-1 · failed#0 18:32:38runtime test-runtime-8204 started (contract 2.0.0, node 24.22.3, pid 8204)#1 18:32:43You[cancel] run across a backend restart#2 18:32:43Run run-1 started — [cancel] run across a backend restart#3 18:32:43provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:44runtime restarted (0 recovered tool(s), 0 unresolved outcome(s))#5 18:32:44Run failed: INTERNAL_ERROR: test runtime restarted while the run was active; it was not resumedSendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269559765,
+          "timeOrigin": 1797269558606.1,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=54315&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [
+          "Error: reconnecting channel"
+        ],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:37.861Z",
+            "event": "electron-main-start",
+            "pid": 32900,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:37.886Z",
+            "event": "backend-spawn",
+            "pid": 33504,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:38.519Z",
+            "event": "backend-ready",
+            "pid": 33504,
+            "port": 54315
+          },
+          {
+            "at": "2026-12-14T17:32:38.580Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:39.160Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 54315,
+            "webContentsId": 1
+          },
+          {
+            "at": "2026-12-14T17:32:43.421Z",
+            "event": "backend-exit",
+            "pid": 33504,
+            "code": 1,
+            "signal": null,
+            "quitting": false,
+            "willRestart": true
+          },
+          {
+            "at": "2026-12-14T17:32:43.948Z",
+            "event": "backend-spawn",
+            "pid": 1004,
+            "portOverride": 54315,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\electron-user-data",
+              "--port",
+              "54315"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:44.532Z",
+            "event": "backend-ready",
+            "pid": 1004,
+            "port": 54315
+          },
+          {
+            "at": "2026-12-14T17:32:44.533Z",
+            "event": "backend-restarted",
+            "pid": 1004,
+            "port": 54315,
+            "attempt": 1
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:38.353Z [novaade-ade] backend-ready pid=33504 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\project",
+          "2026-12-14T17:32:38.518Z [novaade-ade] backend-address port=54315",
+          "2026-12-14T17:32:39.601Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:39.695Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:43.148Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:44.343Z [novaade-ade] backend-ready pid=1004 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\restart-2026-12-14T17-32-37-486Z\\project",
+          "2026-12-14T17:32:44.532Z [novaade-ade] backend-address port=54315",
+          "2026-12-14T17:32:44.869Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:44.907Z [novaade-ade] subscribe task=main afterSeq=3 replayed=2",
+          "2026-12-14T17:32:44.913Z [novaade-ade] subscribe task=main afterSeq=5 replayed=0",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:45.646Z"
+    },
+    "race": {
+      "scenario": "race",
+      "startedAt": "2026-12-14T17:32:45.647Z",
+      "runDir": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z",
+      "projectRoot": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\project",
+      "checks": {
+        "uiReady": true,
+        "projectRestored": true,
+        "runtimeReady": true,
+        "twoWindows": true,
+        "bothWindowsRoutedToMainTask": true,
+        "oneApprovalWins": true,
+        "loserGetsTypedError": true,
+        "singleMutation": true,
+        "bothWindowsConverge": true,
+        "oneWriteOnDisk": true,
+        "loserSurfaceShowsError": true
+      },
+      "metrics": {},
+      "evidence": {
+        "outcomes": [
+          {
+            "ok": true,
+            "commandId": "fac09a80-193e-458b-90ff-beb78b783c6c",
+            "result": {
+              "commandId": "fac09a80-193e-458b-90ff-beb78b783c6c",
+              "toolCallId": "337b427b-058c-42fe-81a0-26951eb8aa2e",
+              "succeeded": true
+            },
+            "replayed": false
+          },
+          {
+            "ok": false,
+            "commandId": null,
+            "error": {
+              "code": "TOOL_NOT_APPROVED",
+              "message": "That proposal is no longer awaiting approval.",
+              "retryable": false
+            }
+          }
+        ],
+        "bodyText": "\n    FileEditSelectionViewGoTerminalHelpNova ADENova ADENova ADENova ADENova ADENova ADEwalking skeleton · contract 2.0.0D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\projectChange projectTerminalshell connectedruntime: ready (pid 30588)contract: 2.0.0last seq: 13completedrun run-1 · task mainStart runCancelAll runs (1)run-1 · completed#0 18:32:46runtime test-runtime-30588 started (contract 2.0.0, node 24.22.3, pid 30588)#1 18:32:51You[race] update the greeting#2 18:32:51Run run-1 started — [race] update the greeting#3 18:32:51provider turn 1 started (test-provider/deterministic-test-model)#4 18:32:51Assistant · tool_callI will update src/greeter.ts.#5 18:32:51proposal 337b427b-058c-42fe-81a0-26951eb8aa2e: write src/greeter.ts (provider, 198 argument bytes)#6 18:32:51approval request for 337b427b-058c-42fe-81a0-26951eb8aa2e (succeeded)#7 18:32:55approved by user (approval-337b427b-058c-42fe-81a0-26951eb8aa2e)#8 18:32:55executing write src/greeter.ts; pre-image durable before mutation; revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_caswrite src/greeter.ts: committed in the running systemCommitted in the running system. Directory durability: unsupported_platform. This is not a claim that the change survives power loss.proposal 9f9941783881e0b8… · base 2302896fa6419743… · post 1b62a78a3a6207b6…Review diffOpen file#10 18:32:55projection succeeded: 15/72 bytes, truncated=false#11 18:32:55provider turn 2 started (test-provider/deterministic-test-model)#12 18:32:55Assistant · stopUpdated src/greeter.ts (committed in the running system).#13 18:32:55Run completed after 2 turn(s)SendOne task; sequential runs; one active run. Mutations need an approval bound to the exact proposal and base hash. The terminal is a user terminal and is not connected to agent tool execution.Problemscmd  Follow link (ctrl + click)OutlineOutlineOutline 0  0\n    \n\n\n",
+        "bootAfter": {
+          "at": 1797269567996,
+          "timeOrigin": 1797269566794.4,
+          "href": "file:///D:/Nova%20ADE-worktrees/agent-a5-theia-integration/apps/ade/dist-release2/win-unpacked/resources/app.asar/lib/frontend/index.html?port=62903&novaTask=main&novaTest=1#",
+          "task": "main"
+        },
+        "pageErrors": [],
+        "unexpectedPageErrors": [],
+        "lifecycle": [
+          {
+            "at": "2026-12-14T17:32:46.013Z",
+            "event": "electron-main-start",
+            "pid": 15332,
+            "electron": "45.4.1",
+            "node": "24.22.3",
+            "execPath": "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\electron-user-data"
+            ],
+            "testHooks": true,
+            "restartDelayMs": 500
+          },
+          {
+            "at": "2026-12-14T17:32:46.037Z",
+            "event": "backend-spawn",
+            "pid": 32976,
+            "portOverride": null,
+            "argv": [
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:46.707Z",
+            "event": "backend-ready",
+            "pid": 32976,
+            "port": 62903
+          },
+          {
+            "at": "2026-12-14T17:32:46.766Z",
+            "event": "cold-start-task-window",
+            "task": "main",
+            "argv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--inspect=0",
+              "--remote-debugging-port=0",
+              "--nova-task=main",
+              "--disable-renderer-backgrounding",
+              "--disable-backgrounding-occluded-windows",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:47.329Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 62903,
+            "webContentsId": 1
+          },
+          {
+            "at": "2026-12-14T17:32:52.044Z",
+            "event": "second-instance-task-window",
+            "task": "main",
+            "originalArgv": [
+              "D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe",
+              "--nova-task=main",
+              "--user-data-dir=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\electron-user-data"
+            ]
+          },
+          {
+            "at": "2026-12-14T17:32:52.682Z",
+            "event": "task-window-opened",
+            "taskId": "main",
+            "port": 62903,
+            "webContentsId": 2
+          }
+        ],
+        "backendLog": [
+          "2026-12-14T17:32:46.545Z [novaade-ade] backend-ready pid=32976 project=D:\\Nova ADE-worktrees\\agent-a5-theia-integration\\apps\\ade\\.evidence\\race-2026-12-14T17-32-45-646Z\\project",
+          "2026-12-14T17:32:46.707Z [novaade-ade] backend-address port=62903",
+          "2026-12-14T17:32:47.812Z [novaade-ade] session-open sessions=1",
+          "2026-12-14T17:32:47.916Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=1",
+          "2026-12-14T17:32:51.343Z [novaade-ade] subscribe task=main afterSeq=2 replayed=1",
+          "2026-12-14T17:32:53.120Z [novaade-ade] session-open sessions=2",
+          "2026-12-14T17:32:53.212Z [novaade-ade] subscribe task=main afterSeq=-1 replayed=7",
+          "2026-12-14T17:32:55.909Z [novaade-ade] subscribe task=main afterSeq=13 replayed=0",
+          "2026-12-14T17:32:55.911Z [novaade-ade] subscribe task=main afterSeq=13 replayed=0",
+          ""
+        ]
+      },
+      "passed": true,
+      "finishedAt": "2026-12-14T17:32:57.445Z"
+    }
+  },
+  "passed": true,
+  "finishedAt": "2026-12-14T17:32:57.445Z"
+}

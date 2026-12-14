@@ -1,0 +1,16 @@
+node_modules/
+lib/
+src-gen/
+dist/
+dist-unsigned/
+dist-final/
+dist-release/
+dist-release2/
+*.log
+.native-data/
+.evidence/
+.env
+esbuild.mjs
+gen-esbuild.*.mjs
+
+lib-test/
