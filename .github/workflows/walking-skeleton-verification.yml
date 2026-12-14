@@ -1,0 +1,188 @@
+name: Walking skeleton verification
+
+# A6 production-workspace gate. This extends the proven standard Windows build
+# path (Node 22.24.0 / npm 10.9.9, standard MSVC + Windows SDK, unsigned
+# packaging) to the composed NOVAADE workspace.
+#
+# It never makes the private repository public, never signs an artifact, and
+# never substitutes a prebuilt/fake native module. Baseline (frozen reference
+# fakes) and real-composition results are separate manifest entries.
+#
+# workflow_dispatch.inputs.strict = true turns required NOT_RUN entries into a
+# failed release gate. The default CI run reports them honestly and uploads the
+# machine-readable manifest.
+
+on:
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: Fail when a required real-composition/E2E entry is NOT_RUN
+        type: boolean
+        default: false
+  push:
+    branches:
+      - integration/walking-skeleton-base
+      - agent/a6-verification
+      - main
+  pull_request:
+    paths:
+      - 'packages/**'
+      - 'apps/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - '.github/workflows/walking-skeleton-verification.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walking-skeleton-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NOVA_MSVC_VERSION: '14.44.35207'
+  NOVA_WINDOWS_SDK_VERSION: '10.0.26100.0'
+  NOVA_ENFORCE_NATIVE_TOOLCHAIN: '1'
+  NOVA_GATE_ALLOW_PREBUILT: ''
+  NOVA_GATE_NATIVE_PREBUILT: ''
+  NOVA_ALLOW_PREBUILT: ''
+
+jobs:
+  verify:
+    name: Workspace verification
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pin Node 22.24.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Assert pinned npm and native toolchain
+        shell: pwsh
+        run: |
+          $npmVersion = (npm --version).Trim()
+          if ($npmVersion -ne '10.9.9') {
+            Write-Error "npm $npmVersion; expected 10.9.9 (bundled with Node 22.24.0)"
+            exit 1
+          }
+          node scripts/toolchain.mjs
+          node scripts/check-windows-toolchain.mjs
+
+      - name: Clean install
+        shell: pwsh
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck all workspaces
+        shell: pwsh
+        run: npm run typecheck
+
+      - name: Frozen contract suites (71 + 30 tests)
+        shell: pwsh
+        run: npm run test:conformance
+
+      - name: A6 unit tests
+        shell: pwsh
+        run: npm run test:unit
+
+      - name: Integration, crash matrix, security, performance evidence
+        shell: pwsh
+        run: |
+          if ('${{ inputs.strict }}' -eq 'true') {
+            npm run verify:release
+          } else {
+            npm run verify:ci
+          }
+
+      - name: Upload verification manifest and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walking-skeleton-verification
+          path: |
+            artifacts/verification/manifest.json
+            artifacts/verification/summary.md
+            artifacts/verification/traceability.json
+            artifacts/verification/security.json
+            artifacts/verification/performance*.json
+          if-no-files-found: warn
+
+  packaged:
+    name: Packaged Windows E2E
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pin Node 22.24.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Assert pinned npm and native toolchain
+        shell: pwsh
+        run: |
+          if ((npm --version).Trim() -ne '10.9.9') { exit 1 }
+          node scripts/toolchain.mjs
+          node scripts/check-windows-toolchain.mjs
+
+      - name: Clean install
+        shell: pwsh
+        run: npm ci --no-audit --no-fund
+
+      - name: Detect a packaged application
+        id: app
+        shell: pwsh
+        run: |
+          $apps = Get-ChildItem -Directory -Path apps -ErrorAction SilentlyContinue
+          $hasApp = $false
+          if ($apps) {
+            $hasApp = (Get-ChildItem -Recurse -Filter package.json -Path apps -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0
+          }
+          "present=$($hasApp.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if (-not $hasApp) {
+            Write-Host 'No apps/ workspace yet: packaged E2E is NOT_RUN (recorded in the verification manifest).'
+          }
+
+      - name: Build and package unsigned
+        if: steps.app.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          npm run build
+          npm run package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Packaged lifecycle E2E
+        if: steps.app.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          if ('${{ inputs.strict }}' -eq 'true') {
+            npm run test:e2e -- --strict
+          } else {
+            npm run test:e2e
+          }
+
+      - name: Upload packaged E2E evidence
+        if: always() && steps.app.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: packaged-e2e-evidence
+          path: |
+            artifacts/verification/manifest.json
+            artifacts/verification/summary.md
+            artifacts/verification/traceability.json
+            artifacts/verification/security.json
+            artifacts/verification/performance*.json
+          if-no-files-found: warn

@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-14T11:40:42.449Z",
+  "measurements": [
+    {
+      "id": "PERF-STARTUP-VERIFICATION",
+      "mode": "baseline",
+      "measuredAt": "2026-12-14T11:40:40.854Z",
+      "values": {
+        "branchBytes": 542705,
+        "rows": 605,
+        "appendMs": 1664,
+        "reopenMs": 57,
+        "reportedCostBytes": 543570,
+        "reportedCostRows": 606,
+        "reportedCostDurationMs": 27
+      },
+      "budget": null,
+      "note": "Measured after appending 200 session-summary rows to a fresh branch. No budget is asserted: the frozen contract establishes no performance target."
+    },
+    {
+      "id": "PERF-COMPILE",
+      "mode": "baseline",
+      "measuredAt": "2026-12-14T11:40:40.920Z",
+      "values": {
+        "compileMs": 33,
+        "promptBytes": 467,
+        "promptBytesReported": 467,
+        "estimatedTokens": 117,
+        "rows": 606,
+        "resultHash": "a5b92c19e5b9587e1fa583fd5b61e0c1e73c5fc79e9dd44e66599d730e0daa78"
+      },
+      "budget": null,
+      "note": "Pure Compile over the attested snapshot. No budget is asserted: the frozen contract establishes no performance target."
+    },
+    {
+      "id": "PERF-SIDECAR-MEMORY",
+      "mode": "baseline",
+      "measuredAt": "2026-12-14T11:40:42.335Z",
+      "values": {
+        "pid": 32604,
+        "workingSetBytes": 58232832,
+        "measuredAfterMs": 750,
+        "referenceFakes": true
+      },
+      "budget": null,
+      "note": "Resident set after initialize. No budget is asserted: the frozen contract establishes no performance target."
+    },
+    {
+      "id": "PERF-RECOVERY",
+      "mode": "baseline",
+      "measuredAt": "2026-12-14T11:40:42.449Z",
+      "values": {
+        "recoveryMs": 36,
+        "runState": "running",
+        "unresolved": 0
+      },
+      "budget": null,
+      "note": "Measured from crash observation to an initialized recovery system. No budget is asserted: the frozen contract establishes no performance target."
+    }
+  ]
+}

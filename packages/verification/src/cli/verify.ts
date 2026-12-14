@@ -1,0 +1,676 @@
+#!/usr/bin/env node
+/**
+ * A6 verification CLI.
+ *
+ * Layers:
+ *   toolchain   exact Node/npm pin
+ *   security    static egress/secret/shim scans + optional real-provider NOT_RUN
+ *   conformance frozen 46-scenario suite (baseline fakes and/or real composition)
+ *   integration real composition flows and crash/recovery matrix
+ *   e2e         packaged Windows lifecycle checks
+ *   performance measurements (no budgets)
+ *
+ * Baseline (frozen reference fakes) and real results are separate manifest
+ * entries. A real row is never promoted from a baseline pass.
+ */
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { runCases } from "../cases.js";
+import { createReferenceComposition } from "../composition/reference.js";
+import { loadRealComposition } from "../composition/load.js";
+import {
+  baselineTarget,
+  runFrozenConformance,
+  runFrozenNodeSuite,
+} from "../conformance.js";
+import { discoverPackagedApp } from "../e2e.js";
+import {
+  createManifest,
+  makeEntry,
+  summarize,
+  validateManifest,
+  writeManifest,
+} from "../manifest.js";
+import { ownersForInvariants } from "../owners.js";
+import { runPerformance } from "../performance.js";
+import { runStaticSecurityChecks } from "../security.js";
+import { checkToolchain } from "../toolchain.js";
+import {
+  assessTraceability,
+  loadLimitations,
+  loadTraceability,
+} from "../traceability.js";
+import type {
+  RoutedScenarioResult,
+  SkeletonComposition,
+  VerificationCase,
+  VerificationEntry,
+} from "../types.js";
+import { discoverWorkspaces, findWorkspaceRoot } from "../workspaces.js";
+
+type LayerName = "conformance" | "integration" | "e2e" | "security" | "performance";
+const ALL_LAYERS: readonly LayerName[] = [
+  "conformance",
+  "integration",
+  "e2e",
+  "security",
+  "performance",
+];
+
+interface Options {
+  only: Set<LayerName>;
+  mode: "auto" | "baseline" | "real";
+  compositionPath: string | null;
+  outDir: string;
+  strict: boolean;
+  ci: boolean;
+  reporter: "human" | "json";
+  keepTemp: boolean;
+  scenarioTimeoutMs: number;
+}
+
+function parseOptions(argv: readonly string[]): Options {
+  const only = new Set<LayerName>();
+  let mode: Options["mode"] = "auto";
+  let compositionPath: string | null = null;
+  let outDir = "artifacts/verification";
+  let strict = false;
+  let ci = false;
+  let reporter: "human" | "json" = "human";
+  let keepTemp = false;
+  let scenarioTimeoutMs = 180_000;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === undefined) break;
+    switch (arg) {
+      case "--only": {
+        const value = argv[index + 1];
+        if (value === undefined) throw new Error("--only requires a value");
+        for (const token of value.split(",")) {
+          const name = token.trim() as LayerName;
+          if (!ALL_LAYERS.includes(name)) throw new Error(`unknown layer: ${token}`);
+          only.add(name);
+        }
+        index += 1;
+        break;
+      }
+      case "--mode": {
+        const value = argv[index + 1];
+        if (value !== "auto" && value !== "baseline" && value !== "real") {
+          throw new Error("--mode must be auto, baseline, or real");
+        }
+        mode = value;
+        index += 1;
+        break;
+      }
+      case "--composition":
+        compositionPath = argv[index + 1] ?? null;
+        index += 1;
+        break;
+      case "--out":
+        outDir = argv[index + 1] ?? outDir;
+        index += 1;
+        break;
+      case "--strict":
+        strict = true;
+        break;
+      case "--ci":
+        ci = true;
+        reporter = "json";
+        break;
+      case "--reporter": {
+        const value = argv[index + 1];
+        if (value !== "human" && value !== "json") throw new Error("--reporter must be human or json");
+        reporter = value;
+        index += 1;
+        break;
+      }
+      case "--keep-temp":
+        keepTemp = true;
+        break;
+      case "--scenario-timeout-ms":
+        scenarioTimeoutMs = Number(argv[index + 1] ?? scenarioTimeoutMs);
+        index += 1;
+        break;
+      case "--help":
+      case "-h":
+        printHelp();
+        process.exit(0);
+        break;
+      default:
+        throw new Error(`unknown argument: ${arg}`);
+    }
+  }
+  if (only.size === 0) for (const layer of ALL_LAYERS) only.add(layer);
+  return {
+    only,
+    mode,
+    compositionPath,
+    outDir,
+    strict,
+    ci,
+    reporter,
+    keepTemp,
+    scenarioTimeoutMs,
+  };
+}
+
+function printHelp(): void {
+  process.stdout.write(
+    `NOVAADE A6 verification
+
+  --only conformance,integration,e2e,security,performance   (default: all)
+  --mode auto|baseline|real                                 (default: auto)
+  --composition <path>                                      real composition module
+  --out <dir>                                               default artifacts/verification
+  --strict                                                  NOT_RUN blocks the exit code
+  --ci                                                      JSON reporter
+  --reporter human|json
+  --keep-temp                                               preserve per-case temp dirs
+  --scenario-timeout-ms <ms>                                per frozen scenario (default 180000)
+`,
+  );
+}
+
+async function loadCases(root: string, layer: "integration" | "e2e"): Promise<VerificationCase[]> {
+  const file = path.join(root, "tests", "dist", layer, "index.js");
+  if (!existsSync(file)) {
+    throw new Error(
+      `${file} is missing; run \`npm run build\` before the verification CLI`,
+    );
+  }
+  const loaded = (await import(pathToFileURL(file).href)) as { cases?: unknown };
+  if (!Array.isArray(loaded.cases)) {
+    throw new Error(`${file} must export a cases array`);
+  }
+  return loaded.cases as VerificationCase[];
+}
+
+async function main(): Promise<void> {
+  const options = parseOptions(process.argv.slice(2));
+  const workspaceRoot = findWorkspaceRoot(process.cwd());
+  const artifactsDir = path.resolve(workspaceRoot, options.outDir);
+  await mkdir(path.join(artifactsDir, "tmp"), { recursive: true });
+  const workspaces = discoverWorkspaces(workspaceRoot);
+  const entries: VerificationEntry[] = [];
+
+  const toolchain = checkToolchain();
+  entries.push(
+    makeEntry({
+      id: "TOOLCHAIN",
+      title: "Exact Node/npm toolchain",
+      layer: "toolchain",
+      mode: "static",
+      status: toolchain.ok ? "PASS" : "FAIL",
+      owners: ["A6"],
+      requirement: "A6 objective 1 — Node 22.24.0 / npm 10.9.9",
+      ...(toolchain.ok
+        ? { detail: `node ${toolchain.node}, npm ${toolchain.npm}` }
+        : { reason: toolchain.problems.join("; ") }),
+      blocking: true,
+      evidence: ["scripts/toolchain.mjs"],
+    }),
+  );
+
+  if (options.only.has("security")) {
+    const security = runStaticSecurityChecks({ workspaceRoot, workspaces, artifactsDir });
+    entries.push(...security.entries);
+    await writeJson(path.join(artifactsDir, "security.json"), {
+      generatedAt: new Date().toISOString(),
+      findings: security.findings,
+    });
+  }
+
+  // Baseline composition always exists; the real composition is discovered.
+  const baselineComposition = createReferenceComposition(workspaceRoot);
+  let realComposition: SkeletonComposition | null = null;
+  let realCompositionSource: string | null = null;
+  let compositionError: string | null = null;
+  if (options.mode !== "baseline") {
+    try {
+      const resolved = await loadRealComposition({
+        workspaceRoot,
+        explicitPath: options.compositionPath,
+      });
+      realComposition = resolved?.composition ?? null;
+      realCompositionSource = resolved?.source ?? null;
+    } catch (error) {
+      compositionError = error instanceof Error ? error.message : String(error);
+      entries.push(
+        makeEntry({
+          id: "COMPOSITION",
+          title: "Load the real integrated composition",
+          layer: "build",
+          mode: "real",
+          status: "FAIL",
+          owners: ["COORDINATOR"],
+          requirement: "A6 objective 2 — run the frozen ConformanceTarget against the real composition",
+          reason: compositionError,
+          blocking: true,
+          evidence: ["packages/verification/src/composition/load.ts"],
+        }),
+      );
+    }
+  }
+
+  const routed: RoutedScenarioResult[] = [];
+  const baselineRequested = options.mode !== "real";
+  const realRequested = options.mode !== "baseline";
+
+  if (options.only.has("conformance")) {
+    for (const suite of [
+      {
+        label: "main conformance suite",
+        packageDirectory: path.join(workspaceRoot, "packages", "conformance"),
+        expectedTests: 71,
+        id: "FROZEN-SUITE-MAIN",
+      },
+      {
+        label: "adversarial regression suite",
+        packageDirectory: path.join(workspaceRoot, "packages", "conformance-adversarial"),
+        expectedTests: 30,
+        id: "FROZEN-SUITE-ADVERSARIAL",
+      },
+    ]) {
+      const result = runFrozenNodeSuite(suite);
+      entries.push(
+        makeEntry({
+          id: suite.id,
+          title: `Frozen ${suite.label} (node --test)`,
+          layer: "conformance-baseline",
+          mode: "baseline",
+          status: result.status,
+          owners: ["A6"],
+          requirement: "docs/contracts/TRACEABILITY.md — frozen executable evidence set",
+          ...(result.status === "PASS"
+            ? { detail: result.detail }
+            : { reason: result.detail }),
+          blocking: result.status === "FAIL",
+          evidence: [path.relative(workspaceRoot, suite.packageDirectory).split(path.sep).join("/")],
+        }),
+      );
+    }
+  }
+
+  if (options.only.has("conformance") && baselineRequested) {
+    const run = await runFrozenConformance({
+      mode: "baseline",
+      target: baselineTarget(),
+      artifactsDir,
+      timeoutMs: options.scenarioTimeoutMs,
+    });
+    entries.push(...run.entries);
+    routed.push(...run.routed);
+  }
+
+  if (options.only.has("conformance") && realRequested) {
+    if (realComposition === null) {
+      entries.push(
+        makeEntry({
+          id: "CONF-REAL",
+          title: "Frozen conformance suite against the real composition",
+          layer: "conformance-real",
+          mode: "real",
+          status: "NOT_RUN",
+          owners: ["COORDINATOR"],
+          requirement: "A6 objective 2 — real implementation conformance",
+          reason:
+            compositionError ??
+            "no real composition module was discovered (set NOVAADE_COMPOSITION_MODULE or declare novaade.walkingSkeletonComposition in a workspace package)",
+          blocking: true,
+          evidence: ["docs/contracts/TRACEABILITY.md"],
+        }),
+      );
+    } else {
+      const target = await realComposition.createTarget({ workspaceRoot });
+      const run = await runFrozenConformance({
+        mode: "real",
+        target,
+        artifactsDir,
+        timeoutMs: options.scenarioTimeoutMs,
+      });
+      entries.push(...run.entries);
+      routed.push(...run.routed);
+    }
+  }
+
+  let integrationCases: VerificationCase[] = [];
+  let e2eCases: VerificationCase[] = [];
+  try {
+    if (options.only.has("integration")) integrationCases = await loadCases(workspaceRoot, "integration");
+    if (options.only.has("e2e")) e2eCases = await loadCases(workspaceRoot, "e2e");
+  } catch (error) {
+    entries.push(
+      makeEntry({
+        id: "TESTS-BUILD",
+        title: "Load compiled A6 cases",
+        layer: "build",
+        mode: "static",
+        status: "FAIL",
+        owners: ["A6"],
+        requirement: "A6 objective 3/4 — executable integration and E2E tests",
+        reason: error instanceof Error ? error.message : String(error),
+        blocking: true,
+      }),
+    );
+  }
+
+  let closedByCase = new Map<string, string[]>();
+  let failedCases = new Map<string, string[]>();
+
+  if (options.only.has("integration")) {
+    if (baselineRequested) {
+      const run = await runCases({
+        cases: integrationCases,
+        mode: "baseline",
+        composition: baselineComposition,
+        workspaceRoot,
+        artifactsDir,
+        reporter: options.reporter,
+        keepTemp: options.keepTemp,
+      });
+      entries.push(...run.entries);
+    }
+    if (realRequested) {
+      if (realComposition === null) {
+        entries.push(
+          makeEntry({
+            id: "REAL:INT-COMPOSITION",
+            title: "Integration matrix against the real composition",
+            layer: "integration",
+            mode: "real",
+            status: "NOT_RUN",
+            owners: ["COORDINATOR"],
+            requirement: "A6 objective 3 — real integration and crash matrix",
+            reason: compositionError ?? "no real composition module",
+            blocking: true,
+            evidence: ["tests/integration/index.ts"],
+          }),
+        );
+        for (const testCase of integrationCases) {
+          entries.push(notRunCaseEntry(testCase, "real", compositionError ?? "no real composition module"));
+        }
+      } else {
+        const run = await runCases({
+          cases: integrationCases,
+          mode: "real",
+          composition: realComposition,
+          workspaceRoot,
+          artifactsDir,
+          reporter: options.reporter,
+          keepTemp: options.keepTemp,
+        });
+        entries.push(...run.entries);
+        closedByCase = run.closedByCase;
+        failedCases = run.failedCases;
+      }
+    }
+  }
+
+  if (options.only.has("e2e") && realRequested) {
+    const discovery = discoverPackagedApp({
+      workspaceRoot,
+      composition: realComposition ?? baselineComposition,
+    });
+    if (realComposition === null) {
+      entries.push(
+        makeEntry({
+          id: "REAL:E2E-COMPOSITION",
+          title: "Packaged Windows E2E against the real composition",
+          layer: "e2e",
+          mode: "real",
+          status: "NOT_RUN",
+          owners: ["COORDINATOR", "A5"],
+          requirement: "A6 objective 4 — packaged Windows E2E",
+          reason: "no real composition module",
+          blocking: true,
+          evidence: ["tests/e2e/index.ts"],
+        }),
+      );
+      for (const testCase of e2eCases) {
+        entries.push(notRunCaseEntry(testCase, "real", "no real composition module"));
+      }
+    } else if (discovery.app === null) {
+      for (const testCase of e2eCases) {
+        entries.push(notRunCaseEntry(testCase, "real", discovery.reason));
+      }
+      entries.push(
+        makeEntry({
+          id: "E2E-PACKAGED-APP",
+          title: "Packaged Windows application discovery",
+          layer: "e2e",
+          mode: "real",
+          status: "NOT_RUN",
+          owners: ["A5", "A6"],
+          requirement: "A6 objective 4 — unsigned packaged Windows E2E",
+          reason: discovery.reason,
+          blocking: true,
+          evidence: ["packages/verification/src/e2e.ts"],
+        }),
+      );
+    } else {
+      const run = await runCases({
+        cases: e2eCases,
+        mode: "real",
+        composition: realComposition,
+        workspaceRoot,
+        artifactsDir,
+        reporter: options.reporter,
+        keepTemp: options.keepTemp,
+      });
+      entries.push(...run.entries);
+      closedByCase = new Map([...closedByCase, ...run.closedByCase]);
+      failedCases = new Map([...failedCases, ...run.failedCases]);
+    }
+  }
+
+  if (options.only.has("performance")) {
+    if (baselineRequested) {
+      const baselineTargetForPerf = await baselineComposition.createTarget({ workspaceRoot });
+      const perf = await runPerformance({
+        mode: "baseline",
+        target: baselineTargetForPerf,
+        composition: baselineComposition,
+        workspaceRoot,
+        artifactsDir,
+      });
+      entries.push(...perf.entries);
+      await writeJson(path.join(artifactsDir, "performance.json"), {
+        generatedAt: new Date().toISOString(),
+        measurements: perf.measurements,
+      });
+    }
+    if (realRequested) {
+      if (realComposition === null) {
+        entries.push(
+          makeEntry({
+            id: "REAL:PERF",
+            title: "Real-composition performance measurements",
+            layer: "performance",
+            mode: "real",
+            status: "NOT_RUN",
+            owners: ["A6"],
+            requirement: "L6 / A6 objective 5 — performance measurements",
+            reason: "no real composition module",
+            blocking: true,
+          }),
+        );
+      } else {
+        const target = await realComposition.createTarget({ workspaceRoot });
+        const perf = await runPerformance({
+          mode: "real",
+          target,
+          composition: realComposition,
+          workspaceRoot,
+          artifactsDir,
+        });
+        entries.push(...perf.entries);
+        await writeJson(path.join(artifactsDir, "performance-real.json"), {
+          generatedAt: new Date().toISOString(),
+          measurements: perf.measurements,
+        });
+      }
+    }
+  }
+
+  // Traceability report: frozen rows + real evidence only.
+  const traceabilityRows = loadTraceability(workspaceRoot);
+  const limitations = loadLimitations(workspaceRoot);
+  const assessment = assessTraceability({
+    rows: traceabilityRows,
+    scenarioResults: routed.map((entry) => ({
+      mode: entry.mode,
+      status: entry.result.status,
+      invariants: entry.result.invariants,
+      id: entry.result.id,
+    })),
+    closedByCase,
+    failedCases,
+  });
+  const uncoveredOrPartial = traceabilityRows.filter(
+    (row) => row.status === "uncovered" || row.status === "partial",
+  );
+  await writeJson(path.join(artifactsDir, "traceability.json"), {
+    generatedAt: new Date().toISOString(),
+    contractVersion: "2.0.0",
+    rows: assessment.map((item) => ({
+      id: item.row.id,
+      frozenStatus: item.row.status,
+      frozenDetail: item.row.statusDetail,
+      owners: item.row.owners,
+      realStatus: item.realStatus,
+      realEvidence: item.realEvidence,
+    })),
+    partialOrUncovered: uncoveredOrPartial.map((row) => ({
+      id: row.id,
+      status: row.status,
+      owners: row.owners,
+      detail: row.statusDetail,
+    })),
+    limitations,
+  });
+  entries.push(
+    makeEntry({
+      id: "TRACEABILITY-REPORT",
+      title: "Frozen traceability rows and implementation owners",
+      layer: "build",
+      mode: "static",
+      status: "PASS",
+      owners: ["A6"],
+      requirement: "A6 objective 2 — record every partial/uncovered frozen row",
+      detail: `${traceabilityRows.length} frozen row(s); ${uncoveredOrPartial.length} partial/uncovered recorded; ${
+        assessment.filter((item) => item.realStatus === "verified").length
+      } verified by real evidence; ${assessment.filter((item) => item.realStatus === "failed").length} failed`,
+      blocking: false,
+      evidence: ["artifacts/verification/traceability.json"],
+    }),
+  );
+
+  const compositionForManifest =
+    realComposition !== null
+      ? {
+          mode: "real" as const,
+          name: realComposition.name,
+          source: realCompositionSource,
+          referenceFakes: false,
+        }
+      : {
+          mode: "baseline" as const,
+          name: baselineComposition.name,
+          source: null,
+          referenceFakes: true,
+        };
+  const manifest = createManifest({
+    entries,
+    workspaceRoot,
+    workspaces,
+    composition: compositionForManifest,
+  });
+  const problems = validateManifest(manifest);
+  if (problems.length > 0) {
+    process.stderr.write(`manifest validation failed:\n${problems.join("\n")}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  const manifestPath = await writeManifest(artifactsDir, manifest);
+  await writeSummary(artifactsDir, manifest);
+
+  const summary = summarize(entries);
+  const failures = entries.filter((entry) => entry.status === "FAIL");
+  const blockingNotRun = entries.filter((entry) => entry.status === "NOT_RUN" && entry.blocking);
+  if (options.reporter === "human") {
+    process.stdout.write(
+      `\nverification: ${summary.pass} pass, ${summary.fail} fail, ${summary.notRun} not-run (${summary.blockingNotRun} blocking), ${summary.notApplicable} not-applicable\n` +
+        `composition: ${compositionForManifest.name} (${compositionForManifest.mode})\n` +
+        `manifest: ${manifestPath}\n`,
+    );
+    if (failures.length > 0) {
+      process.stdout.write(`\nfailures:\n${failures.map((entry) => `  ${entry.id} [${entry.owners.join(", ")}] ${entry.reason ?? ""}`).join("\n")}\n`);
+    }
+    if (blockingNotRun.length > 0) {
+      process.stdout.write(`\nblocking not-run:\n${blockingNotRun.map((entry) => `  ${entry.id} [${entry.owners.join(", ")}] ${entry.reason ?? ""}`).join("\n")}\n`);
+    }
+  } else {
+    process.stdout.write(`${JSON.stringify({ summary, manifest: manifestPath }, null, 2)}\n`);
+  }
+
+  if (summary.fail > 0) process.exitCode = 1;
+  else if (options.strict && summary.blockingNotRun > 0) process.exitCode = 1;
+  else process.exitCode = 0;
+}
+
+function notRunCaseEntry(
+  testCase: VerificationCase,
+  mode: "real",
+  reason: string,
+): VerificationEntry {
+  return makeEntry({
+    id: `REAL:${testCase.id}`,
+    title: testCase.title,
+    layer: testCase.layer,
+    mode,
+    status: "NOT_RUN",
+    owners: [...(testCase.owners ?? ownersForInvariants(testCase.invariants ?? []))],
+    requirement: testCase.requirement,
+    reason,
+    blocking: false,
+    evidence: [testCase.id],
+  });
+}
+
+async function writeJson(file: string, value: unknown): Promise<void> {
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+async function writeSummary(directory: string, manifest: ReturnType<typeof createManifest>): Promise<void> {
+  const lines = [
+    "# Verification run summary",
+    "",
+    `- Generated: ${manifest.generatedAt}`,
+    `- Node/npm: ${manifest.toolchain.node} / ${manifest.toolchain.npm}`,
+    `- Composition: ${manifest.composition.name} (${manifest.composition.mode})`,
+    `- Result: ${manifest.summary.pass} PASS, ${manifest.summary.fail} FAIL, ${manifest.summary.notRun} NOT_RUN (${manifest.summary.blockingNotRun} blocking), ${manifest.summary.notApplicable} NOT_APPLICABLE`,
+    "",
+    "| Status | ID | Owners | Detail |",
+    "|---|---|---|---|",
+    ...manifest.entries.map(
+      (entry) =>
+        `| ${entry.status} | ${entry.id} | ${entry.owners.join(", ")} | ${escapeCell(entry.reason ?? entry.detail ?? entry.requirement)} |`,
+    ),
+    "",
+  ];
+  await writeFile(path.join(directory, "summary.md"), `${lines.join("\n")}\n`, "utf8");
+}
+
+function escapeCell(text: string): string {
+  return text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ").slice(0, 300);
+}
+
+main().catch((error: unknown) => {
+  process.stderr.write(`${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+  process.exitCode = 1;
+});

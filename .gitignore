@@ -1,0 +1,15 @@
+node_modules/
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
+.tmp/
+**/.tmp/
+artifacts/verification/tmp/
+artifacts/verification/.tmp/
+.gate-data/
+test-results/
+playwright-report/
+*.log
+!tests/fixtures/**/*.log
+.DS_Store
+Thumbs.db
