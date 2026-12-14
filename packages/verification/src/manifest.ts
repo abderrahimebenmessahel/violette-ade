@@ -49,6 +49,7 @@ export function createManifest(input: {
   workspaceRoot: string;
   workspaces: readonly WorkspacePackage[];
   composition: VerificationManifest["composition"];
+  run: VerificationManifest["run"];
   now?: Date;
 }): VerificationManifest {
   const check = checkToolchain();
@@ -70,6 +71,7 @@ export function createManifest(input: {
         path: path.relative(input.workspaceRoot, workspace.dir).split(path.sep).join("/"),
       })),
     },
+    run: input.run,
     composition: input.composition,
     summary: summarize(input.entries),
     entries: [...input.entries],
@@ -94,11 +96,15 @@ export function validateManifest(value: unknown): string[] {
     "NOT_RUN",
     "NOT_APPLICABLE",
   ]);
+  let statusesValid = true;
   for (const entry of manifest.entries as VerificationEntry[]) {
     if (typeof entry.id !== "string" || entry.id.length === 0) problems.push("entry without id");
     if (ids.has(entry.id)) problems.push(`duplicate entry id: ${entry.id}`);
     ids.add(entry.id);
-    if (!validStatuses.has(entry.status)) problems.push(`invalid status for ${entry.id}`);
+    if (!validStatuses.has(entry.status)) {
+      statusesValid = false;
+      problems.push(`invalid status for ${entry.id}`);
+    }
     if (entry.status !== "PASS" && entry.reason === null) {
       problems.push(`${entry.id} is ${entry.status} without a reason`);
     }
@@ -106,7 +112,12 @@ export function validateManifest(value: unknown): string[] {
       problems.push(`${entry.id} has no implementation owner`);
     }
   }
-  if (manifest.summary !== undefined) {
+  if (manifest.run === undefined) problems.push("run metadata is missing");
+  else if (typeof manifest.run.id !== "string" || manifest.run.id.length === 0) {
+    problems.push("run.id is missing");
+  }
+  if (manifest.composition === undefined) problems.push("composition metadata is missing");
+  if (manifest.summary !== undefined && statusesValid) {
     const actual = summarize(manifest.entries as VerificationEntry[]);
     for (const key of Object.keys(actual) as Array<keyof ManifestSummary>) {
       if (manifest.summary[key] !== actual[key]) {

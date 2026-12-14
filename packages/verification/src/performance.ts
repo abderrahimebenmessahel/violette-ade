@@ -74,6 +74,11 @@ export async function runPerformance(input: {
     }
     const appendMs = Date.now() - appendStart;
     const metric = await system.sizeMetric();
+    if (metric.rows < 200 || metric.bytes <= 0) {
+      throw new Error(
+        `performance probe observed no durable growth: rows=${metric.rows} bytes=${metric.bytes}`,
+      );
+    }
     await system.dispose();
     system = null;
 
@@ -116,6 +121,9 @@ export async function runPerformance(input: {
     const compileStart = Date.now();
     const compiled = await compileWithDefaults(system, "performance probe");
     const compileMs = Date.now() - compileStart;
+    if (compiled.promptBytes <= 0 || compiled.prompt.length === 0) {
+      throw new Error("performance probe compiled an empty prompt");
+    }
     const compile = measurement(
       "PERF-COMPILE",
       mode,
@@ -289,6 +297,18 @@ export async function runPerformance(input: {
       const recovered = await input.target.create({ dir: crashDir });
       try {
         const recoveryMs = Date.now() - recoveryStart;
+        // Prove the configured crash actually left an unresolved outcome; an
+        // ordinary validation error is not a crash measurement.
+        const recoveredEvents = await recovered.events();
+        const unknown = recoveredEvents.filter(
+          (event) => event.type === "tool.outcome_unknown",
+        );
+        const aborted = recoveredEvents.filter((event) => event.type === "tool.aborted");
+        if (unknown.length === 0 && aborted.length === 0) {
+          throw new Error(
+            "the configured crash point did not produce a durable outcome_unknown or aborted row",
+          );
+        }
         const recovery = measurement(
           "PERF-RECOVERY",
           mode,

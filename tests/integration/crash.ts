@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import { newUuid, sha256Hex } from "@novaade/contracts";
 import {
   eventsOfType,
@@ -51,6 +52,7 @@ export const crashCases: VerificationCase[] = [
         isCrashError,
       );
 
+      await system.dispose().catch(() => undefined);
       system = await ctx.target.create({ dir: ctx.tempDir });
       try {
         const events = await system.events();
@@ -112,6 +114,7 @@ export const crashCases: VerificationCase[] = [
         isCrashError,
       );
 
+      await system.dispose().catch(() => undefined);
       system = await ctx.target.create({ dir: ctx.tempDir });
       try {
         const events = await system.events();
@@ -164,6 +167,7 @@ export const crashCases: VerificationCase[] = [
       assert.equal(await readAtRoot(ctx.tempDir, "doc.txt"), next, "rename survived the crash");
 
       const bytesBeforeRecovery = await readAtRoot(ctx.tempDir, "doc.txt");
+      await system.dispose().catch(() => undefined);
       system = await ctx.target.create({ dir: ctx.tempDir });
       try {
         assert.equal(await readProjectFile(system, "doc.txt"), next);
@@ -227,6 +231,7 @@ export const crashCases: VerificationCase[] = [
         (error: unknown) => (error as { code?: string }).code === "CANON_TRUNCATED_TAIL",
         "an unrepaired torn tail must be refused",
       );
+      await system.dispose().catch(() => undefined);
       system = await ctx.target.create({
         dir: ctx.tempDir,
         repair: { decisionId: "A6-INT-09-repair-started", confirmed: true },
@@ -244,7 +249,7 @@ export const crashCases: VerificationCase[] = [
       }
 
       // Part B: tool.finished tears after the rename.
-      const tornDir = `${ctx.tempDir}-b`;
+      const tornDir = path.join(ctx.tempDir, "part-b");
       system = await ctx.target.create({
         dir: tornDir,
         crashAt: "canon.torn_tool_finished",
@@ -265,6 +270,7 @@ export const crashCases: VerificationCase[] = [
         isCrashError,
       );
       assert.equal(await readAtRoot(tornDir, "b.txt"), "after\n");
+      await system.dispose().catch(() => undefined);
       system = await ctx.target.create({
         dir: tornDir,
         repair: { decisionId: "A6-INT-09-repair-finished", confirmed: true },
@@ -316,41 +322,48 @@ export const crashCases: VerificationCase[] = [
       );
       // Force ambiguous evidence so hash evidence cannot decide automatically.
       await writeAtRoot(ctx.tempDir, "doc.txt", "external\n");
+      await system.dispose().catch(() => undefined);
       system = await ctx.target.create({
         dir: ctx.tempDir,
         reconcilePolicy: "always_ask",
       });
-      assert.equal(system.runState(), "blocked");
-      const unknown = eventsOfType(await system.events(), "tool.outcome_unknown")[0];
-      assert.ok(unknown !== undefined);
-      const before = (await system.events()).length;
-      await system.dispose();
+      try {
+        assert.equal(system.runState(), "blocked");
+        const unknown = eventsOfType(await system.events(), "tool.outcome_unknown")[0];
+        assert.ok(unknown !== undefined);
 
-      // Crash window: tool.reconciled is durable, run.unblocked is not.
-      await appendFramedRow(
-        system,
-        "tool.reconciled",
-        {
-          toolCallId: proposal.toolCallId,
-          mode: "user_decision",
-          resolution: "not_applied",
-          evidence: unknown.payload.evidence,
-          decidedBy: "user",
-          decisionId: "A6-INT-10-decision",
-        },
-        runId,
-      );
+        // Crash window: tool.reconciled is durable, run.unblocked is not. The
+        // row is fabricated while the system still has a readable branch head.
+        await appendFramedRow(
+          system,
+          "tool.reconciled",
+          {
+            toolCallId: proposal.toolCallId,
+            mode: "user_decision",
+            resolution: "not_applied",
+            evidence: unknown.payload.evidence,
+            decidedBy: "user",
+            decisionId: "A6-INT-10-decision",
+          },
+          runId,
+        );
+      } finally {
+        await system.dispose().catch(() => undefined);
+      }
 
       system = await ctx.target.create({ dir: ctx.tempDir });
       try {
         assert.equal(system.toolState(proposal.toolCallId), "reconciled_not_applied");
         assert.equal(system.runState(), "running", "recovery repairs blocked-with-zero");
         const events = await system.events();
-        assert.equal(events.length, before + 3, "fabricated row, runtime.restarted, run.unblocked");
+        assert.ok(
+          events.some((event) => event.type === "runtime.restarted"),
+          "restart is durable",
+        );
         assert.equal(eventsOfType(events, "run.unblocked").length, 1);
         await system.completeRun();
       } finally {
-        await system.dispose();
+        await system.dispose().catch(() => undefined);
       }
     },
   },

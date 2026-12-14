@@ -13,13 +13,15 @@
  * Baseline (frozen reference fakes) and real results are separate manifest
  * entries. A real row is never promoted from a baseline pass.
  */
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { runCases } from "../cases.js";
 import { createReferenceComposition } from "../composition/reference.js";
-import { loadRealComposition } from "../composition/load.js";
+import { assertRealTarget, loadRealComposition } from "../composition/load.js";
 import {
   baselineTarget,
   runFrozenConformance,
@@ -69,6 +71,15 @@ interface Options {
   reporter: "human" | "json";
   keepTemp: boolean;
   scenarioTimeoutMs: number;
+  caseTimeoutMs: number;
+}
+
+function takeValue(argv: readonly string[], index: number, flag: string): string {
+  const value = argv[index];
+  if (value === undefined || value.startsWith("--")) {
+    throw new Error(`${flag} requires a value`);
+  }
+  return value;
 }
 
 function parseOptions(argv: readonly string[]): Options {
@@ -81,14 +92,14 @@ function parseOptions(argv: readonly string[]): Options {
   let reporter: "human" | "json" = "human";
   let keepTemp = false;
   let scenarioTimeoutMs = 180_000;
+  let caseTimeoutMs = 300_000;
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === undefined) break;
     switch (arg) {
       case "--only": {
-        const value = argv[index + 1];
-        if (value === undefined) throw new Error("--only requires a value");
+        const value = takeValue(argv, index + 1, "--only");
         for (const token of value.split(",")) {
           const name = token.trim() as LayerName;
           if (!ALL_LAYERS.includes(name)) throw new Error(`unknown layer: ${token}`);
@@ -98,7 +109,7 @@ function parseOptions(argv: readonly string[]): Options {
         break;
       }
       case "--mode": {
-        const value = argv[index + 1];
+        const value = takeValue(argv, index + 1, "--mode");
         if (value !== "auto" && value !== "baseline" && value !== "real") {
           throw new Error("--mode must be auto, baseline, or real");
         }
@@ -107,11 +118,11 @@ function parseOptions(argv: readonly string[]): Options {
         break;
       }
       case "--composition":
-        compositionPath = argv[index + 1] ?? null;
+        compositionPath = takeValue(argv, index + 1, "--composition");
         index += 1;
         break;
       case "--out":
-        outDir = argv[index + 1] ?? outDir;
+        outDir = takeValue(argv, index + 1, "--out");
         index += 1;
         break;
       case "--strict":
@@ -122,7 +133,7 @@ function parseOptions(argv: readonly string[]): Options {
         reporter = "json";
         break;
       case "--reporter": {
-        const value = argv[index + 1];
+        const value = takeValue(argv, index + 1, "--reporter");
         if (value !== "human" && value !== "json") throw new Error("--reporter must be human or json");
         reporter = value;
         index += 1;
@@ -131,10 +142,24 @@ function parseOptions(argv: readonly string[]): Options {
       case "--keep-temp":
         keepTemp = true;
         break;
-      case "--scenario-timeout-ms":
-        scenarioTimeoutMs = Number(argv[index + 1] ?? scenarioTimeoutMs);
+      case "--scenario-timeout-ms": {
+        const value = Number(takeValue(argv, index + 1, "--scenario-timeout-ms"));
+        if (!Number.isFinite(value) || value <= 0) {
+          throw new Error("--scenario-timeout-ms must be a positive number");
+        }
+        scenarioTimeoutMs = value;
         index += 1;
         break;
+      }
+      case "--case-timeout-ms": {
+        const value = Number(takeValue(argv, index + 1, "--case-timeout-ms"));
+        if (!Number.isFinite(value) || value <= 0) {
+          throw new Error("--case-timeout-ms must be a positive number");
+        }
+        caseTimeoutMs = value;
+        index += 1;
+        break;
+      }
       case "--help":
       case "-h":
         printHelp();
@@ -155,6 +180,7 @@ function parseOptions(argv: readonly string[]): Options {
     reporter,
     keepTemp,
     scenarioTimeoutMs,
+    caseTimeoutMs,
   };
 }
 
@@ -171,6 +197,7 @@ function printHelp(): void {
   --reporter human|json
   --keep-temp                                               preserve per-case temp dirs
   --scenario-timeout-ms <ms>                                per frozen scenario (default 180000)
+  --case-timeout-ms <ms>                                    per integration/E2E case (default 300000)
 `,
   );
 }
@@ -228,6 +255,8 @@ async function main(): Promise<void> {
   const baselineComposition = createReferenceComposition(workspaceRoot);
   let realComposition: SkeletonComposition | null = null;
   let realCompositionSource: string | null = null;
+  let realTarget: import("@novaade/conformance").ConformanceTarget | null = null;
+  let realTargetName: string | null = null;
   let compositionError: string | null = null;
   if (options.mode !== "baseline") {
     try {
@@ -235,8 +264,15 @@ async function main(): Promise<void> {
         workspaceRoot,
         explicitPath: options.compositionPath,
       });
-      realComposition = resolved?.composition ?? null;
-      realCompositionSource = resolved?.source ?? null;
+      if (resolved !== null) {
+        const candidate = resolved.composition;
+        const target = await candidate.createTarget({ workspaceRoot });
+        assertRealTarget(target, resolved.source ?? candidate.name);
+        realComposition = candidate;
+        realCompositionSource = resolved.source;
+        realTarget = target;
+        realTargetName = target.name;
+      }
     } catch (error) {
       compositionError = error instanceof Error ? error.message : String(error);
       entries.push(
@@ -325,10 +361,10 @@ async function main(): Promise<void> {
         }),
       );
     } else {
-      const target = await realComposition.createTarget({ workspaceRoot });
+      if (realTarget === null) throw new Error("real composition has no target");
       const run = await runFrozenConformance({
         mode: "real",
-        target,
+        target: realTarget,
         artifactsDir,
         timeoutMs: options.scenarioTimeoutMs,
       });
@@ -371,6 +407,7 @@ async function main(): Promise<void> {
         artifactsDir,
         reporter: options.reporter,
         keepTemp: options.keepTemp,
+        caseTimeoutMs: options.caseTimeoutMs,
       });
       entries.push(...run.entries);
     }
@@ -394,20 +431,39 @@ async function main(): Promise<void> {
           entries.push(notRunCaseEntry(testCase, "real", compositionError ?? "no real composition module"));
         }
       } else {
+        if (realTarget === null) throw new Error("real composition has no target");
         const run = await runCases({
           cases: integrationCases,
           mode: "real",
           composition: realComposition,
+          target: realTarget,
           workspaceRoot,
           artifactsDir,
           reporter: options.reporter,
           keepTemp: options.keepTemp,
+          caseTimeoutMs: options.caseTimeoutMs,
         });
         entries.push(...run.entries);
         closedByCase = run.closedByCase;
         failedCases = run.failedCases;
       }
     }
+  }
+
+  if (options.only.has("e2e") && !realRequested) {
+    entries.push(
+      makeEntry({
+        id: "E2E-BASELINE",
+        title: "Packaged Windows E2E requires real mode",
+        layer: "e2e",
+        mode: "baseline",
+        status: "NOT_APPLICABLE",
+        owners: ["A6"],
+        requirement: "A6 objective 4 — packaged Windows E2E",
+        reason: "the baseline reference fakes have no packaged application; use --mode real",
+        blocking: false,
+      }),
+    );
   }
 
   if (options.only.has("e2e") && realRequested) {
@@ -434,8 +490,9 @@ async function main(): Promise<void> {
         entries.push(notRunCaseEntry(testCase, "real", "no real composition module"));
       }
     } else if (discovery.app === null) {
+      const windows = process.platform === "win32";
       for (const testCase of e2eCases) {
-        entries.push(notRunCaseEntry(testCase, "real", discovery.reason));
+        entries.push(notRunCaseEntry(testCase, "real", discovery.reason, windows));
       }
       entries.push(
         makeEntry({
@@ -443,23 +500,26 @@ async function main(): Promise<void> {
           title: "Packaged Windows application discovery",
           layer: "e2e",
           mode: "real",
-          status: "NOT_RUN",
+          status: windows ? "NOT_RUN" : "NOT_APPLICABLE",
           owners: ["A5", "A6"],
           requirement: "A6 objective 4 — unsigned packaged Windows E2E",
           reason: discovery.reason,
-          blocking: true,
+          blocking: windows,
           evidence: ["packages/verification/src/e2e.ts"],
         }),
       );
     } else {
+      if (realTarget === null) throw new Error("real composition has no target");
       const run = await runCases({
         cases: e2eCases,
         mode: "real",
         composition: realComposition,
+        target: realTarget,
         workspaceRoot,
         artifactsDir,
         reporter: options.reporter,
         keepTemp: options.keepTemp,
+        caseTimeoutMs: options.caseTimeoutMs,
       });
       entries.push(...run.entries);
       closedByCase = new Map([...closedByCase, ...run.closedByCase]);
@@ -499,10 +559,10 @@ async function main(): Promise<void> {
           }),
         );
       } else {
-        const target = await realComposition.createTarget({ workspaceRoot });
+        if (realTarget === null) throw new Error("real composition has no target");
         const perf = await runPerformance({
           mode: "real",
-          target,
+          target: realTarget,
           composition: realComposition,
           workspaceRoot,
           artifactsDir,
@@ -513,6 +573,34 @@ async function main(): Promise<void> {
           measurements: perf.measurements,
         });
       }
+    }
+  }
+
+  // Every selected layer must have produced at least one entry. This prevents
+  // `--only <layer>` from returning a green manifest that never mentions it.
+  const layerGroups: Record<LayerName, string[]> = {
+    conformance: ["conformance-baseline", "conformance-real"],
+    integration: ["integration"],
+    e2e: ["e2e"],
+    security: ["security"],
+    performance: ["performance"],
+  };
+  for (const layer of options.only) {
+    const produced = entries.some((entry) => layerGroups[layer].includes(entry.layer));
+    if (!produced) {
+      entries.push(
+        makeEntry({
+          id: `LAYER-MISSING:${layer}`,
+          title: `Selected layer ${layer} produced no evidence`,
+          layer: "build",
+          mode: "static",
+          status: "FAIL",
+          owners: ["A6"],
+          requirement: "A6 verification topology — every requested layer is executed or explicitly reported",
+          reason: `--only ${layer} selected but no entry with layer ${layerGroups[layer].join("/")} was produced`,
+          blocking: true,
+        }),
+      );
     }
   }
 
@@ -552,19 +640,53 @@ async function main(): Promise<void> {
     })),
     limitations,
   });
+  const expectedPartialOrUncovered = [
+    "TOOL-11",
+    "FS-9",
+    "REC-14",
+    "CANON-1c",
+    "CANON-5",
+    "CANON-13",
+    "TRANS-1",
+    "TRANS-12",
+    "AGENT-6",
+    "RPC-7",
+  ].sort();
+  const actualPartialOrUncovered = uncoveredOrPartial.map((row) => row.id).sort();
+  const traceabilityProblems: string[] = [];
+  if (traceabilityRows.length !== 153) {
+    traceabilityProblems.push(
+      `expected 153 frozen rows, parsed ${traceabilityRows.length}`,
+    );
+  }
+  if (actualPartialOrUncovered.join(",") !== expectedPartialOrUncovered.join(",")) {
+    traceabilityProblems.push(
+      `partial/uncovered rows changed: ${actualPartialOrUncovered.join(", ") || "none"}`,
+    );
+  }
+  const realFailed = assessment.filter((item) => item.realStatus === "failed");
+  if (realFailed.length > 0) {
+    traceabilityProblems.push(
+      `real evidence failed for ${realFailed.map((item) => item.row.id).join(", ")}`,
+    );
+  }
   entries.push(
     makeEntry({
       id: "TRACEABILITY-REPORT",
       title: "Frozen traceability rows and implementation owners",
       layer: "build",
       mode: "static",
-      status: "PASS",
+      status: traceabilityProblems.length === 0 ? "PASS" : "FAIL",
       owners: ["A6"],
       requirement: "A6 objective 2 — record every partial/uncovered frozen row",
-      detail: `${traceabilityRows.length} frozen row(s); ${uncoveredOrPartial.length} partial/uncovered recorded; ${
-        assessment.filter((item) => item.realStatus === "verified").length
-      } verified by real evidence; ${assessment.filter((item) => item.realStatus === "failed").length} failed`,
-      blocking: false,
+      ...(traceabilityProblems.length === 0
+        ? {
+            detail: `${traceabilityRows.length} frozen row(s); ${uncoveredOrPartial.length} partial/uncovered recorded; ${
+              assessment.filter((item) => item.realStatus === "verified").length
+            } verified by real evidence; 0 failed`,
+          }
+        : { reason: traceabilityProblems.join("; ") }),
+      blocking: traceabilityProblems.length > 0,
       evidence: ["artifacts/verification/traceability.json"],
     }),
   );
@@ -576,18 +698,27 @@ async function main(): Promise<void> {
           name: realComposition.name,
           source: realCompositionSource,
           referenceFakes: false,
+          targetName: realTargetName,
         }
       : {
           mode: "baseline" as const,
           name: baselineComposition.name,
           source: null,
           referenceFakes: true,
+          targetName: baselineTarget().name,
         };
   const manifest = createManifest({
     entries,
     workspaceRoot,
     workspaces,
     composition: compositionForManifest,
+    run: {
+      id: randomUUID(),
+      mode: options.mode,
+      selectedLayers: [...options.only].sort(),
+      gitHead: gitHead(workspaceRoot),
+      dirty: gitDirty(workspaceRoot),
+    },
   });
   const problems = validateManifest(manifest);
   if (problems.length > 0) {
@@ -602,9 +733,20 @@ async function main(): Promise<void> {
   const failures = entries.filter((entry) => entry.status === "FAIL");
   const blockingNotRun = entries.filter((entry) => entry.status === "NOT_RUN" && entry.blocking);
   if (options.reporter === "human") {
+    const modeLine = (["baseline", "real", "static"] as const)
+      .map((mode) => {
+        const entriesForMode = entries.filter((entry) => entry.mode === mode);
+        if (entriesForMode.length === 0) return null;
+        const counts = summarize(entriesForMode);
+        return `${mode}: ${counts.pass} pass, ${counts.fail} fail, ${counts.notRun} not-run (${counts.blockingNotRun} blocking), ${counts.notApplicable} n/a`;
+      })
+      .filter((line): line is string => line !== null)
+      .join(" | ");
     process.stdout.write(
       `\nverification: ${summary.pass} pass, ${summary.fail} fail, ${summary.notRun} not-run (${summary.blockingNotRun} blocking), ${summary.notApplicable} not-applicable\n` +
-        `composition: ${compositionForManifest.name} (${compositionForManifest.mode})\n` +
+        `modes: ${modeLine}\n` +
+        `run: ${manifest.run.id} (${manifest.run.mode}; layers ${manifest.run.selectedLayers.join(",")}; git ${manifest.run.gitHead ?? "unknown"}${manifest.run.dirty ? ", dirty" : ""})\n` +
+        `composition: ${compositionForManifest.name} (${compositionForManifest.mode}; target ${compositionForManifest.targetName ?? "n/a"})\n` +
         `manifest: ${manifestPath}\n`,
     );
     if (failures.length > 0) {
@@ -614,7 +756,9 @@ async function main(): Promise<void> {
       process.stdout.write(`\nblocking not-run:\n${blockingNotRun.map((entry) => `  ${entry.id} [${entry.owners.join(", ")}] ${entry.reason ?? ""}`).join("\n")}\n`);
     }
   } else {
-    process.stdout.write(`${JSON.stringify({ summary, manifest: manifestPath }, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ summary, run: manifest.run, manifest: manifestPath }, null, 2)}\n`,
+    );
   }
 
   if (summary.fail > 0) process.exitCode = 1;
@@ -626,6 +770,7 @@ function notRunCaseEntry(
   testCase: VerificationCase,
   mode: "real",
   reason: string,
+  blocking = false,
 ): VerificationEntry {
   return makeEntry({
     id: `REAL:${testCase.id}`,
@@ -636,7 +781,7 @@ function notRunCaseEntry(
     owners: [...(testCase.owners ?? ownersForInvariants(testCase.invariants ?? []))],
     requirement: testCase.requirement,
     reason,
-    blocking: false,
+    blocking: blocking && testCase.blockingNotRun !== false,
     evidence: [testCase.id],
   });
 }
@@ -646,20 +791,53 @@ async function writeJson(file: string, value: unknown): Promise<void> {
   await writeFile(file, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
+function gitHead(root: string): string | null {
+  const result = spawnSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+    shell: false,
+    windowsHide: true,
+    timeout: 15_000,
+  });
+  return result.status === 0 ? String(result.stdout).trim() : null;
+}
+
+function gitDirty(root: string): boolean | null {
+  const result = spawnSync("git", ["status", "--porcelain"], {
+    cwd: root,
+    encoding: "utf8",
+    shell: false,
+    windowsHide: true,
+    timeout: 15_000,
+  });
+  if (result.status !== 0) return null;
+  // The evidence run rewrites artifacts/verification; that is not source dirt.
+  // Porcelain lines are "XY <path>" (the path starts at index 3 before trim).
+  const lines = String(result.stdout)
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .filter((line) => {
+      const pathPart = line.length > 3 ? line.slice(3).trim() : "";
+      return !pathPart.startsWith("artifacts/verification/");
+    });
+  return lines.length > 0;
+}
+
 async function writeSummary(directory: string, manifest: ReturnType<typeof createManifest>): Promise<void> {
   const lines = [
     "# Verification run summary",
     "",
+    `- Run: ${manifest.run.id} (mode ${manifest.run.mode}; layers ${manifest.run.selectedLayers.join(",")}; git ${manifest.run.gitHead ?? "unknown"}${manifest.run.dirty ? ", dirty" : ""})`,
     `- Generated: ${manifest.generatedAt}`,
     `- Node/npm: ${manifest.toolchain.node} / ${manifest.toolchain.npm}`,
-    `- Composition: ${manifest.composition.name} (${manifest.composition.mode})`,
+    `- Composition: ${manifest.composition.name} (${manifest.composition.mode}; target ${manifest.composition.targetName ?? "n/a"}; reference fakes: ${String(manifest.composition.referenceFakes)})`,
     `- Result: ${manifest.summary.pass} PASS, ${manifest.summary.fail} FAIL, ${manifest.summary.notRun} NOT_RUN (${manifest.summary.blockingNotRun} blocking), ${manifest.summary.notApplicable} NOT_APPLICABLE`,
     "",
-    "| Status | ID | Owners | Detail |",
-    "|---|---|---|---|",
+    "| Status | Mode | ID | Owners | Detail |",
+    "|---|---|---|---|---|",
     ...manifest.entries.map(
       (entry) =>
-        `| ${entry.status} | ${entry.id} | ${entry.owners.join(", ")} | ${escapeCell(entry.reason ?? entry.detail ?? entry.requirement)} |`,
+        `| ${entry.status} | ${entry.mode} | ${entry.id} | ${entry.owners.join(", ")} | ${escapeCell(entry.reason ?? entry.detail ?? entry.requirement)} |`,
     ),
     "",
   ];

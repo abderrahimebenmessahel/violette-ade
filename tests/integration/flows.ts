@@ -283,7 +283,16 @@ export const flowCases: VerificationCase[] = [
         assert.equal(eventsOfType(events, "run.cancelled").length, 1);
         // Cancellation is idempotent: a new command ID against a terminal run is a no-op.
         await system.cancel({ reason: "again" });
-        assert.equal((await system.events()).filter((event) => event.type === "run.cancelled").length, 1);
+        const afterSecondCancel = await system.events();
+        assert.equal(
+          afterSecondCancel.filter((event) => event.type === "run.cancel_requested").length,
+          1,
+          "a duplicate cancel does not append a second cancel request",
+        );
+        assert.equal(
+          afterSecondCancel.filter((event) => event.type === "run.cancelled").length,
+          1,
+        );
       } finally {
         await system.dispose();
       }

@@ -46,6 +46,25 @@ export async function runFrozenConformance(input: {
   const prefix = input.mode === "baseline" ? "CONF-BASE" : "CONF-REAL";
   const layer = input.mode === "baseline" ? "conformance-baseline" : "conformance-real";
 
+  // A scenario silently disappearing from the frozen export would shrink
+  // coverage without failing anything. The pack is frozen at 46 scenarios.
+  if (scenarios.length !== 46) {
+    entries.push(
+      makeEntry({
+        id: `${prefix}:SCENARIO-COUNT`,
+        title: "Frozen scenario count",
+        layer,
+        mode: input.mode,
+        status: "FAIL",
+        owners: ["A6"],
+        requirement: "docs/contracts/TRACEABILITY.md — 46 frozen scenarios",
+        reason: `expected 46 frozen scenarios, found ${scenarios.length}`,
+        blocking: true,
+        evidence: ["packages/conformance/src/scenarios/index.ts"],
+      }),
+    );
+  }
+
   for (const scenario of scenarios) {
     const started = Date.now();
     const result = await runOne(scenario, input.target, baseDir, timeoutMs);
@@ -139,7 +158,9 @@ function toEntry(input: {
       requirement: `docs/contracts/TRACEABILITY.md — scenario ${input.scenarioId} (${input.invariants.join(", ")})`,
       reason: result.reason ?? "scenario skipped without a reason",
       durationMs: input.durationMs,
-      blocking: false,
+      // A real target that cannot run a required frozen scenario has not
+      // produced the evidence; optional capabilities are never a strict pass.
+      blocking: input.mode === "real",
       evidence: [`frozen scenario:${input.scenarioId}`],
     });
   }

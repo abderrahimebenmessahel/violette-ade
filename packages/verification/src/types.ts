@@ -71,12 +71,20 @@ export interface VerificationManifest {
     root: string;
     packages: Array<{ name: string; version: string; path: string }>;
   };
+  run: {
+    id: string;
+    mode: "auto" | "baseline" | "real";
+    selectedLayers: string[];
+    gitHead: string | null;
+    dirty: boolean | null;
+  };
   composition: {
     mode: "baseline" | "real";
     name: string;
     source: string | null;
-    /** True only for the frozen reference fakes. Never used as real evidence. */
+    /** True when the composed target is the frozen reference target. */
     referenceFakes: boolean;
+    targetName: string | null;
   };
   summary: ManifestSummary;
   entries: VerificationEntry[];
@@ -122,6 +130,11 @@ export interface VerificationCase {
   /** Frozen traceability rows this case fully closes when it passes on the real implementation. */
   closes?: readonly string[];
   requires?: CaseRequires;
+  /**
+   * Set false only for a documented contract issue that cannot pass. A real-mode
+   * NOT_RUN is blocking by default so `--strict` cannot green by omission.
+   */
+  blockingNotRun?: boolean;
   run(context: CaseContext): Promise<void>;
 }
 

@@ -27,12 +27,16 @@ export interface RunCasesInput {
   cases: readonly VerificationCase[];
   mode: "baseline" | "real";
   composition: SkeletonComposition;
+  /** Already-created/validated target; the runner creates one when absent. */
+  target?: ConformanceTarget;
   workspaceRoot: string;
   artifactsDir: string;
   /** Case ids to run; empty/undefined runs all. */
   only?: readonly string[] | undefined;
   reporter?: "json" | "human";
   keepTemp?: boolean;
+  /** Wall-clock bound per case. A hung target is a FAIL, not an eternal CI job. */
+  caseTimeoutMs?: number;
 }
 
 export async function runCases(input: RunCasesInput): Promise<CaseRunResult> {
@@ -41,7 +45,9 @@ export async function runCases(input: RunCasesInput): Promise<CaseRunResult> {
   const failedCases = new Map<string, string[]>();
   const only = input.only !== undefined && input.only.length > 0 ? new Set(input.only) : null;
 
-  const target = await input.composition.createTarget({ workspaceRoot: input.workspaceRoot });
+  const target =
+    input.target ??
+    (await input.composition.createTarget({ workspaceRoot: input.workspaceRoot }));
   for (const testCase of input.cases) {
     if (only !== null && !only.has(testCase.id)) continue;
     const started = Date.now();
@@ -89,6 +95,7 @@ async function runOne(
     mode: input.mode,
     owners,
     requirement: testCase.requirement,
+    // FAIL blocks in real mode; PASS ignores it; NOT_RUN is refined below.
     blocking: input.mode === "real",
     evidence: [testCase.id] as string[],
   };
@@ -99,7 +106,8 @@ async function runOne(
       ...base,
       status: "NOT_RUN",
       reason: unmet,
-      blocking: false,
+      // A real target missing a required capability/hook must not pass --strict.
+      blocking: input.mode === "real" && testCase.blockingNotRun !== false,
     });
   }
 
@@ -122,25 +130,33 @@ async function runOne(
   };
 
   try {
-    await testCase.run(context);
-    if (input.keepTemp !== true) await rm(tempDir, { recursive: true, force: true });
+    const timeoutMs = input.caseTimeoutMs ?? 300_000;
+    await withTimeout(testCase.run(context), timeoutMs, testCase.id);
+    if (input.keepTemp !== true) {
+      await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+    }
     return makeEntry({ ...base, status: "PASS" });
   } catch (error) {
     if (error instanceof CaseNotRun) {
-      if (input.keepTemp !== true) await rm(tempDir, { recursive: true, force: true });
+      if (input.keepTemp !== true) {
+        await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+      }
       return makeEntry({
         ...base,
         status: "NOT_RUN",
         reason: error.message,
-        blocking: false,
+        blocking: input.mode === "real" && testCase.blockingNotRun !== false,
       });
     }
     if (error instanceof CaseNotApplicable) {
-      if (input.keepTemp !== true) await rm(tempDir, { recursive: true, force: true });
+      if (input.keepTemp !== true) {
+        await rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+      }
       return makeEntry({
         ...base,
         status: "NOT_APPLICABLE",
         reason: error.message,
+        blocking: false,
       });
     }
     const stack =
@@ -157,6 +173,29 @@ async function runOne(
       evidence: [testCase.id, `temp:${tempDir}`],
     });
   }
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  label: string,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`case ${label} exceeded ${timeoutMs} ms`));
+    }, timeoutMs);
+    timer.unref?.();
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 function caseOwners(testCase: VerificationCase): ImplementationOwner[] {

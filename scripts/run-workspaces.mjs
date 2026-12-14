@@ -47,7 +47,16 @@ const workspaces = expandPatterns(rootJson.workspaces ?? [])
   .filter((directory) => existsSync(path.join(directory, "package.json")))
   .map((directory) => {
     const manifest = readJson(path.join(directory, "package.json"));
-    return { directory, manifest, name: manifest.name };
+    return {
+      directory,
+      manifest,
+      name: manifest.name,
+      relativeDir: path.relative(root, directory).split(path.sep).join("/"),
+      scripts:
+        typeof manifest.scripts === "object" && manifest.scripts !== null
+          ? manifest.scripts
+          : {},
+    };
   })
   .filter((entry) => typeof entry.name === "string");
 
@@ -91,6 +100,18 @@ const npmCli =
   path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
 
 for (const name of order) {
+  const entry = byName.get(name);
+  if (
+    script === "package" &&
+    entry !== undefined &&
+    entry.relativeDir.startsWith("apps/") &&
+    entry.scripts.package === undefined
+  ) {
+    console.error(
+      `[workspaces] ${name} is an app but has no "package" script; packaged E2E cannot pass by omission`,
+    );
+    process.exit(1);
+  }
   const result = spawnSync(
     process.execPath,
     [npmCli, "run", script, "--workspace", name, "--if-present"],

@@ -23,7 +23,7 @@ passing baseline run is not production evidence and is never promoted to one.
 | Build orchestration | `scripts/run-workspaces.mjs` discovers workspaces, topologically sorts local dependency edges, runs each package’s `typecheck`/`build` with `--if-present`. Absent A1–A5 packages are absent, not hard-coded. |
 | Clean install | `npm run clean:install` removes dependencies/build output, then `npm ci` against the committed lockfile. |
 | A6 library | `packages/verification` (compiled to JS): manifest/status model, workspace discovery, composition loader, frozen-conformance runner, case runner, pipe client + backpressure probe, packaged-E2E driver, static security scans, performance measurements, CLI. |
-| Executable cases | `tests/integration` (16 cases), `tests/e2e` (8 cases), `tests/unit` (19 `node:test` self-tests), `tests/support`. |
+| Executable cases | `tests/integration` (16 cases), `tests/e2e` (8 cases), `tests/unit` (21 `node:test` self-tests), `tests/support`. |
 | CI | `.github/workflows/walking-skeleton-verification.yml` (Windows, pinned Node/npm, standard MSVC/SDK assertion, no prebuilt fallback, unsigned packaging, strict dispatch input, artifact upload). |
 | Evidence | `artifacts/verification/{manifest,summary,traceability,security,performance}.json/md` produced by the recorded run. |
 
@@ -42,10 +42,11 @@ All commands were run after `npm run clean:install` on the pinned toolchain.
 | `npm ci --no-audit --no-fund` | pass; `added 18 packages`; `EBADENGINE` warnings because frozen manifests say `node >= 24` (risk R1) |
 | `npm run typecheck` | pass, all 5 discovered workspaces |
 | `npm run test:conformance` | **71/71** main conformance tests pass, **30/30** adversarial regression tests pass, 0 fail, 0 skipped |
-| `npm run test:unit` | **19/19** A6 harness self-tests pass |
-| `npm run verify` (auto: baseline + real-if-present) | exit 0; **72 PASS, 0 FAIL, 30 NOT_RUN (4 blocking), 1 NOT_APPLICABLE** |
+| `npm run test:unit` | **21/21** A6 harness self-tests pass |
+| `npm run verify` (auto: baseline + real-if-present) | exit 0; **72 PASS, 0 FAIL, 30 NOT_RUN (4 blocking), 1 NOT_APPLICABLE**; baseline 66 PASS, real 0 PASS/29 NOT_RUN, static 6 PASS |
 | `node packages/verification/dist/cli/verify.js --only integration --strict` | exit 1 as designed: no real composition → blocking `REAL:INT-COMPOSITION` |
 | `python -c "yaml.safe_load(...)"` on the new workflow | valid YAML |
+| Manifest provenance | `run.id`, requested mode, selected layers, `gitHead`, and `dirty` (evidence changes excluded) are recorded so the result can be tied to a revision |
 | GitHub Actions execution of the workflow | **NOT_RUN** — not executed in this worktree; no claim of a green CI run |
 | `npm run verify:release` | **NOT_RUN** by design until the coordinator supplies the real composition; strict mode would fail on the four blocking NOT_RUN layers |
 
@@ -55,9 +56,10 @@ manifest also records the frozen **71/71** main suite and **30/30** adversarial 
 shrinking suite is a failure.
 Baseline integration matrix: **14 PASS, 1 NOT_RUN (contract issue), 1 NOT_APPLICABLE**.
 
-The real-composition code path was separately exercised with a temporary wrapper around
-the frozen target (46/46 real conformance PASS), then deleted. That was a harness
-self-check, **not implementation evidence**, and it is not in the committed manifest.
+The real-composition code path is exercised only when a real module is supplied. During
+development a temporary wrapper was used before target-identity rejection was added; it
+was deleted and is not in the committed evidence. The loader now refuses the frozen
+reference target on the real path, so such a wrapper cannot be accepted as real evidence.
 
 ---
 
@@ -80,7 +82,7 @@ packages/verification/       A6 library (compiled JS)
 tests/                       verification-tests workspace (compiled JS)
   integration/               16 model/tool/crash/restart/backpressure cases
   e2e/                       8 packaged Windows cases
-  unit/                      19 manifest/traceability/workspace/composition tests
+  unit/                      21 manifest/traceability/workspace/composition tests
 artifacts/verification/      committed evidence from the recorded run
 ```
 
@@ -89,13 +91,19 @@ Statuses are closed and honest:
 - `PASS` — an executable check ran and passed.
 - `FAIL` — an executable check ran and failed; routed to an implementation owner.
 - `NOT_RUN` — the check did not run (missing composition, app, capability, or credentials);
-  the reason and owner are mandatory. `blocking: true` marks release-relevant absences.
+  the reason and owner are mandatory. In **real mode** a missing capability, skipped
+  frozen scenario, or missing app is `blocking: true` by default, so `--strict` cannot
+  green by omission. INT-12 is the only documented exemption (`blockingNotRun: false`)
+  because CONTRACT_ISSUE-2 makes it unpassable.
 - `NOT_APPLICABLE` — the check does not apply to this artifact (for example, baseline pipe
-  backpressure, whose frozen server explicitly does not provide it).
+  backpressure, whose frozen server explicitly does not provide it; or packaged E2E on a
+  non-Windows host). Always non-blocking.
 
 `PASS` is never synthesized from configuration, a skip, or a baseline result. The
 manifest validator rejects duplicate IDs, unknown statuses, missing reasons, missing
-owners, and summary/count mismatches.
+owners, and summary/count mismatches. The manifest records `run.id`, the selected layers,
+the requested mode, and the git head/dirty state at generation time so evidence can be
+tied to a revision.
 
 ---
 
@@ -150,9 +158,10 @@ composes the real A1–A4 factories into this interface; it is the only new inte
 export A6 requires. `createSidecar` must launch the real A3 sidecar over stdio with the
 given project/task directory and map `maxQueuedEvents` to the real queue bound.
 
-`SkeletonComposition.kind` must be `"real"`; this prevents a fake from being accepted as
-real evidence. The baseline composition is built into A6 and is labeled
-`kind: "reference"`.
+`SkeletonComposition.kind` must be `"real"`, and the loader refuses a target that is the
+frozen `referenceTarget` or carries its name. The manifest records the composed target
+name. This is identity-level protection, not provenance proof (risk R13). The baseline
+composition is built into A6 and is labeled `kind: "reference"`.
 
 ---
 
@@ -191,9 +200,12 @@ real evidence. The baseline composition is built into A6 and is labeled
 
 ## 6. Packaged Windows E2E checklist (awaiting integration)
 
-All eight cases are implemented and build; none ran because `apps/` is absent. Every entry
-is `NOT_RUN` with the discovery reason. When an unsigned packaged app appears under
-`apps/**/**/win-unpacked/*.exe` (or `NOVAADE_PACKAGED_APP` is set), they execute:
+All eight cases are implemented and build; none ran because `apps/` is absent. In the
+committed auto run the real-composition gate fails first, so the manifest records
+`REAL:E2E-COMPOSITION` and each case as `NOT_RUN` for “no real composition module”. Once
+a composition exists, the same cases report the packaged-app discovery reason. When an
+unsigned packaged app appears under `apps/**/**/win-unpacked/*.exe` (or
+`NOVAADE_PACKAGED_APP` is set), they execute:
 
 | Case | Assertion | Owners |
 |---|---|---|
@@ -239,9 +251,16 @@ routed to A5, not a skip.
 | RPC-7 | partial | A3, A6 |
 
 `artifacts/verification/traceability.json` also records L1–L6 with their accepted owners.
+The report entry is a FAIL if the matrix no longer parses exactly 153 rows or if the ten
+partial/uncovered ids change; it cannot silently green on a shrunk matrix.
 **No row has `realStatus: verified`** in the committed run. A row is promoted only by the
 real implementation passing a scenario that carries it, or by a real A6 case that
 explicitly declares it closes that row. Baseline passes are ignored for promotion.
+
+Strict behavior was exercised with a temporary non-reference wrapper whose target
+declared every optional capability false: 31 scenarios still passed, 15 became **blocking
+NOT_RUN**, and `--strict` exited 1. That wrapper was deleted and is not evidence; it also
+illustrates R13 (a non-reference wrapper is not proof of real provenance).
 
 Failure routing by invariant prefix is centralized in
 `packages/verification/src/owners.ts` (CMD/RUN/CAN → A1; CANON/CMP/ENV → A2;
@@ -257,12 +276,14 @@ Static security checks on the current tree:
 
 - **No default egress**: scanned 16 source files in the only present production root
   (`@novaade/verification`); no HTTP/TLS/DNS/net import, `fetch`, `WebSocket`, absolute
-  endpoint, or credential-environment read. The frozen pack’s own static guard also
-  passes in its suite. A1–A5 packages are absent; this is not evidence about code that
-  does not exist yet.
-- **Secret hygiene**: 34 committed test/script/workflow/evidence files scanned with the
-  frozen `findSecretLikeStrings`; no credential-shaped string found. Fixtures create any
-  synthetic patterns at runtime; none are committed.
+  endpoint, credential-environment read, `@theia/`/vendor import, or `shell: true`. The
+  frozen pack’s own static guard also passes in its suite. A1–A5 packages are absent;
+  this is not evidence about code that does not exist yet.
+- **Secret hygiene**: 28 committed test/script/workflow/evidence files (including
+  dotfiles such as `.env*`, excluding the gitignored temp tree) scanned with the frozen
+  `findSecretLikeStrings`; no credential-shaped string found. Findings persist only
+  `file:line:kind`, never the matched source text, so evidence cannot copy a credential.
+  Fixtures create synthetic patterns at runtime; none are committed.
 - **No shims/prebuilt fallbacks**: no `Module._load` patch, fake native binary,
   prebuilt-fallback marker, or committed `.node/.dll/.exe` on the production path.
 - **Real-provider smoke**: `NOT_RUN` (no external credentials and no provider adapter
@@ -272,10 +293,10 @@ Measurements (reference fakes, Windows, no budgets asserted; `performance.json`)
 
 | Metric | Observed across recorded samples |
 |---|---|
-| Startup verification after 200 session-summary requests | branch 542,705 bytes / 605 rows; reopen 48–256 ms; reported verification cost 27–99 ms |
-| Compile | 33–122 ms; 467-byte prompt; advisory 117 tokens |
-| Sidecar resident set after initialize | 57.8–58.2 MB (~55.1–55.5 MiB) |
-| Recovery after `tool.after_started_persist` | 30–87 ms; run `running`, 0 unresolved |
+| Startup verification after 200 session-summary requests | branch 542,705 bytes / 605 rows; reopen 45–256 ms; reported verification cost 20–99 ms |
+| Compile | 26–122 ms; 467-byte prompt; advisory 117 tokens |
+| Sidecar resident set after initialize | ~55–58 MiB across samples |
+| Recovery after `tool.after_started_persist` | 28–87 ms; run `running`, 0 unresolved |
 
 These are single-sample measurements on a shared Windows host, not benchmarks; the exact
 last sample is in `performance.json`. The contract establishes no performance target, so
@@ -287,12 +308,17 @@ the manifest records `budget: null`; none of these numbers is a pass/fail budget
 
 Workflow: `.github/workflows/walking-skeleton-verification.yml`
 
-- Windows runner; Node `22.24.0`; asserts npm `10.9.9`.
-- Asserts pinned MSVC `14.44.35207` and Windows SDK `10.0.26100.0` via
-  `scripts/check-windows-toolchain.mjs`; rejects the prebuilt-fallback environment flags.
-- `npm ci` → `typecheck` → frozen suites → A6 unit tests → full verification.
-- A second job builds/packages unsigned only when an `apps/` workspace exists, then runs
-  packaged E2E. Without an app it records `NOT_RUN`, never a pass.
+- Windows runner; Node `22.24.0`; asserts npm `10.9.9`; every native command is followed
+  by an explicit `$LASTEXITCODE` check so a failure cannot be masked by the next command.
+- Asserts pinned MSVC `14.44.35207` (`cl.exe` present) and Windows SDK `10.0.26100.0`
+  (`um/windows.h` present) via `scripts/check-windows-toolchain.mjs`; rejects the
+  prebuilt-fallback environment flags.
+- `npm ci` → `typecheck` → frozen suites → A6 unit tests → full verification (strict on
+  `integration/walking-skeleton-base` and `main`, non-strict on feature branches unless
+  `strict=true` is dispatched).
+- A second job builds/packages unsigned only when an `apps/` workspace exists, asserts
+  that a `win-unpacked/*.exe` was actually produced, then runs packaged E2E. Without an
+  app it records `NOT_RUN`, never a pass.
 - `workflow_dispatch.inputs.strict=true` switches to `verify:release` (blocking NOT_RUN
   fails the job). The default run uploads the manifest and evidence.
 - The workflow was YAML-validated but **not executed** on GitHub Actions in this
@@ -319,12 +345,13 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
 1. Every baseline PASS is evidence about the **frozen reference fakes**, not about A1–A5,
    Windows process behavior, power loss, or a production adapter.
 2. No real-composition conformance, integration, pipe, or performance result exists in
-   this worktree. All such entries are `NOT_RUN`.
+   this worktree. All such entries are `NOT_RUN`; in real mode those omissions are
+   blocking for `--strict`.
 3. No packaged application exists, so all eight packaged E2E cases are `NOT_RUN`.
 4. Baseline pipe backpressure is `NOT_APPLICABLE`: the frozen server does not honor
    stdout backpressure. `RPC-7`/`L3` stays partial until a real sidecar passes INT-14.
 5. The optional real-provider smoke is `NOT_RUN`; no credential was supplied and no
-   provider adapter is exported.
+   provider adapter is exported. Configuration alone never produces a PASS.
 6. Performance numbers are single-machine measurements with no budget; they characterize
    the fake, not the product.
 7. Static security scanning is heuristic (frozen `SEC-9`). A clean scan cannot prove the
@@ -363,8 +390,9 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
   reconcile, which is why `unresolved-survives-cancel` passes and the frozen matrix marks
   REC-14 `partial`.
 - **Impact:** the uncovered half of REC-14 cannot be exercised without changing either the
-  prose or the admission state machine. INT-12 is `NOT_RUN` with this reproduction; the
-  row remains `partial`. **Integration point blocked; no contract edited.**
+  prose or the admission state machine. INT-12 is `NOT_RUN` with this reproduction and is
+  the sole `blockingNotRun: false` exemption; the row remains `partial`. **Integration
+  point blocked; no contract edited.**
 - **Decision needed:** clarify REC-14 (a later active run is required) or add a documented
   reconcile admission exception in a new contract version.
 
@@ -438,12 +466,15 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
 12. **R12 — no approval-expiry, GC, line-range, shell, or network tests were invented.**
     The v2 non-claims remain non-claims; the harness does not manufacture evidence for
     them.
-13. **R13 — `kind: "real"` is a declaration, not proof.** A6 can refuse an explicitly
-    reference composition and can keep baseline/real entries separate, but it cannot
-    cryptographically distinguish a real composition from an adapter that wraps the
-    frozen fakes. The coordinator must not wire `referenceTarget` as the real target; if
-    it does, the manifest will label those results real. The harness self-check described
-    in §2 was temporary and is not committed.
+13. **R13 — `kind: "real"` is a declaration, not provenance proof.** The loader refuses
+    the exact frozen `referenceTarget` (by identity and by name), but it cannot
+    cryptographically distinguish a real composition from an arbitrary wrapper around
+    other fakes. The coordinator must not wire reference fakes as real; the manifest
+    records the target name and the baseline/real split so a reviewer can see it.
+14. **R14 — ambiguous discovery is an error, not a guess.** More than one workspace
+    composition declaration, more than one packaged executable, or a declared packaged
+    path that does not exist is reported as an error reason. Set
+    `NOVAADE_COMPOSITION_MODULE` / `NOVAADE_PACKAGED_APP` explicitly in that case.
 
 ---
 

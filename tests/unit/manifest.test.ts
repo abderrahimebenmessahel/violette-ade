@@ -49,6 +49,14 @@ test("validateManifest rejects duplicate ids and missing owners", () => {
       name: "unit",
       source: null,
       referenceFakes: true,
+      targetName: "unit-target",
+    },
+    run: {
+      id: "unit-run",
+      mode: "baseline",
+      selectedLayers: ["integration"],
+      gitHead: null,
+      dirty: null,
     },
     now: new Date("2026-01-01T00:00:00.000Z"),
   });
@@ -64,6 +72,34 @@ test("validateManifest rejects duplicate ids and missing owners", () => {
   assert.ok(validateManifest(broken).some((problem) => problem.includes("no implementation owner")));
 });
 
+test("an invalid status is reported without throwing during summary validation", () => {
+  const manifest = createManifest({
+    entries: [entry("valid", "PASS")],
+    workspaceRoot: process.cwd(),
+    workspaces: [],
+    composition: {
+      mode: "baseline",
+      name: "unit",
+      source: null,
+      referenceFakes: true,
+      targetName: "unit-target",
+    },
+    run: {
+      id: "unit-run-3",
+      mode: "baseline",
+      selectedLayers: ["integration"],
+      gitHead: null,
+      dirty: null,
+    },
+  });
+  const broken = structuredClone(manifest) as unknown as {
+    entries: Array<{ status: string }>;
+  };
+  broken.entries[0]!.status = "BOGUS";
+  const problems = validateManifest(broken);
+  assert.ok(problems.some((problem) => problem.includes("invalid status")));
+});
+
 test("a NOT_RUN without a reason is invalid and never becomes PASS", () => {
   const invalid = entry("x", "NOT_RUN");
   invalid.reason = null;
@@ -71,7 +107,20 @@ test("a NOT_RUN without a reason is invalid and never becomes PASS", () => {
     entries: [invalid],
     workspaceRoot: process.cwd(),
     workspaces: [],
-    composition: { mode: "baseline", name: "unit", source: null, referenceFakes: true },
+    composition: {
+      mode: "baseline",
+      name: "unit",
+      source: null,
+      referenceFakes: true,
+      targetName: "unit-target",
+    },
+    run: {
+      id: "unit-run-2",
+      mode: "baseline",
+      selectedLayers: ["integration"],
+      gitHead: null,
+      dirty: null,
+    },
   });
   assert.ok(validateManifest(manifest).some((problem) => problem.includes("without a reason")));
   assert.equal(manifest.summary.pass, 0);

@@ -12,7 +12,23 @@ import {
 
 test("the frozen traceability matrix parses with the expected partial/uncovered rows", () => {
   const rows = loadTraceability(process.cwd());
-  assert.ok(rows.length > 80, `expected the full matrix, parsed ${rows.length}`);
+  assert.equal(rows.length, 153, `expected the full matrix, parsed ${rows.length}`);
+  const partialOrUncovered = rows
+    .filter((row) => row.status === "partial" || row.status === "uncovered")
+    .map((row) => row.id)
+    .sort();
+  assert.deepEqual(partialOrUncovered, [
+    "AGENT-6",
+    "CANON-13",
+    "CANON-1c",
+    "CANON-5",
+    "FS-9",
+    "REC-14",
+    "RPC-7",
+    "TOOL-11",
+    "TRANS-1",
+    "TRANS-12",
+  ]);
   const byId = new Map(rows.map((row) => [row.id, row]));
   assert.equal(byId.get("ENV-1")?.status, "covered");
   assert.equal(byId.get("REC-14")?.status, "partial");
@@ -58,6 +74,18 @@ test("a partial row is promoted only by a real case that declares it closes", ()
     failedCases: new Map(),
   });
   assert.equal(baselineOnly[0]?.realStatus, "not_verified");
+
+  const realScenarioOnly = assessTraceability({
+    rows,
+    scenarioResults: [{ mode: "real", status: "passed", invariants: ["RPC-7"], id: "REAL" }],
+    closedByCase: new Map(),
+    failedCases: new Map(),
+  });
+  assert.equal(
+    realScenarioOnly[0]?.realStatus,
+    "not_verified",
+    "a real scenario pass alone must not promote a partial row",
+  );
 
   const realClosed = assessTraceability({
     rows,

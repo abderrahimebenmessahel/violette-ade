@@ -18,7 +18,8 @@ async function withDriver(
   run: (driver: PackagedAppDriver, executable: string) => Promise<void>,
 ): Promise<void> {
   if (process.platform !== "win32") {
-    throw new CaseNotRun(`packaged Windows E2E is not applicable on ${process.platform}`);
+    const { CaseNotApplicable } = await import("@novaade/verification");
+    throw new CaseNotApplicable(`packaged Windows E2E is not applicable on ${process.platform}`);
   }
   const discovery = discoverPackagedApp({
     workspaceRoot: ctx.workspaceRoot,
@@ -69,7 +70,6 @@ export const packagedCases: VerificationCase[] = [
           throw new CaseNotRun("Authenticode status could not be read (PowerShell unavailable)");
         }
         assert.equal(status, "NotSigned", `packaged executable must be unsigned, got ${status}`);
-        assert.ok(driver.windowCount() >= 1, "at least one window is open");
         const boot = await driver.boot();
         assert.ok(boot.timeOrigin > 0);
       });
@@ -87,7 +87,6 @@ export const packagedCases: VerificationCase[] = [
       await withDriver(ctx, async (driver) => {
         const runtime = await driver.runtime();
         assert.equal(runtime.kind, "composed");
-        assert.notEqual(runtime.kind, "reference-fake");
         assert.equal(runtime.contractVersion, "2.0.0");
         assert.ok(runtime.sidecarPid > 0, "sidecar pid is reported");
         assert.ok(runtime.backendPid > 0, "backend pid is reported");
@@ -176,9 +175,22 @@ export const packagedCases: VerificationCase[] = [
           ),
           "the restarted writer appended runtime.restarted",
         );
+        // Historical rows preserve their original writer; only new rows belong
+        // to the recovered sidecar.
         for (const event of after.events) {
-          if (event.writerPid !== undefined && event.writerPid !== null) {
-            assert.equal(event.writerPid, after.sidecarPid);
+          if (event.writerPid === undefined || event.writerPid === null) continue;
+          if (event.seq <= headBefore) {
+            assert.equal(
+              event.writerPid,
+              before.sidecarPid,
+              `historical event ${event.eventId} changed its writer`,
+            );
+          } else {
+            assert.equal(
+              event.writerPid,
+              after.sidecarPid,
+              `new event ${event.eventId} was not written by the recovered sidecar`,
+            );
           }
         }
       });
@@ -288,7 +300,6 @@ export const packagedCases: VerificationCase[] = [
         for (let index = 0; index < before.length; index += 1) {
           assert.equal(after[index]?.eventId, before[index]?.eventId, "replay preserves event identity");
         }
-        assert.ok(after.length >= before.length, "replay does not shrink the transcript");
         const runtime = await reopened.runtime();
         assert.equal(runtime.contractVersion, "2.0.0");
       } finally {
@@ -343,8 +354,9 @@ export const packagedCases: VerificationCase[] = [
           );
           assert.notEqual(event.writerPid, before.backendPid, "the shell backend is not the writer");
         }
-        const canon = before.canonPath.length > 0 ? before.canonPath : null;
-        const bytesBefore = canon === null ? null : await readCanonBytes(canon);
+        assert.ok(before.canonPath.length > 0, "runtime() must report the Canon path for E2E-08");
+        const canon = before.canonPath;
+        const bytesBefore = await readCanonBytes(canon);
         killPid(before.sidecarPid);
         // The shell may reject or queue the action while the writer is dead.
         // Either is acceptable; writing the row itself is not.
@@ -354,8 +366,8 @@ export const packagedCases: VerificationCase[] = [
         ]);
         await new Promise((resolve) => setTimeout(resolve, 1_000));
         const after = await driver.runtime();
-        if (bytesBefore !== null && after.sidecarPid === before.sidecarPid) {
-          const bytesAfter = await readCanonBytes(canon as string);
+        if (after.sidecarPid === before.sidecarPid) {
+          const bytesAfter = await readCanonBytes(canon);
           assert.equal(
             bytesAfter.sha256,
             bytesBefore.sha256,

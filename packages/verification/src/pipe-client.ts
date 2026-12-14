@@ -48,9 +48,10 @@ export class PipeRpcError extends Error {
 export class PipeSubscription {
   readonly subscriptionId: string;
   private readonly events: EventEnvelope[] = [];
-  private readonly waiters: Array<(value: EventEnvelope) => void> = [];
+  private waiters: Array<(value: EventEnvelope) => void> = [];
   private ended = false;
   private failure: PipeRpcError | null = null;
+  private received = 0;
 
   constructor(subscriptionId: string) {
     this.subscriptionId = subscriptionId;
@@ -60,7 +61,12 @@ export class PipeSubscription {
     return this.failure;
   }
 
+  get receivedCount(): number {
+    return this.received;
+  }
+
   push(event: EventEnvelope): void {
+    this.received += 1;
     const waiter = this.waiters.shift();
     if (waiter !== undefined) {
       waiter(event);
@@ -83,13 +89,17 @@ export class PipeSubscription {
     if (this.failure !== null) throw this.failure;
     if (this.ended) throw new PipeRpcError("EVENT_GAP", "subscription ended", false, null);
     return new Promise<EventEnvelope>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        reject(new PipeRpcError("INTERNAL_ERROR", "timed out waiting for an event", false, null));
-      }, timeoutMs);
-      this.waiters.push((event) => {
+      const entry = (event: EventEnvelope): void => {
         clearTimeout(timer);
         resolve(event);
-      });
+      };
+      const timer = setTimeout(() => {
+        // Remove the settled waiter so the next event is not delivered to a
+        // promise that can no longer be observed.
+        this.waiters = this.waiters.filter((waiter) => waiter !== entry);
+        reject(new PipeRpcError("INTERNAL_ERROR", "timed out waiting for an event", false, null));
+      }, timeoutMs);
+      this.waiters.push(entry);
     });
   }
 }
@@ -113,15 +123,24 @@ export class PipeRpcClient {
     this.child.stderr?.on("data", (chunk: Buffer) => {
       this.stderrText += chunk.toString("utf8");
     });
-    this.child.on("exit", () => {
+    const terminate = (message: string): void => {
+      if (this.exited) return;
       this.exited = true;
-      for (const subscription of this.subscriptions.values()) subscription.end();
+      for (const subscription of this.subscriptions.values()) {
+        subscription.fail(new PipeRpcError("INTERNAL_ERROR", message, false, null));
+        subscription.end();
+      }
       for (const [id, entry] of this.pending) {
         clearTimeout(entry.timer);
         this.pending.delete(id);
-        entry.reject(new PipeRpcError("INTERNAL_ERROR", "sidecar exited", false, null));
+        entry.reject(new PipeRpcError("INTERNAL_ERROR", message, false, null));
       }
-    });
+    };
+    this.child.on("exit", () => terminate("sidecar exited"));
+    this.child.on("error", (error) => terminate(`sidecar error: ${error.message}`));
+    this.child.stdin?.on("error", (error) =>
+      terminate(`sidecar stdin error: ${error.message}`),
+    );
   }
 
   static spawn(spec: SidecarSpawnSpec): PipeRpcClient {
@@ -179,7 +198,20 @@ export class PipeRpcClient {
         timer,
       });
     });
-    this.write(message);
+    try {
+      this.write(message);
+    } catch (error) {
+      const entry = this.pending.get(id);
+      if (entry !== undefined) {
+        clearTimeout(entry.timer);
+        this.pending.delete(id);
+        entry.reject(
+          error instanceof Error
+            ? error
+            : new PipeRpcError("INTERNAL_ERROR", String(error), false, null),
+        );
+      }
+    }
     return result;
   }
 
@@ -321,7 +353,8 @@ export interface BackpressureProbeResult {
   failureMessage: string;
   lastDeliveredSeq: number | null;
   resyncFirstSeq: number;
-  eventsObserved: number;
+  commandsSent: number;
+  eventsReceivedBeforeFailure: number;
 }
 
 /**
@@ -355,8 +388,12 @@ export async function probePipeBackpressure(input: {
       }),
     });
     const subscription = await client.subscribe(-1);
-    // The runtime.started replay event is not consumed; the queue may already
-    // hold it. Pausing output prevents the server from draining its pump.
+    // Consume exactly the replay head, then prove the subscription was healthy
+    // before the pause. An immediate BACKPRESSURE would otherwise pass.
+    const firstEvent = await subscription.next(30_000);
+    assertProbe(firstEvent.seq === 0, "first replay event is not seq 0");
+    assertProbe(subscription.lastFailure === null, "subscription failed before the pause");
+    // Pausing output prevents the server from draining its pump.
     client.pauseOutput();
     const count = input.eventCount ?? 600;
     for (let index = 0; index < count; index += 1) {
@@ -372,7 +409,9 @@ export async function probePipeBackpressure(input: {
       });
     }
     // Let the child process and append while its notifications are stalled.
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    // The queue bound is supplied by the case (maxQueuedEvents), so this is a
+    // settle interval, not the proof; the failure below is the proof.
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
     client.resumeOutput();
 
     const deadline = Date.now() + timeoutMs;
@@ -401,6 +440,11 @@ export async function probePipeBackpressure(input: {
         `subscription failed with ${failure.code} but no numeric lastDeliveredSeq was reported`,
       );
     }
+    if (lastDeliveredSeq >= count) {
+      throw new Error(
+        `lastDeliveredSeq ${lastDeliveredSeq} is not below the ${count} generated notes; the failure is not evidence of a bounded queue`,
+      );
+    }
     const resync = await client.subscribe(lastDeliveredSeq);
     const first = await resync.next(30_000);
     if (first.seq !== lastDeliveredSeq + 1) {
@@ -414,11 +458,16 @@ export async function probePipeBackpressure(input: {
       failureMessage: failure.message,
       lastDeliveredSeq,
       resyncFirstSeq: first.seq,
-      eventsObserved: count,
+      commandsSent: count,
+      eventsReceivedBeforeFailure: subscription.receivedCount,
     };
   } finally {
     await client.close().catch(() => undefined);
   }
+}
+
+function assertProbe(condition: boolean, message: string): void {
+  if (!condition) throw new Error(`backpressure probe assumption failed: ${message}`);
 }
 
 function envelope<TType extends CommandType>(input: {

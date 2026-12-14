@@ -3,10 +3,19 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { referenceTarget } from "@novaade/conformance";
 import {
   assertComposition,
+  assertRealTarget,
   loadRealComposition,
 } from "@novaade/verification";
+
+test("the frozen reference target is refused on the real path", () => {
+  assert.throws(
+    () => assertRealTarget(referenceTarget, "unit"),
+    /frozen reference target/,
+  );
+});
 
 test("an invalid composition is rejected with a specific reason", () => {
   assert.throws(() => assertComposition({}, "unit"), /compositionVersion/);

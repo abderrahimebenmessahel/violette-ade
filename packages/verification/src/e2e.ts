@@ -117,39 +117,63 @@ export function discoverPackagedApp(input: {
     };
   }
   const fromEnv = process.env["NOVAADE_PACKAGED_APP"];
-  const candidates: Array<{ path: string; source: string }> = [];
-  for (const candidate of [
+  const declared = [
     input.explicitPath ?? null,
     fromEnv ?? null,
     input.composition.e2e?.executable ?? null,
-  ]) {
-    if (candidate === null || candidate.length === 0) continue;
-    const resolved = path.isAbsolute(candidate)
+  ].filter((value): value is string => value !== null && value.length > 0);
+
+  const resolveDeclared = (candidate: string): PackagedApp[] => {
+    const resolvedPath = path.isAbsolute(candidate)
       ? candidate
       : path.resolve(input.workspaceRoot, candidate);
-    candidates.push({ path: resolved, source: "declared" });
+    if (!existsSync(resolvedPath)) {
+      throw new Error(`declared packaged executable does not exist: ${resolvedPath}`);
+    }
+    if (statSync(resolvedPath).isDirectory()) {
+      return findExecutables(resolvedPath, 0).map((executable) => ({
+        executable,
+        source: "declared",
+      }));
+    }
+    if (!resolvedPath.toLowerCase().endsWith(".exe")) {
+      throw new Error(`declared packaged executable is not a .exe: ${resolvedPath}`);
+    }
+    return [{ executable: resolvedPath, source: "declared" }];
+  };
+
+  let declaredApps: PackagedApp[];
+  try {
+    declaredApps = declared.flatMap(resolveDeclared);
+  } catch (error) {
+    return {
+      app: null,
+      reason: error instanceof Error ? error.message : String(error),
+    };
   }
+  if (declared.length > 0) {
+    const unique = [...new Map(declaredApps.map((entry) => [entry.executable, entry])).values()];
+    if (unique.length !== 1) {
+      return {
+        app: null,
+        reason: `declared packaged path resolved to ${unique.length} executables; make it unambiguous`,
+      };
+    }
+    return { app: unique[0] ?? null, reason: unique[0]?.executable ?? "none" };
+  }
+
   const appsRoot = path.join(input.workspaceRoot, "apps");
+  const scanned: PackagedApp[] = [];
   if (existsSync(appsRoot)) {
     for (const appDirectory of readdirSync(appsRoot, { withFileTypes: true })) {
       if (!appDirectory.isDirectory()) continue;
       const root = path.join(appsRoot, appDirectory.name);
       for (const found of findExecutables(root, 0)) {
-        candidates.push({ path: found, source: `apps/${appDirectory.name}` });
+        scanned.push({ executable: found, source: `apps/${appDirectory.name}` });
       }
     }
   }
-  const resolved: PackagedApp[] = [];
-  for (const candidate of candidates) {
-    if (!existsSync(candidate.path)) continue;
-    if (statSync(candidate.path).isDirectory()) {
-      const nested = findExecutables(candidate.path, 0);
-      for (const found of nested) resolved.push({ executable: found, source: candidate.source });
-    } else if (candidate.path.toLowerCase().endsWith(".exe")) {
-      resolved.push({ executable: candidate.path, source: candidate.source });
-    }
-  }
-  const unique = [...new Map(resolved.map((entry) => [entry.executable, entry])).values()];
+  const unique = [...new Map(scanned.map((entry) => [entry.executable, entry])).values()];
   if (unique.length === 0) {
     return {
       app: null,
@@ -157,9 +181,12 @@ export function discoverPackagedApp(input: {
         "no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe)",
     };
   }
-  unique.sort(
-    (left, right) => statSync(right.executable).size - statSync(left.executable).size,
-  );
+  if (unique.length > 1) {
+    return {
+      app: null,
+      reason: `${unique.length} packaged executables found; set NOVAADE_PACKAGED_APP to choose one`,
+    };
+  }
   return { app: unique[0] ?? null, reason: unique[0]?.executable ?? "none" };
 }
 

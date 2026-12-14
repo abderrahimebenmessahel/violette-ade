@@ -125,11 +125,16 @@ export const pipeCases: VerificationCase[] = [
             "the durable prefix is replayed exactly",
           );
         }
-        const restarted = events.find(
-          (event) => event.type === "runtime.restarted" && event.seq > (firstHead ?? 0),
+        const newEvents = events.filter((event) => event.seq > (firstHead ?? 0));
+        const firstRuntimeEvent = newEvents.find(
+          (event) => event.type !== "canon.lease_broken" && event.type !== "canon.repaired",
         );
-        assert.ok(restarted !== undefined, "runtime.restarted is the first new runtime event");
-        const afterRestart = events.filter((event) => event.seq > (restarted?.seq ?? -1));
+        assert.equal(
+          firstRuntimeEvent?.type,
+          "runtime.restarted",
+          "runtime.restarted is the first new non-control event",
+        );
+        const afterRestart = events.filter((event) => event.seq > (firstRuntimeEvent?.seq ?? -1));
         assert.equal(
           afterRestart.some(
             (event) =>

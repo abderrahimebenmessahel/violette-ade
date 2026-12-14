@@ -17,6 +17,7 @@ const SKIP_DIRECTORIES = new Set([
   ".gate-data",
   "release",
   "win-unpacked",
+  "tmp",
 ]);
 
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
@@ -25,16 +26,18 @@ function walkFiles(
   root: string,
   accept: (file: string) => boolean,
   depth = 0,
+  includeDotfiles = false,
 ): string[] {
   if (!existsSync(root)) return [];
   const results: string[] = [];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") && entry.name !== ".github") continue;
+    if (!includeDotfiles && entry.name.startsWith(".") && entry.name !== ".github") continue;
+    if (entry.name === ".git") continue;
     const absolute = path.join(root, entry.name);
     if (entry.isDirectory()) {
       if (SKIP_DIRECTORIES.has(entry.name)) continue;
       if (depth >= 8) continue;
-      results.push(...walkFiles(absolute, accept, depth + 1));
+      results.push(...walkFiles(absolute, accept, depth + 1, includeDotfiles));
     } else if (entry.isFile() && accept(absolute)) {
       results.push(absolute);
     }
@@ -69,12 +72,24 @@ function productionRoots(workspaceRoot: string, workspaces: readonly WorkspacePa
 const NETWORK_IMPORT =
   /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'](node:)?(https?|net|tls|dgram|dns|undici|axios|node-fetch|got|ws|isomorphic-ws)["']/;
 const NETWORK_CALL = /(?:\bfetch\s*\(|\bnew\s+WebSocket\s*\(|\bhttps?\.request\s*\()/;
-const DEFAULT_ENDPOINT = /https?:\/\/(?!localhost\b|127\.0\.0\.1\b|\[::1\]\b)[A-Za-z0-9.-]+/;
-const CREDENTIAL_ENV = /process\.env(?:\.|\[)(?:"|')?([A-Z0-9_]*(?:API_KEY|_TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*)/;
+// Exempt only a full loopback authority (optionally with port/path/end).
+const DEFAULT_ENDPOINT =
+  /https?:\/\/(?!(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]|$))[A-Za-z0-9.-]+/;
+const CREDENTIAL_ENV =
+  /process\.env(?:\.|\[)(?:"|')?([A-Z0-9_]*(?:API_KEY|_TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*)/;
+// Assembled from fragments so the scanner does not flag its own rule table.
+const FORBIDDEN_REFERENCE = new RegExp(
+  [
+    "@" + "theia/",
+    "polycode" + "-reference",
+    "vendor/" + "polycode",
+    "shell" + "\\s*:\\s*true",
+  ].join("|"),
+);
 
 export interface SecurityCheckResult {
   entries: VerificationEntry[];
-  findings: Array<{ file: string; line: number; kind: string; match: string }>;
+  findings: Array<{ file: string; line: number; kind: string }>;
 }
 
 /**
@@ -124,10 +139,13 @@ export function runStaticSecurityChecks(input: {
             ? "default-endpoint"
             : CREDENTIAL_ENV.test(line)
               ? "credential-env"
-              : null;
+              : FORBIDDEN_REFERENCE.test(line)
+                ? "forbidden-reference-or-shell"
+                : null;
       if (kind !== null) {
         networkViolations += 1;
-        findings.push({ file: relative(input.workspaceRoot, file), line: index + 1, kind, match: line.trim() });
+        // Never persist the raw source line: it may contain a credential.
+        findings.push({ file: relative(input.workspaceRoot, file), line: index + 1, kind });
       }
     }
   }
@@ -142,7 +160,10 @@ export function runStaticSecurityChecks(input: {
       requirement: "SEC-1, SEC-2, SEC-4, PROV-4 — no default egress",
       ...(networkViolations === 0
         ? {
-            detail: `scanned ${sourceFiles.length} source file(s) across ${roots.length} production root(s); no network import, call, endpoint, or credential env read`,
+            detail: `scanned ${sourceFiles.length} source file(s) across ${roots.length} production root(s) [${input.workspaces
+              .filter((workspace) => isProductionWorkspace(workspace))
+              .map((workspace) => workspace.name)
+              .join(", ")}]; no network import, call, endpoint, credential env read, vendor import, or shell invocation`,
           }
         : {
             reason: `${networkViolations} potential default-egress finding(s)`,
@@ -160,7 +181,7 @@ export function runStaticSecurityChecks(input: {
     path.join(input.workspaceRoot, ".github", "workflows"),
     path.join(input.workspaceRoot, "artifacts", "verification"),
   ];
-  const secretFiles = secretRoots.flatMap((root) => walkFiles(root, () => true));
+  const secretFiles = secretRoots.flatMap((root) => walkFiles(root, () => true, 0, true));
   const secretFindings: string[] = [];
   for (const file of secretFiles) {
     if (path.basename(file) === "manifest.json") {

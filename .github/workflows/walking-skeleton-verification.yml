@@ -75,32 +75,45 @@ jobs:
             exit 1
           }
           node scripts/toolchain.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/check-windows-toolchain.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Clean install
         shell: pwsh
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Typecheck all workspaces
         shell: pwsh
-        run: npm run typecheck
+        run: |
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Frozen contract suites (71 + 30 tests)
         shell: pwsh
-        run: npm run test:conformance
+        run: |
+          npm run test:conformance
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: A6 unit tests
         shell: pwsh
-        run: npm run test:unit
+        run: |
+          npm run test:unit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Integration, crash matrix, security, performance evidence
         shell: pwsh
         run: |
-          if ('${{ inputs.strict }}' -eq 'true') {
+          $protected = '${{ github.ref }}' -eq 'refs/heads/integration/walking-skeleton-base' -or '${{ github.ref }}' -eq 'refs/heads/main'
+          $strict = ('${{ inputs.strict }}' -eq 'true') -or $protected
+          if ($strict) {
             npm run verify:release
           } else {
             npm run verify:ci
           }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload verification manifest and evidence
         if: always()
@@ -136,11 +149,15 @@ jobs:
         run: |
           if ((npm --version).Trim() -ne '10.9.9') { exit 1 }
           node scripts/toolchain.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/check-windows-toolchain.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Clean install
         shell: pwsh
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Detect a packaged application
         id: app
@@ -161,18 +178,29 @@ jobs:
         shell: pwsh
         run: |
           npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = Get-ChildItem -Recurse -Path apps -Filter *.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'win-unpacked' } |
+            Select-Object -First 1
+          if (-not $exe) {
+            Write-Error 'No unsigned win-unpacked executable was produced by this build.'
+            exit 1
+          }
 
       - name: Packaged lifecycle E2E
         if: steps.app.outputs.present == 'true'
         shell: pwsh
         run: |
-          if ('${{ inputs.strict }}' -eq 'true') {
+          $protected = '${{ github.ref }}' -eq 'refs/heads/integration/walking-skeleton-base' -or '${{ github.ref }}' -eq 'refs/heads/main'
+          $strict = ('${{ inputs.strict }}' -eq 'true') -or $protected
+          if ($strict) {
             npm run test:e2e -- --strict
           } else {
             npm run test:e2e
           }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload packaged E2E evidence
         if: always() && steps.app.outputs.present == 'true'

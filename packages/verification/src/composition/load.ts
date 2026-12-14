@@ -2,6 +2,8 @@ import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { referenceTarget } from "@novaade/conformance";
+import type { ConformanceTarget } from "@novaade/conformance";
 import { discoverWorkspaces } from "../workspaces.js";
 import type { SkeletonComposition } from "../types.js";
 
@@ -58,21 +60,43 @@ export async function loadRealComposition(
     };
   }
 
+  const declarations: Array<{
+    workspace: ReturnType<typeof discoverWorkspaces>[number];
+    declaration: Declaration;
+  }> = [];
   for (const workspace of discoverWorkspaces(options.workspaceRoot)) {
+    // Test/verification packages may declare fixtures; they are not the
+    // production composition.
+    if (
+      workspace.name.endsWith("-tests") ||
+      workspace.name === "@novaade/verification" ||
+      workspace.relativeDir === "tests" ||
+      workspace.relativeDir.startsWith("tests/")
+    ) {
+      continue;
+    }
     const declaration = readDeclaration(workspace.manifest);
-    if (declaration === null) continue;
-    const modulePath = path.resolve(workspace.dir, declaration.module);
-    return {
-      composition: await importComposition(
-        modulePath,
-        options.workspaceRoot,
-        declaration.exportName,
-      ),
-      source: workspace.manifestPath,
-      discovery: "workspace",
-    };
+    if (declaration !== null) declarations.push({ workspace, declaration });
   }
-  return null;
+  if (declarations.length > 1) {
+    throw new Error(
+      `multiple workspaces declare novaade.walkingSkeletonComposition: ${declarations
+        .map((entry) => entry.workspace.name)
+        .join(", ")}; pass --composition explicitly`,
+    );
+  }
+  const selected = declarations[0];
+  if (selected === undefined) return null;
+  const modulePath = path.resolve(selected.workspace.dir, selected.declaration.module);
+  return {
+    composition: await importComposition(
+      modulePath,
+      options.workspaceRoot,
+      selected.declaration.exportName,
+    ),
+    source: selected.workspace.manifestPath,
+    discovery: "workspace",
+  };
 }
 
 interface Declaration {
@@ -148,6 +172,21 @@ async function importComposition(
     );
   }
   return value;
+}
+
+/**
+ * Refuse the frozen reference target on the real path.
+ *
+ * Identity and target name catch the accidental wrapper; provenance beyond that
+ * cannot be proven by a local harness and is an accepted coordinator
+ * responsibility.
+ */
+export function assertRealTarget(target: ConformanceTarget, source: string): void {
+  if (target === referenceTarget || target.name === referenceTarget.name) {
+    throw new Error(
+      `composition source ${source} returned the frozen reference target "${referenceTarget.name}"; it cannot be used as real implementation evidence`,
+    );
+  }
 }
 
 export function assertComposition(value: unknown, source: string): asserts value is SkeletonComposition {
