@@ -1,0 +1,28 @@
+{
+  "name": "@novaade/client-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed NOVAADE sidecar client: frozen JSON-RPC methods, durable subscriptions, reconnect, terminal state.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@novaade/contracts": "file:../contracts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}
