@@ -355,7 +355,8 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
 6. Performance numbers are single-machine measurements with no budget; they characterize
    the fake, not the product.
 7. Static security scanning is heuristic (frozen `SEC-9`). A clean scan cannot prove the
-   absence of dynamic or obfuscated egress, and A1–A5 code is not present.
+   absence of dynamic or obfuscated egress, and A1–A5 code is not present. The shim scan
+   does not unpack `app.asar` or inspect compiled native binaries (R16).
 8. The CI workflow has not executed. No green CI, signing, notarization, installer,
    auto-update, multi-connection stdio, or Windows power-loss claim is made.
 9. Frozen rows `TOOL-11`, `FS-9`, `TRANS-12`, `CANON-13`, `AGENT-6` remain uncovered;
@@ -475,6 +476,16 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
     composition declaration, more than one packaged executable, or a declared packaged
     path that does not exist is reported as an error reason. Set
     `NOVAADE_COMPOSITION_MODULE` / `NOVAADE_PACKAGED_APP` explicitly in that case.
+15. **R15 — timeouts fail the entry; they do not kill target work.** Per-case timeouts
+    (default 300 s) and the per-scenario timeout (default 180 s) prevent an eternal
+    pass-less run by recording FAIL, but they cannot unwind an arbitrary hung target or
+    kill every process it spawned. The CI job timeout is the final backstop. A target that
+    leaks a sidecar can still lengthen the job.
+16. **R16 — shim scanning is source-level, not asar inspection.** The static scan covers
+    production workspace source and rejects committed native binaries/prebuilt markers;
+    the CI workflow rejects the prebuilt environment flags and requires a `win-unpacked`
+    executable. It does not unpack `app.asar` or audit every packaged native binary; A5
+    packaging evidence must close that once an app exists.
 
 ---
 
