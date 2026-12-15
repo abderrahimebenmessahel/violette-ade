@@ -48,6 +48,12 @@ export class PipeRpcError extends Error {
 export class PipeSubscription {
   readonly subscriptionId: string;
   private readonly events: EventEnvelope[] = [];
+  /**
+   * Every event this pipe subscription rendered, in delivery order. Separate
+   * from the pull queue so the INT-14 probe can prove exactly-once delivery
+   * across the failed subscription and its resync without re-reading.
+   */
+  private readonly delivered: EventEnvelope[] = [];
   private waiters: Array<(value: EventEnvelope) => void> = [];
   private ended = false;
   private failure: PipeRpcError | null = null;
@@ -65,8 +71,14 @@ export class PipeSubscription {
     return this.received;
   }
 
+  /** Read-only view of everything rendered on this subscription. */
+  get deliveredEvents(): readonly EventEnvelope[] {
+    return this.delivered;
+  }
+
   push(event: EventEnvelope): void {
     this.received += 1;
+    this.delivered.push(event);
     const waiter = this.waiters.shift();
     if (waiter !== undefined) {
       waiter(event);
@@ -115,11 +127,25 @@ export class PipeRpcClient {
   private nextId = 1;
   private stderrText = "";
   private exited = false;
-  private paused = false;
+  private pauseCount = 0;
 
   private constructor(child: ChildProcess) {
     this.child = child;
     this.child.stdout?.on("data", (chunk: Buffer) => this.onData(chunk));
+    // INT-14 asserts the OS reader was never paused. There is no harness API
+    // that pauses it; this counter turns "we never call pause" into observed
+    // evidence instead of a code-review claim.
+    const stdout = this.child.stdout;
+    if (stdout !== null) {
+      const original = stdout.pause.bind(stdout) as (...args: unknown[]) => unknown;
+      const instrumented = stdout as unknown as {
+        pause: (...args: unknown[]) => unknown;
+      };
+      instrumented.pause = (...args: unknown[]): unknown => {
+        this.pauseCount += 1;
+        return original(...args);
+      };
+    }
     this.child.stderr?.on("data", (chunk: Buffer) => {
       this.stderrText += chunk.toString("utf8");
     });
@@ -158,18 +184,18 @@ export class PipeRpcClient {
     return this.stderrText;
   }
 
-  pauseOutput(): void {
-    this.paused = true;
-    this.child.stdout?.pause();
+  /** Number of times anything paused the child's stdout reader. INT-14 expects 0. */
+  get outputPauseCount(): number {
+    return this.pauseCount;
   }
 
-  resumeOutput(): void {
-    this.paused = false;
-    this.child.stdout?.resume();
-  }
-
+  /**
+   * Whether the child's stdout reader is paused right now. The pipe is drained
+   * continuously by this client; the probe samples this so a momentary pause
+   * cannot hide between assertions.
+   */
   get outputPaused(): boolean {
-    return this.paused;
+    return this.child.stdout?.isPaused() === true;
   }
 
   async request<T = unknown>(
@@ -348,82 +374,153 @@ export function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boo
   });
 }
 
-export interface BackpressureProbeResult {
+export interface SubscriberBackpressureProbeResult {
+  /** Typed failure code carried by `novaade/subscription_failed` over stdio. */
   failureCode: string;
   failureMessage: string;
-  lastDeliveredSeq: number | null;
-  resyncFirstSeq: number;
-  commandsSent: number;
-  eventsReceivedBeforeFailure: number;
+  failureRetryable: boolean | null;
+  /** Seq the sidecar reported it had delivered when the queue overflowed. */
+  lastDeliveredSeq: number;
+  /** Bounded queue depth the sidecar reported (from the typed failure details). */
+  queueBound: number | null;
+  /** Test-only pacing applied at the subscriber boundary (ms per event). */
+  pacingMs: number;
+  /** Durable notes fired at the paced subscriber. */
+  generatedNotes: number;
+  /** Durable notes observed exactly once across failure + resync. */
+  notesObserved: number;
+  firstSubscription: {
+    firstSeq: number;
+    lastSeq: number;
+    eventCount: number;
+  };
+  resync: {
+    afterSeq: number;
+    firstSeq: number;
+    lastSeq: number;
+    eventCount: number;
+  };
+  /** Total durable rows (headSeq + 1) after the burst settled. */
+  durableEvents: number;
+  /** Merged failure-window + resync window. */
+  mergedEvents: number;
+  gapCount: number;
+  duplicateEventIds: number;
+  /** Production composition module the paced adapter loaded. */
+  realCompositionModule: string;
+  /** Test-only adapter module that replaced the composition module path. */
+  pacedCompositionModule: string;
+  /** Observed evidence the OS reader was never paused. */
+  osPipePauseCount: number;
+  osPipePausedObserved: boolean;
+  /**
+   * OS-level stdio write backpressure is not claimed by this probe. The child
+   * was always free to write; a slow parent reader does not stall the Windows
+   * pipe in the harness' runtime (see docs/integration/VERIFICATION_HARDENING.md).
+   */
+  osWriteBackpressure: "NOT_CLAIMED";
+}
+
+export interface SubscriberBackpressureProbeInput {
+  spec: SidecarSpawnSpec;
+  /** Absolute path to tests/dist/support/paced-subscriber-composition.js. */
+  pacedCompositionModule: string;
+  projectId: string;
+  taskId: string;
+  /** Test-only pacing in ms per delivered event (0 disables the delay). */
+  pacingMs?: number;
+  /** Durable note commands fired faster than the paced subscriber consumes. */
+  eventCount?: number;
+  timeoutMs?: number;
 }
 
 /**
- * Prove TRANS-10/RPC-7 across the child-process pipe.
+ * Prove TRANS-10/RPC-7 with a real slow subscriber over the real stdio pipe.
  *
- * The subscriber is paused at the OS level while the runtime appends events.
- * A compliant sidecar honors stdout backpressure, stops draining its bounded
- * transport queue, fails the subscription with BACKPRESSURE, and allows a
- * resync with subscribe(lastDeliveredSeq). The probe then resumes output,
- * reads the queued notifications, and validates contiguity.
+ * Premise (documented, test-only): the child's composition is the production
+ * composition loaded through `paced-subscriber-composition`, which delays each
+ * subscription yield. The parent drains stdout continuously and never pauses
+ * it, so the sidecar's bounded durable queue — not the OS pipe — is the only
+ * pressure point. When the burst outruns the paced subscriber the queue
+ * overflows, the subscription fails with typed `BACKPRESSURE` carrying
+ * `lastDeliveredSeq` over `novaade/subscription_failed`, and a resync from
+ * `lastDeliveredSeq` must replay the rest exactly once.
+ *
+ * What this does NOT prove: OS-level stdio write backpressure. Pausing the
+ * parent reader is not a usable premise on Windows Node 22.24.0 (the child
+ * still writes; measured in docs/integration/RUNTIME_COMPOSITION.md §5), so
+ * the result records `osWriteBackpressure: "NOT_CLAIMED"`.
  */
-export async function probePipeBackpressure(input: {
-  spec: SidecarSpawnSpec;
-  projectId: string;
-  taskId: string;
-  eventCount?: number;
-  timeoutMs?: number;
-}): Promise<BackpressureProbeResult> {
-  const client = PipeRpcClient.spawn(input.spec);
-  const timeoutMs = input.timeoutMs ?? 90_000;
+export async function probeSubscriberBackpressure(
+  input: SubscriberBackpressureProbeInput,
+): Promise<SubscriberBackpressureProbeResult> {
+  const pacingMs = input.pacingMs ?? 20;
+  const eventCount = input.eventCount ?? 240;
+  const timeoutMs = input.timeoutMs ?? 120_000;
+  const { spec, realCompositionModule } = withPacedComposition(
+    input.spec,
+    input.pacedCompositionModule,
+    pacingMs,
+  );
+  const client = PipeRpcClient.spawn(spec);
+  let pausedObserved = false;
+  const sampler = setInterval(() => {
+    if (client.outputPaused) pausedObserved = true;
+  }, 20);
+  sampler.unref?.();
   try {
     const init = await client.initialize();
     const start = await client.request<{ runId: string }>("novaade/command", {
       envelope: envelope({
         type: "command.task.start",
-        payload: { objective: "pipe backpressure probe", message: "generate events" },
+        payload: { objective: "paced subscriber backpressure probe", message: "generate events" },
         commandId: randomUUID(),
         projectId: init.projectId,
         taskId: init.taskId,
         runId: null,
       }),
     });
-    const subscription = await client.subscribe(-1);
-    // Consume exactly the replay head, then prove the subscription was healthy
-    // before the pause. An immediate BACKPRESSURE would otherwise pass.
-    const firstEvent = await subscription.next(30_000);
-    assertProbe(firstEvent.seq === 0, "first replay event is not seq 0");
-    assertProbe(subscription.lastFailure === null, "subscription failed before the pause");
-    // Pausing output prevents the server from draining its pump.
-    client.pauseOutput();
-    const count = input.eventCount ?? 600;
-    for (let index = 0; index < count; index += 1) {
-      client.fire("novaade/command", {
-        envelope: envelope({
-          type: "command.session.note",
-          payload: { noteType: "session_summary", summary: `pipe-probe-${index}` },
-          commandId: randomUUID(),
-          projectId: init.projectId,
-          taskId: init.taskId,
-          runId: start.runId,
-        }),
-      });
-    }
-    // Let the child process and append while its notifications are stalled.
-    // The queue bound is supplied by the case (maxQueuedEvents), so this is a
-    // settle interval, not the proof; the failure below is the proof.
-    await new Promise((resolve) => setTimeout(resolve, 5_000));
-    client.resumeOutput();
+    // The start command itself appends several rows; read the head *after* it
+    // so the replay window and the burst baseline are exact.
+    const replayHead = (await client.initialize()).headSeq;
 
-    const deadline = Date.now() + timeoutMs;
-    while (subscription.lastFailure === null && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+    const first = await client.subscribe(-1);
+    // Consume the full replay head before the burst. This proves the
+    // subscription was healthy first and gives BACKPRESSURE a precise
+    // lastDeliveredSeq floor (the replay head) to compare against.
+    for (let seq = 0; seq <= replayHead; seq += 1) {
+      const event = await first.next(30_000);
+      assertProbe(event.seq === seq, `replay delivered seq ${event.seq}; expected ${seq}`);
     }
-    const failure = subscription.lastFailure;
-    if (failure === null) {
-      throw new Error(
-        "no novaade/subscription_failed notification arrived; BACKPRESSURE was not observed over the pipe",
+    assertProbe(first.lastFailure === null, "subscription failed before the burst");
+
+    // Fire more durable notes than the bounded queue can hold while the paced
+    // subscriber is still consuming. Every command is written to the pipe
+    // immediately; the server handles them concurrently, so the producer
+    // outruns the subscriber by construction. Awaiting the responses is the
+    // deterministic "burst fully committed" barrier, not a serialization point.
+    const burst: Array<Promise<unknown>> = [];
+    for (let index = 0; index < eventCount; index += 1) {
+      burst.push(
+        client.request(
+          "novaade/command",
+          {
+            envelope: envelope({
+              type: "command.session.note",
+              payload: { noteType: "session_summary", summary: `pipe-probe-${index}` },
+              commandId: randomUUID(),
+              projectId: init.projectId,
+              taskId: init.taskId,
+              runId: start.runId,
+            }),
+          },
+          60_000,
+        ),
       );
     }
+    await Promise.all(burst);
+
+    const failure = await waitForSubscriptionFailure(first, timeoutMs);
     if (failure.code !== "BACKPRESSURE") {
       throw new Error(
         `subscription failed with ${failure.code} (${failure.message}); expected BACKPRESSURE`,
@@ -433,37 +530,240 @@ export async function probePipeBackpressure(input: {
       typeof failure.details === "object" && failure.details !== null
         ? (failure.details as Record<string, unknown>)
         : {};
-    const lastDeliveredSeq =
-      typeof details["lastDeliveredSeq"] === "number" ? details["lastDeliveredSeq"] : null;
-    if (lastDeliveredSeq === null) {
+    const reported = details["lastDeliveredSeq"];
+    if (typeof reported !== "number" || !Number.isSafeInteger(reported)) {
       throw new Error(
-        `subscription failed with ${failure.code} but no numeric lastDeliveredSeq was reported`,
+        `subscription failed with ${failure.code} but no integer lastDeliveredSeq was reported`,
       );
     }
-    if (lastDeliveredSeq >= count) {
+    const lastDeliveredSeq = reported;
+    const queueBound =
+      typeof details["maxQueuedEvents"] === "number" ? details["maxQueuedEvents"] : null;
+    if (lastDeliveredSeq < replayHead) {
       throw new Error(
-        `lastDeliveredSeq ${lastDeliveredSeq} is not below the ${count} generated notes; the failure is not evidence of a bounded queue`,
+        `lastDeliveredSeq ${lastDeliveredSeq} is below the replay head ${replayHead}; the failure is not evidence of a slow subscriber`,
       );
     }
+    if (lastDeliveredSeq >= replayHead + eventCount) {
+      throw new Error(
+        `lastDeliveredSeq ${lastDeliveredSeq} reached the end of the ${eventCount}-note burst; the bounded queue did not overflow`,
+      );
+    }
+
+    // The failed window must be exactly the replay + live prefix the sidecar
+    // said it delivered: contiguous, no duplicate, no event past
+    // lastDeliveredSeq.
+    const before = first.deliveredEvents;
+    if (before.length !== lastDeliveredSeq + 1) {
+      throw new Error(
+        `the failed subscription rendered ${before.length} event(s); lastDeliveredSeq ${lastDeliveredSeq} implies ${lastDeliveredSeq + 1}`,
+      );
+    }
+    assertSeqRun(before, 0, "failed subscription");
+
+    // The burst responses are all in, so the durable head is stable. Read it
+    // through the real initialize method rather than predicting row counts:
+    // one command may append more than one durable row.
+    const expectedHead = (await client.initialize()).headSeq;
+    if (expectedHead < replayHead + eventCount) {
+      throw new Error(
+        `durable head ${expectedHead} is below the ${eventCount}-note burst baseline ${replayHead + eventCount}`,
+      );
+    }
+
     const resync = await client.subscribe(lastDeliveredSeq);
-    const first = await resync.next(30_000);
-    if (first.seq !== lastDeliveredSeq + 1) {
+    const tail: EventEnvelope[] = [];
+    for (let seq = lastDeliveredSeq + 1; seq <= expectedHead; seq += 1) {
+      const event = await resync.next(30_000);
+      if (event.seq !== seq) {
+        throw new Error(
+          `resync after ${lastDeliveredSeq} delivered seq ${event.seq}; expected ${seq}`,
+        );
+      }
+      tail.push(event);
+    }
+    assertProbe(resync.lastFailure === null, "resync failed while replaying the tail");
+    await client.unsubscribe(resync.subscriptionId).catch(() => undefined);
+
+    // Exactly once: the tail starts after lastDeliveredSeq and the merged
+    // transcript is every durable row in order with no repeated event id.
+    const merged = [...before, ...tail];
+    if (merged.length !== expectedHead + 1) {
       throw new Error(
-        `resync after ${lastDeliveredSeq} delivered seq ${first.seq}; expected ${lastDeliveredSeq + 1}`,
+        `merged transcript has ${merged.length} event(s); expected ${expectedHead + 1}`,
       );
     }
-    await client.unsubscribe(resync.subscriptionId).catch(() => undefined);
+    const duplicateIds = countDuplicateIds(merged);
+    if (duplicateIds !== 0) {
+      throw new Error(`${duplicateIds} duplicate eventId(s) across failure and resync`);
+    }
+    let gaps = 0;
+    for (let index = 0; index < merged.length; index += 1) {
+      if (merged[index]?.seq !== index) gaps += 1;
+    }
+    if (gaps !== 0) throw new Error(`${gaps} seq gap(s) in the merged transcript`);
+
+    const notesObserved = countProbeNotes(merged, eventCount);
+    if (notesObserved !== eventCount) {
+      throw new Error(
+        `observed ${notesObserved} of ${eventCount} generated notes exactly once`,
+      );
+    }
+
+    if (client.outputPauseCount !== 0) {
+      throw new Error(
+        `the OS stdout reader was paused ${client.outputPauseCount} time(s); the probe requires continuous draining`,
+      );
+    }
+    if (pausedObserved || client.outputPaused) {
+      throw new Error("the OS stdout reader was observed paused during the probe");
+    }
+
     return {
       failureCode: failure.code,
       failureMessage: failure.message,
+      failureRetryable: failure.retryable,
       lastDeliveredSeq,
-      resyncFirstSeq: first.seq,
-      commandsSent: count,
-      eventsReceivedBeforeFailure: subscription.receivedCount,
+      queueBound,
+      pacingMs,
+      generatedNotes: eventCount,
+      notesObserved,
+      firstSubscription: {
+        firstSeq: before[0]?.seq ?? -1,
+        lastSeq: before.at(-1)?.seq ?? -1,
+        eventCount: before.length,
+      },
+      resync: {
+        afterSeq: lastDeliveredSeq,
+        firstSeq: tail[0]?.seq ?? -1,
+        lastSeq: tail.at(-1)?.seq ?? -1,
+        eventCount: tail.length,
+      },
+      durableEvents: merged.length,
+      mergedEvents: merged.length,
+      gapCount: gaps,
+      duplicateEventIds: duplicateIds,
+      realCompositionModule,
+      pacedCompositionModule: input.pacedCompositionModule,
+      osPipePauseCount: client.outputPauseCount,
+      osPipePausedObserved: pausedObserved,
+      osWriteBackpressure: "NOT_CLAIMED",
     };
   } finally {
+    clearInterval(sampler);
     await client.close().catch(() => undefined);
   }
+}
+
+/**
+ * Replace the production composition module argument with the test-only paced
+ * adapter and tell the adapter which production module to load. Every other
+ * argument (storage roots, scope, subscription queue bound, frame cap) is
+ * untouched.
+ */
+export function withPacedComposition(
+  spec: SidecarSpawnSpec,
+  pacedCompositionModule: string,
+  pacingMs: number,
+): { spec: SidecarSpawnSpec; realCompositionModule: string } {
+  const args = [...spec.args];
+  let realCompositionModule: string | null = null;
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index];
+    if (token === undefined) continue;
+    if (token === "--composition") {
+      const value = args[index + 1];
+      if (value === undefined || value.startsWith("--")) {
+        throw new Error("sidecar spawn spec has --composition without a value");
+      }
+      realCompositionModule = value;
+      args[index + 1] = pacedCompositionModule;
+      break;
+    }
+    if (token.startsWith("--composition=")) {
+      realCompositionModule = token.slice("--composition=".length);
+      args[index] = `--composition=${pacedCompositionModule}`;
+      break;
+    }
+  }
+  if (realCompositionModule === null || realCompositionModule.length === 0) {
+    throw new Error(
+      "sidecar spawn spec does not name a --composition module; INT-14 cannot prove the production composition is on the path",
+    );
+  }
+  return {
+    realCompositionModule,
+    spec: {
+      ...spec,
+      args,
+      env: {
+        ...(spec.env ?? {}),
+        NOVAADE_TEST_REAL_COMPOSITION: realCompositionModule,
+        NOVAADE_TEST_SUBSCRIBER_PACING_MS: String(pacingMs),
+      },
+    },
+  };
+}
+
+async function waitForSubscriptionFailure(
+  subscription: PipeSubscription,
+  timeoutMs: number,
+): Promise<PipeRpcError> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const failure = subscription.lastFailure;
+    if (failure !== null) return failure;
+    if (Date.now() >= deadline) {
+      throw new Error(
+        "no novaade/subscription_failed notification arrived; the paced subscriber did not overflow the bounded queue",
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+function assertSeqRun(
+  events: readonly EventEnvelope[],
+  startSeq: number,
+  label: string,
+): void {
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index];
+    if (event === undefined || event.seq !== startSeq + index) {
+      throw new Error(
+        `${label} is not a contiguous run: index ${index} has seq ${event?.seq ?? "none"}; expected ${startSeq + index}`,
+      );
+    }
+  }
+}
+
+function countDuplicateIds(events: readonly EventEnvelope[]): number {
+  const ids = new Set<string>();
+  let duplicates = 0;
+  for (const event of events) {
+    if (ids.has(event.eventId)) duplicates += 1;
+    ids.add(event.eventId);
+  }
+  return duplicates;
+}
+
+function countProbeNotes(events: readonly EventEnvelope[], eventCount: number): number {
+  const seen = new Map<number, number>();
+  for (const event of events) {
+    if (event.type !== "session.summary_appended") continue;
+    const payload = event.payload as unknown as { summary?: unknown };
+    const summary = payload.summary;
+    if (typeof summary !== "string") continue;
+    const match = /^pipe-probe-(\d+)$/.exec(summary);
+    if (match === null) continue;
+    const index = Number(match[1]);
+    seen.set(index, (seen.get(index) ?? 0) + 1);
+  }
+  let exactlyOnce = 0;
+  for (let index = 0; index < eventCount; index += 1) {
+    if (seen.get(index) === 1) exactlyOnce += 1;
+  }
+  return exactlyOnce;
 }
 
 function assertProbe(condition: boolean, message: string): void {

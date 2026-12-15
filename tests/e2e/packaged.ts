@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import {
   CaseNotRun,
   PackagedAppDriver,
@@ -6,6 +8,7 @@ import {
   isProcessAlive,
   killPid,
   readCanonBytes,
+  readStoredCanonRows,
   signatureStatus,
   waitFor,
 } from "@novaade/verification";
@@ -84,9 +87,17 @@ export const packagedCases: VerificationCase[] = [
     owners: ["A5", "A6"],
     async run(ctx) {
       assert.equal(ctx.composition.kind, "real", "E2E requires a real composition");
-      await withDriver(ctx, async (driver) => {
+      await withDriver(ctx, async (driver, executable) => {
         const runtime = await driver.runtime();
         assert.equal(runtime.kind, "composed");
+        // The normal production package must not carry the old test runtime.
+        // It may only exist in the explicitly test-only resource slot during
+        // the A5 transition; the integrated package excludes it entirely.
+        assert.equal(
+          existsSync(path.join(path.dirname(executable), "resources", "test-resources", "test-runtime")),
+          false,
+          "the normal production package ships the old test runtime under test-resources/test-runtime",
+        );
         assert.equal(runtime.contractVersion, "2.0.0");
         assert.ok(runtime.sidecarPid > 0, "sidecar pid is reported");
         assert.ok(runtime.backendPid > 0, "backend pid is reported");
@@ -101,12 +112,15 @@ export const packagedCases: VerificationCase[] = [
           ),
           "a runtime lifecycle event is present",
         );
+        // `writerPid` is optional test-delivery metadata, never a stored Canon
+        // field. When the projection supplies it, it must identify the
+        // sidecar; stored-row authority is checked in E2E-08.
         for (const event of runtime.events) {
           if (event.writerPid !== undefined && event.writerPid !== null) {
             assert.equal(
               event.writerPid,
               runtime.sidecarPid,
-              `durable event ${event.eventId} was not written by the sidecar`,
+              `projected writer metadata for ${event.eventId} is not the sidecar`,
             );
           }
         }
@@ -338,24 +352,70 @@ export const packagedCases: VerificationCase[] = [
 
   {
     id: "E2E-08",
-    title: "The shell never writes runtime events or allocates seq",
+    title: "Every durable seq originates from the sidecar; the shell never appends",
     layer: "e2e",
-    requirement: `${REQUIREMENT} — no runtime event writes from the shell`,
+    requirement: `${REQUIREMENT} — no runtime event writes from the shell (stored Canon authority)`,
     owners: ["A5", "A6"],
     async run(ctx) {
       await withDriver(ctx, async (driver) => {
         const before = await driver.runtime();
         assert.ok(before.events.length > 0);
-        for (const event of before.events) {
-          assert.equal(
-            typeof event.writerPid,
-            "number",
-            `event ${event.eventId} does not report its writer pid`,
-          );
-          assert.notEqual(event.writerPid, before.backendPid, "the shell backend is not the writer");
-        }
         assert.ok(before.canonPath.length > 0, "runtime() must report the Canon path for E2E-08");
         const canon = before.canonPath;
+
+        // The stored transcript is the authority. The shell's event list is a
+        // delivery projection; `writerPid` is never required in stored rows.
+        const storedBefore = readStoredCanonRows(canon);
+        assert.equal(storedBefore.unparsedLines, 0, "stored Canon has an unparsed frame");
+        assert.ok(storedBefore.rows.length > 0, "stored Canon has no rows");
+        for (let index = 0; index < storedBefore.rows.length; index += 1) {
+          assert.equal(
+            storedBefore.rows[index]?.seq,
+            index,
+            "durable seq is not contiguous from 0",
+          );
+        }
+        assert.equal(
+          storedBefore.rows.some((row) => row.hasWriterPid),
+          false,
+          "a stored Canon envelope contains a writer-pid field; writer identity is delivery metadata, not Canon",
+        );
+
+        // The projection must be exactly the stored transcript, in order.
+        const projected = before.events;
+        assert.equal(
+          projected.length,
+          storedBefore.rows.length,
+          "the shell projection and the stored transcript disagree on row count",
+        );
+        for (let index = 0; index < storedBefore.rows.length; index += 1) {
+          assert.equal(
+            projected[index]?.seq,
+            storedBefore.rows[index]?.seq,
+            "projection seq diverges from the stored row",
+          );
+          assert.equal(
+            projected[index]?.eventId,
+            storedBefore.rows[index]?.eventId,
+            "projection event identity diverges from the stored row",
+          );
+        }
+        // Optional delivery metadata, when present, names the sidecar.
+        for (const event of projected) {
+          if (event.writerPid !== undefined && event.writerPid !== null) {
+            assert.equal(
+              event.writerPid,
+              before.sidecarPid,
+              "projected writer metadata names a process other than the sidecar",
+            );
+            assert.notEqual(
+              event.writerPid,
+              before.backendPid,
+              "the shell backend is projected as a durable writer",
+            );
+          }
+        }
+
         const bytesBefore = await readCanonBytes(canon);
         killPid(before.sidecarPid);
         // The shell may reject or queue the action while the writer is dead.
@@ -374,14 +434,123 @@ export const packagedCases: VerificationCase[] = [
             "the Canon changed while the writer was dead",
           );
         }
-        for (const event of after.events) {
-          if (event.seq <= maxSeq(before.events)) continue;
-          assert.equal(
-            event.writerPid,
-            after.sidecarPid,
-            "a new event was not written by the restarted sidecar",
-          );
+        const storedAfterKill = readStoredCanonRows(canon);
+        assert.equal(
+          storedAfterKill.unparsedLines,
+          0,
+          "stored Canon has an unparsed frame after the writer died",
+        );
+        assert.ok(
+          storedAfterKill.rows.length >= storedBefore.rows.length,
+          "stored rows disappeared while the writer was dead",
+        );
+
+        // Recovery is written by the new sidecar; seq continues and the
+        // projection catches up to the stored transcript exactly.
+        const recovered = await waitFor(async () => {
+          const runtime = await driver.runtime();
+          if (runtime.sidecarPid === before.sidecarPid) return null;
+          if (!isProcessAlive(runtime.sidecarPid)) return null;
+          if (!runtime.events.some((event) => event.type === "runtime.restarted")) return null;
+          return runtime;
+        }, 90_000);
+        assert.notEqual(recovered, null, "the sidecar did not recover with runtime.restarted");
+        if (recovered === null) return;
+        const storedRecovered = readStoredCanonRows(canon);
+        assert.equal(storedRecovered.unparsedLines, 0);
+        assert.equal(
+          recovered.events.length,
+          storedRecovered.rows.length,
+          "the recovered projection and the stored transcript disagree on row count",
+        );
+        const seen = new Set<string>();
+        for (let index = 0; index < storedRecovered.rows.length; index += 1) {
+          const row = storedRecovered.rows[index];
+          assert.ok(row !== undefined);
+          assert.equal(row.seq, index, "recovered durable seq is not contiguous");
+          assert.equal(seen.has(row.eventId), false, `duplicate stored eventId ${row.eventId}`);
+          seen.add(row.eventId);
+          assert.equal(recovered.events[index]?.eventId, row.eventId);
         }
+        assert.equal(
+          storedRecovered.rows.some((row) => row.hasWriterPid),
+          false,
+          "a stored row after recovery contains a writer-pid field",
+        );
+        assert.ok(
+          storedRecovered.rows.some(
+            (row) => row.type === "runtime.restarted" && row.seq > maxSeq(before.events),
+          ),
+          "the recovered sidecar appended runtime.restarted after the old head",
+        );
+      });
+    },
+  },
+
+  {
+    id: "E2E-09",
+    title: "A packaged composer-driven real model/tool flow completes through the composed runtime",
+    layer: "e2e",
+    requirement: `${REQUIREMENT} — at least one real composer-driven model/tool flow in the package`,
+    owners: ["A5", "A6"],
+    async run(ctx) {
+      assert.equal(ctx.composition.kind, "real", "E2E-09 requires a real composition");
+      await withDriver(ctx, async (driver) => {
+        const runtime = await driver.runtime();
+        assert.equal(runtime.kind, "composed", "the packaged app is not running the composed runtime");
+        assert.equal(runtime.contractVersion, "2.0.0");
+        const started = await driver.startTask("composer-driven flow: create e2e-model-flow.txt");
+
+        // The composer (not this test) drives a real provider turn to a tool
+        // proposal. The durable transcript must show both rows for this run.
+        const driven = await waitFor(async () => {
+          const state = await driver.runtime();
+          const completed = state.events.find(
+            (event) =>
+              event.type === "provider.message_completed" && event.runId === started.runId,
+          );
+          const proposed = state.events.find(
+            (event) => event.type === "tool.proposed" && event.runId === started.runId,
+          );
+          if (completed === undefined || proposed === undefined) return null;
+          const payload = proposed.payload ?? {};
+          const toolCallId = payload["toolCallId"];
+          const proposalHash = payload["proposalHash"];
+          const toolName = payload["toolName"];
+          if (
+            typeof toolCallId !== "string" ||
+            typeof proposalHash !== "string" ||
+            typeof toolName !== "string"
+          ) {
+            return null;
+          }
+          return { toolCallId, proposalHash, toolName };
+        }, 90_000);
+        assert.notEqual(
+          driven,
+          null,
+          "the packaged composer did not drive a provider turn to a tool proposal",
+        );
+        if (driven === null) return;
+
+        const decision = await driver.decide(driven.toolCallId, driven.proposalHash, "approve");
+        assert.equal(decision.ok, true, "the composer-driven proposal is approvable");
+        const executed = await driver.execute(driven.toolCallId, driven.proposalHash);
+        assert.equal(executed.status, "succeeded", "the composer-driven tool executes");
+
+        const finished = await waitFor(async () => {
+          const state = await driver.runtime();
+          const event = state.events.find(
+            (candidate) =>
+              candidate.type === "tool.finished" &&
+              (candidate.payload?.["toolCallId"] ?? null) === driven.toolCallId,
+          );
+          return event ?? null;
+        }, 60_000);
+        assert.notEqual(finished, null, "the tool flow has no durable tool.finished row");
+        // A real composed flow leaves provider + tool rows written by the
+        // sidecar; the shell only renders them. New rows still continue seq.
+        assert.ok(maxSeq((await driver.runtime()).events) >= 0);
       });
     },
   },

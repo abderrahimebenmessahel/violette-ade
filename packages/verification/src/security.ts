@@ -1,108 +1,995 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { findSecretLikeStrings } from "@novaade/conformance";
 import { makeEntry } from "./manifest.js";
 import { checkToolchain } from "./toolchain.js";
 import type { VerificationEntry } from "./types.js";
-import { FROZEN_PACKAGE_NAMES, type WorkspacePackage } from "./workspaces.js";
+import type { WorkspacePackage } from "./workspaces.js";
 
-const SKIP_DIRECTORIES = new Set([
-  "node_modules",
-  "dist",
-  "build",
-  "out",
-  ".tmp",
-  ".git",
-  "coverage",
-  ".gate-data",
-  "release",
-  "win-unpacked",
-  "tmp",
+/**
+ * Static security evidence, split into explicit profiles (SEC-9).
+ *
+ * The previous single scan treated every workspace plus `apps` as
+ * production. That made test fixtures in each package's `test` directory and
+ * the out-of-scope A5 Theia shell look like runtime egress. Profiles replace
+ * that scope error with named scopes and recorded exclusions; no check is
+ * disabled.
+ *
+ * These are source-level heuristics. They do not prove the packaged artifact
+ * clean; `artifact` binds its own result to the packaged executable and
+ * `app.asar` hashes.
+ */
+
+export type SecurityProfileId = "runtime-production" | "shell-production" | "artifact";
+
+export interface SecurityFinding {
+  profile: SecurityProfileId;
+  file: string;
+  line: number;
+  kind: string;
+}
+
+export interface SecurityExclusion {
+  profile: SecurityProfileId;
+  /** Workspace-relative path (directory or file). */
+  path: string;
+  reason: string;
+}
+
+export interface SecurityAllowance {
+  profile: SecurityProfileId;
+  file: string;
+  line: number;
+  /** The classification that made this line acceptable. */
+  rule: string;
+  detail: string;
+}
+
+export interface SecurityArtifactScan {
+  id: "artifact";
+  status: "PASS" | "FAIL" | "NOT_RUN";
+  executable: string | null;
+  executableSha256: string | null;
+  resourcesRoot: string | null;
+  appAsar: { path: string; sha256: string; bytes: number } | null;
+  appAsarEntries: number | null;
+  productionRuntimeResource: boolean;
+  testRuntimeInPackage: boolean;
+  findings: SecurityFinding[];
+  reason: string | null;
+}
+
+export interface SecurityProfileResult {
+  id: SecurityProfileId;
+  title: string;
+  status: "PASS" | "FAIL" | "NOT_RUN";
+  /** Workspace-relative roots actually scanned. */
+  roots: string[];
+  filesScanned: number;
+  exclusions: SecurityExclusion[];
+  allowances: SecurityAllowance[];
+  findings: SecurityFinding[];
+  artifact?: SecurityArtifactScan;
+  reason?: string;
+}
+
+export interface SecurityCheckResult {
+  entries: VerificationEntry[];
+  profiles: SecurityProfileResult[];
+  findings: SecurityFinding[];
+}
+
+/** The nine runtime production packages named by the verification objective. */
+export const RUNTIME_PRODUCTION_PACKAGES = [
+  "@novaade/runtime-core",
+  "@novaade/canon",
+  "@novaade/compile",
+  "@novaade/blob-store",
+  "@novaade/runtime-host",
+  "@novaade/client-sdk",
+  "@novaade/execution",
+  "@novaade/review",
+  "@novaade/skeleton-composition",
+] as const;
+
+const SOURCE_EXTENSIONS = new Set([
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".json",
+  ".yml",
+  ".yaml",
 ]);
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
+/** Generated/build directories. Recorded per profile, never silently skipped. */
+const BUILD_DIRECTORIES = new Map<string, string>([
+  ["node_modules", "dependency tree; not project source"],
+  ["dist", "generated build output"],
+  ["lib", "generated build output"],
+  ["lib-test", "generated test output"],
+  ["build", "generated build output"],
+  ["out", "generated build output"],
+  ["src-gen", "generated source"],
+  ["coverage", "generated coverage output"],
+  [".git", "version-control metadata"],
+  [".gate-data", "gate scratch data"],
+  ["release", "packaging output"],
+  ["win-unpacked", "packaging output"],
+  ["dist-release", "packaging output"],
+  ["dist-release2", "packaging output"],
+  ["evidence", "committed packaged-run evidence (images and json)"],
+]);
 
-function walkFiles(
-  root: string,
-  accept: (file: string) => boolean,
-  depth = 0,
-  includeDotfiles = false,
-): string[] {
-  if (!existsSync(root)) return [];
-  const results: string[] = [];
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (!includeDotfiles && entry.name.startsWith(".") && entry.name !== ".github") continue;
-    if (entry.name === ".git") continue;
-    const absolute = path.join(root, entry.name);
-    if (entry.isDirectory()) {
-      if (SKIP_DIRECTORIES.has(entry.name)) continue;
-      if (depth >= 8) continue;
-      results.push(...walkFiles(absolute, accept, depth + 1, includeDotfiles));
-    } else if (entry.isFile() && accept(absolute)) {
-      results.push(absolute);
-    }
-  }
-  return results;
-}
-
-function relative(root: string, file: string): string {
-  return path.relative(root, file).split(path.sep).join("/");
-}
-
-function isProductionWorkspace(workspace: WorkspacePackage): boolean {
-  if (FROZEN_PACKAGE_NAMES.has(workspace.name)) return false;
-  if (workspace.name.endsWith("-tests")) return false;
-  if (workspace.relativeDir === "tests" || workspace.relativeDir.startsWith("tests/")) return false;
-  return true;
-}
-
-function productionRoots(workspaceRoot: string, workspaces: readonly WorkspacePackage[]): string[] {
-  const roots: string[] = [];
-  for (const workspace of workspaces) {
-    if (!isProductionWorkspace(workspace)) continue;
-    roots.push(workspace.dir);
-  }
-  for (const directory of ["apps"]) {
-    const absolute = path.join(workspaceRoot, directory);
-    if (existsSync(absolute)) roots.push(absolute);
-  }
-  return roots;
-}
+/** Test/fixture directories. Recorded per profile, never silently skipped. */
+const TEST_DIRECTORIES = new Map<string, string>([
+  ["test", "package test directory; not production source"],
+  ["tests", "test directory; not production source"],
+  ["fixtures", "test fixture directory"],
+  ["__fixtures__", "test fixture directory"],
+  ["tmp", "scratch output"],
+]);
 
 const NETWORK_IMPORT =
-  /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'](node:)?(https?|net|tls|dgram|dns|undici|axios|node-fetch|got|ws|isomorphic-ws)["']/;
+  /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'](?:node:)?(?:https?|net|tls|dgram|dns|undici|axios|node-fetch|got|ws|isomorphic-ws)["']/;
 const NETWORK_CALL = /(?:\bfetch\s*\(|\bnew\s+WebSocket\s*\(|\bhttps?\.request\s*\()/;
 // Exempt only a full loopback authority (optionally with port/path/end).
 const DEFAULT_ENDPOINT =
   /https?:\/\/(?!(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]|$))[A-Za-z0-9.-]+/;
 const CREDENTIAL_ENV =
   /process\.env(?:\.|\[)(?:"|')?([A-Z0-9_]*(?:API_KEY|_TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*)/;
+const CHILD_PROCESS_IMPORT =
+  /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'](?:node:)?child_process["']/;
+const SHELL_TRUE = /\bshell\s*:\s*true\b/;
+// `(?<!\.)` keeps RegExp.prototype.exec from looking like a process launch.
+const PROCESS_LAUNCH =
+  /(?<!\.)\b(?:exec|execSync|execFile|execFileSync|spawn|spawnSync)\s*\(/;
+const DYNAMIC_EVAL = /(?:\beval\s*\(|new\s+Function\s*\()/;
+const THEIA_IMPORT = /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["']@theia\//;
+const ELECTRON_IMPORT = /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["']electron["']/;
 // Assembled from fragments so the scanner does not flag its own rule table.
-const FORBIDDEN_REFERENCE = new RegExp(
+const POLYCODE = new RegExp(
+  ["polycode" + "-reference", "vendor[/\\\\]" + "polycode", "@polycode/"].join("|"),
+);
+const REFERENCE_IMPORT =
+  /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'][^"']*(?:@novaade\/conformance|@novaade\/verification|conformance-adversarial|createReferenceComposition)[^"']*["']/;
+const SHIM_MARKERS = new RegExp(
   [
-    "@" + "theia/",
-    "polycode" + "-reference",
-    "vendor/" + "polycode",
-    "shell" + "\\s*:\\s*true",
+    "Module" + "\\." + "_load",
+    "NOVA_GATE_" + "ALLOW_PREBUILT",
+    "NOVA_GATE_" + "NATIVE_PREBUILT",
+    "prebuilt" + "-fallback",
+    "fake" + "-native",
   ].join("|"),
 );
+const NATIVE_ADDON_MARKERS = /(?:\bdrivelist\b|native-keymap|node-pty|keytar|@theia\/ffmpeg)/;
+const E2E_CONTROL = /NOVAADE_(?:TEST_HOOKS|TEST_RUNTIME|E2E)/;
+const RUNTIME_SIDECAR_OVERRIDE = /NOVAADE_RUNTIME_SIDECAR/;
+const TEST_RUNTIME_PATH = /(?:test-runtime[\\/]|novaade-test-runtime)/;
+const PREBUILT_POLICY = /(?:npmRebuild|nodeGypRebuild|buildDependenciesFromSource)\s*:/;
 
-export interface SecurityCheckResult {
-  entries: VerificationEntry[];
-  findings: Array<{ file: string; line: number; kind: string }>;
+interface Rule {
+  kind: string;
+  pattern: RegExp;
+  /** Stable rule id used when the shell profile classifies a hit. */
+  rule: string;
+}
+
+const RUNTIME_RULES: readonly Rule[] = [
+  { kind: "undeclared-network", pattern: NETWORK_IMPORT, rule: "no-network-import" },
+  { kind: "undeclared-network", pattern: NETWORK_CALL, rule: "no-network-call" },
+  { kind: "undeclared-endpoint", pattern: DEFAULT_ENDPOINT, rule: "no-default-endpoint" },
+  { kind: "credential-env", pattern: CREDENTIAL_ENV, rule: "no-credential-env" },
+  { kind: "child-process-import", pattern: CHILD_PROCESS_IMPORT, rule: "no-process-launch" },
+  { kind: "shell-true", pattern: SHELL_TRUE, rule: "no-shell-true" },
+  { kind: "process-launch", pattern: PROCESS_LAUNCH, rule: "no-process-launch" },
+  { kind: "dynamic-code-eval", pattern: DYNAMIC_EVAL, rule: "no-dynamic-eval" },
+  { kind: "theia-import", pattern: THEIA_IMPORT, rule: "no-shell-framework-import" },
+  { kind: "vendor-polycode", pattern: POLYCODE, rule: "no-vendor-polycode" },
+  { kind: "reference-fake-import", pattern: REFERENCE_IMPORT, rule: "no-reference-fake" },
+  { kind: "shim-marker", pattern: SHIM_MARKERS, rule: "no-shim" },
+  { kind: "native-addon-marker", pattern: NATIVE_ADDON_MARKERS, rule: "no-native-addon-reference" },
+];
+
+const SHELL_RULES: readonly Rule[] = [
+  ...RUNTIME_RULES,
+  { kind: "electron-import", pattern: ELECTRON_IMPORT, rule: "electron-host" },
+  { kind: "e2e-control-surface", pattern: E2E_CONTROL, rule: "e2e-control-surface" },
+  { kind: "runtime-sidecar-override", pattern: RUNTIME_SIDECAR_OVERRIDE, rule: "explicit-sidecar-override" },
+  { kind: "test-runtime-path", pattern: TEST_RUNTIME_PATH, rule: "no-test-runtime-in-src" },
+  { kind: "prebuilt-policy", pattern: PREBUILT_POLICY, rule: "no-prebuilt-policy" },
+];
+
+function relative(workspaceRoot: string, file: string): string {
+  return path.relative(workspaceRoot, file).split(path.sep).join("/");
+}
+
+function sha256File(file: string): string {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
+interface CollectOptions {
+  workspaceRoot: string;
+  profile: SecurityProfileId;
+  roots: readonly string[];
+  exclusions: SecurityExclusion[];
+  /** Returns a reason when the directory is excluded by a profile rule. */
+  extraDirectoryExclusion?: (relativeDir: string, name: string) => string | null;
+  accept: (file: string) => boolean;
+}
+
+function collectFiles(options: CollectOptions): string[] {
+  const files: string[] = [];
+  const seenExclusions = new Set(
+    options.exclusions.map((entry) => `${entry.profile}:${entry.path}`),
+  );
+  const exclude = (absolute: string, reason: string): void => {
+    const key = `${options.profile}:${relative(options.workspaceRoot, absolute)}`;
+    if (seenExclusions.has(key)) return;
+    seenExclusions.add(key);
+    options.exclusions.push({
+      profile: options.profile,
+      path: relative(options.workspaceRoot, absolute),
+      reason,
+    });
+  };
+
+  const visit = (directory: string, depth: number): void => {
+    if (depth > 12 || !existsSync(directory)) return;
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        const buildReason = BUILD_DIRECTORIES.get(entry.name);
+        if (buildReason !== undefined) {
+          exclude(absolute, buildReason);
+          continue;
+        }
+        const testReason = TEST_DIRECTORIES.get(entry.name);
+        if (testReason !== undefined) {
+          exclude(absolute, testReason);
+          continue;
+        }
+        const extraReason = options.extraDirectoryExclusion?.(
+          relative(options.workspaceRoot, absolute),
+          entry.name,
+        );
+        if (extraReason != null) {
+          exclude(absolute, extraReason);
+          continue;
+        }
+        visit(absolute, depth + 1);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      if (entry.name.includes("reference-characterization")) {
+        exclude(
+          absolute,
+          "reference-characterization file (characterizes the frozen reference; not production source)",
+        );
+        continue;
+      }
+      if (entry.name === "package-lock.json" || entry.name === "npm-shrinkwrap.json") {
+        exclude(
+          absolute,
+          "generated dependency lockfile (registry URLs are dependency metadata, not production source)",
+        );
+        continue;
+      }
+      if (options.accept(absolute)) files.push(absolute);
+    }
+  };
+
+  for (const root of options.roots) visit(root, 0);
+  return files.sort();
+}
+
+interface LineHit {
+  line: number;
+  kind: string;
+  rule: string;
+  /** Trimmed source line; used only to recognise declaration comments. */
+  text: string;
+}
+
+function scanLines(file: string, rules: readonly Rule[]): LineHit[] {
+  const text = readFileSync(file, "utf8");
+  const lines = text.split(/\r?\n/);
+  const hits: LineHit[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    for (const rule of rules) {
+      if (rule.pattern.test(line)) {
+        hits.push({
+          line: index + 1,
+          kind: rule.kind,
+          rule: rule.rule,
+          text: line.trim(),
+        });
+      }
+    }
+  }
+  return hits;
 }
 
 /**
- * Static security evidence. This is a source-level heuristic (SEC-9) and is
- * labeled as such; it does not prove the absence of dynamic egress.
+ * A comment cannot patch a loader, spawn a process, or open a socket. Marker
+ * words in comments are declarations of absence (for example "no Module._load
+ * patch"), not production behavior.
  */
+function isDeclarationComment(text: string): boolean {
+  return (
+    text.startsWith("//") ||
+    text.startsWith("*") ||
+    text.startsWith("/*") ||
+    text.startsWith("#")
+  );
+}
+
+function runtimeProductionProfile(input: {
+  workspaceRoot: string;
+  workspaces: readonly WorkspacePackage[];
+}): SecurityProfileResult {
+  const byName = new Map(input.workspaces.map((workspace) => [workspace.name, workspace]));
+  const missing: string[] = [];
+  const roots: string[] = [];
+  for (const name of RUNTIME_PRODUCTION_PACKAGES) {
+    const workspace = byName.get(name);
+    if (workspace === undefined) missing.push(name);
+    else roots.push(workspace.dir);
+  }
+
+  const exclusions: SecurityExclusion[] = [];
+  if (missing.length > 0) {
+    // A missing runtime package must not silently shrink the scan.
+    return {
+      id: "runtime-production",
+      title: "Runtime production profile",
+      status: "FAIL",
+      roots: roots.map((root) => relative(input.workspaceRoot, root)),
+      filesScanned: 0,
+      exclusions,
+      allowances: [],
+      findings: missing.map((name) => ({
+        profile: "runtime-production" as const,
+        file: `<workspace:${name}>`,
+        line: 0,
+        kind: "missing-production-package",
+      })),
+      reason: `runtime production package(s) not found: ${missing.join(", ")}`,
+    };
+  }
+
+  const files = collectFiles({
+    workspaceRoot: input.workspaceRoot,
+    profile: "runtime-production",
+    roots,
+    exclusions,
+    extraDirectoryExclusion: (relativeDir) =>
+      relativeDir === "packages/skeleton-composition/src/a6"
+        ? "A6 conformance adapter (separate package export; not reachable from the runtime entry)"
+        : null,
+    accept: (file) => {
+      const extension = path.extname(file).toLowerCase();
+      return (
+        SOURCE_EXTENSIONS.has(extension) ||
+        [".node", ".dll", ".exe", ".so", ".dylib"].includes(extension)
+      );
+    },
+  });
+
+  const findings: SecurityFinding[] = [];
+  const allowances: SecurityAllowance[] = [];
+  for (const file of files) {
+    const extension = path.extname(file).toLowerCase();
+    // A binary in a runtime production package is never produced by this repo;
+    // every native module is rebuilt by the shell packaging path.
+    if ([".node", ".dll", ".exe", ".so", ".dylib"].includes(extension)) {
+      findings.push({
+        profile: "runtime-production",
+        file: relative(input.workspaceRoot, file),
+        line: 0,
+        kind: "checked-in-binary",
+      });
+      continue;
+    }
+    const rel = relative(input.workspaceRoot, file);
+    // Package build scripts are tooling, not runtime source: they invoke the
+    // local compiler/bundler and are never packaged. They are still scanned and
+    // each process launch is recorded as a classified allowance.
+    const isBuildScript = /(?:^|\/)(?:build\.mjs|scripts\/[^/]+\.mjs)$/.test(rel);
+    for (const hit of scanLines(file, RUNTIME_RULES)) {
+      if (isDeclarationComment(hit.text)) {
+        allowances.push({
+          profile: "runtime-production",
+          file: rel,
+          line: hit.line,
+          rule: "declaration-comment",
+          detail: "comment declares the prohibited mechanism absent; comments never execute",
+        });
+        continue;
+      }
+      if (
+        isBuildScript &&
+        (hit.kind === "child-process-import" || hit.kind === "process-launch")
+      ) {
+        allowances.push({
+          profile: "runtime-production",
+          file: rel,
+          line: hit.line,
+          rule: "build-tooling-process-launch",
+          detail:
+            "package build script invokes the local compiler/bundler; not part of the packaged runtime",
+        });
+        continue;
+      }
+      findings.push({
+        profile: "runtime-production",
+        file: rel,
+        line: hit.line,
+        kind: hit.kind,
+      });
+    }
+  }
+
+  return {
+    id: "runtime-production",
+    title: "Runtime production profile (nine runtime packages)",
+    status: findings.length === 0 ? "PASS" : "FAIL",
+    roots: roots.map((root) => relative(input.workspaceRoot, root)),
+    filesScanned: files.length,
+    exclusions,
+    allowances,
+    findings,
+  };
+}
+
+function shellProductionProfile(input: {
+  workspaceRoot: string;
+  workspaces: readonly WorkspacePackage[];
+}): SecurityProfileResult {
+  const shellRoot = path.join(input.workspaceRoot, "apps", "ade");
+  const roots = [shellRoot];
+  const exclusions: SecurityExclusion[] = [];
+  if (!existsSync(shellRoot)) {
+    return {
+      id: "shell-production",
+      title: "Shell production profile (apps/ade)",
+      status: "NOT_RUN",
+      roots: [],
+      filesScanned: 0,
+      exclusions,
+      allowances: [],
+      findings: [],
+      reason: "apps/ade is not present in this workspace",
+    };
+  }
+
+  const files = collectFiles({
+    workspaceRoot: input.workspaceRoot,
+    profile: "shell-production",
+    roots,
+    exclusions,
+    accept: (file) => SOURCE_EXTENSIONS.has(path.extname(file)),
+  });
+
+  const findings: SecurityFinding[] = [];
+  const allowances: SecurityAllowance[] = [];
+  for (const file of files) {
+    const rel = relative(input.workspaceRoot, file);
+    const text = readFileSync(file, "utf8");
+    const hasShellFalse = /\bshell\s*:\s*false\b/.test(text);
+    const inShellSource = rel.startsWith("apps/ade/packages/ade-shell/src/");
+    const inTestRuntime = rel.startsWith("apps/ade/test-runtime/");
+    const isPackagedSmoke = rel === "apps/ade/scripts/packaged-smoke.mjs";
+    const isElectronBuilder = rel === "apps/ade/electron-builder.yml";
+    const isPrepareNative = rel === "apps/ade/scripts/prepare-native.mjs";
+    const isGateGuard = rel === "apps/ade/scripts/verify-no-gate-hacks.mjs";
+    const isPackageMetrics = rel === "apps/ade/scripts/package-metrics.mjs";
+    const isAppManifest = rel === "apps/ade/package.json";
+    const isElectronMain = rel.startsWith("apps/ade/packages/ade-shell/src/electron-main/");
+    const isBuildTooling = rel.startsWith("apps/ade/scripts/");
+
+    for (const hit of scanLines(file, SHELL_RULES)) {
+      const classify = (): { rule: string; detail: string } | null => {
+        if (inTestRuntime) {
+          return {
+            rule: "e2e-only-runtime-double",
+            detail:
+              "test-only deterministic runtime; packaged only under test-resources for packaged E2E",
+          };
+        }
+        if (isPackagedSmoke) {
+          return {
+            rule: "e2e-harness",
+            detail: "packaged E2E driver; selects the test runtime only via NOVAADE_RUNTIME_SIDECAR",
+          };
+        }
+        if (isDeclarationComment(hit.text)) {
+          return {
+            rule: "declaration-comment",
+            detail: "comment declares the prohibited mechanism absent; comments never execute",
+          };
+        }
+        if (isGateGuard && (hit.kind === "shim-marker" || hit.kind === "native-addon-marker")) {
+          return {
+            rule: "gate-guard-marker-table",
+            detail:
+              "the guard script contains the marker strings it rejects; it is never packaged or executed by the app",
+          };
+        }
+        switch (hit.kind) {
+          case "theia-import":
+            return {
+              rule: "theia-framework",
+              detail: "Theia backend/renderer framework import (shell host)",
+            };
+          case "electron-import":
+            return { rule: "electron-host", detail: "Electron main-process host import" };
+          case "e2e-control-surface":
+            return {
+              rule: "e2e-control-surface",
+              detail:
+                "E2E-only switch; the production package carries no test runtime (see artifact profile)",
+            };
+          case "runtime-sidecar-override":
+            return {
+              rule: "explicit-sidecar-override",
+              detail:
+                "absolute-only explicit sidecar override; no default endpoint and no bundled fallback",
+            };
+          case "native-addon-marker":
+            if (isElectronBuilder || isPrepareNative || isPackageMetrics || isAppManifest) {
+              return {
+                rule: "native-addon-declaration",
+                detail:
+                  "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)",
+              };
+            }
+            return null;
+          case "prebuilt-policy":
+            if (isElectronBuilder) {
+              return {
+                rule: "no-prebuilt-policy",
+                detail:
+                  "explicit no-rebuild/no-prebuilt packaging policy; native modules are prepared before packaging",
+              };
+            }
+            return null;
+          case "process-launch":
+          case "child-process-import":
+            if (isPrepareNative) {
+              return {
+                rule: "explicit-process-launch",
+                detail: "standard node-gyp/npm rebuild invocation with shell: false",
+              };
+            }
+            if (isElectronMain) {
+              return {
+                rule: "explicit-process-launch",
+                detail:
+                  "fixed taskkill argv for Windows backend tree shutdown; no shell and no user-controlled command",
+              };
+            }
+            if (isBuildTooling) {
+              return {
+                rule: "explicit-process-launch",
+                detail: "build/prerequisite tooling; not part of the packaged application runtime",
+              };
+            }
+            if (hasShellFalse) {
+              return {
+                rule: "explicit-process-launch",
+                detail: "explicit process launch; the same file pins shell: false",
+              };
+            }
+            return null;
+          case "undeclared-endpoint":
+            if (isPrepareNative) {
+              return {
+                rule: "native-toolchain-download",
+                detail:
+                  "explicit Electron headers URL used by the standard native rebuild; build time, not runtime egress",
+              };
+            }
+            return null;
+          case "test-runtime-path":
+            if (!inShellSource && (isElectronBuilder || isBuildTooling)) {
+              return {
+                rule: "e2e-only-resource",
+                detail:
+                  "E2E-only test runtime reference outside the production shell source; the artifact profile enforces exclusion from the normal package",
+              };
+            }
+            return null;
+          default:
+            return null;
+        }
+      };
+      const allowed = classify();
+      if (allowed !== null) {
+        allowances.push({
+          profile: "shell-production",
+          file: rel,
+          line: hit.line,
+          rule: allowed.rule,
+          detail: allowed.detail,
+        });
+      } else {
+        findings.push({
+          profile: "shell-production",
+          file: rel,
+          line: hit.line,
+          kind: hit.kind,
+        });
+      }
+    }
+  }
+
+  return {
+    id: "shell-production",
+    title: "Shell production profile (apps/ade: Theia/Electron, runtime, E2E surfaces)",
+    status: findings.length === 0 ? "PASS" : "FAIL",
+    roots: roots.map((root) => relative(input.workspaceRoot, root)),
+    filesScanned: files.length,
+    exclusions,
+    allowances,
+    findings,
+  };
+}
+
+/** Read the file list from an asar header without extracting payloads. */
+function readAsarEntries(file: string): string[] | null {
+  const buffer = readFileSync(file);
+  if (buffer.length < 16 || buffer.readUInt32LE(0) !== 4) return null;
+  // Pickle: uint32 header size at 4, then payload starting at 8 with the
+  // uint32 JSON length followed by the JSON string.
+  for (const jsonOffset of [12, 8, 16]) {
+    if (jsonOffset + 4 > buffer.length) continue;
+    const jsonSize = buffer.readUInt32LE(jsonOffset - 4);
+    if (jsonSize <= 2 || jsonOffset + jsonSize > buffer.length) continue;
+    try {
+      const header = JSON.parse(
+        buffer.subarray(jsonOffset, jsonOffset + jsonSize).toString("utf8"),
+      ) as { files?: Record<string, unknown> };
+      const entries: string[] = [];
+      const walk = (node: Record<string, unknown>, prefix: string): void => {
+        const children = node["files"];
+        if (typeof children !== "object" || children === null) return;
+        for (const [name, child] of Object.entries(children as Record<string, unknown>)) {
+          const childPath = prefix.length === 0 ? name : `${prefix}/${name}`;
+          if (typeof child === "object" && child !== null) {
+            walk(child as Record<string, unknown>, childPath);
+          } else {
+            entries.push(childPath);
+          }
+        }
+      };
+      walk(header as Record<string, unknown>, "");
+      return entries.sort();
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+interface FoundArtifact {
+  executable: string;
+  resources: string;
+}
+
+function findWinUnpackedExecutables(directory: string, depth: number): string[] {
+  if (depth > 5 || !existsSync(directory)) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (["node_modules", "resources", "locales", "swiftshader"].includes(entry.name)) continue;
+      results.push(...findWinUnpackedExecutables(absolute, depth + 1));
+      continue;
+    }
+    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".exe")) continue;
+    if (/^(uninstall|unins|elevate|crashpad)/i.test(entry.name)) continue;
+    // Only executables beside a resources/ directory are packaged app roots.
+    if (existsSync(path.join(path.dirname(absolute), "resources"))) results.push(absolute);
+  }
+  return results;
+}
+
+function findPackagedArtifact(workspaceRoot: string): {
+  artifact: FoundArtifact | null;
+  reason: string;
+} {
+  if (process.platform !== "win32") {
+    return { artifact: null, reason: `artifact scan is not applicable on ${process.platform}` };
+  }
+  const declared = process.env["NOVAADE_PACKAGED_APP"];
+  const candidates: string[] = [];
+  if (declared !== undefined && declared.length > 0) {
+    const resolved = path.isAbsolute(declared) ? declared : path.resolve(workspaceRoot, declared);
+    if (!existsSync(resolved)) {
+      return { artifact: null, reason: `NOVAADE_PACKAGED_APP does not exist: ${resolved}` };
+    }
+    candidates.push(resolved);
+  } else {
+    const appsRoot = path.join(workspaceRoot, "apps");
+    if (existsSync(appsRoot)) {
+      for (const entry of readdirSync(appsRoot, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        candidates.push(...findWinUnpackedExecutables(path.join(appsRoot, entry.name), 0));
+      }
+    }
+  }
+  const unique = [...new Set(candidates)];
+  if (unique.length === 0) {
+    return {
+      artifact: null,
+      reason:
+        "no packaged Windows artifact found; a source-only scan does not prove the packaged artifact clean",
+    };
+  }
+  if (unique.length > 1) {
+    return {
+      artifact: null,
+      reason: `${unique.length} packaged executables found; set NOVAADE_PACKAGED_APP to scan one`,
+    };
+  }
+  const executable = unique[0] as string;
+  return {
+    artifact: { executable, resources: path.join(path.dirname(executable), "resources") },
+    reason: "found",
+  };
+}
+
+function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResult {
+  const found = findPackagedArtifact(input.workspaceRoot);
+  const empty: SecurityArtifactScan = {
+    id: "artifact",
+    status: "NOT_RUN",
+    executable: found.artifact?.executable ?? null,
+    executableSha256: null,
+    resourcesRoot: found.artifact?.resources ?? null,
+    appAsar: null,
+    appAsarEntries: null,
+    productionRuntimeResource: false,
+    testRuntimeInPackage: false,
+    findings: [],
+    reason: found.reason,
+  };
+  if (found.artifact === null) {
+    return {
+      id: "artifact",
+      title: "Packaged artifact profile",
+      status: "NOT_RUN",
+      roots: [],
+      filesScanned: 0,
+      exclusions: [],
+      allowances: [],
+      findings: [],
+      artifact: empty,
+      reason: found.reason,
+    };
+  }
+
+  const findings: SecurityFinding[] = [];
+  const rel = (file: string): string => relative(input.workspaceRoot, file);
+  const { executable, resources } = found.artifact;
+  const executableSha256 = sha256File(executable);
+  const testRuntimeMarkers = new Set<string>();
+  const productionRuntimeCandidates = [
+    path.join(resources, "runtime", "novaade-runtime.js"),
+    path.join(resources, "runtime", "sidecar.js"),
+  ];
+  let productionRuntimeResource = productionRuntimeCandidates.some((file) => existsSync(file));
+
+  const scanResourceTree = (directory: string, depth: number): void => {
+    if (depth > 6 || !existsSync(directory)) return;
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      const name = entry.name.toLowerCase();
+      if (name.includes("test-runtime") || name === "test-resources") {
+        testRuntimeMarkers.add(rel(absolute));
+        findings.push({
+          profile: "artifact",
+          file: rel(absolute),
+          line: 0,
+          kind: "test-runtime-in-production-package",
+        });
+      }
+      if (entry.isDirectory()) {
+        scanResourceTree(absolute, depth + 1);
+        continue;
+      }
+      if (name === "novaade-runtime.js" && absolute.startsWith(path.join(resources, "runtime"))) {
+        productionRuntimeResource = true;
+      }
+    }
+  };
+  scanResourceTree(resources, 0);
+
+  const asarPath = path.join(resources, "app.asar");
+  let appAsar: SecurityArtifactScan["appAsar"] = null;
+  let appAsarEntries: number | null = null;
+  let asarReason: string | null = null;
+  if (existsSync(asarPath)) {
+    const bytes = statSync(asarPath).size;
+    appAsar = { path: rel(asarPath), sha256: sha256File(asarPath), bytes };
+    const entries = readAsarEntries(asarPath);
+    if (entries === null) {
+      asarReason =
+        "app.asar header could not be parsed; its contents were not inspected and the artifact is not claimed clean";
+    } else {
+      appAsarEntries = entries.length;
+      for (const entry of entries) {
+        if (/(?:^|\/)(?:test-resources|test-runtime|novaade-test-runtime)(?:\/|$)/i.test(entry)) {
+          findings.push({
+            profile: "artifact",
+            file: `${appAsar.path}:${entry}`,
+            line: 0,
+            kind: "test-runtime-in-app-asar",
+          });
+        }
+        if (/(?:vendor\/polycode|polycode-reference|fake-native|drivelist-shim)/i.test(entry)) {
+          findings.push({
+            profile: "artifact",
+            file: `${appAsar.path}:${entry}`,
+            line: 0,
+            kind: "forbidden-artifact-entry",
+          });
+        }
+      }
+    }
+  }
+
+  let status: SecurityArtifactScan["status"];
+  let reason: string | null = null;
+  if (findings.length > 0) {
+    status = "FAIL";
+    reason = `${findings.length} packaged-artifact finding(s)`;
+  } else if (asarReason !== null) {
+    status = "NOT_RUN";
+    reason = asarReason;
+  } else if (!productionRuntimeResource) {
+    status = "NOT_RUN";
+    reason =
+      "artifact does not contain the integrated runtime resource (Shell Integration not merged); the source scan does not apply to this package";
+  } else {
+    status = "PASS";
+    reason = null;
+  }
+
+  const artifact: SecurityArtifactScan = {
+    id: "artifact",
+    status,
+    executable: rel(executable),
+    executableSha256,
+    resourcesRoot: rel(resources),
+    appAsar,
+    appAsarEntries,
+    productionRuntimeResource,
+    testRuntimeInPackage: testRuntimeMarkers.size > 0,
+    findings,
+    reason,
+  };
+  return {
+    id: "artifact",
+    title: "Packaged artifact profile (resources, app.asar, bound to artifact hash)",
+    status,
+    roots: [rel(resources)],
+    filesScanned: appAsarEntries ?? 0,
+    exclusions: [],
+    allowances: [],
+    findings,
+    artifact,
+    ...(reason === null ? {} : { reason }),
+  };
+}
+
+function findingDetail(findings: readonly SecurityFinding[]): string | null {
+  if (findings.length === 0) return null;
+  return findings
+    .map((finding) =>
+      finding.line > 0
+        ? `${finding.file}:${finding.line} ${finding.kind}`
+        : `${finding.file} ${finding.kind}`,
+    )
+    .join("\n");
+}
+
+function runtimeEntry(result: SecurityProfileResult): VerificationEntry {
+  const detail =
+    result.status === "PASS"
+      ? `scanned ${result.filesScanned} file(s) in ${result.roots.length} production package(s) [${result.roots
+          .map((root) => root.split("/").pop() ?? root)
+          .join(", ")}]; ${result.exclusions.length} documented exclusion(s); 0 findings`
+      : findingDetail(result.findings);
+  const reason =
+    result.reason ??
+    (result.status === "FAIL" ? `${result.findings.length} finding(s)` : undefined);
+  return makeEntry({
+    id: "SEC-PROFILE:runtime-production",
+    title: result.title,
+    layer: "security",
+    mode: "static",
+    status: result.status,
+    owners: ["A6"],
+    requirement:
+      "SEC-1, SEC-2, SEC-4, PROV-4 — no undeclared endpoint, credential env, shell launch, vendor import, shim, or reference fake in runtime production",
+    ...(detail === null ? {} : { detail }),
+    ...(reason === undefined ? {} : { reason }),
+    blocking: true,
+    evidence: [
+      "packages/verification/src/security.ts",
+      "artifacts/verification/security.json",
+    ],
+  });
+}
+
+function shellEntry(result: SecurityProfileResult): VerificationEntry {
+  const detail =
+    result.status === "PASS"
+      ? `scanned ${result.filesScanned} file(s) under apps/ade; ${result.allowances.length} classified allowance(s) by explicit rule; ${result.exclusions.length} documented exclusion(s); 0 findings`
+      : findingDetail(result.findings);
+  const reason =
+    result.reason ??
+    (result.status === "FAIL" ? `${result.findings.length} finding(s)` : undefined);
+  return makeEntry({
+    id: "SEC-PROFILE:shell-production",
+    title: result.title,
+    layer: "security",
+    mode: "static",
+    status: result.status,
+    owners: ["A5", "A6"],
+    requirement:
+      "SEC-1/SEC-2 — classify Theia/loopback, explicit provider networking, renderer access, runtime resources, E2E-only surfaces, and native addon provenance without a blanket allowlist",
+    ...(detail === null ? {} : { detail }),
+    ...(reason === undefined ? {} : { reason }),
+    blocking: result.status !== "NOT_RUN",
+    evidence: [
+      "packages/verification/src/security.ts",
+      "artifacts/verification/security.json",
+    ],
+  });
+}
+
+function artifactEntry(result: SecurityProfileResult, required: boolean): VerificationEntry {
+  const artifact = result.artifact;
+  const binding =
+    artifact?.executableSha256 == null
+      ? ""
+      : `; executable sha256 ${artifact.executableSha256}${
+          artifact.appAsar === null ? "" : `; app.asar sha256 ${artifact.appAsar.sha256}`
+        }`;
+  const detail =
+    result.status === "PASS"
+      ? `executable ${artifact?.executable ?? "unknown"}${binding}; ${artifact?.appAsarEntries ?? 0} asar entr(ies); production runtime resource present; no test runtime`
+      : findingDetail(result.findings);
+  return makeEntry({
+    id: "SEC-PROFILE:artifact",
+    title: result.title,
+    layer: "security",
+    mode: "static",
+    status: result.status,
+    owners: ["A5", "A6"],
+    requirement:
+      "A6 objective 6 / SEC-8 — inspect the packaged artifact, bind evidence to its hash, and reject the old test runtime in the normal production package",
+    ...(detail === null ? {} : { detail }),
+    ...(result.reason === undefined ? {} : { reason: result.reason }),
+    blocking: required || result.status === "FAIL",
+    evidence: ["artifacts/verification/security.json"],
+  });
+}
+
 export function runStaticSecurityChecks(input: {
   workspaceRoot: string;
   workspaces: readonly WorkspacePackage[];
   artifactsDir: string;
 }): SecurityCheckResult {
   const entries: VerificationEntry[] = [];
-  const findings: SecurityCheckResult["findings"] = [];
+  const profiles: SecurityProfileResult[] = [];
 
   const toolchain = checkToolchain();
   entries.push(
@@ -122,56 +1009,24 @@ export function runStaticSecurityChecks(input: {
     }),
   );
 
-  const roots = productionRoots(input.workspaceRoot, input.workspaces);
-  const sourceFiles = roots.flatMap((root) =>
-    walkFiles(root, (file) => SOURCE_EXTENSIONS.has(path.extname(file))),
-  );
-  let networkViolations = 0;
-  for (const file of sourceFiles) {
-    const text = readFileSync(file, "utf8");
-    const lines = text.split(/\r?\n/);
-    for (let index = 0; index < lines.length; index += 1) {
-      const line = lines[index] ?? "";
-      const kind =
-        NETWORK_IMPORT.test(line) || NETWORK_CALL.test(line)
-          ? "network-call"
-          : DEFAULT_ENDPOINT.test(line)
-            ? "default-endpoint"
-            : CREDENTIAL_ENV.test(line)
-              ? "credential-env"
-              : FORBIDDEN_REFERENCE.test(line)
-                ? "forbidden-reference-or-shell"
-                : null;
-      if (kind !== null) {
-        networkViolations += 1;
-        // Never persist the raw source line: it may contain a credential.
-        findings.push({ file: relative(input.workspaceRoot, file), line: index + 1, kind });
-      }
-    }
-  }
+  const runtime = runtimeProductionProfile({
+    workspaceRoot: input.workspaceRoot,
+    workspaces: input.workspaces,
+  });
+  profiles.push(runtime);
+  entries.push(runtimeEntry(runtime));
+
+  const shell = shellProductionProfile({
+    workspaceRoot: input.workspaceRoot,
+    workspaces: input.workspaces,
+  });
+  profiles.push(shell);
+  entries.push(shellEntry(shell));
+
+  const artifact = artifactProfile({ workspaceRoot: input.workspaceRoot });
+  profiles.push(artifact);
   entries.push(
-    makeEntry({
-      id: "SEC-NETWORK-EGRESS",
-      title: "No default network endpoint or implicit credential environment read",
-      layer: "security",
-      mode: "static",
-      status: networkViolations === 0 ? "PASS" : "FAIL",
-      owners: ["A6"],
-      requirement: "SEC-1, SEC-2, SEC-4, PROV-4 — no default egress",
-      ...(networkViolations === 0
-        ? {
-            detail: `scanned ${sourceFiles.length} source file(s) across ${roots.length} production root(s) [${input.workspaces
-              .filter((workspace) => isProductionWorkspace(workspace))
-              .map((workspace) => workspace.name)
-              .join(", ")}]; no network import, call, endpoint, credential env read, vendor import, or shell invocation`,
-          }
-        : {
-            reason: `${networkViolations} potential default-egress finding(s)`,
-            detail: findings.map((finding) => `${finding.file}:${finding.line} ${finding.kind}`).join("\n"),
-          }),
-      blocking: true,
-      evidence: ["A6 static scan (heuristic; SEC-9)"],
-    }),
+    artifactEntry(artifact, process.env["NOVAADE_REQUIRE_ARTIFACT_SCAN"] === "1"),
   );
 
   // Committed fixtures, scripts, and workflow files must not contain secrets.
@@ -181,13 +1036,11 @@ export function runStaticSecurityChecks(input: {
     path.join(input.workspaceRoot, ".github", "workflows"),
     path.join(input.workspaceRoot, "artifacts", "verification"),
   ];
-  const secretFiles = secretRoots.flatMap((root) => walkFiles(root, () => true, 0, true));
+  const secretFiles = secretRoots.flatMap((root) =>
+    walkAllFiles(root, new Set(["node_modules", "dist", ".git", "tmp"])),
+  );
   const secretFindings: string[] = [];
   for (const file of secretFiles) {
-    if (path.basename(file) === "manifest.json") {
-      // Generated evidence is still scanned; this branch exists only to make
-      // the intent explicit that it is not exempt.
-    }
     let text: string;
     try {
       text = readFileSync(file, "utf8");
@@ -215,57 +1068,6 @@ export function runStaticSecurityChecks(input: {
     }),
   );
 
-  // Prebuilt fallbacks, global loader patches, and fake native binaries are
-  // prohibited on the production path (ADR-0002, A6 objective 6).
-  const shimRoots = [
-    ...input.workspaces
-      .filter((workspace) => isProductionWorkspace(workspace))
-      .map((workspace) => workspace.dir),
-    path.join(input.workspaceRoot, "apps"),
-  ];
-  const shimFindings: string[] = [];
-  // Built from fragments so the scanner does not flag its own marker table.
-  const shimStrings = [
-    "Module." + "_load",
-    "NOVA_GATE_" + "ALLOW_PREBUILT",
-    "NOVA_GATE_" + "NATIVE_PREBUILT",
-    "prebuilt" + "-fallback",
-    "fake" + "-native",
-    "drive" + "list",
-  ];
-  for (const root of shimRoots) {
-    for (const file of walkFiles(root, () => true)) {
-      const extension = path.extname(file).toLowerCase();
-      if ([".node", ".dll", ".exe", ".so", ".dylib"].includes(extension)) {
-        shimFindings.push(`${relative(input.workspaceRoot, file)} (binary artifact)`);
-        continue;
-      }
-      if (!SOURCE_EXTENSIONS.has(extension) && extension !== ".json") continue;
-      const text = readFileSync(file, "utf8");
-      for (const marker of shimStrings) {
-        if (text.includes(marker)) {
-          shimFindings.push(`${relative(input.workspaceRoot, file)} (${marker})`);
-        }
-      }
-    }
-  }
-  entries.push(
-    makeEntry({
-      id: "SEC-NO-SHIMS",
-      title: "No global loader patch, fake native binary, or prebuilt fallback on the production path",
-      layer: "security",
-      mode: "static",
-      status: shimFindings.length === 0 ? "PASS" : "FAIL",
-      owners: ["A5", "A6"],
-      requirement: "ADR-0002 / A6 objective 6 — reject prebuilt fallback, shims, fake native binaries",
-      ...(shimFindings.length === 0
-        ? { detail: `scanned ${shimRoots.length} root(s)` }
-        : { reason: `${shimFindings.length} finding(s)`, detail: shimFindings.join("\n") }),
-      blocking: true,
-      evidence: ["A6 static scan"],
-    }),
-  );
-
   // An optional real-provider smoke is never PASS by configuration alone.
   const requested = process.env["NOVAADE_REAL_PROVIDER_SMOKE"] === "1";
   entries.push(
@@ -276,7 +1078,8 @@ export function runStaticSecurityChecks(input: {
       mode: "real",
       status: "NOT_RUN",
       owners: ["A4", "A6"],
-      requirement: "A6 objective 5 — real-provider smoke only with explicit credentials; otherwise NOT_RUN",
+      requirement:
+        "A6 objective 5 — real-provider smoke only with explicit credentials; otherwise NOT_RUN",
       reason: requested
         ? "NOVAADE_REAL_PROVIDER_SMOKE=1 is set, but no real provider adapter is exported by the composition module; the request was not executed and is NOT_RUN, never PASS"
         : "no externally supplied real-provider credentials/adapter; deterministic local mock only",
@@ -285,5 +1088,26 @@ export function runStaticSecurityChecks(input: {
     }),
   );
 
-  return { entries, findings };
+  return {
+    entries,
+    profiles,
+    findings: profiles.flatMap((profile) => profile.findings),
+  };
+}
+
+/** Recursive walk used only for secret hygiene; generated trees are skipped. */
+function walkAllFiles(root: string, skip: ReadonlySet<string>, depth = 0): string[] {
+  if (!existsSync(root) || depth > 10) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (entry.name === ".git") continue;
+    const absolute = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      if (skip.has(entry.name)) continue;
+      results.push(...walkAllFiles(absolute, skip, depth + 1));
+    } else if (entry.isFile()) {
+      results.push(absolute);
+    }
+  }
+  return results;
 }

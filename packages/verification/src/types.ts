@@ -173,7 +173,18 @@ export interface SidecarSpawnSpec {
   cwd?: string;
   env?: Record<string, string>;
   capabilities?: {
-    /** The sidecar honors stdout backpressure and reports BACKPRESSURE over the pipe. */
+    /**
+     * The composed sidecar provides *bounded subscription* backpressure that is
+     * observable over the real stdio pipe: a slow subscriber overflows the
+     * bounded durable queue, the subscription fails with typed `BACKPRESSURE`
+     * carrying `lastDeliveredSeq`, and `novaade/subscription_failed` crosses
+     * the pipe; `subscribe(lastDeliveredSeq)` resynchronizes.
+     *
+     * This is NOT a claim about OS-level stdio write backpressure (a blocked
+     * parent reader stalling the child's writes). On Windows Node 22.24.0 that
+     * premise is not observable and is NOT_CLAIMED; see INT-14 and
+     * docs/integration/VERIFICATION_HARDENING.md.
+     */
     backpressureOverPipe?: boolean;
   };
 }

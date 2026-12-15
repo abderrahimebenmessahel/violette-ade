@@ -11,12 +11,22 @@ name: Walking skeleton verification
 # workflow_dispatch.inputs.strict = true turns required NOT_RUN entries into a
 # failed release gate. The default CI run reports them honestly and uploads the
 # machine-readable manifest.
+#
+# workflow_dispatch.inputs.run_packaged = true runs the final integrated
+# packaged job. That job is PREPARED but intentionally gated: do not run or
+# claim it until the Shell Integration commit is merged. Before that commit the
+# packaged E2E cases are honestly NOT_RUN (no app) and the artifact profile is
+# NOT_RUN (no artifact).
 
 on:
   workflow_dispatch:
     inputs:
       strict:
         description: Fail when a required real-composition/E2E entry is NOT_RUN
+        type: boolean
+        default: false
+      run_packaged:
+        description: Run the final unsigned packaged application job (requires Shell Integration)
         type: boolean
         default: false
   push:
@@ -54,7 +64,7 @@ jobs:
   verify:
     name: Workspace verification
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -103,7 +113,16 @@ jobs:
           npm run test:unit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Integration, crash matrix, security, performance evidence
+      # Corrected real integration suite: real A3 sidecar over stdio, the
+      # paced-subscriber INT-14, restart/fencing/backpressure, crash/recovery.
+      # Fails on any real FAIL; a NOT_RUN carries a stated reason.
+      - name: Real integration (INT-01..INT-16, corrected INT-14)
+        shell: pwsh
+        run: |
+          node packages/verification/dist/cli/verify.js --only integration --mode real --reporter human --out artifacts/verification/real-integration
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Conformance, security profiles, performance evidence
         shell: pwsh
         run: |
           $protected = '${{ github.ref }}' -eq 'refs/heads/integration/walking-skeleton-base' -or '${{ github.ref }}' -eq 'refs/heads/main'
@@ -126,13 +145,19 @@ jobs:
             artifacts/verification/traceability.json
             artifacts/verification/security.json
             artifacts/verification/performance*.json
+            artifacts/verification/real-integration/**
           if-no-files-found: warn
 
   packaged:
-    name: Packaged Windows E2E
+    # PREPARED, NOT CLAIMED. This job must not run before the Shell Integration
+    # commit is merged: the integrated app does not exist yet. It is reachable
+    # only through an explicit workflow_dispatch with run_packaged=true.
+    # Until then the packaged E2E cases are NOT_RUN in the verify job.
+    name: Packaged Windows E2E (final integrated app)
     needs: verify
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_packaged == true }}
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -147,70 +172,124 @@ jobs:
       - name: Assert pinned npm and native toolchain
         shell: pwsh
         run: |
-          if ((npm --version).Trim() -ne '10.9.9') { exit 1 }
+          if ((npm --version).Trim() -ne '10.9.9') {
+            Write-Error "npm must be 10.9.9 (bundled with Node 22.24.0)"
+            exit 1
+          }
           node scripts/toolchain.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/check-windows-toolchain.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Clean install
+      - name: Clean install (workspace and application)
         shell: pwsh
         run: |
           npm ci --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Detect a packaged application
-        id: app
-        shell: pwsh
-        run: |
-          $apps = Get-ChildItem -Directory -Path apps -ErrorAction SilentlyContinue
-          $hasApp = $false
-          if ($apps) {
-            $hasApp = (Get-ChildItem -Recurse -Filter package.json -Path apps -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0
-          }
-          "present=$($hasApp.ToString().ToLower())" >> $env:GITHUB_OUTPUT
-          if (-not $hasApp) {
-            Write-Host 'No apps/ workspace yet: packaged E2E is NOT_RUN (recorded in the verification manifest).'
+          if (Test-Path apps/ade/package-lock.json) {
+            npm ci --prefix apps/ade --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
-      - name: Build and package unsigned
-        if: steps.app.outputs.present == 'true'
+      - name: Build and typecheck the runtime workspaces
         shell: pwsh
         run: |
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run package
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $exe = Get-ChildItem -Recurse -Path apps -Filter *.exe -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match 'win-unpacked' } |
-            Select-Object -First 1
-          if (-not $exe) {
-            Write-Error 'No unsigned win-unpacked executable was produced by this build.'
-            exit 1
-          }
 
-      - name: Packaged lifecycle E2E
-        if: steps.app.outputs.present == 'true'
+      - name: Reject prebuilt fallbacks before compiling anything
         shell: pwsh
         run: |
-          $protected = '${{ github.ref }}' -eq 'refs/heads/integration/walking-skeleton-base' -or '${{ github.ref }}' -eq 'refs/heads/main'
-          $strict = ('${{ inputs.strict }}' -eq 'true') -or $protected
-          if ($strict) {
-            npm run test:e2e -- --strict
-          } else {
-            npm run test:e2e
+          if ($env:NOVA_GATE_ALLOW_PREBUILT -or $env:NOVA_GATE_NATIVE_PREBUILT -or $env:NOVA_ALLOW_PREBUILT) {
+            Write-Error 'prebuilt/gate variables must be empty in the final packaged job'
+            exit 1
           }
+          if (Test-Path apps/ade/dist-release2) {
+            Remove-Item -Recurse -Force apps/ade/dist-release2
+          }
+          if (Test-Path apps/ade/dist) {
+            Remove-Item -Recurse -Force apps/ade/dist
+          }
+          npm --prefix apps/ade run verify:no-gate-hacks
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Upload packaged E2E evidence
-        if: always() && steps.app.outputs.present == 'true'
+      - name: Verify MSVC/Windows SDK and compile native addons from source
+        shell: pwsh
+        run: |
+          npm --prefix apps/ade run check:prereqs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix apps/ade run prepare:native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Production Electron build and unsigned package
+        shell: pwsh
+        run: |
+          npm --prefix apps/ade run build:electron:prod
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix apps/ade run package:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix apps/ade run verify:unsigned
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Bind evidence to the packaged artifact hash
+        id: artifact
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Path apps/ade -Filter *.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match 'win-unpacked' } |
+            Where-Object { $_.Name -notmatch '^(uninstall|unins|elevate|crashpad)' } |
+            Select-Object -First 1
+          if (-not $exe) {
+            Write-Error 'no unsigned win-unpacked executable was produced'
+            exit 1
+          }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLower()
+          $record = [ordered]@{
+            commit = $env:GITHUB_SHA
+            runId = $env:GITHUB_RUN_ID
+            runAttempt = $env:GITHUB_RUN_ATTEMPT
+            executable = $exe.FullName
+            executableSha256 = $hash
+            signed = $false
+            builtFromSource = $true
+            prebuiltFallback = $false
+          }
+          New-Item -ItemType Directory -Force -Path artifacts/verification/packaged | Out-Null
+          $record | ConvertTo-Json | Set-Content -LiteralPath artifacts/verification/packaged/packaged-artifact.json -Encoding utf8
+          "path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+
+      - name: Real packaged E2E and packaged artifact profile
+        shell: pwsh
+        env:
+          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.path }}
+          NOVAADE_REQUIRE_PACKAGED_APP: '1'
+          NOVAADE_REQUIRE_ARTIFACT_SCAN: '1'
+        run: |
+          # A missing control surface is a FAIL. A package that still ships the
+          # old test runtime under test-resources/test-runtime is a FAIL.
+          node packages/verification/dist/cli/verify.js --only e2e,security --mode real --strict --reporter human --out artifacts/verification/packaged
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload packaged evidence tied to commit and artifact hash
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: packaged-e2e-evidence
           path: |
-            artifacts/verification/manifest.json
-            artifacts/verification/summary.md
-            artifacts/verification/traceability.json
-            artifacts/verification/security.json
-            artifacts/verification/performance*.json
+            artifacts/verification/packaged/packaged-artifact.json
+            artifacts/verification/packaged/manifest.json
+            artifacts/verification/packaged/summary.md
+            artifacts/verification/packaged/security.json
+          if-no-files-found: warn
+
+      - name: Upload unsigned package
+        if: always() && steps.artifact.outputs.path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-ade-unsigned-package
+          path: apps/ade/dist-release2/win-unpacked
+          retention-days: 7
           if-no-files-found: warn

@@ -15,6 +15,14 @@
  * `runtime()` must report the composed runtime kind, the sidecar pid, the
  * backend pid, the Canon path, and the durable events observed by the shell.
  * The surface is test-only; it must not expose an event append or seq allocator.
+ *
+ * Metadata rule: `writerPid` in `runtime().events` is optional test-delivery
+ * metadata. It is not a stored Canon field, and an E2E case must not require
+ * it. The authoritative no-shell-write evidence is the stored transcript read
+ * by `readStoredCanonRows()` plus the single-writer lease.
+ *
+ * A packaged application that does not publish this surface makes every E2E
+ * case FAIL with a clear A5 reason; it is never skipped.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -28,7 +36,13 @@ export interface E2EEvent {
   eventId: string;
   type: string;
   runId: string | null;
-  /** The process that appended the row. Required for the no-shell-writes check. */
+  /**
+   * TEST-DELIVERY METADATA ONLY. This is a projection the shell may attach
+   * when it delivers `runtime().events` to the E2E driver; it is never a
+   * stored Canon field and no E2E case may require it inside stored rows.
+   * The authoritative no-shell-write evidence is the stored Canon transcript
+   * read by `readStoredCanonRows()`.
+   */
   writerPid?: number | null;
   /** Event payload as observed by the shell (test surface only). */
   payload?: Record<string, unknown> | null;
@@ -457,6 +471,83 @@ export function signatureStatus(executable: string): string | null {
 export async function readCanonBytes(file: string): Promise<{ sha256: string; bytes: number }> {
   const buffer = readFileSync(file);
   return { sha256: createHash("sha256").update(buffer).digest("hex"), bytes: buffer.length };
+}
+
+export interface StoredCanonRow {
+  seq: number;
+  eventId: string;
+  type: string;
+  runId: string | null;
+  /** True when the stored envelope or payload carries a writer-pid field. */
+  hasWriterPid: boolean;
+}
+
+export interface StoredCanonRead {
+  rows: StoredCanonRow[];
+  /** JSON frame lines that did not parse (a torn tail after a crash). */
+  unparsedLines: number;
+}
+
+/**
+ * Read the durable Canon transcript straight from the branch file.
+ *
+ * This is the E2E authority for "the shell never appends runtime events":
+ * stored rows are appended only by the single-writer lease holder, and the
+ * shell's `runtime().events` projection is compared against them. Frame
+ * headers and COMMIT lines are skipped; each JSON frame carries the envelope.
+ *
+ * `writerPid` is deliberately *not* read as a stored field. The frozen Canon
+ * envelope has no writer field; any writer identity a shell exposes is
+ * delivery metadata.
+ */
+export function readStoredCanonRows(file: string): StoredCanonRead {
+  const text = readFileSync(file, "utf8");
+  const rows: StoredCanonRow[] = [];
+  let unparsedLines = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("{")) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      unparsedLines += 1;
+      continue;
+    }
+    if (typeof parsed !== "object" || parsed === null) {
+      unparsedLines += 1;
+      continue;
+    }
+    const envelope = (parsed as Record<string, unknown>)["envelope"];
+    if (typeof envelope !== "object" || envelope === null) continue;
+    const record = envelope as Record<string, unknown>;
+    if (
+      typeof record["seq"] !== "number" ||
+      typeof record["eventId"] !== "string" ||
+      typeof record["type"] !== "string"
+    ) {
+      unparsedLines += 1;
+      continue;
+    }
+    const payload =
+      typeof record["payload"] === "object" && record["payload"] !== null
+        ? (record["payload"] as Record<string, unknown>)
+        : {};
+    rows.push({
+      seq: record["seq"],
+      eventId: record["eventId"],
+      type: record["type"],
+      runId: typeof record["runId"] === "string" ? record["runId"] : null,
+      hasWriterPid:
+        hasWriterPidKey(record) || hasWriterPidKey(payload),
+    });
+  }
+  rows.sort((left, right) => left.seq - right.seq);
+  return { rows, unparsedLines };
+}
+
+function hasWriterPidKey(record: Record<string, unknown>): boolean {
+  return Object.keys(record).some((key) => /^writer_?pid$/i.test(key));
 }
 
 export async function measurePackagedStartup(input: {

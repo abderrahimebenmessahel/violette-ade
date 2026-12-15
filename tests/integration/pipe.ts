@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import {
   CaseNotApplicable,
   PipeRpcClient,
-  probePipeBackpressure,
+  probeSubscriberBackpressure,
 } from "@novaade/verification";
 import type { VerificationCase } from "@novaade/verification";
 import {
@@ -14,10 +16,18 @@ import {
 
 const REQUIREMENT = "A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior";
 
+/** Small bound so a deliberately slow subscriber overflows it quickly. */
+const SUBSCRIBER_QUEUE_BOUND = 8;
+/** Test-only pacing: each delivered event suspends the pull side by this long. */
+const SUBSCRIBER_PACING_MS = 20;
+/** Durable notes fired faster than the paced subscriber can consume. */
+const BURST_EVENT_COUNT = 240;
+
 export const pipeCases: VerificationCase[] = [
   {
     id: "INT-14",
-    title: "Backpressure crosses the real sidecar pipe, fails with BACKPRESSURE, and resynchronizes",
+    title:
+      "A real paced subscriber overflows the bounded queue, BACKPRESSURE crosses the pipe, and resync replays exactly once",
     layer: "integration",
     requirement: `${REQUIREMENT} (TRANS-10, RPC-7)`,
     invariants: ["TRANS-10", "RPC-7", "L3"],
@@ -26,32 +36,79 @@ export const pipeCases: VerificationCase[] = [
     async run(ctx) {
       const createSidecar = ctx.composition.createSidecar;
       assert.ok(createSidecar !== undefined);
+      assert.equal(ctx.composition.kind, "real", "INT-14 requires the real composition");
       const spec = await createSidecar({
         dir: ctx.tempDir,
         projectId: "novaade-project",
         taskId: "task-1",
-        maxQueuedEvents: 16,
+        maxQueuedEvents: SUBSCRIBER_QUEUE_BOUND,
       });
       if (spec.capabilities?.backpressureOverPipe !== true) {
         if (ctx.mode === "baseline") {
           throw new CaseNotApplicable(
-            "the frozen reference RPC server writes notifications without honoring stdout backpressure; BACKPRESSURE is only proven at the transport there, so RPC-7 stays partial for the reference (L3)",
+            "the frozen reference RPC server writes notifications without honoring the bounded subscriber queue; RPC-7 stays partial for the reference (L3)",
           );
         }
         throw new Error(
           "the real sidecar spawn spec does not declare capabilities.backpressureOverPipe; TRANS-10/RPC-7 is not proven end-to-end",
         );
       }
-      const result = await probePipeBackpressure({
+
+      // The test-only adapter paces the *real* composition's subscription
+      // view. It lives outside every production package and is never imported
+      // by production code; the case passes its compiled path explicitly.
+      const pacedCompositionModule = path.join(
+        ctx.workspaceRoot,
+        "tests",
+        "dist",
+        "support",
+        "paced-subscriber-composition.js",
+      );
+      if (!existsSync(pacedCompositionModule)) {
+        throw new Error(
+          `the test-only paced composition adapter is missing: ${pacedCompositionModule} (run npm run build)`,
+        );
+      }
+
+      const result = await probeSubscriberBackpressure({
         spec,
+        pacedCompositionModule,
         projectId: "novaade-project",
         taskId: "task-1",
-        eventCount: 600,
-        timeoutMs: 90_000,
+        pacingMs: SUBSCRIBER_PACING_MS,
+        eventCount: BURST_EVENT_COUNT,
+        timeoutMs: 120_000,
       });
+
+      // Typed failure crossed the real pipe and named the exact bound.
       assert.equal(result.failureCode, "BACKPRESSURE");
-      assert.equal(typeof result.lastDeliveredSeq, "number");
-      assert.equal(result.resyncFirstSeq, (result.lastDeliveredSeq ?? -2) + 1);
+      assert.equal(result.queueBound, SUBSCRIBER_QUEUE_BOUND);
+      // lastDeliveredSeq is accurate: it equals the last seq the failed
+      // subscription actually rendered, and it is below the burst end.
+      assert.equal(result.lastDeliveredSeq, result.firstSubscription.lastSeq);
+      assert.ok(result.firstSubscription.firstSeq === 0);
+      // Resync starts exactly at the reported position.
+      assert.equal(result.resync.afterSeq, result.lastDeliveredSeq);
+      assert.equal(result.resync.firstSeq, result.lastDeliveredSeq + 1);
+      // Exactly once, contiguous, no duplicate rendering.
+      assert.equal(result.duplicateEventIds, 0);
+      assert.equal(result.gapCount, 0);
+      assert.equal(result.notesObserved, BURST_EVENT_COUNT);
+      assert.equal(result.mergedEvents, result.durableEvents);
+      // The OS reader was drained continuously; no pause was used anywhere.
+      assert.equal(result.osPipePauseCount, 0);
+      assert.equal(result.osPipePausedObserved, false);
+      // Honest scope: OS write backpressure is not claimed.
+      assert.equal(result.osWriteBackpressure, "NOT_CLAIMED");
+      // The paced adapter loaded the production composition module that the
+      // unmodified spawn spec named; no test/fake composition replaced it.
+      assert.ok(
+        result.realCompositionModule
+          .split(path.sep)
+          .join("/")
+          .endsWith("packages/skeleton-composition/dist/index.js"),
+        `INT-14 must run the production composition module, got ${result.realCompositionModule}`,
+      );
       ctx.log(JSON.stringify(result));
     },
   },
