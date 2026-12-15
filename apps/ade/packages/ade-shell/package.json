@@ -1,0 +1,33 @@
+{
+  "name": "@novaade/ade-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVAADE walking-skeleton Theia extension: task console, approval/reconciliation surfaces, frozen-RPC runtime adapter.",
+  "license": "UNLICENSED",
+  "main": "lib/common/rpc.js",
+  "typings": "lib/common/rpc.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@theia/core": "1.77.1",
+    "@theia/editor": "1.77.1",
+    "@theia/filesystem": "1.77.1",
+    "@theia/monaco": "1.77.1",
+    "@theia/terminal": "1.77.1",
+    "@theia/workspace": "1.77.1",
+    "inversify": "6.2.2",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  },
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/frontend-module",
+      "backend": "lib/node/backend-module",
+      "electronMain": "lib/electron-main/electron-main-module"
+    }
+  ]
+}

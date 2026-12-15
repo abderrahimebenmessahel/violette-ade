@@ -1,0 +1,111 @@
+/**
+ * Theia protected/internal API adapters.
+ *
+ * Theia 1.77.1 exposes these APIs through deep `@theia/<package>/lib/...` imports, not
+ * a stable semver façade. They are isolated here so an upgrade has one file to
+ * re-check. The rest of the shell depends on the small methods below.
+ */
+import { inject, injectable } from "inversify";
+import URI from "@theia/core/lib/common/uri";
+import { InMemoryResources } from "@theia/core/lib/common/resource";
+import { OpenerService, open } from "@theia/core/lib/browser/opener-service";
+import { DiffUris } from "@theia/core/lib/browser/diff-uris";
+import {
+  FileDialogService,
+} from "@theia/filesystem/lib/browser/file-dialog/file-dialog-service";
+import type { OpenFileDialogProps } from "@theia/filesystem/lib/browser/file-dialog/file-dialog";
+import { TerminalService } from "@theia/terminal/lib/browser/base/terminal-service";
+import type { ReviewDocument } from "../common/rpc";
+
+@injectable()
+export class TheiaProjectDialogAdapter {
+  constructor(@inject(FileDialogService) protected readonly dialogs: FileDialogService) {}
+
+  async chooseProjectFolder(): Promise<string | null> {
+    const props: OpenFileDialogProps = {
+      title: "Open a NOVAADE project folder",
+      openLabel: "Open Project",
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+    };
+    const selected = await this.dialogs.showOpenDialog(props);
+    if (selected === undefined || Array.isArray(selected)) return null;
+    return selected.path.fsPath();
+  }
+}
+
+@injectable()
+export class TheiaEditorAdapter {
+  protected sequence = 0;
+
+  constructor(
+    @inject(OpenerService) protected readonly opener: OpenerService,
+    @inject(InMemoryResources) protected readonly memory: InMemoryResources,
+  ) {}
+
+  async openFile(absolutePath: string): Promise<void> {
+    await open(this.opener, URI.fromFilePath(absolutePath));
+  }
+
+  /**
+   * Open a side-by-side diff from ReviewService data. Both sides are in-memory
+   * resources, so no review copy is written into the project or user data.
+   */
+  async openReviewDiff(document: ReviewDocument): Promise<boolean> {
+    if (document.before.text === null || document.after.text === null) {
+      return false;
+    }
+    const suffix = `review-${document.toolCallId}-${this.sequence++}`;
+    const extension = extensionOf(document.targetPath);
+    const beforeUri = URI.fromComponents({
+      scheme: "nova-review",
+      authority: "",
+      path: `/${suffix}/before.${extension}`,
+      query: "",
+      fragment: "",
+    });
+    const afterUri = URI.fromComponents({
+      scheme: "nova-review",
+      authority: "",
+      path: `/${suffix}/after.${extension}`,
+      query: "",
+      fragment: "",
+    });
+    this.memory.add(beforeUri, document.before.text);
+    this.memory.add(afterUri, document.after.text);
+    const diff = DiffUris.encode(
+      beforeUri,
+      afterUri,
+      `${document.targetPath} (review: ${document.source})`,
+    );
+    await open(this.opener, diff);
+    return true;
+  }
+}
+
+@injectable()
+export class TheiaTerminalAdapter {
+  constructor(@inject(TerminalService) protected readonly terminals: TerminalService) {}
+
+  /**
+   * Theia's user terminal. It is intentionally not connected to the agent tool
+   * surface: the product exposes read/write/edit only.
+   */
+  async openTerminal(): Promise<void> {
+    const terminal = await this.terminals.newTerminal({
+      title: "NOVAADE Terminal",
+      destroyTermOnClose: true,
+    });
+    await terminal.start();
+    await this.terminals.open(terminal);
+  }
+}
+
+function extensionOf(targetPath: string): string {
+  const name = targetPath.split("/").pop() ?? "file.txt";
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0 || dot === name.length - 1) return "txt";
+  const extension = name.slice(dot + 1).replace(/[^A-Za-z0-9]+/g, "");
+  return extension.length === 0 ? "txt" : extension.slice(0, 12);
+}

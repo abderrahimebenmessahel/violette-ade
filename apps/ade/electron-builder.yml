@@ -1,0 +1,39 @@
+appId: dev.novaade.desktop
+productName: Nova ADE
+copyright: Nova ADE walking skeleton (unsigned, not for distribution)
+
+directories:
+  output: dist-release2
+
+# Theia bundles extension frontend/backend code into lib/. The workspace
+# package is build-time input only; it is not required at runtime.
+files:
+  - lib/**/*
+  - src-gen/**/*
+  - package.json
+  - "!**/*.map"
+
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "node_modules/node-pty/**"
+  - "node_modules/drivelist/**"
+  - "node_modules/native-keymap/**"
+  - "node_modules/keytar/**"
+
+# TEST-ONLY runtime used by the packaged smoke tests. It is never the default:
+# the application fails closed unless NOVAADE_RUNTIME_SIDECAR points at a file.
+extraResources:
+  - from: test-runtime
+    to: test-resources/test-runtime
+
+# Native modules are prepared explicitly by scripts/prepare-native.mjs so the
+# build records which ABI each binary targets. No rebuild-on-package fallback.
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+
+win:
+  target:
+    - dir
+  signAndEditExecutable: false
