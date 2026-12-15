@@ -1,0 +1,492 @@
+/**
+ * Packaged Windows E2E driver.
+ *
+ * The driver is deliberately narrow: it launches the packaged executable with
+ * Playwright's Electron driver and talks to one documented window control
+ * surface. If the application does not publish that surface, an E2E case FAILS
+ * with a clear A5 routing reason rather than silently passing.
+ *
+ * Contract for the window surface (name configurable via e2e.controlSurface):
+ *   window.__novaadeE2E = {
+ *     ready(), runtime(), boot(), startTask(message), proposeWrite(path, content),
+ *     decide(toolCallId, proposalHash, "approve"|"deny"), events(), canonHead(),
+ *     tools(), openTerminal?(), terminalRun?(command)
+ *   }
+ * `runtime()` must report the composed runtime kind, the sidecar pid, the
+ * backend pid, the Canon path, and the durable events observed by the shell.
+ * The surface is test-only; it must not expose an event append or seq allocator.
+ */
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import type { SkeletonComposition } from "./types.js";
+
+export interface E2EEvent {
+  seq: number;
+  eventId: string;
+  type: string;
+  runId: string | null;
+  /** The process that appended the row. Required for the no-shell-writes check. */
+  writerPid?: number | null;
+  /** Event payload as observed by the shell (test surface only). */
+  payload?: Record<string, unknown> | null;
+}
+
+export interface E2ERuntimeState {
+  kind: "composed" | "reference-fake" | string;
+  contractVersion: string;
+  sidecarPid: number;
+  backendPid: number;
+  canonPath: string;
+  events: E2EEvent[];
+  tools: string[];
+}
+
+export interface E2EBoot {
+  timeOrigin: number;
+  at: number;
+}
+
+export interface E2ECanonHead {
+  seq: number;
+  sha256: string;
+  path: string;
+}
+
+export interface E2EControl {
+  ready(): Promise<{ ready: boolean }>;
+  runtime(): Promise<E2ERuntimeState>;
+  boot(): Promise<E2EBoot>;
+  startTask(message: string): Promise<{ runId: string }>;
+  proposeWrite(
+    filePath: string,
+    content: string,
+  ): Promise<{ toolCallId: string; proposalHash: string; state: string }>;
+  decide(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+  ): Promise<{ ok: boolean; error?: { code?: string } | null }>;
+  execute(
+    toolCallId: string,
+    proposalHash: string,
+  ): Promise<{ status: string; error?: { code?: string } | null }>;
+  events(): Promise<E2EEvent[]>;
+  canonHead(): Promise<E2ECanonHead>;
+  tools(): Promise<string[]>;
+  openTerminal?(): Promise<{ opened: boolean }>;
+  terminalRun?(command: string): Promise<{ output: string; exitCode: number }>;
+}
+
+interface PageLike {
+  evaluate<T, A>(fn: (arg: A) => T | Promise<T>, arg: A): Promise<T>;
+  waitForLoadState(state: "domcontentloaded" | "load"): Promise<void>;
+  screenshot?(options: { path: string }): Promise<unknown>;
+}
+
+interface ElectronAppLike {
+  firstWindow(): Promise<PageLike>;
+  windows(): PageLike[];
+  waitForEvent(event: "window", options?: { timeout?: number }): Promise<PageLike>;
+  close(): Promise<void>;
+  process(): { pid?: number };
+}
+
+export interface PackagedApp {
+  executable: string;
+  source: string;
+}
+
+export interface PackagedAppDiscovery {
+  app: PackagedApp | null;
+  reason: string;
+}
+
+/** Find a packaged Windows application without hard-coding an app package name. */
+export function discoverPackagedApp(input: {
+  workspaceRoot: string;
+  composition: SkeletonComposition;
+  explicitPath?: string | null;
+}): PackagedAppDiscovery {
+  if (process.platform !== "win32") {
+    return {
+      app: null,
+      reason: `packaged Windows E2E is not applicable on ${process.platform}`,
+    };
+  }
+  const fromEnv = process.env["NOVAADE_PACKAGED_APP"];
+  const declared = [
+    input.explicitPath ?? null,
+    fromEnv ?? null,
+    input.composition.e2e?.executable ?? null,
+  ].filter((value): value is string => value !== null && value.length > 0);
+
+  const resolveDeclared = (candidate: string): PackagedApp[] => {
+    const resolvedPath = path.isAbsolute(candidate)
+      ? candidate
+      : path.resolve(input.workspaceRoot, candidate);
+    if (!existsSync(resolvedPath)) {
+      throw new Error(`declared packaged executable does not exist: ${resolvedPath}`);
+    }
+    if (statSync(resolvedPath).isDirectory()) {
+      return findExecutables(resolvedPath, 0).map((executable) => ({
+        executable,
+        source: "declared",
+      }));
+    }
+    if (!resolvedPath.toLowerCase().endsWith(".exe")) {
+      throw new Error(`declared packaged executable is not a .exe: ${resolvedPath}`);
+    }
+    return [{ executable: resolvedPath, source: "declared" }];
+  };
+
+  let declaredApps: PackagedApp[];
+  try {
+    declaredApps = declared.flatMap(resolveDeclared);
+  } catch (error) {
+    return {
+      app: null,
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+  if (declared.length > 0) {
+    const unique = [...new Map(declaredApps.map((entry) => [entry.executable, entry])).values()];
+    if (unique.length !== 1) {
+      return {
+        app: null,
+        reason: `declared packaged path resolved to ${unique.length} executables; make it unambiguous`,
+      };
+    }
+    return { app: unique[0] ?? null, reason: unique[0]?.executable ?? "none" };
+  }
+
+  const appsRoot = path.join(input.workspaceRoot, "apps");
+  const scanned: PackagedApp[] = [];
+  if (existsSync(appsRoot)) {
+    for (const appDirectory of readdirSync(appsRoot, { withFileTypes: true })) {
+      if (!appDirectory.isDirectory()) continue;
+      const root = path.join(appsRoot, appDirectory.name);
+      for (const found of findExecutables(root, 0)) {
+        scanned.push({ executable: found, source: `apps/${appDirectory.name}` });
+      }
+    }
+  }
+  const unique = [...new Map(scanned.map((entry) => [entry.executable, entry])).values()];
+  if (unique.length === 0) {
+    return {
+      app: null,
+      reason:
+        "no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe)",
+    };
+  }
+  if (unique.length > 1) {
+    return {
+      app: null,
+      reason: `${unique.length} packaged executables found; set NOVAADE_PACKAGED_APP to choose one`,
+    };
+  }
+  return { app: unique[0] ?? null, reason: unique[0]?.executable ?? "none" };
+}
+
+function findExecutables(root: string, depth: number): string[] {
+  if (depth > 6 || !existsSync(root)) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const absolute = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      if (["node_modules", "resources", "locales"].includes(entry.name)) continue;
+      results.push(...findExecutables(absolute, depth + 1));
+      continue;
+    }
+    if (!entry.name.toLowerCase().endsWith(".exe")) continue;
+    if (/^(uninstall|unins|elevate|crashpad)/i.test(entry.name)) continue;
+    results.push(absolute);
+  }
+  return results;
+}
+
+export class PackagedAppDriver {
+  private readonly application: ElectronAppLike;
+  private readonly executable: string;
+  private readonly userDataDir: string;
+  private readonly e2eRoot: string;
+  private readonly controlSurface: string;
+  private secondInstance: ChildProcess | null = null;
+
+  private constructor(input: {
+    application: ElectronAppLike;
+    executable: string;
+    userDataDir: string;
+    e2eRoot: string;
+    controlSurface: string;
+  }) {
+    this.application = input.application;
+    this.executable = input.executable;
+    this.userDataDir = input.userDataDir;
+    this.e2eRoot = input.e2eRoot;
+    this.controlSurface = input.controlSurface;
+  }
+
+  static async launch(input: {
+    executable: string;
+    runDir: string;
+    controlSurface?: string;
+  }): Promise<PackagedAppDriver> {
+    const userDataDir = path.join(input.runDir, "user-data");
+    const e2eRoot = path.join(input.runDir, "e2e-root");
+    await mkdir(userDataDir, { recursive: true });
+    await mkdir(e2eRoot, { recursive: true });
+    const { _electron } = (await import("playwright-core")) as unknown as {
+      _electron: {
+        launch(options: {
+          executablePath: string;
+          args: string[];
+          env: NodeJS.ProcessEnv;
+        }): Promise<ElectronAppLike>;
+      };
+    };
+    const application = await _electron.launch({
+      executablePath: input.executable,
+      args: [
+        `--user-data-dir=${userDataDir}`,
+        `--novaade-e2e-root=${e2eRoot}`,
+        "--novaade-e2e=1",
+      ],
+      env: { ...process.env, NOVAADE_E2E: "1", NOVAADE_E2E_ROOT: e2eRoot },
+    });
+    const page = await application.firstWindow();
+    await page.waitForLoadState("domcontentloaded").catch(() => undefined);
+    return new PackagedAppDriver({
+      application,
+      executable: input.executable,
+      userDataDir,
+      e2eRoot,
+      controlSurface: input.controlSurface ?? "__novaadeE2E",
+    });
+  }
+
+  get executablePath(): string {
+    return this.executable;
+  }
+
+  get rootDirectory(): string {
+    return this.e2eRoot;
+  }
+
+  get runDirectory(): string {
+    return path.dirname(this.userDataDir);
+  }
+
+  page(): Promise<PageLike> {
+    return this.application.firstWindow();
+  }
+
+  /** Evaluate a control call on a specific window (multi-window scenarios). */
+  async callOn<T>(page: PageLike, method: keyof E2EControl, ...args: unknown[]): Promise<T> {
+    return page.evaluate(
+      (payload: { surface: string; method: string; args: unknown[] }) => {
+        const candidate = (globalThis as Record<string, unknown>)[payload.surface];
+        if (candidate === undefined || candidate === null) {
+          throw new Error(
+            `packaged application does not expose window.${payload.surface}; the A6 E2E control surface is missing`,
+          );
+        }
+        const fn = (candidate as Record<string, unknown>)[payload.method];
+        if (typeof fn !== "function") {
+          throw new Error(`window.${payload.surface}.${payload.method} is not a function`);
+        }
+        return (fn as (...values: unknown[]) => Promise<T>).apply(candidate, payload.args);
+      },
+      { surface: this.controlSurface, method, args },
+    );
+  }
+
+  windowCount(): number {
+    return this.application.windows().length;
+  }
+
+  async call<T>(method: keyof E2EControl, ...args: unknown[]): Promise<T> {
+    const page = await this.page();
+    return page.evaluate(
+      (payload: { surface: string; method: string; args: unknown[] }) => {
+        const candidate = (globalThis as Record<string, unknown>)[payload.surface];
+        if (candidate === undefined || candidate === null) {
+          throw new Error(
+            `packaged application does not expose window.${payload.surface}; the A6 E2E control surface is missing`,
+          );
+        }
+        const fn = (candidate as Record<string, unknown>)[payload.method];
+        if (typeof fn !== "function") {
+          throw new Error(`window.${payload.surface}.${payload.method} is not a function`);
+        }
+        return (fn as (...values: unknown[]) => Promise<T>).apply(candidate, payload.args);
+      },
+      { surface: this.controlSurface, method, args },
+    );
+  }
+
+  async runtime(): Promise<E2ERuntimeState> {
+    return this.call<E2ERuntimeState>("runtime");
+  }
+
+  async boot(): Promise<E2EBoot> {
+    return this.call<E2EBoot>("boot");
+  }
+
+  async events(): Promise<E2EEvent[]> {
+    return this.call<E2EEvent[]>("events");
+  }
+
+  async canonHead(): Promise<E2ECanonHead> {
+    return this.call<E2ECanonHead>("canonHead");
+  }
+
+  async tools(): Promise<string[]> {
+    return this.call<string[]>("tools");
+  }
+
+  async startTask(message: string): Promise<{ runId: string }> {
+    return this.call<{ runId: string }>("startTask", message);
+  }
+
+  async proposeWrite(
+    filePath: string,
+    content: string,
+  ): Promise<{ toolCallId: string; proposalHash: string; state: string }> {
+    return this.call("proposeWrite", filePath, content);
+  }
+
+  async decide(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+  ): Promise<{ ok: boolean; error?: { code?: string } | null }> {
+    return this.call("decide", toolCallId, proposalHash, decision);
+  }
+
+  async execute(
+    toolCallId: string,
+    proposalHash: string,
+  ): Promise<{ status: string; error?: { code?: string } | null }> {
+    return this.call("execute", toolCallId, proposalHash);
+  }
+
+  async openTerminal(): Promise<{ opened: boolean }> {
+    return this.call("openTerminal");
+  }
+
+  async terminalRun(command: string): Promise<{ output: string; exitCode: number }> {
+    return this.call("terminalRun", command);
+  }
+
+  /** Launch the same packaged executable again; the single-instance lock opens a window. */
+  async spawnSecondInstance(): Promise<PageLike> {
+    const windowPromise = this.application.waitForEvent("window", { timeout: 60_000 });
+    this.secondInstance = spawn(
+      this.executable,
+      [
+        `--user-data-dir=${this.userDataDir}`,
+        `--novaade-e2e-root=${this.e2eRoot}`,
+        "--novaade-e2e=1",
+      ],
+      { stdio: "ignore", windowsHide: true, shell: false, detached: false },
+    );
+    this.secondInstance.unref();
+    const page = await windowPromise;
+    await page.waitForLoadState("domcontentloaded").catch(() => undefined);
+    return page;
+  }
+
+  async close(): Promise<void> {
+    try {
+      await this.application.close();
+    } finally {
+      if (this.secondInstance !== null && this.secondInstance.exitCode === null) {
+        this.secondInstance.kill();
+      }
+    }
+  }
+}
+
+export function killPid(pid: number): void {
+  process.kill(pid);
+}
+
+export function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function waitFor<T>(
+  probe: () => Promise<T | null>,
+  timeoutMs: number,
+  intervalMs = 250,
+): Promise<T | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = await probe().catch(() => null);
+    if (value !== null) return value;
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+  return null;
+}
+
+/** Authenticode status of the packaged executable (unsigned is required). */
+export function signatureStatus(executable: string): string | null {
+  if (process.platform !== "win32") return null;
+  const result = spawnSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `(Get-AuthenticodeSignature -LiteralPath ${JSON.stringify(executable)}).Status`,
+    ],
+    { encoding: "utf8", shell: false, windowsHide: true, timeout: 30_000 },
+  );
+  if (result.status !== 0) return null;
+  return String(result.stdout).trim();
+}
+
+export async function readCanonBytes(file: string): Promise<{ sha256: string; bytes: number }> {
+  const buffer = readFileSync(file);
+  return { sha256: createHash("sha256").update(buffer).digest("hex"), bytes: buffer.length };
+}
+
+export async function measurePackagedStartup(input: {
+  workspaceRoot: string;
+  composition: SkeletonComposition;
+  artifactsDir: string;
+}): Promise<{ startupMs: number; executable: string; windowCount: number } | null> {
+  const discovery = discoverPackagedApp({
+    workspaceRoot: input.workspaceRoot,
+    composition: input.composition,
+  });
+  if (discovery.app === null) return null;
+  const runDir = path.join(input.artifactsDir, "tmp", "package-startup");
+  await mkdir(runDir, { recursive: true });
+  const started = Date.now();
+  const driver = await PackagedAppDriver.launch({
+    executable: discovery.app.executable,
+    runDir,
+    ...(input.composition.e2e?.controlSurface === undefined
+      ? {}
+      : { controlSurface: input.composition.e2e.controlSurface }),
+  });
+  try {
+    await driver.call<{ ready: boolean }>("ready");
+    return {
+      startupMs: Date.now() - started,
+      executable: discovery.app.executable,
+      windowCount: driver.windowCount(),
+    };
+  } finally {
+    await driver.close();
+  }
+}

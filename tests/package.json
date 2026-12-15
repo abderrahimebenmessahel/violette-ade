@@ -1,0 +1,26 @@
+{
+  "name": "@novaade/verification-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A6 executable verification cases: integration/crash matrix, packaged Windows E2E, and harness self-tests.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": "22.24.0",
+    "npm": "10.9.9"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@novaade/conformance": "file:../packages/conformance",
+    "@novaade/contracts": "file:../packages/contracts",
+    "@novaade/verification": "file:../packages/verification"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  }
+}
