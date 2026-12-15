@@ -14,7 +14,10 @@
  *   }
  * `runtime()` must report the composed runtime kind, the sidecar pid, the
  * backend pid, the Canon path, and the durable events observed by the shell.
- * The surface is test-only; it must not expose an event append or seq allocator.
+ * For E2E-08 the `events()` projection must be the complete durable transcript
+ * from seq 0 in order, so it can be compared with the stored Canon rows; it is
+ * a test surface, not a product UI window. The surface is test-only; it must
+ * not expose an event append or seq allocator.
  *
  * Metadata rule: `writerPid` in `runtime().events` is optional test-delivery
  * metadata. It is not a stored Canon field, and an E2E case must not require
