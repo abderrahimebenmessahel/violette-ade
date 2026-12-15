@@ -265,6 +265,15 @@ results stay separate entries). Toolchain: Node `22.24.0`, npm `10.9.9`.
 | Performance | 4 baseline + 4 real measurements (no budgets) |
 | Packaged E2E | 10 NOT_RUN (no packaged app; Shell Integration not merged) |
 | Real-provider smoke | NOT_RUN (no external credentials/adapter) |
+| Electron embedded-Node (separate package tests) | 3/3 PASS with Electron 45.4.1 |
+
+The A6 CLI does not run package tests, so the Electron embedded-Node smokes
+were run separately from the same clean tree with `NOVAADE_ELECTRON_BIN`
+pointing at an Electron 45.4.1 binary (fetched through npx; not added to the
+repo): `packages/skeleton-composition/test/electron.test.mjs` (the real
+sidecar reports Electron 45.x and writes durable rows under
+`ELECTRON_RUN_AS_NODE=1`), `packages/runtime-host/test/e2e/electron-node.test.ts`,
+and `packages/canon/test/electron-node.test.ts` — all pass.
 
 The two old failure sources are gone: no FAIL from the INT-14 premise, and no
 FAIL from scanning test fixtures or the shell as production. The remaining
@@ -317,6 +326,12 @@ npm run test:conformance      # frozen 71 + 30
 npm run test:unit             # A6 self-tests, 25
 node packages/verification/dist/cli/verify.js --only integration --mode real --reporter human
 npm run verify                # all layers, baseline + real, writes artifacts/verification
+
+# Electron embedded-Node smokes (separate package tests; Electron 45.4.1)
+$env:NOVAADE_ELECTRON_BIN = "<electron>/dist/electron.exe"
+node --test packages/skeleton-composition/test/electron.test.mjs
+node --test packages/runtime-host/test/e2e/electron-node.test.ts
+node --test packages/canon/test/electron-node.test.ts
 ```
 
 The security profiles are also written to

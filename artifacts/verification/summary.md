@@ -1,18 +1,19 @@
 # Verification run summary
 
-- Run: 5ca6d726-a01b-497a-964a-75d9f9ce0400 (mode auto; layers conformance,e2e,integration,performance,security; git 18c025d10761c637a2134cd769e427f751aeb687)
-- Generated: 2026-12-15T04:16:54.550Z
+- Run: cbae4b9a-d7e8-46a3-9d31-fcfc59560a6d (mode auto; layers conformance,e2e,integration,performance,security; git 72592fbcc0dc56b1134a7e4ad6385e5b59edb897)
+- Generated: 2026-12-15T14:55:11.191Z
 - Node/npm: 22.24.0 / 10.9.9
 - Composition: novaade-skeleton-composition (real; target novaade-real-composition; reference fakes: false)
-- Result: 135 PASS, 4 FAIL, 10 NOT_RUN (9 blocking), 1 NOT_APPLICABLE
+- Result: 139 PASS, 0 FAIL, 12 NOT_RUN (0 blocking), 1 NOT_APPLICABLE
 
 | Status | Mode | ID | Owners | Detail |
 |---|---|---|---|---|
 | PASS | static | TOOLCHAIN | A6 | node 22.24.0, npm 10.9.9 |
 | PASS | static | SEC-TOOLCHAIN | A6 | node 22.24.0, npm 10.9.9 |
-| FAIL | static | SEC-NETWORK-EGRESS | A6 | 50 potential default-egress finding(s) |
-| PASS | static | SEC-SECRET-HYGIENE | A6 | scanned 29 file(s) |
-| FAIL | static | SEC-NO-SHIMS | A5, A6 | 9 finding(s) |
+| PASS | static | SEC-PROFILE:runtime-production | A6 | scanned 95 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 31 documented exclusion(s); 0 findings |
+| PASS | static | SEC-PROFILE:shell-production | A5, A6 | scanned 31 file(s) under apps/ade; 102 classified allowance(s) by explicit rule; 3 documented exclusion(s); 0 findings |
+| NOT_RUN | static | SEC-PROFILE:artifact | A5, A6 | no packaged Windows artifact found; a source-only scan does not prove the packaged artifact clean |
+| PASS | static | SEC-SECRET-HYGIENE | A6 | scanned 31 file(s) |
 | NOT_RUN | real | SEC-REAL-PROVIDER-SMOKE | A4, A6 | no externally supplied real-provider credentials/adapter; deterministic local mock only |
 | PASS | baseline | FROZEN-SUITE-MAIN | A6 | 71/71 tests passed (0 fail, 0 skipped) |
 | PASS | baseline | FROZEN-SUITE-ADVERSARIAL | A6 | 30/30 tests passed (0 fail, 0 skipped) |
@@ -121,7 +122,7 @@
 | PASS | baseline | BASE:INT-11 | A1, A4, A2 | A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (RUN-7, RUN-11, RUN-14, REC-6) |
 | PASS | baseline | BASE:INT-12 | A1 | A6 objective 3 — unknown outcome, task-scoped recovery, crashed read — REC-14 terminal-run reconciliation (frozen partial row) |
 | PASS | baseline | BASE:INT-13 | A4 | A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (REC-1, READ-5) |
-| NOT_APPLICABLE | baseline | BASE:INT-14 | A3, A6 | the frozen reference RPC server writes notifications without honoring stdout backpressure; BACKPRESSURE is only proven at the transport there, so RPC-7 stays partial for the reference (L3) |
+| NOT_APPLICABLE | baseline | BASE:INT-14 | A3, A6 | the frozen reference RPC server has no bounded subscriber queue; RPC-7 stays partial for the reference (L3). The real composition is proven separately. |
 | PASS | baseline | BASE:INT-15 | A3, A2 | A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-6, TRANS-9, CANON-6) |
 | PASS | baseline | BASE:INT-16 | A2 | A6 objective 2 — close frozen CANON-1c (fencing under a live writer) |
 | PASS | real | REAL:INT-01 | A4 | A6 objective 3 — model/tool/approval/diff/completion integration |
@@ -137,7 +138,7 @@
 | PASS | real | REAL:INT-11 | A1, A4, A2 | A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (RUN-7, RUN-11, RUN-14, REC-6) |
 | PASS | real | REAL:INT-12 | A1 | A6 objective 3 — unknown outcome, task-scoped recovery, crashed read — REC-14 terminal-run reconciliation (frozen partial row) |
 | PASS | real | REAL:INT-13 | A4 | A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (REC-1, READ-5) |
-| FAIL | real | REAL:INT-14 | A3, A6 | Error: no novaade/subscription_failed notification arrived; BACKPRESSURE was not observed over the pipe |
+| PASS | real | REAL:INT-14 | A3, A6 | A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-10, RPC-7) |
 | PASS | real | REAL:INT-15 | A3, A2 | A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-6, TRANS-9, CANON-6) |
 | PASS | real | REAL:INT-16 | A2 | A6 objective 2 — close frozen CANON-1c (fencing under a live writer) |
 | NOT_RUN | real | REAL:E2E-01 | A5, A6 | no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe) |
@@ -148,14 +149,15 @@
 | NOT_RUN | real | REAL:E2E-06 | A5, A6 | no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe) |
 | NOT_RUN | real | REAL:E2E-07 | A5, A6 | no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe) |
 | NOT_RUN | real | REAL:E2E-08 | A5, A6 | no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe) |
+| NOT_RUN | real | REAL:E2E-09 | A5, A6 | no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe) |
 | NOT_RUN | real | E2E-PACKAGED-APP | A5, A6 | no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe) |
-| PASS | baseline | BASE:PERF-01 | A6 | {"branchBytes":542705,"rows":605,"appendMs":1681,"reopenMs":42,"reportedCostBytes":543570,"reportedCostRows":606,"reportedCostDurationMs":20} |
-| PASS | baseline | BASE:PERF-02 | A6, A2 | {"compileMs":26,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"d275963cf8939fa198b4818e8ce1d153465979bf002aa4149e6c32160c1e9101"} |
-| PASS | baseline | BASE:PERF-03 | A3, A6 | {"pid":8464,"workingSetBytes":64114688,"measuredAfterMs":750,"referenceFakes":true} |
-| PASS | baseline | BASE:PERF-04 | A4, A6 | {"recoveryMs":31,"runState":"running","unresolved":0} |
-| PASS | real | REAL:PERF-01 | A6 | {"branchBytes":542705,"rows":605,"appendMs":1722,"reopenMs":42,"reportedCostBytes":543570,"reportedCostRows":606,"reportedCostDurationMs":25} |
-| PASS | real | REAL:PERF-02 | A6, A2 | {"compileMs":43,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"06431af5270b81f028486e0a76d1ee6a044ff69131ccbb1d12434ee66dee2be0"} |
-| PASS | real | REAL:PERF-03 | A3, A6 | {"pid":19632,"workingSetBytes":53252096,"measuredAfterMs":750,"referenceFakes":false} |
-| PASS | real | REAL:PERF-04 | A4, A6 | {"recoveryMs":34,"runState":"running","unresolved":0} |
-| FAIL | static | TRACEABILITY-REPORT | A6 | real evidence failed for TRANS-10, RPC-7 |
+| PASS | baseline | BASE:PERF-01 | A6 | {"branchBytes":542705,"rows":605,"appendMs":1425,"reopenMs":35,"reportedCostBytes":543570,"reportedCostRows":606,"reportedCostDurationMs":18} |
+| PASS | baseline | BASE:PERF-02 | A6, A2 | {"compileMs":21,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"d2312991a6f3172cb5a5488e4961161294ddfc6c08955b43d0a1e533779970d9"} |
+| PASS | baseline | BASE:PERF-03 | A3, A6 | {"pid":14840,"workingSetBytes":58413056,"measuredAfterMs":750,"referenceFakes":true} |
+| PASS | baseline | BASE:PERF-04 | A4, A6 | {"recoveryMs":24,"runState":"running","unresolved":0} |
+| PASS | real | REAL:PERF-01 | A6 | {"branchBytes":542705,"rows":605,"appendMs":1358,"reopenMs":29,"reportedCostBytes":543570,"reportedCostRows":606,"reportedCostDurationMs":28} |
+| PASS | real | REAL:PERF-02 | A6, A2 | {"compileMs":26,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"4ecc2151d7347de95efa77f70868cbac806dfd31299e0fc33c89d17fa75a1a9a"} |
+| PASS | real | REAL:PERF-03 | A3, A6 | {"pid":4216,"workingSetBytes":47702016,"measuredAfterMs":750,"referenceFakes":false} |
+| PASS | real | REAL:PERF-04 | A4, A6 | {"recoveryMs":25,"runState":"running","unresolved":0} |
+| PASS | static | TRACEABILITY-REPORT | A6 | 153 frozen row(s); 10 partial/uncovered recorded; 103 verified by real evidence; 0 failed |
 

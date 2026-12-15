@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T04:16:54.464Z",
+  "generatedAt": "2026-12-15T14:55:10.935Z",
   "contractVersion": "2.0.0",
   "rows": [
     {
@@ -1240,10 +1240,9 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "failed",
+      "realStatus": "verified",
       "realEvidence": [
-        "transport-backpressure-bounds-subscriber-queues",
-        "INT-14"
+        "transport-backpressure-bounds-subscriber-queues"
       ]
     },
     {
@@ -1793,7 +1792,7 @@
         "A3",
         "A6"
       ],
-      "realStatus": "failed",
+      "realStatus": "verified",
       "realEvidence": [
         "INT-14"
       ]

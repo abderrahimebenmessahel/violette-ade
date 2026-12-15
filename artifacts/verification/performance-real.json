@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-15T04:16:54.459Z",
+  "generatedAt": "2026-12-15T14:55:10.932Z",
   "measurements": [
     {
       "id": "PERF-STARTUP-VERIFICATION",
       "mode": "real",
-      "measuredAt": "2026-12-15T04:16:53.090Z",
+      "measuredAt": "2026-12-15T14:55:09.630Z",
       "values": {
         "branchBytes": 542705,
         "rows": 605,
-        "appendMs": 1722,
-        "reopenMs": 42,
+        "appendMs": 1358,
+        "reopenMs": 29,
         "reportedCostBytes": 543570,
         "reportedCostRows": 606,
-        "reportedCostDurationMs": 25
+        "reportedCostDurationMs": 28
       },
       "budget": null,
       "note": "Measured after appending 200 session-summary rows to a fresh branch. No budget is asserted: the frozen contract establishes no performance target."
@@ -20,14 +20,14 @@
     {
       "id": "PERF-COMPILE",
       "mode": "real",
-      "measuredAt": "2026-12-15T04:16:53.154Z",
+      "measuredAt": "2026-12-15T14:55:09.676Z",
       "values": {
-        "compileMs": 43,
+        "compileMs": 26,
         "promptBytes": 467,
         "promptBytesReported": 467,
         "estimatedTokens": 117,
         "rows": 606,
-        "resultHash": "06431af5270b81f028486e0a76d1ee6a044ff69131ccbb1d12434ee66dee2be0"
+        "resultHash": "4ecc2151d7347de95efa77f70868cbac806dfd31299e0fc33c89d17fa75a1a9a"
       },
       "budget": null,
       "note": "Pure Compile over the attested snapshot. No budget is asserted: the frozen contract establishes no performance target."
@@ -35,10 +35,10 @@
     {
       "id": "PERF-SIDECAR-MEMORY",
       "mode": "real",
-      "measuredAt": "2026-12-15T04:16:54.341Z",
+      "measuredAt": "2026-12-15T14:55:10.834Z",
       "values": {
-        "pid": 19632,
-        "workingSetBytes": 53252096,
+        "pid": 4216,
+        "workingSetBytes": 47702016,
         "measuredAfterMs": 750,
         "referenceFakes": false
       },
@@ -48,9 +48,9 @@
     {
       "id": "PERF-RECOVERY",
       "mode": "real",
-      "measuredAt": "2026-12-15T04:16:54.458Z",
+      "measuredAt": "2026-12-15T14:55:10.931Z",
       "values": {
-        "recoveryMs": 34,
+        "recoveryMs": 25,
         "runState": "running",
         "unresolved": 0
       },
