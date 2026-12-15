@@ -9,12 +9,13 @@
  * there. The frozen package is read, never modified.
  */
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const tsc = join(packageRoot, "node_modules", "typescript", "bin", "tsc");
+const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
 const contractsManifestPath = join(
   packageRoot,
   "dist",

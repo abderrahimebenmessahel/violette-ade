@@ -21,7 +21,7 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --format=esm --platform=node --target=node22 --outfile=dist/index.js --sourcemap --log-level=warning",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "npm run build && tsc -p tsconfig.json",
     "test": "npm run build && node --test \"test/**/*.test.ts\""
   },
   "dependencies": {

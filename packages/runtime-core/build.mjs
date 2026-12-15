@@ -7,6 +7,7 @@
 // files. Bundling the frozen sources (unmodified) is how this package obeys
 // "compile TypeScript to JavaScript; do not rely on Node type stripping".
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { build } from "esbuild";
@@ -28,7 +29,7 @@ await build({
   logLevel: "warning",
 });
 
-execFileSync(process.execPath, [join(here, "node_modules", "typescript", "bin", "tsc"), "-p", join(here, "tsconfig.json")], {
+execFileSync(process.execPath, [createRequire(import.meta.url).resolve("typescript/bin/tsc"), "-p", join(here, "tsconfig.json")], {
   stdio: "inherit",
 });
 

@@ -11,7 +11,6 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*",
     "tests"
   ],
   "scripts": {
