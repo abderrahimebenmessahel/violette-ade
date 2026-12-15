@@ -1,4 +1,255 @@
 {
-  "generatedAt": "2026-12-14T14:16:19.017Z",
-  "findings": []
+  "generatedAt": "2026-12-15T04:14:42.820Z",
+  "findings": [
+    {
+      "file": "packages/canon/test/reference-characterization.test.ts",
+      "line": 4,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/canon/test/reference-characterization.test.ts",
+      "line": 28,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/canon/test/reference-characterization.test.ts",
+      "line": 31,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/canon/test/source-guard.test.ts",
+      "line": 61,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/canon/test/source-guard.test.ts",
+      "line": 62,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/canon/test/source-guard.test.ts",
+      "line": 63,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/canon/test/source-guard.test.ts",
+      "line": 94,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "packages/compile/test/compile-purity.test.ts",
+      "line": 27,
+      "kind": "network-call"
+    },
+    {
+      "file": "packages/runtime-core/test/provider-http.test.ts",
+      "line": 2,
+      "kind": "network-call"
+    },
+    {
+      "file": "packages/runtime-core/test/provider-http.test.ts",
+      "line": 3,
+      "kind": "network-call"
+    },
+    {
+      "file": "packages/runtime-core/test/provider-http.test.ts",
+      "line": 82,
+      "kind": "default-endpoint"
+    },
+    {
+      "file": "packages/runtime-host/test/unit/composition.test.ts",
+      "line": 262,
+      "kind": "default-endpoint"
+    },
+    {
+      "file": "packages/runtime-host/test/unit/host-config.test.ts",
+      "line": 111,
+      "kind": "default-endpoint"
+    },
+    {
+      "file": "packages/runtime-host/test/unit/host-config.test.ts",
+      "line": 123,
+      "kind": "default-endpoint"
+    },
+    {
+      "file": "packages/runtime-host/test/unit/host-config.test.ts",
+      "line": 137,
+      "kind": "default-endpoint"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+      "line": 10,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+      "line": 11,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+      "line": 15,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+      "line": 16,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+      "line": 5,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+      "line": 6,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+      "line": 7,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+      "line": 8,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/frontend-module.ts",
+      "line": 2,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/frontend-module.ts",
+      "line": 3,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 4,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 9,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 10,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 11,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 12,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 15,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 16,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+      "line": 17,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/browser/widget.tsx",
+      "line": 3,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/electron-main/electron-main-module.ts",
+      "line": 2,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+      "line": 27,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+      "line": 28,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+      "line": 29,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/node/backend-module.ts",
+      "line": 2,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/node/backend-module.ts",
+      "line": 3,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/node/backend-module.ts",
+      "line": 4,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/node/server.ts",
+      "line": 13,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/packages/ade-shell/src/node/server.ts",
+      "line": 14,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/scripts/check-prerequisites.mjs",
+      "line": 26,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/scripts/prepare-native.mjs",
+      "line": 10,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/scripts/prepare-native.mjs",
+      "line": 16,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/scripts/prepare-native.mjs",
+      "line": 18,
+      "kind": "default-endpoint"
+    },
+    {
+      "file": "apps/ade/scripts/prepare-native.mjs",
+      "line": 32,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/scripts/prepare-native.mjs",
+      "line": 74,
+      "kind": "forbidden-reference-or-shell"
+    },
+    {
+      "file": "apps/ade/scripts/prepare-native.mjs",
+      "line": 77,
+      "kind": "default-endpoint"
+    }
+  ]
 }

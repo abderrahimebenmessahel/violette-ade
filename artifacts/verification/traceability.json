@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T14:16:42.193Z",
+  "generatedAt": "2026-12-15T04:16:54.464Z",
   "contractVersion": "2.0.0",
   "rows": [
     {
@@ -149,8 +149,11 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery",
+        "sequential-runs-per-task"
+      ]
     },
     {
       "id": "RUN-3a",
@@ -159,8 +162,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "sequential-runs-per-task"
+      ]
     },
     {
       "id": "RUN-4",
@@ -179,8 +184,11 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "sequential-runs-per-task",
+        "cancel-races-provider-completion"
+      ]
     },
     {
       "id": "RUN-6",
@@ -199,8 +207,13 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-started-before-mutation",
+        "unknown-outcome-blocks-mutations",
+        "unresolved-survives-cancel",
+        "crashed-read-aborts-and-does-not-block"
+      ]
     },
     {
       "id": "RUN-8",
@@ -209,8 +222,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "unknown-outcome-blocks-mutations"
+      ]
     },
     {
       "id": "RUN-9",
@@ -219,8 +234,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "sequential-runs-per-task"
+      ]
     },
     {
       "id": "RUN-10",
@@ -229,8 +246,12 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "one-provider-turn-and-one-outstanding-tool",
+        "agent-loop-iteration-limit",
+        "one-outstanding-tool-per-run"
+      ]
     },
     {
       "id": "RUN-11",
@@ -259,8 +280,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "unresolved-survives-cancel"
+      ]
     },
     {
       "id": "TOOL-1",
@@ -269,8 +292,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery"
+      ]
     },
     {
       "id": "TOOL-2",
@@ -279,8 +304,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TOOL-3",
@@ -289,8 +316,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TOOL-4",
@@ -299,8 +328,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TOOL-5",
@@ -309,8 +340,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery",
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TOOL-6",
@@ -319,8 +353,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TOOL-7",
@@ -329,8 +365,12 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery",
+        "cancel-before-tool-side-effect",
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TOOL-8",
@@ -349,8 +389,12 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "read-byte-ranges",
+        "agent-loop-read-write-and-limit",
+        "agent-loop-write-requires-user-approval"
+      ]
     },
     {
       "id": "TOOL-10",
@@ -389,8 +433,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "approval-bound-to-exact-proposal"
+      ]
     },
     {
       "id": "TEX-2",
@@ -399,8 +445,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery"
+      ]
     },
     {
       "id": "TEX-3",
@@ -409,8 +457,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery"
+      ]
     },
     {
       "id": "TEX-4",
@@ -429,8 +479,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-before-tool-started",
+        "unknown-outcome-blocks-mutations"
+      ]
     },
     {
       "id": "TEX-6",
@@ -439,8 +492,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "external-modification-while-awaiting-approval",
+        "symlink-escape-and-stale-base-rejection"
+      ]
     },
     {
       "id": "TEX-7",
@@ -449,8 +505,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "symlink-escape-and-stale-base-rejection",
+        "links-resolving-inside-allowed-and-hardlinks-rejected"
+      ]
     },
     {
       "id": "TEX-8",
@@ -459,8 +518,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "external-modification-while-awaiting-approval",
+        "symlink-escape-and-stale-base-rejection"
+      ]
     },
     {
       "id": "TEX-9",
@@ -469,8 +531,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "file-mutation-durability-order",
+        "cancel-during-tool-execution"
+      ]
     },
     {
       "id": "TEX-10",
@@ -479,8 +544,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "TEX-11",
@@ -489,8 +556,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "write-new-file-with-empty-base"
+      ]
     },
     {
       "id": "TEX-12",
@@ -509,8 +578,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "read-byte-ranges"
+      ]
     },
     {
       "id": "READ-2",
@@ -519,8 +590,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "read-byte-ranges"
+      ]
     },
     {
       "id": "READ-3",
@@ -529,8 +602,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "read-byte-ranges"
+      ]
     },
     {
       "id": "READ-4",
@@ -559,8 +634,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "FS-2",
@@ -569,8 +646,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "FS-3",
@@ -579,8 +658,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-before-tool-started",
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "FS-4",
@@ -589,8 +671,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-before-tool-started",
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "FS-5",
@@ -599,8 +684,12 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "external-modification-while-awaiting-approval",
+        "crash-after-rename-before-finished",
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "FS-6",
@@ -609,8 +698,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "FS-7",
@@ -619,8 +710,12 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-rename-before-finished",
+        "file-mutation-durability-order",
+        "write-new-file-with-empty-base"
+      ]
     },
     {
       "id": "FS-8",
@@ -649,8 +744,13 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-started-before-mutation",
+        "crash-after-rename-before-finished",
+        "crashed-read-aborts-and-does-not-block",
+        "torn-tool-started-and-finished-appends"
+      ]
     },
     {
       "id": "REC-2",
@@ -659,8 +759,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-started-before-mutation",
+        "crash-after-rename-before-finished"
+      ]
     },
     {
       "id": "REC-3",
@@ -669,8 +772,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "unknown-outcome-blocks-mutations",
+        "ambiguous-outcome-requires-user-decision"
+      ]
     },
     {
       "id": "REC-4",
@@ -679,8 +785,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "unknown-outcome-blocks-mutations",
+        "ambiguous-outcome-requires-user-decision"
+      ]
     },
     {
       "id": "REC-5",
@@ -689,8 +798,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-started-before-mutation"
+      ]
     },
     {
       "id": "REC-6",
@@ -700,8 +811,13 @@
         "A1",
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "unknown-outcome-blocks-mutations",
+        "ambiguous-outcome-requires-user-decision",
+        "unresolved-survives-cancel",
+        "reconcile-window-is-reentrant"
+      ]
     },
     {
       "id": "REC-7",
@@ -710,8 +826,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-before-tool-started",
+        "torn-tool-started-and-finished-appends"
+      ]
     },
     {
       "id": "REC-8",
@@ -720,8 +839,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-started-before-mutation"
+      ]
     },
     {
       "id": "REC-9",
@@ -730,8 +851,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "crash-after-rename-before-finished",
+        "torn-tool-started-and-finished-appends"
+      ]
     },
     {
       "id": "REC-10",
@@ -741,8 +865,11 @@
         "A1",
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "malformed-and-truncated-canon-tail",
+        "reconcile-window-is-reentrant"
+      ]
     },
     {
       "id": "REC-11",
@@ -751,8 +878,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "unknown-outcome-blocks-mutations",
+        "unresolved-survives-cancel"
+      ]
     },
     {
       "id": "REC-12",
@@ -761,8 +891,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconcile-window-is-reentrant"
+      ]
     },
     {
       "id": "REC-13",
@@ -771,8 +903,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconcile-window-is-reentrant"
+      ]
     },
     {
       "id": "REC-14",
@@ -781,8 +915,10 @@
       "owners": [
         "A1"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "INT-12"
+      ]
     },
     {
       "id": "REC-15",
@@ -801,8 +937,11 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "one-writer-canon-lease",
+        "lease-requires-human-override"
+      ]
     },
     {
       "id": "CANON-1a",
@@ -811,8 +950,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "lease-requires-human-override"
+      ]
     },
     {
       "id": "CANON-1b",
@@ -821,8 +962,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "lease-requires-human-override"
+      ]
     },
     {
       "id": "CANON-1c",
@@ -831,8 +974,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "INT-16"
+      ]
     },
     {
       "id": "CANON-2",
@@ -841,8 +986,11 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "malformed-and-truncated-canon-tail",
+        "tampered-canon-row-hash"
+      ]
     },
     {
       "id": "CANON-3",
@@ -851,8 +999,12 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "malformed-and-truncated-canon-tail",
+        "canon-repair-incomplete-final-frame",
+        "canon-repair-refuses-non-tail-corruption"
+      ]
     },
     {
       "id": "CANON-4",
@@ -891,8 +1043,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-read-only-and-deterministic"
+      ]
     },
     {
       "id": "CANON-8",
@@ -911,8 +1065,12 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "canon-repair-incomplete-final-frame",
+        "canon-repair-refuses-non-tail-corruption",
+        "torn-tool-started-and-finished-appends"
+      ]
     },
     {
       "id": "CANON-10",
@@ -921,8 +1079,13 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "malformed-and-truncated-canon-tail",
+        "tampered-canon-row-hash",
+        "canon-repair-incomplete-final-frame",
+        "torn-tool-started-and-finished-appends"
+      ]
     },
     {
       "id": "CANON-11",
@@ -931,8 +1094,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "canon-size-metric-is-not-an-event"
+      ]
     },
     {
       "id": "CANON-12",
@@ -962,7 +1127,9 @@
         "A3"
       ],
       "realStatus": "not_verified",
-      "realEvidence": []
+      "realEvidence": [
+        "durable-persist-before-publication"
+      ]
     },
     {
       "id": "TRANS-2",
@@ -971,8 +1138,11 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconnect-with-gap-and-out-of-order",
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "TRANS-3",
@@ -981,8 +1151,11 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconnect-with-gap-and-out-of-order",
+        "restart-seq-continuity-and-replay"
+      ]
     },
     {
       "id": "TRANS-4",
@@ -991,8 +1164,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconnect-with-gap-and-out-of-order"
+      ]
     },
     {
       "id": "TRANS-5",
@@ -1001,8 +1176,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconnect-with-gap-and-out-of-order"
+      ]
     },
     {
       "id": "TRANS-6",
@@ -1011,8 +1188,12 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "restart-seq-continuity-and-replay",
+        "sequential-runs-per-task",
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "TRANS-7",
@@ -1021,8 +1202,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "reconnect-with-gap-and-out-of-order"
+      ]
     },
     {
       "id": "TRANS-8",
@@ -1031,8 +1214,11 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "restart-seq-continuity-and-replay",
+        "cancel-during-provider-streaming"
+      ]
     },
     {
       "id": "TRANS-9",
@@ -1041,8 +1227,11 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "duplicate-command-delivery",
+        "restart-seq-continuity-and-replay"
+      ]
     },
     {
       "id": "TRANS-10",
@@ -1051,8 +1240,11 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "failed",
+      "realEvidence": [
+        "transport-backpressure-bounds-subscriber-queues",
+        "INT-14"
+      ]
     },
     {
       "id": "TRANS-11",
@@ -1081,8 +1273,11 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-read-only-and-deterministic",
+        "compile-attestation-budget-and-purity"
+      ]
     },
     {
       "id": "CMP-2",
@@ -1091,8 +1286,12 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "oversized-user-input",
+        "compile-read-only-and-deterministic",
+        "compile-attestation-budget-and-purity"
+      ]
     },
     {
       "id": "CMP-3",
@@ -1101,8 +1300,12 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "oversized-user-input",
+        "compile-read-only-and-deterministic",
+        "compile-attestation-budget-and-purity"
+      ]
     },
     {
       "id": "CMP-4",
@@ -1111,8 +1314,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "selected-non-renderable-rows"
+      ]
     },
     {
       "id": "CMP-5",
@@ -1121,8 +1326,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "selected-non-renderable-rows"
+      ]
     },
     {
       "id": "CMP-6",
@@ -1131,8 +1338,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-read-only-and-deterministic"
+      ]
     },
     {
       "id": "CMP-7",
@@ -1141,8 +1350,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "malformed-and-truncated-canon-tail"
+      ]
     },
     {
       "id": "CMP-7a",
@@ -1151,8 +1362,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-attestation-budget-and-purity"
+      ]
     },
     {
       "id": "CMP-8",
@@ -1171,8 +1384,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-read-only-and-deterministic"
+      ]
     },
     {
       "id": "CMP-10",
@@ -1191,8 +1406,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "selected-non-renderable-rows"
+      ]
     },
     {
       "id": "CMP-12",
@@ -1201,8 +1418,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-attestation-budget-and-purity"
+      ]
     },
     {
       "id": "CMP-13",
@@ -1211,8 +1430,10 @@
       "owners": [
         "A2"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "compile-attestation-budget-and-purity"
+      ]
     },
     {
       "id": "CMP-14",
@@ -1231,8 +1452,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "provider-explicit-config-and-independence"
+      ]
     },
     {
       "id": "PROV-2",
@@ -1241,8 +1464,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "cancel-during-provider-streaming"
+      ]
     },
     {
       "id": "PROV-3",
@@ -1251,8 +1476,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "provider-explicit-config-and-independence"
+      ]
     },
     {
       "id": "PROV-4",
@@ -1261,8 +1488,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "provider-explicit-config-and-independence"
+      ]
     },
     {
       "id": "PROV-5",
@@ -1271,8 +1500,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "cancel-during-provider-streaming"
+      ]
     },
     {
       "id": "PROV-6",
@@ -1281,8 +1512,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-read-write-and-limit"
+      ]
     },
     {
       "id": "PROV-7",
@@ -1291,8 +1524,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-read-write-and-limit",
+        "agent-loop-projection-is-bounded-and-redacted"
+      ]
     },
     {
       "id": "PROV-8",
@@ -1311,8 +1547,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-read-write-and-limit"
+      ]
     },
     {
       "id": "AGENT-2",
@@ -1321,8 +1559,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-read-write-and-limit",
+        "agent-loop-write-requires-user-approval"
+      ]
     },
     {
       "id": "AGENT-3",
@@ -1331,8 +1572,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-read-write-and-limit",
+        "agent-loop-write-requires-user-approval"
+      ]
     },
     {
       "id": "AGENT-4",
@@ -1341,8 +1585,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-read-write-and-limit",
+        "agent-loop-iteration-limit"
+      ]
     },
     {
       "id": "AGENT-5",
@@ -1351,8 +1598,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-projection-is-bounded-and-redacted",
+        "aborted-turn-never-executes-a-tool-call"
+      ]
     },
     {
       "id": "AGENT-6",
@@ -1371,8 +1621,10 @@
       "owners": [
         "A6"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "provider-explicit-config-and-independence"
+      ]
     },
     {
       "id": "SEC-2",
@@ -1411,8 +1663,11 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "symlink-escape-and-stale-base-rejection",
+        "links-resolving-inside-allowed-and-hardlinks-rejected"
+      ]
     },
     {
       "id": "SEC-6",
@@ -1431,8 +1686,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "file-mutation-durability-order"
+      ]
     },
     {
       "id": "SEC-8",
@@ -1441,8 +1698,10 @@
       "owners": [
         "A4"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "agent-loop-projection-is-bounded-and-redacted"
+      ]
     },
     {
       "id": "SEC-9",
@@ -1452,7 +1711,9 @@
         "A6"
       ],
       "realStatus": "not_verified",
-      "realEvidence": []
+      "realEvidence": [
+        "links-resolving-inside-allowed-and-hardlinks-rejected"
+      ]
     },
     {
       "id": "RPC-1",
@@ -1461,8 +1722,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "RPC-2",
@@ -1481,8 +1744,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "RPC-4",
@@ -1491,8 +1756,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "RPC-5",
@@ -1501,8 +1768,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "RPC-6",
@@ -1511,8 +1780,10 @@
       "owners": [
         "A3"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "verified",
+      "realEvidence": [
+        "jsonrpc-stdio-process-boundary"
+      ]
     },
     {
       "id": "RPC-7",
@@ -1522,8 +1793,10 @@
         "A3",
         "A6"
       ],
-      "realStatus": "not_verified",
-      "realEvidence": []
+      "realStatus": "failed",
+      "realEvidence": [
+        "INT-14"
+      ]
     },
     {
       "id": "RPC-8",
