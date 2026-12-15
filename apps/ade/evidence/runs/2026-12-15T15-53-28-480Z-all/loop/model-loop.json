@@ -1,0 +1,226 @@
+{
+  "mode": "in-process-real-composition",
+  "compositionName": "novaade-skeleton-composition",
+  "compositionVersion": "1",
+  "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5",
+  "status": "completed",
+  "iterations": 3,
+  "completedRun": true,
+  "readToolCallId": "4d934a41-193a-47ff-9d4b-7fab5e6941fb",
+  "writeToolCallId": "5974a31c-371c-4923-a8bc-1e22eb8f0532",
+  "proposalHash": "ceefd281b6510dccb0edd8a3e775d7540729415dbef9c261657ebe3e6e302499",
+  "mutationApplied": true,
+  "targetPath": "review-target.txt",
+  "beforeText": "alpha\nbeta\n",
+  "afterText": "alpha\nBETA\ngamma\n",
+  "diffText": "--- a/review-target.txt\n+++ b/review-target.txt\n@@ -2 +2 @@\n-beta\n+BETA\n+gamma\n",
+  "diffSource": "recorded_patch",
+  "baseContentHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+  "postContentHash": "b0d5fcac7492427d0767380786c6d7843c342299a8a447ac2ccc8deaa78ca153",
+  "directorySync": "unsupported_platform",
+  "events": [
+    {
+      "seq": 0,
+      "eventId": "65ada3c9-4b0e-4e73-bf13-2168cabfb04f",
+      "type": "runtime.started",
+      "runId": null
+    },
+    {
+      "seq": 1,
+      "eventId": "c48c71f5-fc5e-4abf-8836-404bbe8bd729",
+      "type": "command.received",
+      "runId": null
+    },
+    {
+      "seq": 2,
+      "eventId": "aafe4e9a-abe3-40fa-96ed-53d79a0fe5e4",
+      "type": "run.started",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 3,
+      "eventId": "e2270261-4fd3-4fb5-af84-935ff71cb181",
+      "type": "user.message",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 4,
+      "eventId": "c11e82d7-6d38-48af-bc96-e029f465b09d",
+      "type": "command.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 5,
+      "eventId": "dc0a2e4a-4c7c-40bb-b968-396044d08fce",
+      "type": "provider.started",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 6,
+      "eventId": "10bd9056-dc45-41db-bb33-5f917ba8efc9",
+      "type": "provider.message_completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 7,
+      "eventId": "5e0dca6a-34e1-4aaa-a99c-06b592aaa330",
+      "type": "command.received",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 8,
+      "eventId": "2cc4e1d0-13cc-4a22-ae60-aaec0db7c692",
+      "type": "tool.proposed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 9,
+      "eventId": "dad9125f-7577-400e-ab09-77b926f87209",
+      "type": "tool.approved",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 10,
+      "eventId": "7fb5a6b6-4944-4b38-8f0d-99fe074060f9",
+      "type": "command.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 11,
+      "eventId": "8e9f9d88-f83b-4f2e-a083-27bfa11526b2",
+      "type": "command.received",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 12,
+      "eventId": "fe282033-efa6-4c0c-98fc-d3bf4559ac7c",
+      "type": "tool.started",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 13,
+      "eventId": "0b7d3653-b438-4013-9f4f-5c95ca6bd6fe",
+      "type": "tool.finished",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 14,
+      "eventId": "c1db6c19-7837-4ee0-bdf4-5b27a4d89bcb",
+      "type": "command.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 15,
+      "eventId": "e2653112-a0cd-4358-8a58-74e0e6edf5be",
+      "type": "tool.result_projected",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 16,
+      "eventId": "5a13bb1a-44a4-4233-b807-020e9f29a89f",
+      "type": "provider.started",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 17,
+      "eventId": "6b819ec4-ba54-4d7d-9553-6cccb4a57fb6",
+      "type": "provider.message_completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 18,
+      "eventId": "c40b9900-3dd8-4b7c-9fa4-03fbb02c2104",
+      "type": "command.received",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 19,
+      "eventId": "b11f35ba-30fa-4241-ab3a-50da1781ec27",
+      "type": "tool.proposed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 20,
+      "eventId": "50b9502d-4157-47ff-8ca6-441048d07d7e",
+      "type": "tool.approval_requested",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 21,
+      "eventId": "dc24c5f6-266e-4ca8-8536-10e1a59858fa",
+      "type": "command.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 22,
+      "eventId": "cf3f5add-33a4-4bf2-8977-d92f3d38154b",
+      "type": "command.received",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 23,
+      "eventId": "f8f39f55-46f3-4544-adc5-a681ebcacecc",
+      "type": "tool.approved",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 24,
+      "eventId": "ce345674-f4f6-4750-83a0-b8f95f70a02a",
+      "type": "command.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 25,
+      "eventId": "8ca49f44-92ab-4b49-9c5a-5a5cd570fc16",
+      "type": "command.received",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 26,
+      "eventId": "2bafd670-121a-4e04-a3a2-83a9dd6fe111",
+      "type": "tool.started",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 27,
+      "eventId": "b6c2a918-d19f-465e-8271-ac54db211d02",
+      "type": "tool.finished",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 28,
+      "eventId": "48bfb26a-369d-474a-9c29-594378cd379a",
+      "type": "command.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 29,
+      "eventId": "7b942639-7964-4a0d-8f5b-d38d37300356",
+      "type": "provider.started",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 30,
+      "eventId": "c5bcb6d7-63d5-467e-89a5-dd35de2328a3",
+      "type": "provider.message_completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    },
+    {
+      "seq": 31,
+      "eventId": "f44f7ab7-3173-41b0-811e-7cc9170d3981",
+      "type": "run.completed",
+      "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
+    }
+  ],
+  "canonPath": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\loop\\e2e-root\\model-loop\\storage\\canon\\main.branch",
+  "canonSha256": "62c46d80fcf5b7570725548cf701a2963ca875bd06f69c9cf3aa80d51c83c324",
+  "provider": {
+    "providerId": "novaade-e2e-local",
+    "model": "deterministic-local",
+    "transport": "fake"
+  },
+  "notes": [
+    "E2E-only path: real composition opened in the backend, not through the sidecar."
+  ],
+  "beforeReview": true
+}

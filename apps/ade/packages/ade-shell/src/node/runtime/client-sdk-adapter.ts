@@ -1,32 +1,43 @@
 /**
  * The one module allowed to speak the frozen runtime RPC 2.0 to the sidecar.
  *
- * Production process model (ADR-0003): the Theia backend spawns an
- * out-of-process Node runtime over stdio. The packaged app reuses Electron's
- * embedded Node by running `process.execPath` with `ELECTRON_RUN_AS_NODE=1`.
- * There is no shell, no `Module._load` patch, no fake native binary, and no
- * in-process runtime.
+ * Production process model (ADR-0003): the Theia backend spawns the real A3
+ * sidecar as an out-of-process writer over stdio. The packaged app reuses
+ * Electron's embedded Node by running `process.execPath` with
+ * `ELECTRON_RUN_AS_NODE=1`. There is no shell, no `Module._load` patch, no fake
+ * native binary, and no in-process runtime on the product path.
  *
- * Integration point for A3: `createRuntimeClientSdk` is the only factory the
- * rest of the shell calls. When A3 publishes `@novaade/client-sdk`, replace the
- * body of this factory with that client and keep the interface below. No other
- * file in `apps/ade` opens the sidecar pipe or parses runtime JSON-RPC.
+ * Integration (A5): the body below is the real `@novaade/client-sdk`
+ * (`SidecarClient`). The UX-facing port (`RuntimeClientSdk`) is preserved from
+ * the walking skeleton; call sites in `host.ts` are unchanged apart from the
+ * additional options and lifecycle helpers.
+ *
+ * Lifetime rules implemented here (RUNTIME_COMPOSITION §2.2):
+ *  - one permanent stdout reader is attached before `initialize`; the pipe is
+ *    never paused as flow control;
+ *  - stdio EOF is the parent-lifetime signal: shutdown closes stdin and the
+ *    sidecar exits 0 after draining; a backend crash closes the pipe;
+ *  - a replacement may only be spawned after the previous child has exited
+ *    (`waitForExit`), so a project never has two writers.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import * as fs from "node:fs";
 import * as path from "node:path";
+import {
+  SidecarClient,
+  type InitializeResult,
+  type SidecarIo,
+  type SidecarSubscription,
+} from "@novaade/client-sdk";
 import {
   CONTRACT_VERSION,
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
-  isEventEnvelope,
-  isStreamFrame,
+  isNovaError,
   type CommandEnvelope,
   type EventEnvelope,
   type NovaError,
   type StreamFrame,
 } from "../../common/contracts";
-import { JsonLineFramer, encodeFrame, isRpcResponse, rpcErrorToNovaError } from "./json-lines";
 
 export interface RuntimeInitializeResult {
   contractVersion: string;
@@ -37,7 +48,14 @@ export interface RuntimeInitializeResult {
   branchId: string;
   headSeq: number;
   runState: string;
+  runId?: string | null;
   methods: string[];
+  runtime?: {
+    pid: number;
+    nodeVersion: string;
+    electron: string | null;
+    platform: string;
+  };
 }
 
 export interface SubscriptionHandlers {
@@ -45,6 +63,8 @@ export interface SubscriptionHandlers {
   onStream(frame: StreamFrame): void;
   onFailure(error: NovaError): void;
   onEnd(): void;
+  /** The client transparently resynchronized after backpressure. */
+  onResync?(lastSeq: number): void;
 }
 
 export interface RuntimeSubscription {
@@ -55,29 +75,43 @@ export interface RuntimeSubscription {
 
 export interface RuntimeClientSdk {
   readonly sidecarPath: string;
+  readonly compositionPath: string;
   readonly pid: number | null;
   readonly exited: boolean;
   initialize(): Promise<RuntimeInitializeResult>;
   command(envelope: CommandEnvelope): Promise<unknown>;
   subscribe(afterSeq: number, handlers: SubscriptionHandlers): Promise<RuntimeSubscription>;
+  /** Ephemeral StreamFrames (`event.durable === false`); never durable rows. */
+  onStream(listener: (frame: StreamFrame) => void): () => void;
   shutdown(): Promise<void>;
   kill(reason: string): void;
   onExit(listener: (exit: { code: number | null; signal: string | null }) => void): () => void;
+  /** Resolves true when the child has exited (or had already exited). */
+  waitForExit(timeoutMs: number): Promise<boolean>;
   stderrTail(): string[];
 }
 
 export interface RuntimeClientSdkOptions {
+  /** `<resources>/runtime/runtime-host/dist/bin/sidecar.js`. */
   sidecarPath: string;
+  /** `<resources>/runtime/skeleton-composition/dist/index.js`. */
+  compositionPath: string;
+  /** Absolute external storage root; outside `projectRoot`. */
+  storageRoot: string;
+  canonDir: string;
+  blobDir: string;
   projectRoot: string;
   projectId: string;
   taskId: string;
   branchId: string;
+  /** Per-subscriber durable queue bound passed to the sidecar. */
+  subscriptionQueue?: number;
+  maxFrameBytes?: number;
   /** Explicit additional environment for the child. Never a secret channel. */
   env?: Record<string, string>;
   /** Test seam only; production uses `process.execPath`. */
   executablePath?: string;
   initializeTimeoutMs?: number;
-  requestTimeoutMs?: number;
 }
 
 export interface SidecarLaunchSpec {
@@ -88,34 +122,46 @@ export interface SidecarLaunchSpec {
 }
 
 /**
- * Documented sidecar CLI shape. A3's host may accept additional flags; the
- * frozen contract fixes the JSON-RPC, not the OS-level argv. If A3 changes the
- * shape, this function is the single place to change.
+ * Normative sidecar argv (RUNTIME_COMPOSITION §2.1). Every path is absolute.
+ * There is no `--dir` and no second launch contract.
  */
 export function createSidecarLaunchSpec(
   options: RuntimeClientSdkOptions,
   baseEnv: NodeJS.ProcessEnv = process.env,
 ): SidecarLaunchSpec {
+  for (const [label, value] of [
+    ["sidecar", options.sidecarPath],
+    ["composition", options.compositionPath],
+    ["storageRoot", options.storageRoot],
+    ["canonDir", options.canonDir],
+    ["blobDir", options.blobDir],
+    ["projectRoot", options.projectRoot],
+  ] as const) {
+    if (!path.isAbsolute(value)) {
+      throw new Error(`runtime ${label} path must be absolute: ${value}`);
+    }
+  }
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(baseEnv)) {
     if (typeof value === "string") env[key] = value;
   }
   Object.assign(env, options.env ?? {});
-  // A3 must keep the sidecar tied to the backend that owns it. The test
-  // runtime watches this pid; a production sidecar host must do the same.
-  env.NOVAADE_PARENT_PID = String(process.pid);
-  // Packaged: `process.execPath` is electron.exe. ELECTRON_RUN_AS_NODE makes
-  // it behave as the embedded Node. In development it is already node.exe and
-  // the variable is harmless.
+  // Packaged: `process.execPath` is electron.exe. ELECTRON_RUN_AS_NODE makes it
+  // behave as the embedded Node. In a plain Node backend the flag is inert.
   if (baseEnv.ELECTRON_RUN_AS_NODE === "1" || process.versions.electron !== undefined) {
     env.ELECTRON_RUN_AS_NODE = "1";
   }
-  const executable = options.executablePath ?? process.execPath;
   return {
-    executable,
+    executable: options.executablePath ?? process.execPath,
     args: [
       options.sidecarPath,
-      "--dir",
+      "--storage-root",
+      options.storageRoot,
+      "--canon-dir",
+      options.canonDir,
+      "--blob-dir",
+      options.blobDir,
+      "--project-root",
       options.projectRoot,
       "--project",
       options.projectId,
@@ -123,6 +169,12 @@ export function createSidecarLaunchSpec(
       options.taskId,
       "--branch",
       options.branchId,
+      "--composition",
+      options.compositionPath,
+      "--subscription-queue",
+      String(options.subscriptionQueue ?? 512),
+      "--max-frame-bytes",
+      String(options.maxFrameBytes ?? 1024 * 1024),
     ],
     env,
     cwd: options.projectRoot,
@@ -135,59 +187,24 @@ export function createRuntimeClientSdk(options: RuntimeClientSdkOptions): Runtim
 
 class StdioRuntimeClient implements RuntimeClientSdk {
   readonly sidecarPath: string;
+  readonly compositionPath: string;
   protected readonly child: ChildProcess;
-  protected readonly framer = new JsonLineFramer({ maxFrameBytes: 1024 * 1024 });
-  protected readonly pending = new Map<
-    string | number,
-    {
-      resolve(value: unknown): void;
-      reject(error: NovaError): void;
-      timer: ReturnType<typeof setTimeout>;
-    }
-  >();
-  protected readonly subscriptions = new Map<string, SubscriptionHandlers>();
-  /**
-   * A fast sidecar can deliver the backlog in the same stdout chunk as the
-   * subscribe response. The response promise has not resolved yet, so the
-   * subscription id is not registered. Queue those notifications by id until
-   * `subscribe()` installs the handlers; never drop a durable event.
-   */
-  protected readonly earlyNotifications = new Map<
-    string,
-    Array<
-      | { kind: "event"; value: unknown }
-      | { kind: "stream"; value: unknown }
-      | { kind: "failure"; value: unknown }
-      | { kind: "end" }
-    >
-  >();
+  protected readonly client: SidecarClient;
   protected readonly exitListeners = new Set<
     (exit: { code: number | null; signal: string | null }) => void
   >();
-  protected readonly closedSubscriptions = new Set<string>();
-  protected readonly earlyOverflow = new Set<string>();
   protected readonly stderrLines: string[] = [];
   protected stderrResidual = "";
-  protected nextId = 1;
   protected exitedInternal = false;
   protected killed = false;
-  protected readonly requestTimeoutMs: number;
-  protected readonly initializeTimeoutMs: number;
+  protected generation = 0;
+  protected exitCode: number | null = null;
+  protected exitSignal: string | null = null;
 
   constructor(protected readonly options: RuntimeClientSdkOptions) {
-    if (!path.isAbsolute(options.sidecarPath)) {
-      throw new Error(`Runtime sidecar path must be absolute: ${options.sidecarPath}`);
-    }
-    if (!fs.existsSync(options.sidecarPath)) {
-      throw new Error(
-        `Runtime sidecar not found at ${options.sidecarPath}. ` +
-          "Set NOVAADE_RUNTIME_SIDECAR to the A3/A4 sidecar entry point or package it at resources/runtime/novaade-runtime.js.",
-      );
-    }
     const launch = createSidecarLaunchSpec(options);
     this.sidecarPath = options.sidecarPath;
-    this.requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
-    this.initializeTimeoutMs = options.initializeTimeoutMs ?? 60_000;
+    this.compositionPath = options.compositionPath;
     this.child = spawn(launch.executable, launch.args, {
       cwd: launch.cwd,
       env: launch.env,
@@ -195,31 +212,21 @@ class StdioRuntimeClient implements RuntimeClientSdk {
       shell: false,
       windowsHide: true,
     });
-    this.child.stdout?.on("data", (chunk: Buffer) => this.onStdout(chunk));
+    if (this.child.stdin === null || this.child.stdout === null) {
+      throw new Error("runtime sidecar was not spawned with stdio pipes");
+    }
+    this.client = SidecarClient.attach(this.createIo());
+    // The SDK installs the permanent stdout reader in its constructor. Nothing
+    // in this file, and nothing in the host, pauses that stream.
     this.child.stderr?.on("data", (chunk: Buffer) => this.onStderr(chunk));
-    // A closed pipe can emit an async EPIPE. Without a listener Node throws
-    // from the stream and takes the backend down with it.
-    this.child.stdin?.on("error", error => {
-      this.failAll({
-        code: "INTERNAL_ERROR",
-        message: `runtime stdin failed: ${error.message}`,
-        retryable: true,
-      });
-    });
-    this.child.stdout?.on("error", error => {
-      console.warn(`[novaade-runtime] stdout error: ${error.message}`);
-    });
     this.child.stderr?.on("error", error => {
       console.warn(`[novaade-runtime] stderr error: ${error.message}`);
     });
     this.child.once("error", error => {
-      this.failAll({
-        code: "INTERNAL_ERROR",
-        message: `Runtime sidecar failed to start: ${error.message}`,
-        retryable: false,
-      });
+      this.stderrLines.push(`spawn: ${error.message}`);
+      this.handleExit(null, null);
     });
-    this.child.once("exit", (code, signal) => this.handleProcessExit(code, signal));
+    this.child.once("exit", (code, signal) => this.handleExit(code, signal));
   }
 
   get pid(): number | null {
@@ -230,125 +237,72 @@ class StdioRuntimeClient implements RuntimeClientSdk {
     return this.exitedInternal;
   }
 
-  initialize(): Promise<RuntimeInitializeResult> {
-    return this.request<RuntimeInitializeResult>(
-      RPC_METHODS.initialize,
-      {},
-      this.initializeTimeoutMs,
-    ).then(result => {
-      if (result.contractVersion !== CONTRACT_VERSION) {
-        throw {
-          code: "SCHEMA_VERSION_UNSUPPORTED",
-          message: `sidecar contractVersion ${String(result.contractVersion)} is not ${CONTRACT_VERSION}`,
-          retryable: false,
-        } satisfies NovaError;
-      }
-      if (result.protocolVersion !== RPC_PROTOCOL_VERSION) {
-        throw {
-          code: "SCHEMA_VERSION_UNSUPPORTED",
-          message: `sidecar protocolVersion ${String(result.protocolVersion)} is not ${RPC_PROTOCOL_VERSION}`,
-          retryable: false,
-        } satisfies NovaError;
-      }
-      const methods = Array.isArray(result.methods) ? new Set(result.methods) : null;
-      if (
-        methods === null ||
-        !methods.has(RPC_METHODS.subscribe) ||
-        !methods.has(RPC_METHODS.shutdown) ||
-        !methods.has(RPC_METHODS.command)
-      ) {
-        throw {
-          code: "INVALID_PARAMS",
-          message:
-            "sidecar initialize did not advertise command, subscribe and shutdown; refusing a partial runtime",
-          retryable: false,
-        } satisfies NovaError;
-      }
-      return result;
-    });
+  async initialize(): Promise<RuntimeInitializeResult> {
+    const result = await this.client.initialize();
+    this.validate(result);
+    return {
+      contractVersion: result.contractVersion,
+      protocolVersion: result.protocolVersion,
+      sessionId: result.sessionId,
+      projectId: result.projectId,
+      taskId: result.taskId,
+      branchId: result.branchId,
+      headSeq: result.headSeq,
+      runState: result.runState,
+      ...(result.runId === undefined ? {} : { runId: result.runId }),
+      methods: result.methods,
+      ...(result.runtime === undefined ? {} : { runtime: result.runtime }),
+    };
   }
 
   command(envelope: CommandEnvelope): Promise<unknown> {
-    return this.request(RPC_METHODS.command, { envelope }, this.requestTimeoutMs);
+    return this.client.command(envelope);
   }
 
   async subscribe(
     afterSeq: number,
     handlers: SubscriptionHandlers,
   ): Promise<RuntimeSubscription> {
-    const result = await this.request<{ subscriptionId: string; afterSeq: number }>(
-      RPC_METHODS.subscribe,
-      { afterSeq },
-      30_000,
-    );
-    if (typeof result.subscriptionId !== "string") {
-      throw {
-        code: "INVALID_PARAMS",
-        message: "sidecar subscribe did not return a subscriptionId",
-        retryable: false,
-      } satisfies NovaError;
-    }
-    this.subscriptions.set(result.subscriptionId, handlers);
-    const overflowed = this.earlyOverflow.delete(result.subscriptionId);
-    const early = this.earlyNotifications.get(result.subscriptionId);
-    if (early !== undefined) {
-      this.earlyNotifications.delete(result.subscriptionId);
-      for (const notification of early) {
-        if (notification.kind === "event") this.dispatchEvent(handlers, notification.value);
-        else if (notification.kind === "stream") this.dispatchStream(handlers, notification.value);
-        else if (notification.kind === "failure") handlers.onFailure(rpcErrorToNovaError(notification.value));
-        else handlers.onEnd();
-      }
-    }
-    if (overflowed) {
-      // Do not pretend the backlog was complete. The host resubscribes from
-      // its last applied seq or fails visibly; it never skips a row.
-      handlers.onFailure({
-        code: "BACKPRESSURE",
-        message: "early subscription backlog exceeded the local buffer",
-        retryable: true,
-      });
-    }
+    const subscription = await this.client.subscribe(afterSeq);
+    this.startPump(subscription, handlers, this.generation);
     return {
-      subscriptionId: result.subscriptionId,
-      afterSeq: typeof result.afterSeq === "number" ? result.afterSeq : afterSeq,
+      subscriptionId: subscription.id,
+      afterSeq,
       unsubscribe: async () => {
-        if (!this.exitedInternal) {
-          try {
-            await this.request(
-              RPC_METHODS.unsubscribe,
-              { subscriptionId: result.subscriptionId },
-              10_000,
-            );
-          } catch {
-            // Keep the handler and do not queue events forever; the caller
-            // can retry or dispose the whole client.
-            return;
-          }
+        try {
+          await this.client.unsubscribe(subscription);
+        } catch {
+          // The subscription may already have failed or the sidecar may be
+          // gone; either way the caller is done with it.
         }
-        this.subscriptions.delete(result.subscriptionId);
-        this.closedSubscriptions.add(result.subscriptionId);
       },
     };
   }
 
+  onStream(listener: (frame: StreamFrame) => void): () => void {
+    return this.client.onStream(listener as (frame: StreamFrame) => void);
+  }
+
   async shutdown(): Promise<void> {
     if (this.exitedInternal) return;
-    try {
-      await this.request(RPC_METHODS.shutdown, {}, 3000);
-    } catch {
-      // Fall through to a bounded kill.
-    }
-    await waitForExit(this.child, 5000);
-    if (!this.exitedInternal) this.kill("shutdown-timeout");
+    // `shutdown` sends `novaade/shutdown`, then `close()` ends stdin. EOF is the
+    // parent-lifetime signal: the sidecar drains in-flight work, ends the
+    // subscriptions, and releases the Canon lease last.
+    await this.client.shutdown().catch(() => undefined);
+    if (!(await this.waitForExit(5_000))) this.kill("shutdown-timeout");
   }
 
   kill(reason: string): void {
-    if (this.killed || this.exitedInternal || this.child.pid === undefined) return;
+    if (this.killed || this.exitedInternal) return;
     this.killed = true;
+    // Close the client first so stdin EOF is attempted even on a hard stop.
+    void this.client.close().catch(() => undefined);
+    const pid = this.child.pid;
+    if (pid === undefined) return;
+    void reason;
     try {
       if (process.platform === "win32") {
-        const result = spawnSync("taskkill", ["/PID", String(this.child.pid), "/T", "/F"], {
+        const result = spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], {
           stdio: "ignore",
           windowsHide: true,
         });
@@ -365,183 +319,160 @@ class StdioRuntimeClient implements RuntimeClientSdk {
     } catch {
       // The process may have exited between the check and the kill.
     }
-    void reason;
   }
 
   onExit(
     listener: (exit: { code: number | null; signal: string | null }) => void,
   ): () => void {
     if (this.exitedInternal) {
-      listener({ code: this.child.exitCode, signal: this.child.signalCode });
+      listener({ code: this.exitCode, signal: this.exitSignal });
       return () => undefined;
     }
     this.exitListeners.add(listener);
     return () => this.exitListeners.delete(listener);
   }
 
+  waitForExit(timeoutMs: number): Promise<boolean> {
+    if (this.exitedInternal) return Promise.resolve(true);
+    return new Promise<boolean>(resolve => {
+      const timer = setTimeout(() => {
+        this.exitListeners.delete(onExit);
+        resolve(false);
+      }, Math.max(0, timeoutMs));
+      timer.unref?.();
+      const onExit = (): void => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      this.exitListeners.add(onExit);
+    });
+  }
+
   stderrTail(): string[] {
     return [...this.stderrLines];
   }
 
-  protected request<T = unknown>(
-    method: string,
-    params: unknown,
-    timeoutMs: number,
-  ): Promise<T> {
-    if (this.exitedInternal) {
-      return Promise.reject({
-        code: "INTERNAL_ERROR",
-        message: "runtime sidecar is not running",
-        retryable: true,
-      } satisfies NovaError);
+  protected validate(result: InitializeResult): void {
+    if (result.contractVersion !== CONTRACT_VERSION) {
+      throw {
+        code: "SCHEMA_VERSION_UNSUPPORTED",
+        message: `sidecar contractVersion ${result.contractVersion} is not ${CONTRACT_VERSION}`,
+        retryable: false,
+      } satisfies NovaError;
     }
-    const id = this.nextId;
-    this.nextId += 1;
-    const line = encodeFrame({ jsonrpc: "2.0", id, method, params });
-    const result = new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject({
+    if (result.protocolVersion !== RPC_PROTOCOL_VERSION) {
+      throw {
+        code: "SCHEMA_VERSION_UNSUPPORTED",
+        message: `sidecar protocolVersion ${result.protocolVersion} is not ${RPC_PROTOCOL_VERSION}`,
+        retryable: false,
+      } satisfies NovaError;
+    }
+    const methods = new Set(result.methods);
+    if (
+      !methods.has(RPC_METHODS.command) ||
+      !methods.has(RPC_METHODS.subscribe) ||
+      !methods.has(RPC_METHODS.shutdown)
+    ) {
+      throw {
+        code: "INVALID_PARAMS",
+        message:
+          "sidecar initialize did not advertise command, subscribe and shutdown; refusing a partial runtime",
+        retryable: false,
+      } satisfies NovaError;
+    }
+    if (result.runtime !== undefined && this.child.pid !== undefined) {
+      if (result.runtime.pid !== this.child.pid) {
+        throw {
           code: "INTERNAL_ERROR",
-          message: `runtime RPC ${method} timed out after ${timeoutMs} ms`,
-          retryable: true,
-        } satisfies NovaError);
-      }, timeoutMs);
-      this.pending.set(id, {
-        resolve: value => resolve(value as T),
-        reject,
-        timer,
-      });
-    });
-    this.child.stdin?.write(line, error => {
-      if (error) {
-        this.failAll({
-          code: "INTERNAL_ERROR",
-          message: `runtime stdin write failed: ${error.message}`,
-          retryable: true,
-        });
+          message: `sidecar reported runtime pid ${result.runtime.pid} but is process ${this.child.pid}`,
+          retryable: false,
+        } satisfies NovaError;
       }
-    });
-    return result;
+    }
   }
 
-  protected onStdout(chunk: Buffer): void {
-    for (const decoded of this.framer.push(chunk)) {
-      if (decoded.kind === "error") {
-        // A dropped durable frame is a protocol failure, not a warning. Failing
-        // the connection prevents an unexplained seq gap.
-        this.failAll(decoded.error);
-        this.kill("transport-frame-error");
-        continue;
+  /**
+   * One durable consumer per subscription. Backpressure is absorbed by
+   * `resync(lastDeliveredSeq)` so the host's store keeps its strict seq
+   * continuity; a real gap or a disconnect is surfaced to the host.
+   */
+  protected startPump(
+    initial: SidecarSubscription,
+    handlers: SubscriptionHandlers,
+    generation: number,
+  ): void {
+    void (async () => {
+      let current = initial;
+      for (;;) {
+        try {
+          for await (const event of current) {
+            if (generation !== this.generation || this.exitedInternal) return;
+            handlers.onEvent(event);
+          }
+          if (generation === this.generation && !this.exitedInternal) handlers.onEnd();
+          return;
+        } catch (error) {
+          if (generation !== this.generation || this.exitedInternal) return;
+          const normalized = toNovaError(error);
+          if (normalized.code === "BACKPRESSURE") {
+            try {
+              // Never skip a durable row: resubscribe from the last seq handed
+              // to the consumer and keep draining.
+              const lastSeq = current.lastSeq;
+              current = await this.client.resync(current);
+              handlers.onResync?.(lastSeq);
+              continue;
+            } catch (failure) {
+              handlers.onFailure(toNovaError(failure));
+              return;
+            }
+          }
+          handlers.onFailure(normalized);
+          return;
+        }
       }
-      this.onMessage(decoded.value);
-    }
+    })();
   }
 
-  protected onMessage(message: import("../../common/contracts").RpcMessage): void {
-    if ("id" in message && message.id !== null && message.id !== undefined) {
-      if (!isRpcResponse(message)) return;
-      const entry = this.pending.get(message.id);
-      if (entry === undefined) return;
-      this.pending.delete(message.id);
-      clearTimeout(entry.timer);
-      if ("error" in message) {
-        entry.reject(rpcErrorToNovaError(message.error));
-      } else {
-        entry.resolve(message.result);
-      }
-      return;
-    }
-    if (!("method" in message)) return;
-    switch (message.method) {
-      case RPC_METHODS.event:
-        this.onEventNotification(message.params);
-        return;
-      case "novaade/subscription_failed":
-        this.onSubscriptionFailure(message.params);
-        return;
-      case "novaade/subscription_ended":
-        this.onSubscriptionEnded(message.params);
-        return;
-      default:
-        return;
-    }
-  }
-
-  protected onEventNotification(params: unknown): void {
-    if (typeof params !== "object" || params === null) return;
-    const record = params as { subscriptionId?: unknown; event?: unknown };
-    if (typeof record.subscriptionId !== "string") return;
-    if (this.closedSubscriptions.has(record.subscriptionId)) return;
-    const handlers = this.subscriptions.get(record.subscriptionId);
-    if (handlers === undefined) {
-      this.queueEarly(record.subscriptionId, record.event);
-      return;
-    }
-    this.dispatchEvent(handlers, record.event);
-  }
-
-  protected dispatchEvent(handlers: SubscriptionHandlers, value: unknown): void {
-    // Durable events and ephemeral stream frames share the notification method
-    // in the reference transport. `durable: false` is the contract's marker.
-    if (isStreamFrame(value)) {
-      handlers.onStream(value);
-      return;
-    }
-    if (isEventEnvelope(value)) {
-      handlers.onEvent(value);
-      return;
-    }
-    // An unknown shape is a contract defect, not something the shell repairs.
-    console.warn("[novaade-runtime] ignored an unrecognised novaade/event payload");
-  }
-
-  protected dispatchStream(handlers: SubscriptionHandlers, value: unknown): void {
-    if (isStreamFrame(value)) handlers.onStream(value);
-  }
-
-  protected queueEarly(subscriptionId: string, value: unknown): void {
-    if (this.earlyOverflow.has(subscriptionId)) return;
-    const queue = this.earlyNotifications.get(subscriptionId) ?? [];
-    if (queue.length >= 10_000) {
-      // Record overflow, but keep what was received so the host can apply it
-      // and then resubscribe; never report a complete backlog.
-      this.earlyOverflow.add(subscriptionId);
-      return;
-    }
-    queue.push({ kind: isStreamFrame(value) ? "stream" : "event", value });
-    this.earlyNotifications.set(subscriptionId, queue);
-  }
-
-  protected onSubscriptionFailure(params: unknown): void {
-    if (typeof params !== "object" || params === null) return;
-    const record = params as { subscriptionId?: unknown; error?: unknown };
-    if (typeof record.subscriptionId !== "string") return;
-    if (this.closedSubscriptions.has(record.subscriptionId)) return;
-    const handlers = this.subscriptions.get(record.subscriptionId);
-    if (handlers === undefined) {
-      const queue = this.earlyNotifications.get(record.subscriptionId) ?? [];
-      queue.push({ kind: "failure", value: record.error });
-      this.earlyNotifications.set(record.subscriptionId, queue);
-      return;
-    }
-    handlers.onFailure(rpcErrorToNovaError(record.error));
-  }
-
-  protected onSubscriptionEnded(params: unknown): void {
-    if (typeof params !== "object" || params === null) return;
-    const record = params as { subscriptionId?: unknown };
-    if (typeof record.subscriptionId !== "string") return;
-    if (this.closedSubscriptions.has(record.subscriptionId)) return;
-    const handlers = this.subscriptions.get(record.subscriptionId);
-    if (handlers === undefined) {
-      const queue = this.earlyNotifications.get(record.subscriptionId) ?? [];
-      queue.push({ kind: "end" });
-      this.earlyNotifications.set(record.subscriptionId, queue);
-      return;
-    }
-    this.subscriptions.delete(record.subscriptionId);
-    handlers.onEnd();
+  protected createIo(): SidecarIo {
+    const child = this.child;
+    return {
+      stdin: {
+        write: (chunk: string): boolean => child.stdin!.write(chunk),
+        once: (event, listener) => child.stdin!.once(event, listener),
+        removeListener: (event, listener) => {
+          child.stdin!.removeListener(event as "drain", listener as () => void);
+          return child.stdin;
+        },
+        end: () => {
+          child.stdin!.end();
+        },
+      },
+      stdout: {
+        on: (event, listener) => child.stdout!.on(event as "data", listener as never) as never,
+        removeListener: (event, listener) => {
+          child.stdout!.removeListener(event as "data", listener as never);
+          return child.stdout;
+        },
+      },
+      stderr: {
+        on: (event, listener) => child.stderr!.on(event as "data", listener as never) as never,
+        removeListener: (event, listener) => {
+          child.stderr!.removeListener(event as "data", listener as never);
+          return child.stderr;
+        },
+      },
+      on: (event, listener) => {
+        child.on(event as "exit", listener as never);
+        return child;
+      },
+      removeListener: (event, listener) => {
+        child.removeListener(event as "exit", listener as never);
+        return child;
+      },
+      kill: signal => child.kill(signal as NodeJS.Signals),
+      pid: child.pid,
+    };
   }
 
   protected onStderr(chunk: Buffer): void {
@@ -555,56 +486,33 @@ class StdioRuntimeClient implements RuntimeClientSdk {
     }
   }
 
-  protected handleProcessExit(code: number | null, signal: string | null): void {
+  protected handleExit(code: number | null, signal: string | null): void {
     if (this.exitedInternal) return;
     this.exitedInternal = true;
+    this.generation += 1;
+    this.exitCode = code;
+    this.exitSignal = signal;
     if (this.stderrResidual.length > 0) {
       this.stderrLines.push(this.stderrResidual);
       this.stderrResidual = "";
     }
-    for (const decoded of this.framer.end()) {
-      if (decoded.kind === "error") {
-        this.stderrLines.push(`transport: ${decoded.error.code}: ${decoded.error.message}`);
-      }
-    }
-    const error: NovaError = {
-      code: "INTERNAL_ERROR",
-      message: `runtime sidecar exited (code=${String(code)}, signal=${String(signal)})`,
-      retryable: true,
-    };
-    this.failAll(error);
-    for (const handlers of this.subscriptions.values()) handlers.onEnd();
-    this.subscriptions.clear();
-    this.earlyNotifications.clear();
-    this.earlyOverflow.clear();
-    this.closedSubscriptions.clear();
-    for (const listener of this.exitListeners) {
+    const exit = { code, signal };
+    for (const listener of [...this.exitListeners]) {
       try {
-        listener({ code, signal });
+        listener(exit);
       } catch {
-        // Exit notification must not throw into the process exit handler.
+        // An exit notification must never throw into the process exit handler.
       }
     }
     this.exitListeners.clear();
   }
-
-  protected failAll(error: NovaError): void {
-    for (const [id, entry] of this.pending) {
-      this.pending.delete(id);
-      clearTimeout(entry.timer);
-      entry.reject(error);
-    }
-  }
 }
 
-function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
-  if (child.exitCode !== null) return Promise.resolve(true);
-  return new Promise(resolve => {
-    const timer = setTimeout(() => resolve(false), timeoutMs);
-    timer.unref?.();
-    child.once("exit", () => {
-      clearTimeout(timer);
-      resolve(true);
-    });
-  });
+function toNovaError(error: unknown): NovaError {
+  if (isNovaError(error)) return error;
+  return {
+    code: "INTERNAL_ERROR",
+    message: error instanceof Error ? error.message : String(error),
+    retryable: false,
+  };
 }

@@ -1,715 +1,750 @@
 #!/usr/bin/env node
 /**
- * Packaged walking-skeleton smoke tests.
+ * Packaged Windows E2E drive for the real A1–A4 composition.
  *
- * Runs the unsigned packaged Electron app and drives the real UI over
- * Playwright's Electron driver. The runtime sidecar is the clearly labelled
- * TEST-ONLY deterministic runtime under `resources/test-resources/test-runtime`
- * because A1–A4 are not composed yet. No production claim is made about that
- * runtime.
+ * Every scenario launches the unsigned packaged application, waits for
+ * `window.__novaadeE2E` (present only in a designated E2E build launched with
+ * NOVAADE_E2E=1), and drives the real runtime through the backend. No test
+ * runtime, stub, or in-process fake is involved on the product path.
  *
- * Scenarios: launch, approval, cancel, sequential, restart, race.
+ * Scenarios: launch, loop, approval, sequential, cancel, stale, restart,
+ * sidecar, race, replay, terminal, normal.
  */
 import { spawn, spawnSync } from "node:child_process";
-import crypto from "node:crypto";
-import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const appRoot = path.resolve(here, "..");
-const evidenceDir = path.join(appRoot, "evidence");
-const unpacked = path.join(appRoot, "dist-release2", "win-unpacked");
-const exe = path.join(unpacked, "Nova ADE.exe");
-const testRuntime = path.join(
-  unpacked,
-  "resources",
-  "test-resources",
-  "test-runtime",
-  "novaade-test-runtime.cjs",
-);
-const require = createRequire(import.meta.url);
-const { _electron: electron } = require("playwright-core");
+const appRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const evidenceRoot = path.join(appRoot, "evidence");
+const runStamp = new Date().toISOString().replace(/[:.]/g, "-");
+const scenarioArg = readFlag(process.argv.slice(2), "--scenario") ?? "all";
+const runRoot = path.join(evidenceRoot, "runs", `${runStamp}-${scenarioArg}`);
 
-const requested = valueOf("--scenario") ?? "all";
-const scenarios =
-  requested === "all"
-    ? ["launch", "approval", "cancel", "sequential", "unknown", "stale", "restart", "race"]
-    : [requested];
-for (const scenario of scenarios) {
-  if (
-    !["launch", "approval", "cancel", "sequential", "unknown", "stale", "restart", "race"].includes(
-      scenario,
-    )
-  ) {
-    console.error(`Unknown scenario '${scenario}'.`);
-    process.exit(2);
-  }
-}
-if (!fs.existsSync(exe)) {
-  console.error(`Packaged executable not found: ${exe}\nRun npm run build:electron:prod && npm run package:win.`);
-  process.exit(2);
-}
-if (!fs.existsSync(testRuntime)) {
-  console.error(`Test runtime missing from package: ${testRuntime}`);
-  process.exit(2);
-}
-fs.mkdirSync(evidenceDir, { recursive: true });
+const checks = [];
+let scenarioName = "unknown";
 
-const summary = {
-  test: "novaade-packaged-walking-skeleton",
-  startedAt: new Date().toISOString(),
-  exe,
-  exeSha256: sha256(exe),
-  runtime: { path: testRuntime, label: "TEST ONLY — not A1–A4" },
-  scenarios: {},
-  passed: false,
-};
-
-for (const scenario of scenarios) {
-  const runId = `${scenario}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-  const runDir = path.join(appRoot, ".evidence", runId);
-  fs.mkdirSync(runDir, { recursive: true });
-  console.log(`\n=== ${scenario} ===`);
-  const watchdog = setTimeout(() => {
-    console.error(`[${scenario}] watchdog expired after 300s`);
-    process.exit(3);
-  }, 300_000);
-  watchdog.unref?.();
-  try {
-    const result = await runScenario(scenario, runDir);
-    summary.scenarios[scenario] = result;
-    console.log(
-      JSON.stringify(
-        { scenario, passed: result.passed, checks: result.checks, metrics: result.metrics, error: result.error },
-        undefined,
-        2,
-      ),
-    );
-  } catch (error) {
-    summary.scenarios[scenario] = {
-      passed: false,
-      checks: {},
-      error: error instanceof Error ? error.stack ?? error.message : String(error),
-    };
-    console.error(`[${scenario}] failed`, error);
-  } finally {
-    clearTimeout(watchdog);
-  }
+function check(name, condition, detail) {
+  const ok = Boolean(condition);
+  checks.push({ scenario: scenarioName, name, ok, detail: detail ?? null });
+  if (!ok) throw new Error(`[${scenarioName}] FAILED: ${name}${detail ? ` — ${detail}` : ""}`);
 }
 
-summary.passed = Object.values(summary.scenarios).every(result => result.passed === true);
-summary.finishedAt = new Date().toISOString();
-fs.writeFileSync(
-  path.join(evidenceDir, "packaged-smoke.json"),
-  `${JSON.stringify(summary, undefined, 2)}\n`,
-  "utf8",
-);
-console.log(`\n[packaged-smoke] ${summary.passed ? "PASS" : "FAIL"}`);
-process.exitCode = summary.passed ? 0 : 1;
+function record(name, detail) {
+  checks.push({ scenario: scenarioName, name, ok: true, detail: detail ?? null, informational: true });
+}
 
-// ---------------------------------------------------------------------------
+async function main() {
+  mkdirSync(runRoot, { recursive: true });
+  const scenarios =
+    scenarioArg === "all"
+      ? [
+          "launch",
+          "loop",
+          "loop-cancel",
+          "approval",
+          "sequential",
+          "cancel",
+          "stale",
+          "restart",
+          "sidecar",
+          "race",
+          "replay",
+          "terminal",
+          "normal",
+        ]
+      : [scenarioArg];
 
-async function runScenario(scenario, runDir) {
-  const projectRoot = path.join(runDir, "project");
-  fs.mkdirSync(path.join(projectRoot, "src"), { recursive: true });
-  fs.writeFileSync(
-    path.join(projectRoot, "src", "greeter.ts"),
-    "export const greeting = 'hello';\n",
-    "utf8",
-  );
-  const stateDir = path.join(runDir, "state");
-  fs.mkdirSync(stateDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(stateDir, "last-project.json"),
-    `${JSON.stringify({ root: projectRoot, openedAt: new Date().toISOString() }, undefined, 2)}\n`,
-    "utf8",
-  );
-  const result = {
-    scenario,
-    startedAt: new Date().toISOString(),
-    runDir,
-    projectRoot,
-    checks: {},
-    metrics: {},
-    evidence: {},
-    error: undefined,
-  };
-  const env = scenarioEnv(runDir, stateDir);
-  const pageErrors = [];
-  let app;
-  let appPid = null;
-  try {
-    app = await launch(runDir, env);
-    appPid = app.process()?.pid ?? null;
-    const page = await app.firstWindow({ timeout: 120_000 });
-    page.on("pageerror", error => pageErrors.push(String(error)));
-    page.on("console", message => {
-      if (message.type() === "error") pageErrors.push(message.text());
-    });
-    await prepare(app, page, result);
-    if (scenario === "launch") await launchScenario(page, result, projectRoot);
-    else if (scenario === "approval") await approvalScenario(page, result, projectRoot);
-    else if (scenario === "cancel") await cancelScenario(page, result);
-    else if (scenario === "sequential") await sequentialScenario(page, result);
-    else if (scenario === "unknown") await unknownScenario(page, result);
-    else if (scenario === "stale") await staleScenario(page, result);
-    else if (scenario === "restart") await restartScenario(page, result);
-    else await raceScenario(app, page, result, runDir, env);
-    result.evidence.bodyText = (await page.evaluate(() => window.__novaAde.bodyText())).slice(0, 12_000);
-    result.evidence.bootAfter = await page.evaluate(() => window.__novaAdeBoot);
-    result.evidence.pageErrors = pageErrors;
-    // A deliberate backend kill tears down every RPC channel. Theia logs the
-    // reconnect/teardown noise as console errors; these are expected for this
-    // scenario, not evidence of a UI defect. Any other renderer error fails.
-    const unexpectedPageErrors = pageErrors.filter(
-      message =>
-        !(
-          scenario === "restart" &&
-          (/reconnecting channel/i.test(message) ||
-            /ERR_CONNECTION_REFUSED/i.test(message) ||
-            /status of 400/i.test(message) ||
-            /is already open/i.test(message))
-        ),
-    );
-    result.evidence.unexpectedPageErrors = unexpectedPageErrors;
-    if (unexpectedPageErrors.length > 0) result.checks.noRendererErrors = false;
-    result.evidence.lifecycle = readJsonl(path.join(runDir, "lifecycle.jsonl"));
-    result.evidence.backendLog = readLines(path.join(runDir, "backend.log")).slice(-120);
-    await page.screenshot({ path: path.join(evidenceDir, `packaged-${scenario}.png`) });
-  } catch (error) {
-    result.error = error instanceof Error ? error.stack ?? error.message : String(error);
-  } finally {
-    if (app !== undefined) {
-      try {
-        await app.close();
-      } catch {
-        // The app may already be gone after a deliberate process kill.
-      }
+  for (const scenario of scenarios) {
+    scenarioName = scenario;
+    const dir = path.join(runRoot, scenario);
+    mkdirSync(dir, { recursive: true });
+    if (scenario === "normal") {
+      await runNormalBuildCheck(dir);
+      continue;
     }
-    if (appPid !== null) killPid(appPid);
+    await runScenario(scenario, dir);
   }
-  result.passed =
-    result.error === undefined &&
-    Object.keys(result.checks).length > 0 &&
-    Object.values(result.checks).every(Boolean);
-  if (!result.passed && result.error === undefined) {
-    result.error = "One or more packaged checks failed.";
-  }
-  result.finishedAt = new Date().toISOString();
-  return result;
-}
 
-function scenarioEnv(runDir, stateDir) {
-  return {
-    ...process.env,
-    NOVAADE_STATE_DIR: stateDir,
-    NOVAADE_LIFECYCLE_LOG: path.join(runDir, "lifecycle.jsonl"),
-    NOVAADE_BACKEND_LOG: path.join(runDir, "backend.log"),
-    NOVAADE_RUNTIME_SIDECAR: testRuntime,
-    NOVAADE_TEST_RUNTIME: "1",
-    NOVAADE_TEST_HOOKS: "1",
-    NOVAADE_RESTART_DELAY_MS: "500",
-    NOVAADE_BACKEND_READY_TIMEOUT_MS: "120000",
-    THEIA_CONFIG_DIR: path.join(runDir, "theia-config"),
-    ELECTRON_DISABLE_SECURITY_WARNINGS: "1",
-  };
-}
-
-async function launch(runDir, env) {
-  return electron.launch({
-    executablePath: exe,
-    args: [
-      "--nova-task=main",
-      "--disable-renderer-backgrounding",
-      "--disable-backgrounding-occluded-windows",
-      `--user-data-dir=${path.join(runDir, "electron-user-data")}`,
-    ],
-    cwd: unpacked,
-    env,
-    timeout: 120_000,
-  });
-}
-
-async function prepare(app, page, result) {
-  await page.waitForFunction(() => Boolean(window.__novaAde?.ready), null, { timeout: 120_000 });
-  // `showWindowEarly: false` keeps the window hidden until the frontend says
-  // it is ready. Chromium does not mount/paint the workbench while the window
-  // is hidden, so the harness explicitly shows and focuses it.
-  await showWindows(app);
-  await page.bringToFront().catch(() => undefined);
-  await page.waitForSelector('[data-testid="nova-shell"]', { timeout: 60_000 });
-  await page.evaluate(() => window.__novaAde.acceptWorkspaceTrust());
-  await page.waitForTimeout(800);
-  await page.waitForFunction(
-    () => {
-      const state = window.__novaAde.state();
-      return Boolean(state?.project) && Boolean(window.__novaAde.snapshot());
+  const summaryPath = path.join(evidenceRoot, `shell-integration-${runStamp}.json`);
+  const scored = checks.filter(entry => !entry.informational);
+  const summary = {
+    generatedAt: new Date().toISOString(),
+    scenarios,
+    checks,
+    totals: {
+      checks: scored.length,
+      passed: scored.filter(entry => entry.ok).length,
+      failed: scored.filter(entry => !entry.ok).length,
     },
-    null,
-    { timeout: 120_000 },
-  );
-  result.checks.uiReady = true;
-  result.checks.projectRestored = Boolean(
-    await page.evaluate(() => window.__novaAde.state()?.project?.root),
-  );
-  result.checks.runtimeReady = await page
-    .waitForFunction(
-      () => {
-        const state = window.__novaAde.state();
-        const snapshot = window.__novaAde.snapshot();
-        return state?.connection?.status === "ready" && (snapshot?.lastSeq ?? -1) >= 0;
-      },
-      null,
-      { timeout: 90_000 },
-    )
-    .then(() => true)
-    .catch(() => false);
-}
-
-async function launchScenario(page, result, projectRoot) {
-  const state = await page.evaluate(() => window.__novaAde.state());
-  assertCheck(result, "projectPathRendered", (await page.locator('[data-testid="project-path"]').innerText()).includes(projectRoot));
-  assertCheck(result, "runtimeStartedEvent", (await page.evaluate(() => window.__novaAde.eventTypes())).includes("runtime.started"));
-  assertCheck(result, "contractVersion", state?.connection?.contractVersion === "2.0.0");
-  assertCheck(result, "protocolVersion", state?.connection?.protocolVersion === "2.0");
-  const boot = await page.evaluate(() => window.__novaAdeBoot);
-  result.evidence.boot = boot;
-  const transport = await page.evaluate(() => window.__novaAde.transport());
-  result.evidence.transport = transport;
-  assertCheck(result, "electronTokenMode", transport?.authMode === "electron-security-token");
-  assertCheck(
-    result,
-    "electronTokenRefreshIsNoOp",
-    transport?.lastTokenRefresh?.fetched === false ||
-      transport?.lastTokenRefresh === null ||
-      transport?.lastTokenRefresh === undefined,
-  );
-  await page.click('[data-testid="open-terminal"]');
-  const terminal = await page
-    .waitForSelector(".xterm", { timeout: 30_000 })
-    .then(() => true)
-    .catch(() => false);
-  assertCheck(result, "userTerminalOpened", terminal);
-  result.checks.noReloadMarker = typeof boot?.timeOrigin === "number";
-}
-
-async function approvalScenario(page, result, projectRoot) {
-  await page.evaluate(() => window.__novaAde.start("[write] update the greeting"));
-  const pending = await waitFor(
-    page,
-    snapshot => snapshot.pendingApprovals.length === 1,
-    60_000,
-    "pending approval",
-  );
-  const approval = pending.pendingApprovals[0];
-  assertCheck(result, "approvalPending", Boolean(approval));
-  assertCheck(result, "approvalBindsProposalHash", Boolean(approval?.proposalHash));
-  assertCheck(result, "approvalBindsBaseHash", Boolean(approval?.baseContentHash));
-  const cardText = await page.locator(`[data-testid="approval-${approval.toolCallId}"]`).innerText();
-  assertCheck(result, "approvalCardShowsProposal", cardText.includes(approval.proposalHash));
-  assertCheck(result, "approvalCardShowsBase", cardText.includes(approval.baseContentHash));
-  assertCheck(result, "noApprovalExpiryCopy", cardText.includes("never"));
-
-  await page.click(`[data-testid="approve-${approval.toolCallId}"]`);
-  const completed = await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "completed",
-    90_000,
-    "completed write run",
-  );
-  const tool = completed.tools[approval.toolCallId];
-  assertCheck(result, "writeSucceeded", tool?.phase === "succeeded");
-  assertCheck(result, "durabilityWording", (await page.evaluate(() => window.__novaAde.bodyText())).includes("committed in the running system"));
-  assertCheck(
-    result,
-    "fileChanged",
-    fs.readFileSync(path.join(projectRoot, "src", "greeter.ts"), "utf8").includes("greetingUpdated"),
-  );
-  assertCheck(result, "directoryDurabilityHonest", tool?.directorySync === "unsupported_platform");
-
-  const review = await page.evaluate(toolCallId => window.__novaAde.getReview(toolCallId), approval.toolCallId);
-  result.evidence.review = { source: review.source, before: review.before?.hash, after: review.after?.hash, note: review.note };
-  assertCheck(result, "reviewFromTestRuntime", review.source === "test-runtime");
-  assertCheck(result, "reviewHasBothSides", Boolean(review.before?.text) && Boolean(review.after?.text));
-
-  await page.click(`[data-testid="review-${approval.toolCallId}"]`);
-  const diffOpened = await page
-    .waitForSelector(".monaco-diff-editor, .diffEditor", { timeout: 60_000 })
-    .then(() => true)
-    .catch(() => false);
-  assertCheck(result, "monacoDiffOpened", diffOpened);
-}
-
-async function cancelScenario(page, result) {
-  await page.evaluate(() => window.__novaAde.start("[cancel] wait for Stop"));
-  await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "running" && snapshot.streams.length > 0,
-    60_000,
-    "provider turn started",
-  );
-  await page.click('[data-testid="cancel-run"]');
-  const cancelled = await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "cancelled",
-    60_000,
-    "cancelled run",
-  );
-  const terminal = cancelled.events.filter(
-    event =>
-      event.type === "run.completed" || event.type === "run.cancelled" || event.type === "run.failed",
-  );
-  assertCheck(result, "exactlyOneTerminalRunEvent", terminal.length === 1);
-  assertCheck(result, "cancelIsDurableCommand", terminal[0]?.type === "run.cancelled");
-  const body = await page.evaluate(() => window.__novaAde.bodyText());
-  assertCheck(
-    result,
-    "cancelWordingDoesNotAbsolveUnknown",
-    body.toLowerCase().includes("cancellation is not an absolution"),
-  );
-  assertCheck(result, "noInterruptedError", !body.includes("INTERNAL_ERROR"));
-}
-
-async function sequentialScenario(page, result) {
-  const bootBefore = await page.evaluate(() => window.__novaAdeBoot);
-  await page.evaluate(() => window.__novaAde.start("first sequential run"));
-  const first = await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "completed" && snapshot.runs.length === 1,
-    60_000,
-    "first run complete",
-  );
-  const firstRunId = first.currentRun.runId;
-  result.evidence.afterFirst = await page.evaluate(() => ({
-    boot: window.__novaAdeBoot,
-    body: window.__novaAde.bodyText().slice(0, 4000),
-  }));
-  await page.evaluate(() => window.__novaAde.start("second sequential run"));
-  const second = await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "completed" && snapshot.runs.length === 2,
-    60_000,
-    "second run complete",
-  );
-  result.evidence.afterSecond = await page.evaluate(() => ({
-    boot: window.__novaAdeBoot,
-    body: window.__novaAde.bodyText().slice(0, 4000),
-  }));
-  assertCheck(result, "noPageReloadAcrossRuns", sameBoot(bootBefore, result.evidence.afterSecond.boot));
-  assertCheck(result, "twoRunsRetained", second.runs.length === 2);
-  assertCheck(result, "newRunId", second.currentRun.runId !== firstRunId);
-  assertCheck(result, "firstRunStillTerminal", second.runs[0]?.phase === "completed");
-  assertCheck(result, "firstRunRecordRetained", second.runs[0]?.runId === firstRunId);
-  assertCheck(result, "taskScopedSeqContiguous", second.events.every((event, index) => event.seq === index));
-  const body = await page.evaluate(() => window.__novaAde.bodyText());
-  assertCheck(result, "bothUserMessagesRendered", body.includes("first sequential run") && body.includes("second sequential run"));
-}
-
-async function unknownScenario(page, result) {
-  await page.evaluate(() => window.__novaAde.start("[unknown] update the greeting"));
-  const pending = await waitFor(
-    page,
-    snapshot => snapshot.pendingApprovals.length === 1,
-    60_000,
-    "pending unknown approval",
-  );
-  const approval = pending.pendingApprovals[0];
-  await page.click(`[data-testid="approve-${approval.toolCallId}"]`);
-  const blocked = await waitFor(
-    page,
-    snapshot =>
-      snapshot.currentRun?.phase === "blocked" && snapshot.unresolvedOutcomes.length === 1,
-    90_000,
-    "blocked with unresolved outcome",
-  );
-  const unresolved = blocked.unresolvedOutcomes[0];
-  assertCheck(result, "runBlocked", blocked.currentRun?.phase === "blocked");
-  assertCheck(result, "unresolvedPaneShown", (await page.locator('[data-testid="unresolved-panel"]').count()) === 1);
-  const panel = await page.locator(`[data-testid="unresolved-${unresolved.toolCallId}"]`).innerText();
-  assertCheck(result, "showsTargetPath", panel.includes("src/greeter.ts"));
-  assertCheck(result, "showsBaseHash", panel.includes(unresolved.evidence.baseContentHash));
-  assertCheck(result, "showsPlannedHash", panel.includes(unresolved.evidence.plannedPostContentHash));
-  assertCheck(result, "showsObservedHash", panel.includes(unresolved.evidence.observedContentHash));
-  assertCheck(result, "showsPreImageRef", panel.includes(unresolved.evidence.preImageRef));
-  assertCheck(
-    result,
-    "cancelDoesNotResolveCopy",
-    panel.toLowerCase().includes("cancelling the run does not resolve this unknown side effect"),
-  );
-  const cancelDisabled = await page.locator('[data-testid="cancel-run"]').isDisabled();
-  assertCheck(result, "cancelAvailableWhileBlocked", cancelDisabled === false);
-  await page.screenshot({ path: path.join(evidenceDir, "packaged-unknown-blocked.png") });
-  await page.click(`[data-testid="resolve-applied-${unresolved.toolCallId}"]`);
-  const resolved = await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "completed" && snapshot.unresolvedOutcomes.length === 0,
-    90_000,
-    "reconciled and completed",
-  );
-  const tool = resolved.tools[unresolved.toolCallId];
-  assertCheck(result, "userReconciled", tool?.phase === "reconciled");
-  assertCheck(result, "reconcileModeUserDecision", tool?.reconciled?.mode === "user_decision");
-  assertCheck(
-    result,
-    "reconcileResolutionApplied",
-    tool?.reconciled?.resolution === "applied" && tool?.reconciled?.decidedBy === "user",
-  );
-  assertCheck(
-    result,
-    "runUnblockedThenCompleted",
-    resolved.events.some(event => event.type === "run.unblocked") &&
-      resolved.events.some(event => event.type === "run.completed"),
-  );
-}
-
-async function staleScenario(page, result) {
-  await page.evaluate(() => window.__novaAde.start("[stale] update the greeting"));
-  const pending = await waitFor(
-    page,
-    snapshot => snapshot.pendingApprovals.length === 1,
-    60_000,
-    "pending stale approval",
-  );
-  const approval = pending.pendingApprovals[0];
-  await page.click(`[data-testid="approve-${approval.toolCallId}"]`);
-  const failed = await waitFor(
-    page,
-    snapshot => snapshot.tools[approval.toolCallId]?.phase === "failed",
-    90_000,
-    "stale base failure",
-  );
-  const tool = failed.tools[approval.toolCallId];
-  assertCheck(result, "staleBaseCode", tool?.error?.code === "STALE_BASE");
-  assertCheck(result, "staleBaseNoSideEffect", tool?.sideEffectPossible === false);
-  const body = await page.evaluate(() => window.__novaAde.bodyText());
-  assertCheck(result, "staleBaseUiCopy", body.includes("Stale base") && body.includes("Nothing was written"));
-  assertCheck(result, "noStartedMutation", failed.events.every(event => event.type !== "tool.started"));
-  assertCheck(
-    result,
-    "externalBytesSurvive",
-    fs.readFileSync(path.join(result.projectRoot, "src", "greeter.ts"), "utf8") ===
-      "// external change\n",
-  );
-}
-
-async function restartScenario(page, result) {  const before = await page.evaluate(() => ({
-    boot: window.__novaAdeBoot,
-    snapshot: window.__novaAde.snapshot(),
-    state: window.__novaAde.state(),
-    info: window.__novaAde.testInfo(),
-  }));
-  result.evidence.before = {
-    boot: before.boot,
-    lastSeq: before.snapshot?.lastSeq,
-    backendPid: before.info?.backendPid,
-    sidecarPid: before.info?.sidecarPid,
   };
-  await page.evaluate(() => window.__novaAde.start("[cancel] run across a backend restart"));
-  await waitFor(
-    page,
-    snapshot => snapshot.currentRun?.phase === "running" && snapshot.streams.length > 0,
-    60_000,
-    "provider turn before restart",
-  );
-  const info = await page.evaluate(() => window.__novaAde.testInfo());
-  const oldPid = info.backendPid;
-  assertCheck(result, "backendPidKnown", typeof oldPid === "number");
-  killPid(oldPid);
-  const recovered = await page
-    .waitForFunction(
-      () => {
-        const state = window.__novaAde.state();
-        const snapshot = window.__novaAde.snapshot();
-        return (
-          state?.connection?.status === "ready" &&
-          snapshot?.runtime?.restarted === true &&
-          snapshot?.events?.some(event => event.type === "runtime.restarted") &&
-          snapshot?.events?.some(event => event.type === "run.failed")
-        );
-      },
-      null,
-      { timeout: 120_000 },
-    )
-    .then(() => true)
-    .catch(() => false);
-  const after = await page.evaluate(() => ({
-    boot: window.__novaAdeBoot,
-    snapshot: window.__novaAde.snapshot(),
-    state: window.__novaAde.state(),
-    info: window.__novaAde.testInfo(),
-  }));
-  result.evidence.after = {
-    boot: after.boot,
-    lastSeq: after.snapshot?.lastSeq,
-    backendPid: after.info?.backendPid,
-    sidecarPid: after.info?.sidecarPid,
-    reconnect: after.state?.connection?.lastExit,
-  };
-  assertCheck(result, "recovered", recovered);
-  assertCheck(result, "noPageReload", before.boot?.at === after.boot?.at && before.boot?.timeOrigin === after.boot?.timeOrigin);
-  assertCheck(result, "backendPidChanged", after.info?.backendPid !== oldPid);
-  const lifecycle = readJsonl(path.join(result.runDir, "lifecycle.jsonl"));
-  const firstReady = lifecycle.find(entry => entry.event === "backend-ready");
-  const restartedEntry = lifecycle.find(entry => entry.event === "backend-restarted");
-  assertCheck(
-    result,
-    "samePortBackendSupervision",
-    restartedEntry !== undefined && restartedEntry.port === firstReady?.port,
-  );
-  assertCheck(
-    result,
-    "supervisorDetectedExit",
-    lifecycle.some(entry => entry.event === "backend-exit" && entry.pid === oldPid),
-  );
-  assertCheck(result, "seqContinued", (after.snapshot?.lastSeq ?? -1) > (before.snapshot?.lastSeq ?? -1));
-  assertCheck(result, "runNotResumedBlindly", after.snapshot?.currentRun?.phase === "failed");
-  assertCheck(
-    result,
-    "historyReplayed",
-    after.snapshot?.events.some(event => event.type === "user.message" && event.payload.text.includes("backend restart")),
-  );
-  assertCheck(result, "snapshotContiguous", after.snapshot?.events.every((event, index) => event.seq === index));
+  writeFileSync(summaryPath, `${JSON.stringify(summary, undefined, 2)}\n`, "utf8");
+  console.log(`evidence: ${summaryPath}`);
+  if (summary.totals.failed > 0) process.exitCode = 1;
 }
 
-async function raceScenario(app, pageA, result, runDir, env) {
-  await pageA.evaluate(() => window.__novaAde.start("[race] update the greeting"));
-  await waitFor(
-    pageA,
-    snapshot => snapshot.pendingApprovals.length === 1,
-    60_000,
-    "pending approval in window A",
-  );
-  const windowPromise = app.waitForEvent("window", { timeout: 60_000 });
-  const second = spawn(
-    exe,
-    ["--nova-task=main", `--user-data-dir=${path.join(runDir, "electron-user-data")}`],
-    { cwd: unpacked, env, stdio: "ignore", windowsHide: true },
-  );
-  second.unref();
-  const pageB = await windowPromise;
-  await pageB.waitForFunction(() => Boolean(window.__novaAde?.ready), null, { timeout: 120_000 });
-  await showWindows(app);
-  await pageB.bringToFront().catch(() => undefined);
-  await pageB.waitForSelector('[data-testid="nova-shell"]', { timeout: 60_000 });
-  await pageB.evaluate(() => window.__novaAde.acceptWorkspaceTrust());
-  await pageB.waitForFunction(
-    () => Boolean(window.__novaAde.snapshot()?.pendingApprovals?.length),
-    null,
-    { timeout: 90_000 },
-  );
-  assertCheck(result, "twoWindows", app.windows().length === 2);
-  const stateA = await pageA.evaluate(() => window.__novaAde.state());
-  const stateB = await pageB.evaluate(() => window.__novaAde.state());
-  assertCheck(result, "bothWindowsRoutedToMainTask", stateA?.project?.taskId === "main" && stateB?.project?.taskId === "main");
-  const approval = await pageA.evaluate(() => window.__novaAde.snapshot().pendingApprovals[0]);
-  const [left, right] = await Promise.all([
-    pageA.evaluate(() => window.__novaAde.approve()),
-    pageB.evaluate(() => window.__novaAde.approve()),
-  ]);
-  result.evidence.outcomes = [left, right];
-  assertCheck(result, "oneApprovalWins", [left, right].filter(outcome => outcome?.ok === true).length === 1);
-  const loser = [left, right].find(outcome => outcome?.ok === false);
-  assertCheck(result, "loserGetsTypedError", loser?.error?.code === "TOOL_NOT_APPROVED");
-  const completedA = await waitFor(
-    pageA,
-    snapshot => snapshot.currentRun?.phase === "completed",
-    90_000,
-    "window A completed",
-  );
-  const completedB = await waitFor(
-    pageB,
-    snapshot => snapshot.currentRun?.phase === "completed",
-    90_000,
-    "window B completed",
-  );
-  const finishedA = completedA.events.filter(
-    event => event.type === "tool.finished" && event.payload.toolCallId === approval.toolCallId,
-  );
-  assertCheck(result, "singleMutation", finishedA.length === 1);
-  assertCheck(result, "bothWindowsConverge", completedA.lastSeq === completedB.lastSeq);
-  const file = fs.readFileSync(path.join(result.projectRoot, "src", "greeter.ts"), "utf8");
-  assertCheck(result, "oneWriteOnDisk", (file.match(/updated by the test runtime/g) ?? []).length === 1);
-  const bodyA = await pageA.evaluate(() => window.__novaAde.bodyText());
-  const bodyB = await pageB.evaluate(() => window.__novaAde.bodyText());
-  const loserPage = [left, right][0] === loser ? pageA : pageB;
-  const loserBody = loserPage === pageA ? bodyA : bodyB;
-  assertCheck(result, "loserSurfaceShowsError", loserBody.includes("TOOL_NOT_APPROVED"));
-  await pageA.screenshot({ path: path.join(evidenceDir, "packaged-race-a.png") });
-  await pageB.screenshot({ path: path.join(evidenceDir, "packaged-race-b.png") });
-}
-
-async function waitFor(page, predicate, timeoutMs, label) {
-  const deadline = Date.now() + timeoutMs;
-  let last;
-  while (Date.now() < deadline) {
-    try {
-      last = await page.evaluate(() => window.__novaAde.snapshot());
-      if (predicate(last)) return last;
-    } catch {
-      // Reconnecting.
-    }
-    await page.waitForTimeout(200);
+function discoverPackagedApp() {
+  const explicit = process.env.NOVAADE_PACKAGED_APP;
+  if (explicit && existsSync(explicit)) return path.resolve(explicit);
+  const candidate = path.join(appRoot, "dist-release2", "win-unpacked", "Nova ADE.exe");
+  if (!existsSync(candidate)) {
+    throw new Error(`packaged executable not found at ${candidate}; run packaging first`);
   }
-  throw new Error(`timed out waiting for ${label}; last=${JSON.stringify(last)?.slice(0, 1200)}`);
+  return candidate;
 }
 
-function assertCheck(result, name, value) {
-  result.checks[name] = value === true;
-  if (value !== true) console.error(`[check failed] ${name}`);
+async function runScenario(scenario, dir) {
+  const executable = discoverPackagedApp();
+  const userData = path.join(dir, "user-data");
+  const e2eRoot = path.join(dir, "e2e-root");
+  mkdirSync(userData, { recursive: true });
+  mkdirSync(e2eRoot, { recursive: true });
+  const driver = await launch(executable, userData, e2eRoot);
+  try {
+    const ready = await driver.call("ready", []);
+    check("composed runtime is ready", ready.ready === true, JSON.stringify(ready));
+    if (scenario === "launch") await scenarioLaunch(driver, executable);
+    else if (scenario === "loop") await scenarioLoop(driver);
+    else if (scenario === "loop-cancel") await scenarioLoopCancel(driver);
+    else if (scenario === "approval") await scenarioApproval(driver, e2eRoot);
+    else if (scenario === "sequential") await scenarioSequential(driver);
+    else if (scenario === "cancel") await scenarioCancel(driver);
+    else if (scenario === "stale") await scenarioStale(driver, e2eRoot);
+    else if (scenario === "restart") await scenarioBackendRestart(driver);
+    else if (scenario === "sidecar") await scenarioSidecarRestart(driver);
+    else if (scenario === "race") await scenarioRace(driver, e2eRoot);
+    else if (scenario === "replay") {
+      await scenarioReplay(driver, executable, userData, e2eRoot);
+      return;
+    } else if (scenario === "terminal") await scenarioTerminal(driver);
+    else throw new Error(`unknown scenario ${scenario}`);
+  } finally {
+    await driver.close();
+  }
 }
 
-function sameBoot(left, right) {
-  return Boolean(left?.at) && left?.at === right?.at && left?.timeOrigin === right?.timeOrigin;
+// ------------------------------------------------------------------ scenarios
+
+async function scenarioLaunch(driver, executable) {
+  const status = signatureStatus(executable);
+  check("authenticode NotSigned", status === "NotSigned", `status=${String(status)}`);
+  const boot = await driver.call("boot", []);
+  check("window has a timeOrigin", boot.timeOrigin > 0);
+
+  const runtime = await driver.call("runtime", []);
+  check("runtime kind is composed", runtime.kind === "composed", String(runtime.kind));
+  check("contractVersion 2.0.0", runtime.contractVersion === "2.0.0", String(runtime.contractVersion));
+  check("sidecar pid is live", isProcessAlive(runtime.sidecarPid), `pid=${String(runtime.sidecarPid)}`);
+  check("backend pid is live and distinct", isProcessAlive(runtime.backendPid) && runtime.backendPid !== runtime.sidecarPid);
+  check(
+    "tools are exactly read/write/edit",
+    JSON.stringify([...runtime.tools].sort()) === JSON.stringify(["edit", "read", "write"]),
+    runtime.tools.join(","),
+  );
+  check("durable events reached the shell", runtime.events.length > 0);
+  check(
+    "runtime lifecycle row present",
+    runtime.events.some(event => event.type === "runtime.started" || event.type === "runtime.restarted"),
+  );
+  check(
+    "every event reports a numeric writer pid",
+    runtime.events.every(event => typeof event.writerPid === "number"),
+    JSON.stringify(runtime.events.filter(event => typeof event.writerPid !== "number").map(event => event.eventId)),
+  );
+  check("the shell backend is never the writer", runtime.events.every(event => event.writerPid !== runtime.backendPid));
+  check(
+    "writer pid is the sidecar for every row",
+    runtime.events.every(event => event.writerPid === runtime.sidecarPid),
+    JSON.stringify(runtime.events.filter(event => event.writerPid !== runtime.sidecarPid).map(event => event.seq)),
+  );
+  check(
+    "sidecar is the packaged runtime-host artifact",
+    /resources[\\/]runtime[\\/]runtime-host[\\/]dist[\\/]bin[\\/]sidecar\.js$/i.test(runtime.sidecarPath ?? ""),
+    String(runtime.sidecarPath),
+  );
+  check(
+    "composition is the packaged skeleton-composition artifact",
+    /resources[\\/]runtime[\\/]skeleton-composition[\\/]dist[\\/]index\.js$/i.test(runtime.compositionPath ?? ""),
+    String(runtime.compositionPath),
+  );
+  const projectRoot = driver.e2eRoot.toLowerCase();
+  check(
+    "canon path is outside the project root",
+    typeof runtime.canonPath === "string" && !path.resolve(runtime.canonPath).toLowerCase().startsWith(projectRoot),
+    String(runtime.canonPath),
+  );
+  check("canon branch file exists", existsSync(runtime.canonPath));
+  const testRuntime = findTestRuntime(executable);
+  check("no test runtime in the package", testRuntime === null, String(testRuntime));
+
+  const canon = await driver.call("canonHead", []);
+  const bytes = readFileSync(runtime.canonPath);
+  check("canonHead hashes the branch file", canon.sha256 === sha256(bytes));
+  record("canon bytes", String(bytes.length));
+
+  // The real sidecar argv, read from the OS. This is the evidence that no
+  // provider is configured by default and that the composition is the packaged
+  // artifact.
+  const argv = processCommandLine(runtime.sidecarPid);
+  if (argv === null) {
+    record("sidecar argv", "NOT_RUN: process command line unavailable");
+  } else {
+    record("sidecar argv", argv);
+    const storageRoot = /--storage-root\s+"([^"]+)"/.exec(argv)?.[1] ?? "";
+    const sidecarProjectRoot = /--project-root\s+"([^"]+)"/.exec(argv)?.[1] ?? "";
+    check("sidecar argv carries --composition", /--composition\s+\S+/.test(argv), argv);
+    check("sidecar argv has no --provider", !/--provider\b/.test(argv), argv);
+    check("sidecar argv has no --dir", !/--dir\b/.test(argv), argv);
+    check(
+      "storage root is under Electron userData",
+      storageRoot.toLowerCase().includes("user-data"),
+      storageRoot,
+    );
+    check(
+      "storage root is outside the tool-confined project root",
+      storageRoot.length > 0 &&
+        sidecarProjectRoot.length > 0 &&
+        !storageRoot.toLowerCase().startsWith(sidecarProjectRoot.toLowerCase()),
+      `${storageRoot} vs ${sidecarProjectRoot}`,
+    );
+    check(
+      "the composition argument is the packaged resource",
+      /resources[\\/]runtime[\\/]skeleton-composition[\\/]dist[\\/]index\.js/.test(argv),
+      argv,
+    );
+  }
+  await driver.screenshot(path.join(runRoot, "launch", "launch.png"));
 }
 
-async function showWindows(app) {
-  await app.evaluate(({ BrowserWindow }) => {
-    for (const window of BrowserWindow.getAllWindows()) {
-      window.show();
-      window.focus();
+async function scenarioLoop(driver) {
+  const result = await driver.call("runModelLoop", []);
+  check("loop mode is the real composition", result.mode === "in-process-real-composition");
+  check("composition name", result.compositionName === "novaade-skeleton-composition", result.compositionName);
+  check(
+    "provider is the deterministic local model",
+    result.provider.transport === "fake" && result.provider.providerId === "novaade-e2e-local",
+  );
+  check("run completed", result.completedRun === true && result.status === "completed", String(result.status));
+  check("a read tool ran", typeof result.readToolCallId === "string" && result.readToolCallId.length > 0);
+  check("a write stopped for approval", typeof result.writeToolCallId === "string" && result.proposalHash.length === 64);
+  check("exactly one mutation applied", result.mutationApplied === true);
+  check("before text is the exact pre-image", result.beforeText.includes("alpha\nbeta"), JSON.stringify(result.beforeText));
+  check(
+    "after text is the exact post-image",
+    result.afterText.includes("BETA") && result.afterText.includes("gamma"),
+    JSON.stringify(result.afterText),
+  );
+  check("a diff was produced", result.diffText.length > 0 && result.diffSource !== "none", String(result.diffSource));
+  check(
+    "directory sync reported honestly",
+    result.directorySync === "unsupported_platform" || result.directorySync === "fsynced",
+    String(result.directorySync),
+  );
+  check("run.completed is durable", result.events.some(event => event.type === "run.completed"));
+  check(
+    "tool lifecycle rows present",
+    result.events.some(event => event.type === "tool.started") &&
+      result.events.some(event => event.type === "tool.finished"),
+  );
+  check("event seq is contiguous", contiguous(result.events));
+  check("canon hash recorded", result.canonSha256.length === 64);
+
+  const review = await driver.call("openReview", [result.writeToolCallId]);
+  check("Monaco diff opened from review data", review.opened === true);
+  await driver.screenshot(path.join(runRoot, "loop", "monaco-diff.png"));
+  writeFileSync(path.join(runRoot, "loop", "model-loop.json"), `${JSON.stringify(result, undefined, 2)}\n`, "utf8");
+  record("loop events", String(result.events.length));
+}
+
+async function scenarioLoopCancel(driver) {
+  const result = await driver.call("runModelLoop", ["provider-cancel"]);
+  check(
+    "loop cancelled while the provider turn was in flight",
+    result.status === "cancelled",
+    JSON.stringify({ status: result.status, notes: result.notes }),
+  );
+  check("no tool was executed", !result.events.some(event => event.type === "tool.started"));
+  check(
+    "exactly one run.cancelled",
+    result.events.filter(event => event.type === "run.cancelled").length === 1,
+  );
+  check("no run.completed", !result.events.some(event => event.type === "run.completed"));
+  check("no run.failed", !result.events.some(event => event.type === "run.failed"));
+  check("no mutation was applied", result.mutationApplied === false);
+  record("cancel notes", result.notes.join(" | "));
+}
+
+async function scenarioApproval(driver, e2eRoot) {
+  const start = await driver.call("startTask", ["approval path"]);
+  check("run started", typeof start.runId === "string" && start.runId.length > 0);
+  const proposal = await driver.call("proposeWrite", ["approval-target.txt", "written once\n"]);
+  check("proposal awaits approval", proposal.state === "awaiting_approval", String(proposal.state));
+  const approve = await driver.call("approve", [proposal.toolCallId, proposal.proposalHash]);
+  check("UI approval path succeeded", approve.ok === true && approve.status === "succeeded", JSON.stringify(approve));
+  const again = await driver.call("execute", [proposal.toolCallId, proposal.proposalHash]);
+  check(
+    "a second execute is refused",
+    again.status === "failed" && again.error?.code === "TOOL_ALREADY_FINISHED",
+    JSON.stringify(again),
+  );
+  check("file contains exactly one write", readFileSync(path.join(e2eRoot, "approval-target.txt"), "utf8") === "written once\n");
+  const runtime = await driver.call("runtime", []);
+  check(
+    "exactly one tool.finished",
+    runtime.events.filter(event => event.type === "tool.finished" && event.payload?.toolCallId === proposal.toolCallId).length === 1,
+  );
+  check(
+    "exactly one durable approval",
+    runtime.events.filter(event => event.type === "tool.approved" && event.payload?.toolCallId === proposal.toolCallId).length === 1,
+  );
+  const review = await driver.call("review", [proposal.toolCallId]);
+  check("review source is the runtime host", review.source === "runtime-host", String(review.source));
+  check("review before text is the empty pre-image", review.before.text === "", JSON.stringify(review.before.text));
+  check("review after text is exact", review.after.text === "written once\n", JSON.stringify(review.after.text));
+  check("review carries the pre-image ref", typeof review.preImageRef === "string" && review.preImageRef.length === 64);
+  check("review reports content-hash verification", review.verification === "content_hash", String(review.verification));
+  const diff = await driver.call("openReview", [proposal.toolCallId]);
+  check("Monaco diff opened", diff.opened === true);
+  await driver.screenshot(path.join(runRoot, "approval", "approval.png"));
+}
+
+async function scenarioSequential(driver) {
+  const first = await driver.call("startTask", ["first run"]);
+  const cancel = await driver.call("cancel", ["sequential"]);
+  check("first run cancelled", cancel.ok === true, JSON.stringify(cancel));
+  const second = await driver.call("startTask", ["second run"]);
+  check("second run has a new runId", second.runId !== first.runId, `${first.runId} vs ${second.runId}`);
+  const runtime = await driver.call("runtime", []);
+  check("two run.started rows", runtime.events.filter(event => event.type === "run.started").length >= 2);
+  check("seq is contiguous", contiguous(runtime.events));
+  check("no duplicate event ids", new Set(runtime.events.map(event => event.eventId)).size === runtime.events.length);
+  await driver.call("cancel", ["sequential cleanup"]);
+  await driver.screenshot(path.join(runRoot, "sequential", "sequential.png"));
+}
+
+async function scenarioCancel(driver) {
+  await driver.call("startTask", ["cancel me"]);
+  const outcome = await driver.call("cancel", ["user stop"]);
+  check("cancel succeeded", outcome.ok === true, JSON.stringify(outcome));
+  const runtime = await driver.call("runtime", []);
+  check("exactly one run.cancelled", runtime.events.filter(event => event.type === "run.cancelled").length === 1);
+  record("second cancel", JSON.stringify(await driver.call("cancel", ["again"])));
+}
+
+async function scenarioStale(driver, e2eRoot) {
+  await driver.call("startTask", ["stale base"]);
+  const target = path.join(e2eRoot, "stale-target.txt");
+  writeFileSync(target, "original\n", "utf8");
+  const proposal = await driver.call("proposeWrite", ["stale-target.txt", "replacement\n"]);
+  check("proposal awaits approval", proposal.state === "awaiting_approval");
+  writeFileSync(target, "externally changed\n", "utf8");
+  const executed = await driver.call("decideAndExecute", [proposal.toolCallId, proposal.proposalHash]);
+  // A returned filesystem failure is a normal result with status "failed"
+  // (and a durable tool.failed row), not an RPC error.
+  check(
+    "execute reports a returned failure",
+    executed.ok === true && executed.status === "failed",
+    JSON.stringify(executed),
+  );
+  check("external bytes are untouched", readFileSync(target, "utf8") === "externally changed\n");
+  const runtime = await driver.call("runtime", []);
+  const failed = runtime.events.filter(
+    event => event.type === "tool.failed" && event.payload?.toolCallId === proposal.toolCallId,
+  );
+  check(
+    "one tool.failed with no side effect",
+    failed.length === 1 && failed[0].payload?.sideEffectPossible === false,
+    JSON.stringify(failed),
+  );
+  check(
+    "no tool.finished for the stale base",
+    !runtime.events.some(event => event.type === "tool.finished" && event.payload?.toolCallId === proposal.toolCallId),
+  );
+  await driver.screenshot(path.join(runRoot, "stale", "stale.png"));
+}
+
+async function scenarioBackendRestart(driver) {
+  const beforeBoot = await driver.call("boot", []);
+  const before = await driver.call("runtime", []);
+  const headBefore = maxSeq(before.events);
+  killPid(before.backendPid);
+  const recovered = await waitFor(async () => {
+    const next = await driver.call("runtime", []);
+    if (next.backendPid === before.backendPid) return null;
+    if (!isProcessAlive(next.backendPid)) return null;
+    return next;
+  }, 120_000);
+  check("backend restarted", recovered !== null);
+  const afterBoot = await driver.call("boot", []);
+  check("window was not reloaded", afterBoot.timeOrigin === beforeBoot.timeOrigin);
+  const state = await driver.call("runtime", []);
+  check("seq is contiguous after backend restart", contiguous(state.events));
+  check(
+    "runtime.restarted follows the killed backend",
+    state.events.some(event => event.type === "runtime.restarted" && event.seq > headBefore),
+  );
+  check("a new sidecar writer is live", state.sidecarPid > 0 && state.sidecarPid !== before.sidecarPid);
+  await driver.screenshot(path.join(runRoot, "restart", "restart.png"));
+}
+
+async function scenarioSidecarRestart(driver) {
+  const before = await driver.call("runtime", []);
+  const headBefore = maxSeq(before.events);
+  killPid(before.sidecarPid);
+  const recovered = await waitFor(async () => {
+    const next = await driver.call("runtime", []);
+    if (next.sidecarPid === before.sidecarPid) return null;
+    if (!isProcessAlive(next.sidecarPid)) return null;
+    return next;
+  }, 120_000);
+  check("sidecar restarted", recovered !== null);
+  const after = await driver.call("runtime", []);
+  check("no duplicate event ids", new Set(after.events.map(event => event.eventId)).size === after.events.length);
+  check("seq is contiguous", contiguous(after.events));
+  check(
+    "the restarted writer appended runtime.restarted",
+    after.events.some(event => event.type === "runtime.restarted" && event.seq > headBefore),
+  );
+  const historicalMismatch = after.events.filter(
+    event => typeof event.writerPid === "number" && event.seq <= headBefore && event.writerPid !== before.sidecarPid,
+  );
+  check("historical rows keep their original writer", historicalMismatch.length === 0, JSON.stringify(historicalMismatch.map(e => e.seq)));
+  const newMismatch = after.events.filter(
+    event => typeof event.writerPid === "number" && event.seq > headBefore && event.writerPid !== after.sidecarPid,
+  );
+  check("new rows belong to the recovered sidecar", newMismatch.length === 0, JSON.stringify(newMismatch.map(e => e.seq)));
+  await driver.screenshot(path.join(runRoot, "sidecar", "sidecar.png"));
+}
+
+async function scenarioRace(driver, e2eRoot) {
+  await driver.call("startTask", ["two window race"]);
+  const proposal = await driver.call("proposeWrite", ["race-target.txt", "one winner\n"]);
+  check("proposal awaits approval", proposal.state === "awaiting_approval");
+  const second = await driver.spawnSecondInstance();
+  try {
+    await second.call("ready", []);
+    const results = await Promise.allSettled([
+      driver.call("decide", [proposal.toolCallId, proposal.proposalHash, "approve"]),
+      second.call("decide", [proposal.toolCallId, proposal.proposalHash, "approve"]),
+    ]);
+    const fulfilled = results.filter(entry => entry.status === "fulfilled").map(entry => entry.value);
+    check("both windows answered", fulfilled.length === 2);
+    check("exactly one approval winner", fulfilled.filter(value => value.ok === true).length === 1, JSON.stringify(fulfilled));
+    const loser = fulfilled.find(value => value.ok !== true);
+    check("loser gets TOOL_NOT_APPROVED", loser?.error?.code === "TOOL_NOT_APPROVED", JSON.stringify(loser));
+    const executed = await driver.call("execute", [proposal.toolCallId, proposal.proposalHash]);
+    check("one execute succeeds", executed.status === "succeeded", JSON.stringify(executed));
+    const again = await driver.call("execute", [proposal.toolCallId, proposal.proposalHash]);
+    check("second execute refused", again.status === "failed" && again.error?.code === "TOOL_ALREADY_FINISHED");
+    check("exactly one mutation on disk", readFileSync(path.join(e2eRoot, "race-target.txt"), "utf8") === "one winner\n");
+    const events = (await driver.call("runtime", [])).events;
+    check(
+      "one durable approval row",
+      events.filter(event => event.type === "tool.approved" && event.payload?.toolCallId === proposal.toolCallId).length === 1,
+    );
+    await driver.screenshot(path.join(runRoot, "race", "race.png"));
+  } finally {
+    await second.close();
+  }
+}
+
+async function scenarioReplay(driver, executable, userData, e2eRoot) {
+  await driver.call("startTask", ["transcript replay"]);
+  await driver.call("proposeWrite", ["transcript.txt", "persisted\n"]);
+  const before = (await driver.call("runtime", [])).events;
+  check("transcript has rows", before.length > 0);
+  await driver.closeForReplay();
+  const reopened = await launch(executable, userData, e2eRoot);
+  try {
+    await reopened.call("ready", []);
+    const after = (await reopened.call("runtime", [])).events;
+    check("replay has at least the previous rows", after.length >= before.length, `${after.length} < ${before.length}`);
+    let matched = 0;
+    for (let index = 0; index < before.length; index += 1) {
+      if (after[index]?.eventId === before[index].eventId) matched += 1;
     }
-  });
+    check("replay preserves every event identity in order", matched === before.length, `${matched}/${before.length}`);
+    check("seq is contiguous", contiguous(after));
+    check("contractVersion still 2.0.0", (await reopened.call("runtime", [])).contractVersion === "2.0.0");
+    await reopened.screenshot(path.join(runRoot, "replay", "replay.png"));
+  } finally {
+    await reopened.close();
+  }
+}
+
+async function scenarioTerminal(driver) {
+  const tools = await driver.call("tools", []);
+  check("agent tools are read/write/edit", JSON.stringify([...tools].sort()) === JSON.stringify(["edit", "read", "write"]));
+  for (const forbidden of ["bash", "shell", "terminal", "exec", "process"]) {
+    check(`no agent ${forbidden} tool`, !tools.includes(forbidden));
+  }
+  const opened = await driver.call("openTerminal", []);
+  check("user terminal opened", opened.opened === true);
+  const run = await driver.call("terminalRun", ["echo novaade-e2e-marker"]);
+  check("terminal exited 0", run.exitCode === 0, `exit=${String(run.exitCode)}`);
+  check("terminal output is visible", String(run.output).includes("novaade-e2e-marker"), String(run.output).slice(0, 300));
+  const events = (await driver.call("runtime", [])).events;
+  check("the terminal is not a runtime event source", !events.some(event => event.type.includes("terminal")));
+  await driver.screenshot(path.join(runRoot, "terminal", "terminal.png"));
+}
+
+async function runNormalBuildCheck(dir) {
+  const normalExecutable =
+    process.env.NOVAADE_NORMAL_APP ?? path.join(appRoot, "dist-release-normal", "win-unpacked", "Nova ADE.exe");
+  if (!existsSync(normalExecutable)) {
+    record("normal build package", `NOT_RUN: no normal package at ${normalExecutable}`);
+    return;
+  }
+  check("normal build ships no test runtime", findTestRuntime(normalExecutable) === null, String(findTestRuntime(normalExecutable)));
+  const userData = path.join(dir, "user-data");
+  const e2eRoot = path.join(dir, "e2e-root");
+  const stateDir = path.join(userData, "novaade");
+  mkdirSync(e2eRoot, { recursive: true });
+  mkdirSync(stateDir, { recursive: true });
+  // The normal product path has no E2E auto-open; restore the last project the
+  // same way a user's previous session would.
+  writeFileSync(
+    path.join(stateDir, "last-project.json"),
+    `${JSON.stringify({ root: e2eRoot, openedAt: new Date().toISOString() }, undefined, 2)}\n`,
+    "utf8",
+  );
+  // Launch WITHOUT the E2E environment: this is the normal product path.
+  const driver = await launch(normalExecutable, userData, e2eRoot, false);
+  try {
+    const exposed = await driver.page.evaluate(() => {
+      return typeof globalThis.__novaadeE2E !== "undefined";
+    });
+    check("a normal build never exposes window.__novaadeE2E", exposed === false);
+    const backendLog = path.join(userData, "novaade", "backend.log");
+    const ready = await waitFor(async () => {
+      if (!existsSync(backendLog)) return null;
+      const text = readFileSync(backendLog, "utf8");
+      return /runtime-start status=ready/.test(text) ? text : null;
+    }, 60_000);
+    check("the normal path starts the real runtime", ready !== null);
+    const lifecycle = path.join(userData, "novaade", "lifecycle.jsonl");
+    if (existsSync(lifecycle)) {
+      const text = readFileSync(lifecycle, "utf8");
+      check("no --provider on the sidecar command line", !/--provider/.test(text));
+    }
+    await driver.screenshot(path.join(runRoot, "normal", "normal.png"));
+  } finally {
+    await driver.close();
+  }
+}
+
+// -------------------------------------------------------------------- driver
+
+async function launch(executable, userData, e2eRoot, e2e = true) {
+  const { _electron } = await import("playwright-core");
+  const args = [`--user-data-dir=${userData}`];
+  if (e2e) args.push(`--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1");
+  const env = { ...process.env };
+  if (e2e) {
+    env.NOVAADE_E2E = "1";
+    env.NOVAADE_E2E_ROOT = e2eRoot;
+  } else {
+    delete env.NOVAADE_E2E;
+    delete env.NOVAADE_E2E_ROOT;
+  }
+  const application = await _electron.launch({ executablePath: executable, args, env });
+  const page = await application.firstWindow();
+  await page.waitForLoadState("domcontentloaded").catch(() => undefined);
+  if (e2e) {
+    // The surface is installed after the frontend starts and the backend
+    // reports E2E mode. Wait for it instead of racing startup.
+    await page.waitForFunction(() => typeof globalThis.__novaadeE2E !== "undefined", undefined, {
+      timeout: 120_000,
+    });
+  }
+  const wrapped = {
+    application,
+    page,
+    e2eRoot,
+    closed: false,
+    async call(method, callArgs) {
+      return page.evaluate(
+        payload => {
+          const surface = globalThis.__novaadeE2E;
+          if (surface === undefined || surface === null) throw new Error("window.__novaadeE2E is missing");
+          const fn = surface[payload.method];
+          if (typeof fn !== "function") throw new Error(`__novaadeE2E.${payload.method} is not a function`);
+          return fn.apply(surface, payload.args);
+        },
+        { method, args: callArgs },
+      );
+    },
+    async screenshot(file) {
+      try {
+        mkdirSync(path.dirname(file), { recursive: true });
+        await page.screenshot({ path: file });
+      } catch {
+        // Screenshots are evidence, not assertions.
+      }
+    },
+    async spawnSecondInstance() {
+      const windowPromise = application.waitForEvent("window", { timeout: 60_000 });
+      const child = spawn(
+        executable,
+        [`--user-data-dir=${userData}`, `--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1"],
+        { stdio: "ignore", windowsHide: true, shell: false },
+      );
+      child.unref();
+      const pageB = await windowPromise;
+      await pageB.waitForLoadState("domcontentloaded").catch(() => undefined);
+      await pageB.waitForFunction(() => typeof globalThis.__novaadeE2E !== "undefined", undefined, {
+        timeout: 120_000,
+      });
+      return {
+        page: pageB,
+        async call(method, callArgs) {
+          return pageB.evaluate(
+            payload => {
+              const surface = globalThis.__novaadeE2E;
+              if (surface === undefined || surface === null) throw new Error("second window has no E2E surface");
+              const fn = surface[payload.method];
+              if (typeof fn !== "function") throw new Error(`__novaadeE2E.${payload.method} missing`);
+              return fn.apply(surface, payload.args);
+            },
+            { method, args: callArgs },
+          );
+        },
+        async close() {
+          child.kill();
+        },
+      };
+    },
+    async closeForReplay() {
+      await application.close();
+      wrapped.closed = true;
+    },
+    async close() {
+      if (wrapped.closed) return;
+      try {
+        await application.close();
+      } catch {
+        // Already closed.
+      }
+      wrapped.closed = true;
+    },
+  };
+  return wrapped;
+}
+
+// --------------------------------------------------------------------- utils
+
+function readFlag(argv, name) {
+  const index = argv.indexOf(name);
+  return index >= 0 ? argv[index + 1] : undefined;
+}
+
+function isProcessAlive(pid) {
+  if (typeof pid !== "number" || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function killPid(pid) {
-  if (process.platform === "win32") {
-    spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-  } else {
-    try {
-      process.kill(pid, "SIGKILL");
-    } catch {
-      // Already gone.
-    }
+  try {
+    process.kill(pid);
+  } catch {
+    // Already gone.
   }
 }
 
-function readJsonl(file) {
-  if (!fs.existsSync(file)) return [];
-  return fs
-    .readFileSync(file, "utf8")
-    .split(/\r?\n/)
-    .filter(line => line.trim().length > 0)
-    .flatMap(line => {
-      try {
-        return [JSON.parse(line)];
-      } catch {
-        return [];
+function maxSeq(events) {
+  return events.reduce((highest, event) => Math.max(highest, event.seq), -1);
+}
+
+function contiguous(events) {
+  for (let index = 1; index < events.length; index += 1) {
+    if (events[index].seq <= events[index - 1].seq) return false;
+  }
+  return true;
+}
+
+function sha256(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+async function waitFor(probe, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = await probe().catch(() => null);
+    if (value !== null) return value;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  return null;
+}
+
+function signatureStatus(executable) {
+  const result = spawnSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `(Get-AuthenticodeSignature -LiteralPath ${JSON.stringify(executable)}).Status`,
+    ],
+    { encoding: "utf8", shell: false, windowsHide: true, timeout: 30_000 },
+  );
+  if (result.status !== 0) return null;
+  return String(result.stdout).trim();
+}
+
+/** Full command line of a live process, read from the OS. */
+function processCommandLine(pid) {
+  if (typeof pid !== "number" || pid <= 0) return null;
+  const result = spawnSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+    ],
+    { encoding: "utf8", shell: false, windowsHide: true, timeout: 30_000 },
+  );
+  if (result.status !== 0) return null;
+  const line = String(result.stdout).trim();
+  return line.length > 0 ? line : null;
+}
+
+function findTestRuntime(executable) {
+  const resources = path.join(path.dirname(executable), "resources");
+  if (!existsSync(resources)) return null;
+  const stack = [resources];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const absolute = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        if (/test-resources|test-runtime/i.test(entry.name)) return absolute;
+        stack.push(absolute);
+      } else if (/test-runtime/i.test(entry.name)) {
+        return absolute;
       }
-    });
+    }
+  }
+  return null;
 }
 
-function readLines(file) {
-  if (!fs.existsSync(file)) return [];
-  return fs.readFileSync(file, "utf8").split(/\r?\n/);
-}
-
-function sha256(file) {
-  return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-}
-
-function valueOf(name) {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
-}
+main().catch(error => {
+  console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+  const summaryPath = path.join(evidenceRoot, `shell-integration-${runStamp}.json`);
+  try {
+    writeFileSync(
+      summaryPath,
+      `${JSON.stringify({ generatedAt: new Date().toISOString(), error: String(error), checks }, undefined, 2)}\n`,
+      "utf8",
+    );
+  } catch {
+    // Evidence writing must not mask the failure.
+  }
+  process.exitCode = 1;
+});

@@ -21,11 +21,12 @@ asarUnpack:
   - "node_modules/native-keymap/**"
   - "node_modules/keytar/**"
 
-# TEST-ONLY runtime used by the packaged smoke tests. It is never the default:
-# the application fails closed unless NOVAADE_RUNTIME_SIDECAR points at a file.
+# The real A1–A4 runtime is the only runtime resource. The application fails
+# closed when either artifact is missing; there is no test runtime, stub, or
+# fallback in this package.
 extraResources:
-  - from: test-runtime
-    to: test-resources/test-runtime
+  - from: resources/runtime
+    to: runtime
 
 # Native modules are prepared explicitly by scripts/prepare-native.mjs so the
 # build records which ABI each binary targets. No rebuild-on-package fallback.

@@ -14,3 +14,7 @@ esbuild.mjs
 gen-esbuild.*.mjs
 
 lib-test/
+resources/
+dist-release-e2e/
+evidence/runs/**/user-data/
+evidence/runs/**/e2e-root/
