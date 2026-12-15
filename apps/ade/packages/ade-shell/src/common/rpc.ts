@@ -27,7 +27,12 @@ export interface ProjectInfo {
 
 export interface RuntimeConnectionInfo {
   status: "not-started" | "starting" | "ready" | "restarting" | "failed" | "stopped";
+  /** Packaged A3 sidecar resource (`<resources>/runtime/runtime-host/...`). */
   sidecarPath: string | null;
+  /** Packaged real composition module, passed as `--composition`. */
+  compositionPath: string | null;
+  /** Canon branch file under Electron userData (outside the project root). */
+  canonPath: string | null;
   pid: number | null;
   restarts: number;
   lastError: string | null;
@@ -75,10 +80,21 @@ export interface ReviewFile {
   text: string | null;
   hash: string | null;
   bytes: number | null;
-  /** True when the service could not obtain this side. */
+  /** True when the service could not obtain this side.
+   *  False when the bytes exist but are not displayable text. */
   missing: boolean;
   /** True when `text` is a 256 KiB prefix of a larger value. */
   truncated?: boolean;
+  /** True when the recorded bytes are not valid UTF-8 text. */
+  binary?: boolean;
+}
+
+export interface ReviewDiff {
+  source: "recorded_patch" | "recomputed" | "filesystem";
+  text: string;
+  addedLines: number;
+  removedLines: number;
+  binary: boolean;
 }
 
 export interface ReviewDocument {
@@ -92,6 +108,14 @@ export interface ReviewDocument {
   after: ReviewFile;
   source: "runtime-host" | "test-runtime" | "filesystem" | "unavailable";
   note: string;
+  /** A4 review metadata (present for real durable mutation records). */
+  preImageRef?: string | null;
+  proposalHash?: string | null;
+  directorySync?: "fsynced" | "unsupported_platform" | "not_applicable" | null;
+  verification?: "content_hash" | "read_completed" | null;
+  /** The current file no longer equals the recorded post-image. */
+  drift?: boolean;
+  diff?: ReviewDiff | null;
 }
 
 export interface AdeBackendService {
@@ -101,12 +125,30 @@ export interface AdeBackendService {
   subscribe(taskId: string, afterSeq: number): Promise<Backlog>;
   startRun(objective: string, message: string): Promise<CommandOutcome>;
   cancelRun(reason: string | null): Promise<CommandOutcome>;
+  /**
+   * Normal UI approval path: records the durable decision and, for an approval,
+   * issues exactly one `command.tool.execute` for the same proposal hash.
+   */
   decideTool(
     toolCallId: string,
     proposalHash: string,
     decision: "approve" | "deny",
     reason: string | null,
   ): Promise<CommandOutcome>;
+  /**
+   * E2E-only: records the durable decision and nothing else, so the packaged
+   * driver can exercise the separate execute command (A6 E2E-05).
+   */
+  decideToolOnly(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome>;
+  /** E2E-only: one explicit `command.tool.execute` for an approved proposal. */
+  executeTool(toolCallId: string, proposalHash: string): Promise<CommandOutcome>;
+  /** E2E-only: propose a write with the current base hash computed host-side. */
+  proposeWrite(path: string, content: string): Promise<CommandOutcome>;
   reconcileTool(
     toolCallId: string,
     resolution: "applied" | "not_applied",
@@ -116,8 +158,79 @@ export interface AdeBackendService {
   getReview(toolCallId: string): Promise<ReviewDocument>;
   getBackendInfo(): Promise<BackendInfo>;
   restartRuntime(): Promise<ShellState>;
+  /** E2E-only: whether the test control surface may be installed. */
+  getE2eInfo(): Promise<E2eInfo>;
+  /** E2E-only: composed-runtime projection (pids, Canon path, events). */
+  getRuntimeInfo(): Promise<E2eRuntimeInfo>;
+  /** E2E-only: byte identity of the Canon branch file. */
+  canonHead(): Promise<{ seq: number; sha256: string; path: string }>;
+  /** E2E-only: real A1–A4 model → tool loop on a separate E2E project. */
+  runModelLoop(mode?: "full" | "provider-cancel"): Promise<E2eModelLoopResult>;
   /** Test-only hooks are absent from the production build path. */
   getTestInfo?(): Promise<Record<string, unknown>>;
+}
+
+export interface E2eInfo {
+  /** The backend is an explicitly designated E2E build AND E2E mode is on. */
+  enabled: boolean;
+  /** The compiled build constant. False in every normal build. */
+  build: boolean;
+  /** E2E project root, or null when not in E2E mode. */
+  root: string | null;
+}
+
+export interface E2eRuntimeEvent {
+  seq: number;
+  eventId: string;
+  type: string;
+  runId: string | null;
+  /** Test-only delivery metadata; never persisted, never on the wire. */
+  writerPid: number | null;
+  payload: Record<string, unknown> | null;
+}
+
+export interface E2eRuntimeInfo {
+  kind: "composed";
+  contractVersion: string | null;
+  sidecarPid: number | null;
+  backendPid: number;
+  canonPath: string | null;
+  canonDir: string | null;
+  blobDir: string | null;
+  storageRoot: string | null;
+  sidecarPath: string | null;
+  compositionPath: string | null;
+  tools: string[];
+  events: E2eRuntimeEvent[];
+}
+
+export interface E2eModelLoopResult {
+  /** Always `in-process-real-composition`; this is an E2E-only path. */
+  mode: "in-process-real-composition";
+  compositionName: string;
+  compositionVersion: string;
+  runId: string;
+  status: "completed" | "awaiting_approval" | "failed" | "cancelled" | "iteration_limit";
+  iterations: number;
+  completedRun: boolean;
+  readToolCallId: string;
+  writeToolCallId: string;
+  proposalHash: string;
+  mutationApplied: boolean;
+  targetPath: string;
+  beforeText: string;
+  afterText: string;
+  diffText: string;
+  diffSource: string;
+  baseContentHash: string;
+  postContentHash: string;
+  directorySync: string;
+  events: Array<{ seq: number; eventId: string; type: string; runId: string | null }>;
+  canonPath: string;
+  canonSha256: string;
+  /** Deterministic local model provider; no network, no credential. */
+  provider: { providerId: string; model: string; transport: "fake" };
+  notes: string[];
 }
 
 export interface AdeFrontendClient {

@@ -2,18 +2,19 @@
  * Runtime host: process supervision + the single durable subscription.
  *
  * Responsibilities:
- *  - resolve and spawn the A3/A4 sidecar entry point (via the one SDK adapter);
+ *  - resolve the real packaged runtime resources and the external storage
+ *    layout, failing closed when either is absent;
+ *  - spawn the A3 sidecar through the one SDK adapter with the normative argv;
  *  - initialize the frozen protocol, subscribe from the last applied seq, and
  *    fan durable events/stream frames out to Theia connection sessions;
  *  - build command envelopes (the shell is allowed to create commands, never
  *    durable events) and map typed runtime errors back to the UI;
- *  - restart a dead sidecar with bounded backoff and resubscribe through the
- *    real runtime path. No page reload, no seq allocation.
+ *  - restart a dead sidecar after the previous child has exited, with bounded
+ *    backoff, and resubscribe through the real runtime path.
  *
  * It never appends a Canon row, never mutates an event and never renumbers seq.
  */
 import { randomUUID } from "node:crypto";
-import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
@@ -38,11 +39,25 @@ import {
   type RuntimeClientSdk,
   type RuntimeInitializeResult,
 } from "./client-sdk-adapter";
+import {
+  readResourceOverrides,
+  resolveRuntimeResources,
+  type RuntimeResourcePaths,
+} from "./resources";
+import {
+  canonBranchPath,
+  resolveProductionStorage,
+  type ProductionStorage,
+} from "./storage";
+
+export const TOOL_CATALOG = ["read", "write", "edit"] as const;
 
 export interface RuntimeHostOptions {
   project: ProjectInfo;
-  sidecarPath?: string;
   stateDir?: string;
+  resourcesPath?: string;
+  sidecarPath?: string;
+  compositionPath?: string;
   restartDelayMs?: number;
   maxRestartDelayMs?: number;
   maxRestartAttempts?: number;
@@ -52,6 +67,33 @@ export interface RuntimeHostListener {
   onEvent(event: EventEnvelope): void;
   onStream(frame: StreamFrame): void;
   onConnection(info: RuntimeConnectionInfo): void;
+}
+
+/** Test-only delivery metadata: never written to Canon or an event schema. */
+export interface EventWriterAnnotation {
+  seq: number;
+  writerPid: number | null;
+}
+
+export interface RuntimeHostInfo {
+  kind: "composed";
+  contractVersion: string | null;
+  sidecarPid: number | null;
+  canonPath: string | null;
+  canonDir: string | null;
+  blobDir: string | null;
+  storageRoot: string | null;
+  sidecarPath: string | null;
+  compositionPath: string | null;
+  tools: string[];
+  events: Array<{
+    seq: number;
+    eventId: string;
+    type: string;
+    runId: string | null;
+    writerPid: number | null;
+    payload: Record<string, unknown> | null;
+  }>;
 }
 
 export class AdeRuntimeHost {
@@ -71,7 +113,17 @@ export class AdeRuntimeHost {
   protected broadcastSeq = -1;
   protected startPromise: Promise<void> | null = null;
   protected readonly stateDir: string;
-  protected readonly sidecarPathOverride: string | undefined;
+  protected readonly storage: ProductionStorage | null;
+  protected readonly resources: RuntimeResourcePaths | null;
+  protected readonly pathError: string | null;
+  protected unsubscribeStream: (() => void) | null = null;
+  /**
+   * Test-only writer attribution. A row delivered at or after this session's
+   * startup head seq was appended by the current sidecar process; an earlier
+   * historical row has no in-memory writer identity and is reported as null.
+   */
+  protected readonly writerBySeq = new Map<number, number | null>();
+  protected attributionFrom: number | null = null;
 
   constructor(options: RuntimeHostOptions) {
     this.project = options.project;
@@ -80,19 +132,62 @@ export class AdeRuntimeHost {
     this.maxRestartDelayMs = options.maxRestartDelayMs ?? 10_000;
     this.maxRestartAttempts = options.maxRestartAttempts ?? 10;
     this.stateDir = options.stateDir ?? defaultStateDir();
-    this.sidecarPathOverride = options.sidecarPath;
+
+    let storage: ProductionStorage | null = null;
+    let resources: RuntimeResourcePaths | null = null;
+    let pathError: string | null = null;
+    try {
+      storage = resolveProductionStorage({
+        stateDir: this.stateDir,
+        projectRoot: options.project.root,
+        projectId: options.project.projectId,
+      });
+      const overrides = readResourceOverrides();
+      resources = resolveRuntimeResources({
+        resourcesPath:
+          options.resourcesPath ??
+          (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath,
+        sidecarOverride: options.sidecarPath ?? overrides.sidecarOverride,
+        compositionOverride: options.compositionPath ?? overrides.compositionOverride,
+      });
+    } catch (error) {
+      pathError = error instanceof Error ? error.message : String(error);
+    }
+    this.storage = storage;
+    this.resources = resources;
+    this.pathError = pathError;
   }
 
   get connectionInfo(): RuntimeConnectionInfo {
     return { ...this.connection, stderrTail: [...this.connection.stderrTail] };
   }
 
+  get compositionPath(): string | null {
+    return this.resources?.compositionPath ?? null;
+  }
+
+  get canonPath(): string | null {
+    if (this.storage === null) return null;
+    return canonBranchPath(this.storage.canonDir, this.project.branchId);
+  }
+
+  get storageRoot(): string | null {
+    return this.storage?.storageRoot ?? null;
+  }
+
+  get blobDir(): string | null {
+    return this.storage?.blobDir ?? null;
+  }
+
   async start(): Promise<void> {
     if (this.startPromise !== null) return this.startPromise;
     if (this.client !== null) {
       if (this.connection.status === "ready") return;
-      this.client.kill("superseded-start");
+      // A replacement may never be spawned while the previous writer is alive.
+      const previous = this.client;
       this.client = null;
+      previous.kill("superseded-start");
+      await previous.waitForExit(5_000);
     }
     this.startPromise = this.doStart().finally(() => {
       this.startPromise = null;
@@ -103,22 +198,20 @@ export class AdeRuntimeHost {
   protected async doStart(): Promise<void> {
     this.stopping = false;
     this.clearRestartTimer();
-    const sidecarPath = this.resolveSidecarPath();
-    if (sidecarPath === null) {
-      this.setConnection({
-        ...this.connection,
-        status: "failed",
-        sidecarPath: null,
-        lastError:
-          "No runtime sidecar was found. Package A3/A4 at resources/runtime/novaade-runtime.js " +
-          "or set NOVAADE_RUNTIME_SIDECAR to its absolute path.",
-      });
-      throw new Error(this.connection.lastError ?? "runtime sidecar not found");
+    if (this.pathError !== null || this.resources === null || this.storage === null) {
+      const message =
+        this.pathError ??
+        "The real runtime composition resource is missing from this package; refusing to start.";
+      this.setConnection({ ...this.connection, status: "failed", sidecarPath: null, lastError: message });
+      throw new Error(message);
     }
+    const { sidecarPath, compositionPath } = this.resources;
     this.setConnection({
       ...this.connection,
       status: "starting",
       sidecarPath,
+      compositionPath,
+      canonPath: this.canonPath,
       lastError: null,
     });
 
@@ -126,6 +219,10 @@ export class AdeRuntimeHost {
     try {
       client = createRuntimeClientSdk({
         sidecarPath,
+        compositionPath,
+        storageRoot: this.storage.storageRoot,
+        canonDir: this.storage.canonDir,
+        blobDir: this.storage.blobDir,
         projectRoot: this.project.root,
         projectId: this.project.projectId,
         taskId: this.project.taskId,
@@ -141,6 +238,10 @@ export class AdeRuntimeHost {
     }
     this.client = client;
     client.onExit(exit => this.onClientExit(client, exit));
+    // Ephemeral frames (`durable: false`) ride the ratified onStream path and
+    // never touch the durable store cursor.
+    this.unsubscribeStream?.();
+    this.unsubscribeStream = client.onStream(frame => this.acceptStream(frame));
 
     let initialized: RuntimeInitializeResult;
     try {
@@ -161,6 +262,8 @@ export class AdeRuntimeHost {
         } satisfies NovaError;
       }
       this.initializeResult = initialized;
+      // Rows at or after the startup head were appended by this process.
+      this.attributionFrom = initialized.headSeq;
       this.connection = {
         ...this.connection,
         contractVersion: initialized.contractVersion,
@@ -178,16 +281,13 @@ export class AdeRuntimeHost {
         pid: client.pid,
       });
       client.kill("initialize-failed");
+      await client.waitForExit(5_000);
       throw error;
-    }
-
-    if (this.broadcastSeq < this.store.snapshot().lastSeq) {
-      // An existing in-process store (sidecar restart) keeps its cursor; the
-      // subscription resumes after the last applied seq.
     }
 
     if (this.stopping) {
       client.kill("stopped-before-subscribe");
+      await client.waitForExit(5_000);
       throw new Error("runtime host stopped before subscription");
     }
     try {
@@ -250,6 +350,7 @@ export class AdeRuntimeHost {
       });
       return;
     }
+    this.annotateWriter(event);
     // Broadcast only newly committed, contiguous events. An out-of-order event
     // is buffered by the store and appears once the gap fills.
     const snapshot = this.store.snapshot();
@@ -277,13 +378,21 @@ export class AdeRuntimeHost {
     }
   }
 
+  /**
+   * Test-only delivery metadata. It is not part of the envelope, is never
+   * persisted, and never crosses the runtime wire.
+   */
+  protected annotateWriter(event: EventEnvelope): void {
+    if (this.writerBySeq.has(event.seq)) return;
+    const pid = this.client?.pid ?? null;
+    const attributable =
+      pid !== null && this.attributionFrom !== null && event.seq >= this.attributionFrom;
+    this.writerBySeq.set(event.seq, attributable ? pid : null);
+  }
+
   protected onSubscriptionFailure(error: NovaError): void {
     if (this.stopping) return;
-    this.setConnection({
-      ...this.connection,
-      status: "failed",
-      lastError: `${error.code}: ${error.message}`,
-    });
+    if (this.client === null || this.client.exited) return;
     if (error.code === "EVENT_GAP") {
       // The requested cursor predates retained history. Skipping to the
       // earliest available seq would silently discard rows; fail and show the
@@ -301,30 +410,13 @@ export class AdeRuntimeHost {
       });
       return;
     }
-    if (error.code === "BACKPRESSURE") {
-      void this.resubscribeAfterFailure(error);
-      return;
-    }
+    this.setConnection({
+      ...this.connection,
+      status: "failed",
+      lastError: `${error.code}: ${error.message}`,
+    });
     // Any other subscription failure means the live subscription is dead.
-    this.client?.kill("subscription-failed");
-  }
-
-  protected async resubscribeAfterFailure(error: NovaError): Promise<void> {
-    if (this.stopping || this.client === null) return;
-    if (error.code !== "BACKPRESSURE") return;
-    await delay(250);
-    if (this.stopping || this.client === null) return;
-    try {
-      await this.openSubscription(this.client);
-      this.setConnection({ ...this.connection, status: "ready", lastError: null });
-    } catch (failure) {
-      this.setConnection({
-        ...this.connection,
-        status: "failed",
-        lastError: describe(failure),
-      });
-      this.client?.kill("resubscribe-failed");
-    }
+    this.client.kill("subscription-failed");
   }
 
   protected onClientExit(
@@ -334,6 +426,9 @@ export class AdeRuntimeHost {
     if (this.client !== client) return;
     this.client = null;
     this.subscriptionId = null;
+    this.attributionFrom = null;
+    this.unsubscribeStream?.();
+    this.unsubscribeStream = null;
     this.setConnection({
       ...this.connection,
       status: this.stopping ? "stopped" : "restarting",
@@ -396,11 +491,15 @@ export class AdeRuntimeHost {
     const client = this.client;
     this.client = null;
     this.subscriptionId = null;
+    this.attributionFrom = null;
+    this.unsubscribeStream?.();
+    this.unsubscribeStream = null;
     if (client !== null) {
       try {
         await client.shutdown();
       } finally {
-        client.kill("host-stop");
+        if (!client.exited) client.kill("host-stop");
+        await client.waitForExit(5_000);
       }
     }
     this.setConnection({ ...this.connection, status: "stopped", pid: null });
@@ -492,6 +591,39 @@ export class AdeRuntimeHost {
     };
   }
 
+  /** Test-only projection of the composed runtime (E2E control surface). */
+  runtimeInfo(): RuntimeHostInfo {
+    const snapshot = this.store.snapshot();
+    return {
+      kind: "composed",
+      contractVersion: this.connection.contractVersion,
+      sidecarPid: this.connection.status === "ready" ? this.connection.pid : null,
+      canonPath: this.canonPath,
+      canonDir: this.storage?.canonDir ?? null,
+      blobDir: this.storage?.blobDir ?? null,
+      storageRoot: this.storage?.storageRoot ?? null,
+      sidecarPath: this.resources?.sidecarPath ?? null,
+      compositionPath: this.resources?.compositionPath ?? null,
+      tools: [...TOOL_CATALOG],
+      events: snapshot.events.map(event => ({
+        seq: event.seq,
+        eventId: event.eventId,
+        type: event.type,
+        runId: event.runId,
+        writerPid: this.writerBySeq.get(event.seq) ?? null,
+        payload:
+          typeof event.payload === "object" && event.payload !== null
+            ? (event.payload as unknown as Record<string, unknown>)
+            : null,
+      })),
+    };
+  }
+
+  /** First seq reported by the current writer session, or null. */
+  get writerAttributionFrom(): number | null {
+    return this.attributionFrom;
+  }
+
   /**
    * A new Theia connection needs the whole branch history (or everything after
    * its cursor). The runtime subscription itself started at the backend's
@@ -513,29 +645,6 @@ export class AdeRuntimeHost {
       }
     }
   }
-
-  protected resolveSidecarPath(): string | null {
-    if (this.sidecarPathOverride) {
-      return path.isAbsolute(this.sidecarPathOverride)
-        ? path.resolve(this.sidecarPathOverride)
-        : null;
-    }
-    const candidates: string[] = [];
-    const env = process.env.NOVAADE_RUNTIME_SIDECAR;
-    // An explicit override must be absolute. Resolving it against the current
-    // working directory would make a packaged launch from an attacker-chosen
-    // directory execute attacker-supplied JavaScript.
-    if (env && path.isAbsolute(env)) candidates.push(path.resolve(env));
-    const resources = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
-    if (resources) candidates.push(path.join(resources, "runtime", "novaade-runtime.js"));
-    candidates.push(
-      path.join(path.dirname(process.execPath), "resources", "runtime", "novaade-runtime.js"),
-    );
-    for (const candidate of candidates) {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
-    }
-    return null;
-  }
 }
 
 export function defaultStateDir(): string {
@@ -549,6 +658,8 @@ export function emptyConnection(): RuntimeConnectionInfo {
   return {
     status: "not-started",
     sidecarPath: null,
+    compositionPath: null,
+    canonPath: null,
     pid: null,
     restarts: 0,
     lastError: null,
@@ -573,8 +684,4 @@ function toNovaError(error: unknown): NovaError {
 function describe(error: unknown): string {
   if (isNovaError(error)) return `${error.code}: ${error.message}`;
   return error instanceof Error ? error.message : String(error);
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
 }

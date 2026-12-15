@@ -18,6 +18,9 @@ import type {
   BackendInfo,
   Backlog,
   CommandOutcome,
+  E2eInfo,
+  E2eModelLoopResult,
+  E2eRuntimeInfo,
   ProjectInfo,
   ReviewDocument,
   ShellState,
@@ -25,8 +28,14 @@ import type {
 import type { EventType, NovaError, StreamFrame } from "../common/contracts";
 import type { TaskSnapshot } from "../common/view-model";
 import { ProjectStore } from "./project-store";
-import { AdeRuntimeHost } from "./runtime/host";
-import { ReviewService, RuntimeHostReviewSource, TestRuntimeReviewSource, FilesystemReviewSource } from "./review-service";
+import { AdeRuntimeHost, emptyConnection } from "./runtime/host";
+import {
+  ReviewService,
+  RuntimeHostReviewSource,
+  FilesystemReviewSource,
+  type MutationPayloadLookup,
+} from "./review-service";
+import { E2eControl } from "./e2e/control";
 
 export interface AdeConnectionSession extends AdeBackendService {
   wantsTask(taskId: string | null): boolean;
@@ -40,6 +49,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
   readonly projectStore: ProjectStore;
   protected readonly sessions = new Set<ConnectionSession>();
   protected readonly reviewService: ReviewService;
+  protected e2e: E2eControl | null = null;
   protected host: AdeRuntimeHost | null = null;
   protected hostStarting: Promise<void> | null = null;
   /**
@@ -52,15 +62,27 @@ export class AdeBackendServer implements BackendApplicationContribution {
   constructor() {
     this.projectStore = new ProjectStore();
     const project = this.projectStore.restoreLast();
+    this.e2e = E2eControl.create({
+      project: () => this.project,
+      host: () => this.host,
+      openProject: async root => {
+        const opened = this.projectStore.open(root);
+        await this.startHostUnlocked(opened);
+        this.notifyStateChanged();
+      },
+    });
     if (project !== null) {
       void this.serialize(() => this.startHostUnlocked(project));
+    } else if (this.e2e !== null && this.e2e.enabled) {
+      // A packaged E2E run starts with an empty userData; open the designated
+      // E2E project so the real sidecar is live before the surface is used.
+      void this.serialize(() => this.e2e!.ensureProject());
     }
-    const testRuntime = process.env.NOVAADE_TEST_RUNTIME === "1";
+    const mutationLookup: MutationPayloadLookup = toolCallId =>
+      this.lookupMutationRecord(toolCallId);
     this.reviewService = new ReviewService({
       sources: [
-        // A4 integration point: a real pre-image/blob reader goes here.
-        new RuntimeHostReviewSource(undefined),
-        ...(testRuntime ? [new TestRuntimeReviewSource()] : []),
+        new RuntimeHostReviewSource(mutationLookup),
         new FilesystemReviewSource(),
       ],
     });
@@ -100,21 +122,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
   }
 
   get connection() {
-    return (
-      this.host?.connectionInfo ?? {
-        status: "not-started" as const,
-        sidecarPath: null,
-        pid: null,
-        restarts: 0,
-        lastError: null,
-        lastExit: null,
-        contractVersion: null,
-        protocolVersion: null,
-        headSeq: null,
-        sessionId: null,
-        stderrTail: [],
-      }
-    );
+    return this.host?.connectionInfo ?? emptyConnection();
   }
 
   async getState(routeTaskId?: string): Promise<ShellState> {
@@ -205,39 +213,101 @@ export class AdeBackendServer implements BackendApplicationContribution {
     decision: "approve" | "deny",
     reason: string | null,
   ): Promise<CommandOutcome> {
+    return this.serialize(() => this.decideUnlocked(toolCallId, proposalHash, decision, reason, true));
+  }
+
+  async decideToolOnly(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
+    return this.serialize(() => this.decideUnlocked(toolCallId, proposalHash, decision, reason, false));
+  }
+
+  /**
+   * One durable decision. The UI path also issues exactly one execute for an
+   * approval; the E2E path stops at the decision so the separate execute
+   * command is exercised explicitly (A6 E2E-05).
+   */
+  protected async decideUnlocked(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+    executeAfterApproval: boolean,
+  ): Promise<CommandOutcome> {
+    const host = await this.ensureHostUnlocked();
+    if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+    const pending = host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId);
+    if (pending !== undefined && pending.proposalHash !== proposalHash) {
+      return localError(
+        "APPROVAL_MISMATCH",
+        "The approval does not match the exact proposal hash. Re-read the proposal.",
+      );
+    }
+    const runId = pending?.runId ?? host.snapshot().tools[toolCallId]?.runId ?? null;
+    if (runId === null) {
+      return localError("TOOL_NOT_APPROVED", "That proposal is no longer awaiting approval.");
+    }
+    const decisionOutcome = await host.command(
+      "command.tool.decide",
+      {
+        toolCallId,
+        proposalHash,
+        decision,
+        approvalId: null,
+        reason,
+      },
+      runId,
+    );
+    if (!decisionOutcome.ok) return decisionOutcome;
+    if (decision === "deny" || !executeAfterApproval) return decisionOutcome;
+    // Approval alone does not touch the filesystem. The host issues the
+    // explicit execute command for the same proposal hash; the runtime
+    // re-checks admission, hash and base before mutating.
+    return host.command("command.tool.execute", { toolCallId, proposalHash }, runId);
+  }
+
+  async executeTool(toolCallId: string, proposalHash: string): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
     return this.serialize(async () => {
       const host = await this.ensureHostUnlocked();
       if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
-      const pending = host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId);
-      if (pending === undefined) {
-        return localError("TOOL_NOT_APPROVED", "That proposal is no longer awaiting approval.");
+      const runId =
+        host.snapshot().tools[toolCallId]?.runId ??
+        host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId)?.runId ??
+        null;
+      if (runId === null) {
+        return localError("TOOL_NOT_FOUND", `Unknown tool call ${toolCallId}.`);
       }
-      if (pending.proposalHash !== proposalHash) {
+      return host.command("command.tool.execute", { toolCallId, proposalHash }, runId);
+    });
+  }
+
+  async proposeWrite(targetPath: string, content: string): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      const host = await this.ensureHostUnlocked();
+      const project = this.project;
+      if (host === null || project === null) {
+        return localError("INTERNAL_ERROR", "No runtime host is available.");
+      }
+      const runId = host.snapshot().currentRunId;
+      if (runId === null) return localError("RUN_NOT_FOUND", "Start a task before proposing a write.");
+      let baseContentHash: string;
+      try {
+        baseContentHash = this.e2e!.baseContentHash(project.root, targetPath);
+      } catch (error) {
         return localError(
-          "APPROVAL_MISMATCH",
-          "The approval does not match the exact proposal hash. Re-read the proposal.",
+          "INVALID_PARAMS",
+          error instanceof Error ? error.message : String(error),
         );
       }
-      const runId = pending.runId;
-      const decisionOutcome = await host.command(
-        "command.tool.decide",
-        {
-          toolCallId,
-          proposalHash,
-          decision,
-          approvalId: null,
-          reason,
-        },
-        runId,
-      );
-      if (!decisionOutcome.ok) return decisionOutcome;
-      if (decision === "deny") return decisionOutcome;
-      // Approval alone does not touch the filesystem. The host issues the
-      // explicit execute command for the same proposal hash; the runtime
-      // re-checks admission, hash and base before mutating.
       return host.command(
-        "command.tool.execute",
-        { toolCallId, proposalHash },
+        "command.tool.propose",
+        { toolName: "write", arguments: { path: targetPath, content, baseContentHash } },
         runId,
       );
     });
@@ -269,7 +339,76 @@ export class AdeBackendServer implements BackendApplicationContribution {
     });
   }
 
+  async getE2eInfo(): Promise<E2eInfo> {
+    return this.e2e?.info() ?? { enabled: false, build: false, root: null };
+  }
+
+  async getRuntimeInfo(): Promise<E2eRuntimeInfo> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      await this.ensureHostUnlocked();
+      return this.e2e!.runtimeInfo(process.pid);
+    });
+  }
+
+  async canonHead(): Promise<{ seq: number; sha256: string; path: string }> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      await this.ensureHostUnlocked();
+      return this.e2e!.canonHead();
+    });
+  }
+
+  async runModelLoop(mode?: "full" | "provider-cancel"): Promise<E2eModelLoopResult> {
+    this.assertE2eEnabled();
+    return this.e2e!.runModelLoop(mode);
+  }
+
+  protected assertE2eEnabled(): void {
+    if (this.e2e === null || !this.e2e.enabled) {
+      throw {
+        code: "INVALID_PARAMS",
+        message: "The E2E control surface is disabled in this application build.",
+        retryable: false,
+      } satisfies NovaError;
+    }
+  }
+
+  /**
+   * Exact durable payload pair for a write/edit tool call. This is the A4
+   * review input; it is never exposed to the renderer.
+   */
+  protected lookupMutationRecord(toolCallId: string): {
+    projectRoot: string;
+    blobDir: string;
+    started: unknown;
+    finished: unknown;
+  } | null {
+    const host = this.host;
+    const project = this.project;
+    if (host === null || project === null) return null;
+    const blobDir = host.blobDir;
+    if (blobDir === null) return null;
+    const events = host.snapshot().events;
+    let started: unknown = null;
+    let finished: unknown = null;
+    for (const event of events) {
+      if (event.type === "tool.started" && payloadToolCallId(event.payload) === toolCallId) {
+        started = event.payload;
+      } else if (
+        event.type === "tool.finished" &&
+        payloadToolCallId(event.payload) === toolCallId
+      ) {
+        finished = event.payload;
+      }
+    }
+    if (started === null || finished === null) return null;
+    return { projectRoot: project.root, blobDir, started, finished };
+  }
+
   async getReview(toolCallId: string): Promise<ReviewDocument> {
+    const loopDocument = this.e2e?.loopReviewDocument(toolCallId) ?? null;
+    if (loopDocument !== null) return loopDocument;
     const host = this.host;
     const project = this.project;
     if (host === null || project === null) {
@@ -375,6 +514,10 @@ export class AdeBackendServer implements BackendApplicationContribution {
       this.hostStarting = null;
     });
     await this.hostStarting;
+    logBackend(
+      `[novaade-ade] runtime-start status=${this.connection.status}` +
+        (this.connection.lastError === null ? "" : ` error=${this.connection.lastError}`),
+    );
     this.notifyStateChanged();
   }
 
@@ -550,6 +693,39 @@ class ConnectionSession implements AdeConnectionSession {
     return this.server.reconcileTool(toolCallId, resolution, decisionId, note);
   }
 
+  decideToolOnly(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome> {
+    return this.server.decideToolOnly(toolCallId, proposalHash, decision, reason);
+  }
+
+  executeTool(toolCallId: string, proposalHash: string): Promise<CommandOutcome> {
+    return this.server.executeTool(toolCallId, proposalHash);
+  }
+
+  proposeWrite(targetPath: string, content: string): Promise<CommandOutcome> {
+    return this.server.proposeWrite(targetPath, content);
+  }
+
+  getE2eInfo(): Promise<E2eInfo> {
+    return this.server.getE2eInfo();
+  }
+
+  getRuntimeInfo(): Promise<E2eRuntimeInfo> {
+    return this.server.getRuntimeInfo();
+  }
+
+  canonHead(): Promise<{ seq: number; sha256: string; path: string }> {
+    return this.server.canonHead();
+  }
+
+  runModelLoop(mode?: "full" | "provider-cancel"): Promise<E2eModelLoopResult> {
+    return this.server.runModelLoop(mode);
+  }
+
   getReview(toolCallId: string): Promise<ReviewDocument> {
     return this.server.getReview(toolCallId);
   }
@@ -610,6 +786,12 @@ function localError(code: NovaError["code"], message: string): CommandOutcome {
     commandId: null,
     error: { code, message, retryable: false },
   };
+}
+
+function payloadToolCallId(payload: unknown): string | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  const value = (payload as { toolCallId?: unknown }).toolCallId;
+  return typeof value === "string" ? value : null;
 }
 
 function emptySnapshot(projectId: string, taskId: string): TaskSnapshot {

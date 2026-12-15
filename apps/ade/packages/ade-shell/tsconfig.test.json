@@ -3,6 +3,12 @@
     "target": "ES2022",
     "module": "commonjs",
     "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@novaade/client-sdk": ["../../../../packages/client-sdk/dist/index.d.ts"],
+      "@novaade/execution": ["../../../../packages/execution/dist/src/index.d.ts"],
+      "@novaade/review": ["../../../../packages/review/dist/src/index.d.ts"]
+    },
     "lib": ["ES2022", "DOM"],
     "jsx": "react",
     "experimentalDecorators": true,

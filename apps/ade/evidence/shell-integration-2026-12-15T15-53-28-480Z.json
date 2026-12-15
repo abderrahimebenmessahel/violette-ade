@@ -1,0 +1,786 @@
+{
+  "generatedAt": "2026-12-15T15:54:22.834Z",
+  "scenarios": [
+    "launch",
+    "loop",
+    "loop-cancel",
+    "approval",
+    "sequential",
+    "cancel",
+    "stale",
+    "restart",
+    "sidecar",
+    "race",
+    "replay",
+    "terminal",
+    "normal"
+  ],
+  "checks": [
+    {
+      "scenario": "launch",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "launch",
+      "name": "authenticode NotSigned",
+      "ok": true,
+      "detail": "status=NotSigned"
+    },
+    {
+      "scenario": "launch",
+      "name": "window has a timeOrigin",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "runtime kind is composed",
+      "ok": true,
+      "detail": "composed"
+    },
+    {
+      "scenario": "launch",
+      "name": "contractVersion 2.0.0",
+      "ok": true,
+      "detail": "2.0.0"
+    },
+    {
+      "scenario": "launch",
+      "name": "sidecar pid is live",
+      "ok": true,
+      "detail": "pid=5332"
+    },
+    {
+      "scenario": "launch",
+      "name": "backend pid is live and distinct",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "tools are exactly read/write/edit",
+      "ok": true,
+      "detail": "read,write,edit"
+    },
+    {
+      "scenario": "launch",
+      "name": "durable events reached the shell",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "runtime lifecycle row present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "every event reports a numeric writer pid",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "scenario": "launch",
+      "name": "the shell backend is never the writer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "writer pid is the sidecar for every row",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "scenario": "launch",
+      "name": "sidecar is the packaged runtime-host artifact",
+      "ok": true,
+      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js"
+    },
+    {
+      "scenario": "launch",
+      "name": "composition is the packaged skeleton-composition artifact",
+      "ok": true,
+      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js"
+    },
+    {
+      "scenario": "launch",
+      "name": "canon path is outside the project root",
+      "ok": true,
+      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\\main.branch"
+    },
+    {
+      "scenario": "launch",
+      "name": "canon branch file exists",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "no test runtime in the package",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "scenario": "launch",
+      "name": "canonHead hashes the branch file",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "launch",
+      "name": "canon bytes",
+      "ok": true,
+      "detail": "781",
+      "informational": true
+    },
+    {
+      "scenario": "launch",
+      "name": "sidecar argv",
+      "ok": true,
+      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576",
+      "informational": true
+    },
+    {
+      "scenario": "launch",
+      "name": "sidecar argv carries --composition",
+      "ok": true,
+      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+    },
+    {
+      "scenario": "launch",
+      "name": "sidecar argv has no --provider",
+      "ok": true,
+      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+    },
+    {
+      "scenario": "launch",
+      "name": "sidecar argv has no --dir",
+      "ok": true,
+      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+    },
+    {
+      "scenario": "launch",
+      "name": "storage root is under Electron userData",
+      "ok": true,
+      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5"
+    },
+    {
+      "scenario": "launch",
+      "name": "storage root is outside the tool-confined project root",
+      "ok": true,
+      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5 vs D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root"
+    },
+    {
+      "scenario": "launch",
+      "name": "the composition argument is the packaged resource",
+      "ok": true,
+      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+    },
+    {
+      "scenario": "loop",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "loop",
+      "name": "loop mode is the real composition",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "composition name",
+      "ok": true,
+      "detail": "novaade-skeleton-composition"
+    },
+    {
+      "scenario": "loop",
+      "name": "provider is the deterministic local model",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "run completed",
+      "ok": true,
+      "detail": "completed"
+    },
+    {
+      "scenario": "loop",
+      "name": "a read tool ran",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "a write stopped for approval",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "exactly one mutation applied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "before text is the exact pre-image",
+      "ok": true,
+      "detail": "\"alpha\\nbeta\\n\""
+    },
+    {
+      "scenario": "loop",
+      "name": "after text is the exact post-image",
+      "ok": true,
+      "detail": "\"alpha\\nBETA\\ngamma\\n\""
+    },
+    {
+      "scenario": "loop",
+      "name": "a diff was produced",
+      "ok": true,
+      "detail": "recorded_patch"
+    },
+    {
+      "scenario": "loop",
+      "name": "directory sync reported honestly",
+      "ok": true,
+      "detail": "unsupported_platform"
+    },
+    {
+      "scenario": "loop",
+      "name": "run.completed is durable",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "tool lifecycle rows present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "event seq is contiguous",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "canon hash recorded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "Monaco diff opened from review data",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop",
+      "name": "loop events",
+      "ok": true,
+      "detail": "32",
+      "informational": true
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "loop cancelled while the provider turn was in flight",
+      "ok": true,
+      "detail": "{\"status\":\"cancelled\",\"notes\":[\"E2E-only path: real composition opened in the backend, not through the sidecar.\",\"cancel mode: loop=cancelled run.cancelled=1 terminalRows=1\"]}"
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "no tool was executed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "exactly one run.cancelled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "no run.completed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "no run.failed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "no mutation was applied",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "loop-cancel",
+      "name": "cancel notes",
+      "ok": true,
+      "detail": "E2E-only path: real composition opened in the backend, not through the sidecar. | cancel mode: loop=cancelled run.cancelled=1 terminalRows=1",
+      "informational": true
+    },
+    {
+      "scenario": "approval",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "approval",
+      "name": "run started",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "approval",
+      "name": "proposal awaits approval",
+      "ok": true,
+      "detail": "awaiting_approval"
+    },
+    {
+      "scenario": "approval",
+      "name": "UI approval path succeeded",
+      "ok": true,
+      "detail": "{\"ok\":true,\"status\":\"succeeded\",\"error\":null}"
+    },
+    {
+      "scenario": "approval",
+      "name": "a second execute is refused",
+      "ok": true,
+      "detail": "{\"status\":\"failed\",\"error\":{\"code\":\"TOOL_ALREADY_FINISHED\",\"message\":\"tool is already succeeded\",\"retryable\":false}}"
+    },
+    {
+      "scenario": "approval",
+      "name": "file contains exactly one write",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "approval",
+      "name": "exactly one tool.finished",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "approval",
+      "name": "exactly one durable approval",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "approval",
+      "name": "review source is the runtime host",
+      "ok": true,
+      "detail": "runtime-host"
+    },
+    {
+      "scenario": "approval",
+      "name": "review before text is the empty pre-image",
+      "ok": true,
+      "detail": "\"\""
+    },
+    {
+      "scenario": "approval",
+      "name": "review after text is exact",
+      "ok": true,
+      "detail": "\"written once\\n\""
+    },
+    {
+      "scenario": "approval",
+      "name": "review carries the pre-image ref",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "approval",
+      "name": "review reports content-hash verification",
+      "ok": true,
+      "detail": "content_hash"
+    },
+    {
+      "scenario": "approval",
+      "name": "Monaco diff opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sequential",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "sequential",
+      "name": "first run cancelled",
+      "ok": true,
+      "detail": "{\"ok\":true,\"result\":{\"stage\":\"idle\",\"seq\":6,\"replayed\":false}}"
+    },
+    {
+      "scenario": "sequential",
+      "name": "second run has a new runId",
+      "ok": true,
+      "detail": "104b0726-6f90-4fc8-b856-5d50028552bf vs e53f29be-9901-4f14-ad13-6944313c6a7d"
+    },
+    {
+      "scenario": "sequential",
+      "name": "two run.started rows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sequential",
+      "name": "seq is contiguous",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sequential",
+      "name": "no duplicate event ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "cancel",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "cancel",
+      "name": "cancel succeeded",
+      "ok": true,
+      "detail": "{\"ok\":true,\"result\":{\"stage\":\"idle\",\"seq\":6,\"replayed\":false}}"
+    },
+    {
+      "scenario": "cancel",
+      "name": "exactly one run.cancelled",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "cancel",
+      "name": "second cancel",
+      "ok": true,
+      "detail": "{\"ok\":true,\"result\":{\"stage\":\"idle\",\"seq\":8,\"replayed\":true}}",
+      "informational": true
+    },
+    {
+      "scenario": "stale",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "stale",
+      "name": "proposal awaits approval",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "stale",
+      "name": "execute reports a returned failure",
+      "ok": true,
+      "detail": "{\"ok\":true,\"status\":\"failed\",\"error\":{\"code\":\"STALE_BASE\",\"message\":\"file changed since the proposal was created\",\"retryable\":false,\"details\":{\"expected\":\"25718360e05d3c2d0963d1381e9dd4dae5fca789244ee4b9f861adcc0cc96218\",\"observed\":\"7ea0d98262e9676b070f8ce74f0af9ddb090c778c0c1958031fa19a6c5ce4292\"}}}"
+    },
+    {
+      "scenario": "stale",
+      "name": "external bytes are untouched",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "stale",
+      "name": "one tool.failed with no side effect",
+      "ok": true,
+      "detail": "[{\"seq\":13,\"eventId\":\"39172ec5-54d2-49d9-888f-e14564f7c871\",\"type\":\"tool.failed\",\"runId\":\"af789c94-0022-4f04-bfc3-20b863dbbf23\",\"writerPid\":25104,\"payload\":{\"toolCallId\":\"64134e94-7554-4618-8404-cfe7a2eb6afd\",\"commandId\":\"6e2b47b7-d5f2-4e1a-939e-d19c1968c827\",\"toolName\":\"write\",\"proposalHash\":\"386c77e514ce5a978475ec7a8d1e037990a05177aeffebe5fa9415a2f9216c18\",\"error\":{\"code\":\"STALE_BASE\",\"message\":\"file changed since the proposal was created\",\"retryable\":false,\"details\":{\"expected\":\"25718360e05d3c2d0963d1381e9dd4dae5fca789244ee4b9f861adcc0cc96218\",\"observed\":\"7ea0d98262e9676b070f8ce74f0af9ddb090c778c0c1958031fa19a6c5ce4292\"}},\"sideEffectPossible\":false,\"stage\":\"preflight\"}}]"
+    },
+    {
+      "scenario": "stale",
+      "name": "no tool.finished for the stale base",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "restart",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "restart",
+      "name": "backend restarted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "restart",
+      "name": "window was not reloaded",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "restart",
+      "name": "seq is contiguous after backend restart",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "restart",
+      "name": "runtime.restarted follows the killed backend",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "restart",
+      "name": "a new sidecar writer is live",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sidecar",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "sidecar",
+      "name": "sidecar restarted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sidecar",
+      "name": "no duplicate event ids",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sidecar",
+      "name": "seq is contiguous",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sidecar",
+      "name": "the restarted writer appended runtime.restarted",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "sidecar",
+      "name": "historical rows keep their original writer",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "scenario": "sidecar",
+      "name": "new rows belong to the recovered sidecar",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "scenario": "race",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "race",
+      "name": "proposal awaits approval",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "race",
+      "name": "both windows answered",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "race",
+      "name": "exactly one approval winner",
+      "ok": true,
+      "detail": "[{\"ok\":true},{\"ok\":false,\"error\":{\"code\":\"TOOL_NOT_APPROVED\",\"message\":\"tool is approved, not awaiting approval\",\"retryable\":false}}]"
+    },
+    {
+      "scenario": "race",
+      "name": "loser gets TOOL_NOT_APPROVED",
+      "ok": true,
+      "detail": "{\"ok\":false,\"error\":{\"code\":\"TOOL_NOT_APPROVED\",\"message\":\"tool is approved, not awaiting approval\",\"retryable\":false}}"
+    },
+    {
+      "scenario": "race",
+      "name": "one execute succeeds",
+      "ok": true,
+      "detail": "{\"status\":\"succeeded\",\"error\":null}"
+    },
+    {
+      "scenario": "race",
+      "name": "second execute refused",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "race",
+      "name": "exactly one mutation on disk",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "race",
+      "name": "one durable approval row",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "replay",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "replay",
+      "name": "transcript has rows",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "replay",
+      "name": "replay has at least the previous rows",
+      "ok": true,
+      "detail": "10 < 9"
+    },
+    {
+      "scenario": "replay",
+      "name": "replay preserves every event identity in order",
+      "ok": true,
+      "detail": "9/9"
+    },
+    {
+      "scenario": "replay",
+      "name": "seq is contiguous",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "replay",
+      "name": "contractVersion still 2.0.0",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "composed runtime is ready",
+      "ok": true,
+      "detail": "{\"ready\":true}"
+    },
+    {
+      "scenario": "terminal",
+      "name": "agent tools are read/write/edit",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "no agent bash tool",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "no agent shell tool",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "no agent terminal tool",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "no agent exec tool",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "no agent process tool",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "user terminal opened",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "terminal",
+      "name": "terminal exited 0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "scenario": "terminal",
+      "name": "terminal output is visible",
+      "ok": true,
+      "detail": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\rimob>echo novaade-e2e-marker & echo"
+    },
+    {
+      "scenario": "terminal",
+      "name": "the terminal is not a runtime event source",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "normal",
+      "name": "normal build ships no test runtime",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "scenario": "normal",
+      "name": "a normal build never exposes window.__novaadeE2E",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "normal",
+      "name": "the normal path starts the real runtime",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "scenario": "normal",
+      "name": "no --provider on the sidecar command line",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "totals": {
+    "checks": 121,
+    "passed": 121,
+    "failed": 0
+  }
+}

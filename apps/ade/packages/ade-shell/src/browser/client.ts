@@ -107,6 +107,14 @@ export class AdeRuntimeClient implements AdeFrontendClient {
     return this.stateInternal;
   }
 
+  /**
+   * The typed backend proxy. Used by the E2E-only control surface; the normal
+   * UI keeps going through the typed client methods above.
+   */
+  get backend(): RpcProxy<AdeBackendService> {
+    return this.service;
+  }
+
   get project(): ProjectInfo | null {
     return this.stateInternal?.project ?? null;
   }

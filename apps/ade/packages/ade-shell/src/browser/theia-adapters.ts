@@ -100,6 +100,71 @@ export class TheiaTerminalAdapter {
     await terminal.start();
     await this.terminals.open(terminal);
   }
+
+  /**
+   * E2E-only: run one command in a dedicated user terminal and read its output.
+   *
+   * The shell is pinned (`cmd.exe` on Windows, `/bin/bash` elsewhere) so the
+   * exit-status syntax is unambiguous. This is still the ordinary user
+   * terminal service — no agent tool gained a shell. The captured text is a
+   * test projection, not a runtime event.
+   */
+  async runAndCapture(command: string): Promise<{ output: string; exitCode: number }> {
+    const windows = isWindows();
+    const terminal = await this.terminals.newTerminal({
+      title: "NOVAADE E2E Terminal",
+      shellPath: windows ? "cmd.exe" : "/bin/bash",
+      destroyTermOnClose: true,
+    });
+    await terminal.start();
+    await this.terminals.open(terminal);
+
+    const marker = `__NOVAADE_EXIT_${Date.now().toString(36)}_`;
+    const wrapped = windows
+      ? `${command} & echo ${marker}%ERRORLEVEL%`
+      : `${command}; echo ${marker}$?`;
+    let captured = "";
+    const subscription = terminal.onOutput(text => {
+      captured += text;
+    });
+    terminal.sendText(`${wrapped}\r`);
+
+    const deadline = Date.now() + 30_000;
+    let exitCode = -1;
+    const pattern = new RegExp(`${marker}\\s*(-?\\d+)`);
+    while (Date.now() < deadline) {
+      const match = captured.match(pattern);
+      if (match !== null) {
+        exitCode = Number(match[1]);
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    try {
+      subscription.dispose();
+    } catch {
+      // The terminal may already be gone.
+    }
+
+    const text = stripAnsi(captured);
+    const markerIndex = text.indexOf(marker);
+    let output = markerIndex >= 0 ? text.slice(0, markerIndex) : text;
+    // Remove the echoed command line and the prompt glyphs around it.
+    output = output.split(wrapped).join("");
+    output = output.replace(/\r/g, "");
+    return { output: output.trim(), exitCode };
+  }
+}
+
+function isWindows(): boolean {
+  return typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+}
+
+function stripAnsi(text: string): string {
+  return text
+    .replace(/\u001b\][^\u0007]*\u0007/g, "")
+    .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "")
+    .replace(/\u001b[()][A-Za-z0-9]/g, "");
 }
 
 function extensionOf(targetPath: string): string {
