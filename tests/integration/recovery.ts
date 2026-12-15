@@ -100,8 +100,6 @@ export const recoveryCases: VerificationCase[] = [
     requirement: `${REQUIREMENT} — REC-14 terminal-run reconciliation (frozen partial row)`,
     invariants: ["REC-14", "REC-15", "RUN-11"],
     closes: ["REC-14"],
-    // Documented contract issue; see the case reason and CONTRACT_ISSUE-2.
-    blockingNotRun: false,
     requires: { targetCapabilities: ["crashInjection"] },
     async run(ctx) {
       let system = await ctx.target.create({
@@ -133,27 +131,15 @@ export const recoveryCases: VerificationCase[] = [
         assert.equal(system.runState(), "cancelled", "run 1 is terminal");
         assert.deepEqual([...system.unresolvedToolCallIds()], [proposal.toolCallId]);
 
-        // No active run exists. REC-14 prose says this reconciliation remains
-        // available; the frozen admitCommand() rejects all commands from a
-        // terminal run with RUN_TERMINAL. Report NOT_RUN (blocked) with the
-        // reproduction instead of forcing either reading.
-        let reconciled;
-        try {
-          reconciled = await system.reconcile({
-            toolCallId: proposal.toolCallId,
-            resolution: "not_applied",
-            decisionId: "A6-INT-12-user-decision",
-          });
-        } catch (error) {
-          const code = (error as { code?: string } | null)?.code;
-          if (code === "RUN_TERMINAL") {
-            const { CaseNotRun } = await import("@novaade/verification");
-            throw new CaseNotRun(
-              "CONTRACT_ISSUE: REC-14 says a terminal run's tool remains reconcilable while the task has unresolved outcomes, but frozen admitCommand() rejects command.tool.reconcile from a terminal run with RUN_TERMINAL when no later run is active. The later-active-run case is covered by unresolved-survives-cancel; this uncovered half cannot pass without a contract change. Reproduced by cancelling the blocked run and reconciling its tool.",
-            );
-          }
-          throw error;
-        }
+        // REC-14 (erratum 2.0.1): the owning run is terminal and no later run
+        // is active, yet the task still carries the unresolved mutation. The
+        // reconciliation is a task-safety operation and must be admitted; it
+        // reopens no run and leaves the terminal run record immutable.
+        const reconciled = await system.reconcile({
+          toolCallId: proposal.toolCallId,
+          resolution: "not_applied",
+          decisionId: "A6-INT-12-user-decision",
+        });
         assert.equal(reconciled.mode, "user_decision");
         assert.equal(system.toolState(proposal.toolCallId), "reconciled_not_applied");
         assert.deepEqual([...system.unresolvedToolCallIds()], []);

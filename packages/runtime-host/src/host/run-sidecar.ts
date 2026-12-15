@@ -19,15 +19,21 @@ export interface RunSidecarHostOptions {
  */
 export async function runSidecarHost(options: RunSidecarHostOptions): Promise<void> {
   const runtime = await options.composition.open(options.config);
+  const server = new SidecarServer(runtime, options.input, options.output, {
+    maxFrameBytes: options.config.maxFrameBytes,
+  });
+  // Ephemeral frames are forwarded over the existing notification; durable
+  // delivery is untouched. A missing producer is normal.
+  const unsubscribe = runtime.streams?.subscribe((frame) => {
+    server.publishStreamFrame(frame);
+  });
   try {
-    const server = new SidecarServer(runtime, options.input, options.output, {
-      maxFrameBytes: options.config.maxFrameBytes,
-    });
     await server.start();
     await server.stopped;
     // `stop()` is idempotent; this also covers an input stream that ended.
     await server.stop();
   } finally {
+    unsubscribe?.();
     await runtime.dispose();
   }
 }

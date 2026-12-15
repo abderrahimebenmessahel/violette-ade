@@ -9,6 +9,7 @@ import type {
   RpcMessage,
   RpcRequest,
   RunState,
+  StreamFrame,
 } from "@novaade/contracts";
 import {
   CONTRACT_VERSION,
@@ -33,6 +34,8 @@ const SUBSCRIPTION_ENDED = "novaade/subscription_ended";
 
 const DEFAULT_MAX_FRAME_BYTES = 1024 * 1024;
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 1024;
+/** Bounded ephemeral frame queue. Durable delivery has its own bound. */
+const MAX_STREAM_QUEUE = 256;
 
 export interface SidecarServerOptions {
   maxFrameBytes?: number;
@@ -97,6 +100,10 @@ export class SidecarServer {
   private readonly subscriptions = new Map<string, Subscription>();
   private readonly inFlight = new Set<Promise<void>>();
   private readonly pumps = new Set<Promise<void>>();
+  private readonly streamQueue: StreamFrame[] = [];
+  private readonly maxStreamQueue = MAX_STREAM_QUEUE;
+  private streamPump: Promise<void> = Promise.resolve();
+  private droppedStreamFrames = 0;
   private running = false;
   private stopping = false;
   private stopResolve!: () => void;
@@ -154,6 +161,39 @@ export class SidecarServer {
     });
   }
 
+  /**
+   * Queue one ephemeral StreamFrame on the existing `novaade/event`
+   * notification. Frames carry `durable: false`, have no durable seq, and are
+   * never replayed. The queue is bounded: overflow drops frames rather than
+   * growing memory, and the durable provider.message_completed event remains
+   * the completion fallback. This never awaits the pipe and never pauses it.
+   */
+  publishStreamFrame(frame: StreamFrame): void {
+    if (!this.running || this.stopping) return;
+    if (this.streamQueue.length >= this.maxStreamQueue) {
+      this.droppedStreamFrames += 1;
+      return;
+    }
+    this.streamQueue.push(frame);
+    this.streamPump = this.streamPump
+      .then(() => this.flushStreamFrames())
+      .catch(() => undefined);
+  }
+
+  private async flushStreamFrames(): Promise<void> {
+    while (this.streamQueue.length > 0) {
+      const frame = this.streamQueue.shift();
+      if (frame === undefined) return;
+      await this.writer
+        .write({
+          jsonrpc: "2.0",
+          method: "novaade/event",
+          params: { subscriptionId: null, event: frame },
+        } as unknown as RpcMessage)
+        .catch(() => undefined);
+    }
+  }
+
   async stop(): Promise<void> {
     if (this.stopping) return this.stopped;
     this.stopping = true;
@@ -163,6 +203,7 @@ export class SidecarServer {
       this.endSubscription(subscription);
     }
     this.subscriptions.clear();
+    this.streamQueue.length = 0;
 
     // Subscriptions were ended above; their pumps unblock on the next frame
     // boundary or writer failure. Wait for them and for in-flight handlers
@@ -308,7 +349,7 @@ export class SidecarServer {
       case "command.run.cancel": {
         const payload: unknown = envelope.payload;
         return this.runtime.core.cancel({
-          reason: requireNullableString(payload, "reason"),
+          reason: optionalNullableString(payload, "reason"),
           commandId,
         });
       }
@@ -338,8 +379,8 @@ export class SidecarServer {
           toolCallId: requireString(payload, "toolCallId"),
           proposalHash: requireSha(payload, "proposalHash"),
           decision,
-          approvalId: requireNullableString(payload, "approvalId"),
-          reason: requireNullableString(payload, "reason"),
+          approvalId: optionalNullableString(payload, "approvalId"),
+          reason: optionalNullableString(payload, "reason"),
           commandId,
         });
       }
@@ -361,7 +402,7 @@ export class SidecarServer {
           toolCallId: requireString(payload, "toolCallId"),
           resolution,
           decisionId: requireString(payload, "decisionId"),
-          note: requireNullableString(payload, "note"),
+          note: optionalNullableString(payload, "note"),
           commandId,
         });
       }
@@ -564,6 +605,12 @@ function requireNullableString(payload: unknown, name: string): string | null {
     throw invalidParams(`${name} must be a string or null`, { field: name });
   }
   return value;
+}
+
+/** A frozen optional field: absent means null, never an invalid value. */
+function optionalNullableString(payload: unknown, name: string): string | null {
+  if (field(payload, name) === undefined) return null;
+  return requireNullableString(payload, name);
 }
 
 function requireSha(payload: unknown, name: string): string {

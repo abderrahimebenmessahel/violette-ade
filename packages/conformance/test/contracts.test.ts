@@ -144,6 +144,51 @@ test("admission policy blocks mutating work but keeps reads and reconciliation a
   });
   assert.equal(terminal.ok, false);
   if (!terminal.ok) assert.equal(terminal.error.code, "RUN_TERMINAL");
+
+  // REC-14, erratum 2.0.1: reconciliation is admitted as a task-safety
+  // operation while the task has unresolved outcomes, even when the owning run
+  // is terminal and nothing later is active. It reopens no run; once the task
+  // set is empty the terminal gate applies again.
+  for (const terminalState of ["cancelled", "completed", "failed"] as const) {
+    assert.equal(
+      admitCommand({
+        commandType: "command.tool.reconcile",
+        runState: terminalState,
+        unresolvedOutcomes: 1,
+      }).ok,
+      true,
+      `reconcile must be admitted from terminal state ${terminalState}`,
+    );
+    const noLongerUnresolved = admitCommand({
+      commandType: "command.tool.reconcile",
+      runState: terminalState,
+      unresolvedOutcomes: 0,
+    });
+    assert.equal(noLongerUnresolved.ok, false);
+    if (!noLongerUnresolved.ok) assert.equal(noLongerUnresolved.error.code, "RUN_TERMINAL");
+  }
+  assert.equal(
+    admitCommand({
+      commandType: "command.tool.reconcile",
+      runState: "idle",
+      unresolvedOutcomes: 1,
+    }).ok,
+    true,
+    "reconcile must be admitted when no run is active but the task is unresolved",
+  );
+  // The exception is reconciliation only: a terminal run still refuses reads,
+  // proposals, approvals, execution, and task starts.
+  for (const commandType of [
+    "command.tool.propose",
+    "command.tool.decide",
+    "command.tool.execute",
+    "command.task.start",
+    "command.session.note",
+  ] as const) {
+    const refused = admitCommand({ commandType, runState: "cancelled", unresolvedOutcomes: 1, toolName: "read" });
+    assert.equal(refused.ok, false, `${commandType} must stay refused from a terminal run`);
+    if (!refused.ok) assert.equal(refused.error.code, "RUN_TERMINAL");
+  }
 });
 
 test("token estimation is deterministic and advisory; bytes are enforced", () => {

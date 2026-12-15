@@ -251,6 +251,17 @@ function reject(code: NovaErrorCode, message: string): AdmissionResult {
 export function admitCommand(input: CommandAdmission): AdmissionResult {
   const { commandType, runState } = input;
 
+  // REC-14, erratum 2.0.1. Reconciliation is a task-scoped safety operation,
+  // not a reopening of the run. It stays available while the task has
+  // unresolved outcomes, including when the owning run is terminal and no
+  // later run is active. It never mutates a file and appends no run
+  // transition, so it is admitted before the run-state gates below. When the
+  // task has no unresolved outcome the handler rejects the command; admission
+  // does not invent work.
+  if (commandType === "command.tool.reconcile" && input.unresolvedOutcomes > 0) {
+    return { ok: true };
+  }
+
   if (runState === "idle") {
     return commandType === "command.task.start"
       ? { ok: true }

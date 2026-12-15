@@ -10,6 +10,7 @@ import type {
   RpcErrorResponse,
   RpcMessage,
   RunState,
+  StreamFrame,
   ToolArguments,
   ToolName,
 } from "@novaade/contracts";
@@ -129,6 +130,7 @@ export class SidecarClient {
   private readonly terminals = new Map<string, EventEnvelope>();
   private readonly terminalWaiters: TerminalWaiter[] = [];
   private readonly protocolErrors: NovaError[] = [];
+  private readonly streamListeners = new Set<(frame: StreamFrame) => void>();
   private initialized: InitializeResult | null = null;
   private activeRunId: string | null = null;
   private nextId = 1;
@@ -386,6 +388,14 @@ export class SidecarClient {
   }
 
   // --------------------------------------------------------- subscriptions
+
+  /** Subscribe to ephemeral StreamFrames. Durable events never arrive here. */
+  onStream(listener: (frame: StreamFrame) => void): () => void {
+    this.streamListeners.add(listener);
+    return () => {
+      this.streamListeners.delete(listener);
+    };
+  }
 
   async subscribe(
     afterSeq = -1,
@@ -745,6 +755,18 @@ export class SidecarClient {
         const record = asRecord(params);
         const subscriptionId = record?.["subscriptionId"];
         const event = record?.["event"];
+        // Ephemeral frames share the notification but never the durable path:
+        // no seq, no subscription, no replay.
+        if (isStreamFrame(event)) {
+          for (const listener of this.streamListeners) {
+            try {
+              listener(event);
+            } catch {
+              // A listener cannot break the protocol reader.
+            }
+          }
+          return;
+        }
         if (typeof subscriptionId !== "string" || !isEventEnvelopeShape(event)) return;
         this.observeEvent(event);
         const subscription = this.active.get(subscriptionId);
@@ -943,5 +965,22 @@ function toNovaError(error: unknown): NovaError {
   return novaError(
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
+  );
+}
+
+const STREAM_FRAME_TYPES = new Set(["provider.delta", "provider.tool_call", "tool.progress"]);
+
+/** Shape guard for an ephemeral StreamFrame (no durable seq). */
+export function isStreamFrame(value: unknown): value is StreamFrame {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    record["durable"] === false &&
+    typeof record["schemaVersion"] === "string" &&
+    typeof record["frameId"] === "string" &&
+    typeof record["streamId"] === "string" &&
+    Number.isSafeInteger(record["frameSeq"]) &&
+    typeof record["type"] === "string" &&
+    STREAM_FRAME_TYPES.has(record["type"] as string)
   );
 }

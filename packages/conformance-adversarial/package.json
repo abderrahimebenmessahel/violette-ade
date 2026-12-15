@@ -5,7 +5,7 @@
   "description": "Adversarial conformance tests for the NOVAADE contracts 2.0.0. Review artefact, not production code.",
   "type": "module",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "test": "npm run typecheck && node --test \"test/**/*.test.ts\"",

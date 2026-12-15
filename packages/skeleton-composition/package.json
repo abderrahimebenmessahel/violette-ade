@@ -1,0 +1,49 @@
+{
+  "name": "@novaade/skeleton-composition",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The real walking-skeleton composition: A1 runtime core, A2 Canon/Compile/Blob, A3 host transport, and A4 execution wired into one runtime, plus the A6 conformance target.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./a6": {
+      "types": "./dist/a6/index.d.ts",
+      "default": "./dist/a6/index.js"
+    }
+  },
+  "bin": {
+    "novaade-runtime-composition": "./dist/index.js"
+  },
+  "novaade": {
+    "walkingSkeletonComposition": "./dist/a6/index.js"
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "npm run build && node --test \"test/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@novaade/blob-store": "file:../blob-store",
+    "@novaade/canon": "file:../canon",
+    "@novaade/compile": "file:../compile",
+    "@novaade/contracts": "file:../contracts",
+    "@novaade/execution": "file:../execution",
+    "@novaade/review": "file:../review",
+    "@novaade/runtime-core": "file:../runtime-core",
+    "@novaade/runtime-host": "file:../runtime-host"
+  },
+  "devDependencies": {
+    "@novaade/conformance": "file:../conformance",
+    "@novaade/verification": "file:../verification",
+    "@types/node": "22.20.8",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

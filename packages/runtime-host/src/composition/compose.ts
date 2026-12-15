@@ -85,6 +85,7 @@ export function composeRuntime(
 
         const compile = factories.compile.create();
         const tools = factories.tools.create({
+          scope: config.scope,
           projectRoot: config.projectRoot,
           blobs: hostBlobs,
           transport: hostTransport,

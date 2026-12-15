@@ -10,6 +10,7 @@ import type {
   ProviderConfig,
   RunState,
   SecretRef,
+  StreamFrame,
   ToolGateway,
   ToolName,
 } from "@novaade/contracts";
@@ -118,6 +119,7 @@ export interface CompileFactory {
 }
 
 export interface ToolGatewayFactoryOptions {
+  scope: RuntimeScope;
   projectRoot: string;
   blobs: BlobStorePort;
   /** Append/publish through the host transport, never directly to Canon. */
@@ -251,12 +253,23 @@ export interface SecretSource {
   read(handle: string): Promise<string | null>;
 }
 
+/**
+ * Ephemeral stream source. Frames are delivered over the existing
+ * `novaade/event` notification with `event.durable: false`, have no durable
+ * seq, and are never replayed. A producer is optional.
+ */
+export interface StreamSource {
+  subscribe(listener: (frame: StreamFrame) => void): () => void;
+}
+
 /** The host view used by the JSON-RPC server. */
 export interface HostedRuntime {
   readonly scope: RuntimeScope;
   readonly core: RuntimeCore;
   readonly transport: EventTransport;
   readonly startup: RuntimeCoreInitResult;
+  /** Optional ephemeral StreamFrame producer. */
+  readonly streams?: StreamSource;
 }
 
 export interface OpenRuntime extends HostedRuntime {
