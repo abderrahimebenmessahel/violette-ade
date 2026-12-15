@@ -1,0 +1,29 @@
+{
+  "name": "@novaade/review",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVAADE mutation review data: exact pre-image retrieval, before/after diffs, mutation metadata, and undo expressed through the normal write proposal flow.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test \"dist/test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@novaade/contracts": "file:../contracts",
+    "@novaade/execution": "file:../execution"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}
