@@ -204,6 +204,31 @@ The profile distinguishes, with recorded rules rather than a blanket allowlist:
 Exclusions: `apps/ade/packages/ade-shell/test`, `apps/ade/evidence`,
 `apps/ade/package-lock.json` — all with reasons.
 
+The required distinctions are explicit in the result, not implicit in a
+blanket allowlist:
+
+- **Theia backend/loopback and renderer access:** renderer/backend messaging is
+  imported from Theia (`@theia/core/.../ws-connection-source`, messaging
+  proxies); the shell source contains no literal `fetch`/`WebSocket` call and
+  no non-loopback endpoint. A non-loopback URL in shell source is a hard
+  finding; the only exception is the documented Electron headers URL in the
+  native rebuild script, recorded as `native-toolchain-download`.
+- **Explicit provider networking:** the shell performs none. Provider identity,
+  model, `baseUrl`, `SecretRef` and `networkEnabled` travel as explicit sidecar
+  argv; any shell-side provider egress would be flagged as an undeclared
+  endpoint.
+- **Runtime resources:** the packaged runtime resource is checked by the
+  artifact profile (`resources/runtime/novaade-runtime.js`); the source profile
+  records the absolute-only `NOVAADE_RUNTIME_SIDECAR` override.
+- **E2E-only surfaces and fixtures:** the `test-runtime` double, the packaged
+  smoke driver, `NOVAADE_TEST_*`/`NOVAADE_E2E` switches and the
+  `test-resources/test-runtime` packaging entry are each recorded by rule; a
+  `test-runtime` path referenced from `ade-shell/src` is a hard finding.
+- **Native addon provenance:** `drivelist`, `native-keymap`, `keytar`,
+  `node-pty` and `@theia/ffmpeg` are declared Theia/Electron dependencies,
+  rebuilt from source by `prepare:native` with an explicit Electron headers
+  URL; no `Module._load` patch, fake binary or prebuilt fallback is accepted.
+
 Still hard failures in the shell profile: credential env reads, `shell: true`,
 non-loopback endpoints outside the documented native-toolchain download,
 reference/vendor imports, shim markers outside comments/guard tables, and any
