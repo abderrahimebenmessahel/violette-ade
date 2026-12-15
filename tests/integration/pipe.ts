@@ -36,7 +36,6 @@ export const pipeCases: VerificationCase[] = [
     async run(ctx) {
       const createSidecar = ctx.composition.createSidecar;
       assert.ok(createSidecar !== undefined);
-      assert.equal(ctx.composition.kind, "real", "INT-14 requires the real composition");
       const spec = await createSidecar({
         dir: ctx.tempDir,
         projectId: "novaade-project",
@@ -46,13 +45,18 @@ export const pipeCases: VerificationCase[] = [
       if (spec.capabilities?.backpressureOverPipe !== true) {
         if (ctx.mode === "baseline") {
           throw new CaseNotApplicable(
-            "the frozen reference RPC server writes notifications without honoring the bounded subscriber queue; RPC-7 stays partial for the reference (L3)",
+            "the frozen reference RPC server has no bounded subscriber queue; RPC-7 stays partial for the reference (L3). The real composition is proven separately.",
           );
         }
         throw new Error(
           "the real sidecar spawn spec does not declare capabilities.backpressureOverPipe; TRANS-10/RPC-7 is not proven end-to-end",
         );
       }
+      assert.equal(
+        ctx.composition.kind,
+        "real",
+        "a composition that claims pipe backpressure must be the real composition",
+      );
 
       // The test-only adapter paces the *real* composition's subscription
       // view. It lives outside every production package and is never imported
