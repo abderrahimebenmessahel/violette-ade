@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-16T04:11:29.753Z",
+  "measurements": [
+    {
+      "id": "PERF-STARTUP-VERIFICATION",
+      "mode": "real",
+      "measuredAt": "2026-12-16T04:11:28.357Z",
+      "values": {
+        "branchBytes": 542704,
+        "rows": 605,
+        "appendMs": 2326,
+        "reopenMs": 32,
+        "reportedCostBytes": 543569,
+        "reportedCostRows": 606,
+        "reportedCostDurationMs": 41
+      },
+      "budget": null,
+      "note": "Measured after appending 200 session-summary rows to a fresh branch. No budget is asserted: the frozen contract establishes no performance target."
+    },
+    {
+      "id": "PERF-COMPILE",
+      "mode": "real",
+      "measuredAt": "2026-12-16T04:11:28.405Z",
+      "values": {
+        "compileMs": 28,
+        "promptBytes": 467,
+        "promptBytesReported": 467,
+        "estimatedTokens": 117,
+        "rows": 606,
+        "resultHash": "86addb5adf8d16181a53ad93c785f10e70b48cc2250027fa82ba4325faff121a"
+      },
+      "budget": null,
+      "note": "Pure Compile over the attested snapshot. No budget is asserted: the frozen contract establishes no performance target."
+    },
+    {
+      "id": "PERF-SIDECAR-MEMORY",
+      "mode": "real",
+      "measuredAt": "2026-12-16T04:11:29.603Z",
+      "values": {
+        "pid": 31656,
+        "workingSetBytes": 51429376,
+        "measuredAfterMs": 750,
+        "referenceFakes": false
+      },
+      "budget": null,
+      "note": "Resident set after initialize. No budget is asserted: the frozen contract establishes no performance target."
+    },
+    {
+      "id": "PERF-RECOVERY",
+      "mode": "real",
+      "measuredAt": "2026-12-16T04:11:29.752Z",
+      "values": {
+        "recoveryMs": 41,
+        "runState": "running",
+        "unresolved": 0
+      },
+      "budget": null,
+      "note": "Measured from crash observation to an initialized recovery system. No budget is asserted: the frozen contract establishes no performance target."
+    }
+  ]
+}

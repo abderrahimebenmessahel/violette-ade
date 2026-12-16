@@ -1,0 +1,446 @@
+{
+  "test": "G1-G2-G5-packaged-unsigned-windows-app",
+  "runId": "2026-12-11T16-03-23-693Z",
+  "startedAt": "2026-12-11T16:03:23.695Z",
+  "exe": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\Nova ADE Desktop Gate.exe",
+  "checks": {
+    "packagedSelfTestPassed": true,
+    "windowAndConsole": true,
+    "alphaRunCompleted": true,
+    "monacoDiffRendered": true,
+    "betaIsolation": true,
+    "theiaTerminalInPackagedApp": true,
+    "nodePtyInPackagedApp": true,
+    "nativeModulesInPackagedApp": true,
+    "journalActiveInPackagedApp": true,
+    "unsigned": true
+  },
+  "metrics": {
+    "packagedPid": 25088,
+    "launchToResultMs": 25413,
+    "processes": {
+      "count": 6,
+      "workingSetBytes": 1039572992,
+      "privateBytes": 857145344
+    },
+    "screenshot": {
+      "exitCode": 0,
+      "stderr": ""
+    },
+    "packageBytes": 583896275,
+    "appAsarBytes": 193641251,
+    "exeSha256": "cc86eeb969f04ef42310cc5cacf4af7d328ef9a9f2be681381e8bf10f6effeed",
+    "nativeBinaries": [
+      {
+        "file": "resources/app.asar.unpacked/node_modules/drivelist/build/Release/drivelist.node",
+        "exists": true,
+        "bytes": 88064,
+        "peMagic": true,
+        "sha256": "2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/native-keymap/build/Release/keymapping.node",
+        "exists": true,
+        "bytes": 46080,
+        "peMagic": true,
+        "sha256": "4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node",
+        "exists": true,
+        "bytes": 707584,
+        "peMagic": true,
+        "sha256": "90e35de89ab5e5f9290e4ff1bbadcf221a82b2aa0d9b922187dc980adff3c831"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/node-pty/prebuilds/win32-x64/conpty.node",
+        "exists": true,
+        "bytes": 312320,
+        "peMagic": true,
+        "sha256": "2d1fb89aa74b692ad026807e78f90d970ef4e4b5b4b0254f94854f0f3f442306"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/@theia/ffmpeg/build/Release/ffmpeg.node",
+        "exists": true,
+        "bytes": 16384,
+        "peMagic": true,
+        "sha256": "84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f"
+      }
+    ],
+    "selftestDurationMs": 20354
+  },
+  "selftest": {
+    "startedAt": 1797005009086,
+    "durationMs": 20354,
+    "passed": true,
+    "checks": {
+      "console-opened": true,
+      "alpha-run-started": true,
+      "approval-visible": true,
+      "alpha-completed": true,
+      "transcript-rendered": true,
+      "diff-rendered": true,
+      "beta-cancelled": true,
+      "beta-transcript-isolated": true,
+      "terminal-opened": true,
+      "terminal-ui-probe": true,
+      "pty-probe-ok": true,
+      "native-required-loaded": true,
+      "native-ffmpeg-resolved": true,
+      "gate-info-has-journal": true
+    },
+    "steps": [
+      {
+        "name": "trust-workspace",
+        "ok": true
+      },
+      {
+        "name": "open-console",
+        "ok": true
+      },
+      {
+        "name": "select-alpha",
+        "ok": true
+      },
+      {
+        "name": "start-alpha",
+        "ok": true
+      },
+      {
+        "name": "approval-visible",
+        "ok": true
+      },
+      {
+        "name": "approve-alpha",
+        "ok": true
+      },
+      {
+        "name": "transcript-rendered",
+        "ok": true
+      },
+      {
+        "name": "open-diff",
+        "ok": true
+      },
+      {
+        "name": "start-and-cancel-beta",
+        "ok": true
+      },
+      {
+        "name": "beta-transcript-isolation",
+        "ok": true
+      },
+      {
+        "name": "switch-back-alpha",
+        "ok": true
+      },
+      {
+        "name": "open-terminal-ui",
+        "ok": true
+      },
+      {
+        "name": "terminal-ui-detail",
+        "ok": true,
+        "detail": "[{\"name\":\"create-terminal\",\"ok\":true,\"detail\":\"terminal id 1446134527\"},{\"name\":\"command-output\",\"ok\":true,\"detail\":\"Microsoft Windows [version 10.0.26300.10251]\\n(c) Microsoft Corporation. Tous droits réservés.\\n\\nC:\\\\Users\\\\rimob>echo THEIA_UI_OK\\nTHEIA_UI_OK\\n\\nC:\\\\Users\\\\rimob>\\n\\n\\n\"},{\"name\":\"close-terminal\",\"ok\":true},{\"name\":\"reopen-terminal\",\"ok\":true,\"detail\":\"terminal id 749489989\"},{\"name\":\"reopened-command-output\",\"ok\":true,\"detail\":\"Microsoft Windows [version 10.0.26300.10251]\\n(c) Microsoft Corporation. Tous droits réservés.\\n\\nC:\\\\Users\\\\rimob>echo THEIA_REOPEN_OK\\nTHEIA_REOPEN_OK\\n\\nC:\\\\Users\\\\rimob>\\n\\n\\n\"}]"
+      },
+      {
+        "name": "terminal-ui-probe",
+        "ok": true
+      },
+      {
+        "name": "node-pty-probe",
+        "ok": true
+      },
+      {
+        "name": "native-module-probe",
+        "ok": true
+      },
+      {
+        "name": "gate-info",
+        "ok": true
+      }
+    ],
+    "gateInfo": {
+      "serverPid": 24960,
+      "bootId": "4b9ad7ef-ffb7-4c6e-b02c-ec41fe062e9d",
+      "startedAt": 1797005006690,
+      "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\packaged-2026-12-11T16-03-23-693Z\\events.jsonl",
+      "journalEvents": 12,
+      "port": 50767,
+      "selftest": true,
+      "versions": {
+        "node": "24.22.3",
+        "electron": "45.4.1",
+        "modules": "150",
+        "napi": "10",
+        "v8": "15.6.75.57-electron.c2a1644ee688c616",
+        "platform": "win32",
+        "arch": "x64"
+      }
+    },
+    "native": {
+      "collectedAt": 1797005029437,
+      "platform": "win32",
+      "arch": "x64",
+      "versions": {
+        "node": "24.22.3",
+        "electron": "45.4.1",
+        "modules": "150",
+        "napi": "10",
+        "v8": "15.6.75.57-electron.c2a1644ee688c616",
+        "chrome": "156.0.8078.100",
+        "platform": "win32",
+        "arch": "x64"
+      },
+      "modules": [
+        {
+          "name": "node-pty",
+          "resolvedVersion": "1.2.0-beta.12",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\node-pty\\lib\\index.js",
+          "loaded": true,
+          "detail": "createTerminal export present"
+        },
+        {
+          "name": "keytar",
+          "resolvedVersion": "7.9.0",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\keytar\\lib\\keytar.js",
+          "loaded": true,
+          "detail": "Windows Credential Manager set/get round-trip ok"
+        },
+        {
+          "name": "drivelist",
+          "resolvedVersion": "12.0.2",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\drivelist\\js\\index.js",
+          "loaded": true,
+          "detail": "enumerated 1 drive(s)"
+        },
+        {
+          "name": "native-keymap",
+          "resolvedVersion": "2.5.0",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\native-keymap\\index.js",
+          "loaded": true,
+          "detail": "getKeyMap() returned a key map"
+        },
+        {
+          "name": "@theia/ffmpeg",
+          "resolvedVersion": "1.77.1",
+          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
+          "loaded": true,
+          "detail": "exports present; path resolution unavailable: Cannot find module 'electron/package.json'\nRequire stack:\n- D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\ffmpeg.js\n- D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\index.js\n- D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\lib\\backend\\main.js"
+        },
+        {
+          "name": "@theia/terminal",
+          "loaded": false,
+          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\terminal\\package.json"
+        },
+        {
+          "name": "@theia/process",
+          "loaded": false,
+          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\process\\package.json"
+        }
+      ]
+    },
+    "pty": {
+      "collectedAt": 1797005029288,
+      "ok": true,
+      "steps": [
+        {
+          "name": "load-node-pty",
+          "ok": true,
+          "detail": "version 1.2.0-beta.12"
+        },
+        {
+          "name": "spawn-terminal",
+          "ok": true,
+          "detail": "C:\\WINDOWS\\system32\\cmd.exe"
+        },
+        {
+          "name": "run-command-output",
+          "ok": true,
+          "detail": "echo GATE_READY"
+        },
+        {
+          "name": "verify-command-output",
+          "ok": true,
+          "detail": "echo GATE_OUTPUT_123"
+        },
+        {
+          "name": "send-input",
+          "ok": true,
+          "detail": "set /p GATE_INPUT= then hello-from-gate"
+        },
+        {
+          "name": "terminate-process",
+          "ok": true,
+          "detail": "exit code 0"
+        },
+        {
+          "name": "reopen-terminal",
+          "ok": true,
+          "detail": "second pty after first exit"
+        }
+      ],
+      "rawOutput": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_READY\r\n\u001b[?25lGATE_READY\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\r\nGATE_OUTPUT_123\u001b[10;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hset /p GATE_INPUT=\r\n\u001b]0;C:\\WINDOWS\\system32\\cmd.exe - set  /p GATE_INPUT=\u0007hello-from-gate\r\n\r\nC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007echo GATE_INPUT_WAS:%GATE_INPUT%\r\n\u001b[?25lGATE_INPUT_WAS:hello-from-gate\u001b[16;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hexit\r\n\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_REOPEN_OK\r\n\u001b[?25lGATE_REOPEN_OK\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>exit\r\n\u001b[?25h",
+      "cleanOutput": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_READY\nGATE_READYC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\nGATE_OUTPUT_123C:\\Users\\rimob\\AppData\\Local\\Temp>set /p GATE_INPUT=\nhello-from-gate\n\nC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_INPUT_WAS:%GATE_INPUT%\nGATE_INPUT_WAS:hello-from-gateC:\\Users\\rimob\\AppData\\Local\\Temp>exit\nMicrosoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_REOPEN_OK\nGATE_REOPEN_OKC:\\Users\\rimob\\AppData\\Local\\Temp>exit\n",
+      "exitCode": 0,
+      "nodePtyVersion": "1.2.0-beta.12",
+      "versions": {
+        "node": "24.22.3",
+        "electron": "45.4.1",
+        "modules": "150",
+        "napi": "10",
+        "platform": "win32",
+        "arch": "x64"
+      }
+    },
+    "finalSnapshot": {
+      "online": true,
+      "initialized": true,
+      "activeTaskId": "alpha",
+      "tasks": [
+        {
+          "taskId": "alpha",
+          "title": "Task Alpha - Refactor greeter",
+          "state": "completed",
+          "lastSeq": 9,
+          "events": [
+            {
+              "kind": "run-started",
+              "title": "Task Alpha - Refactor greeter",
+              "eventId": "alpha#1",
+              "seq": 1,
+              "taskId": "alpha",
+              "at": 1797005021456
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Scanning the sample workspace for greeting code.",
+              "origin": "backend",
+              "eventId": "alpha#2",
+              "seq": 2,
+              "taskId": "alpha",
+              "at": 1797005021608
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Found sample-workspace/src/greeter.ts (9 lines).",
+              "origin": "backend",
+              "eventId": "alpha#3",
+              "seq": 3,
+              "taskId": "alpha",
+              "at": 1797005021765
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Preparing a safe, single-file refactor proposal.",
+              "origin": "backend",
+              "eventId": "alpha#4",
+              "seq": 4,
+              "taskId": "alpha",
+              "at": 1797005021923
+            },
+            {
+              "kind": "approval-requested",
+              "approvalId": "alpha-approval-1",
+              "title": "Apply refactor to greeter.ts",
+              "detail": "Replace string concatenation in greet() with a template literal. No behavior change.",
+              "eventId": "alpha#5",
+              "seq": 5,
+              "taskId": "alpha",
+              "at": 1797005022188
+            },
+            {
+              "kind": "approval-resolved",
+              "approvalId": "alpha-approval-1",
+              "decision": "approve",
+              "eventId": "alpha#6",
+              "seq": 6,
+              "taskId": "alpha",
+              "at": 1797005022196
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Approval granted. Applying the staged change.",
+              "origin": "backend",
+              "eventId": "alpha#7",
+              "seq": 7,
+              "taskId": "alpha",
+              "at": 1797005022359
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Change staged at sample-workspace/src/greeter.proposed.ts.",
+              "origin": "backend",
+              "eventId": "alpha#8",
+              "seq": 8,
+              "taskId": "alpha",
+              "at": 1797005022515
+            },
+            {
+              "kind": "run-finished",
+              "state": "completed",
+              "eventId": "alpha#9",
+              "seq": 9,
+              "taskId": "alpha",
+              "at": 1797005022671
+            }
+          ],
+          "counters": {
+            "liveApplied": 9,
+            "replayed": 0,
+            "duplicatesIgnored": 0,
+            "offlineRuntimeReplayed": 0
+          }
+        },
+        {
+          "taskId": "beta",
+          "title": "Task Beta - Draft release notes",
+          "state": "cancelled",
+          "lastSeq": 3,
+          "events": [
+            {
+              "kind": "run-started",
+              "title": "Task Beta - Draft release notes",
+              "eventId": "beta#1",
+              "seq": 1,
+              "taskId": "beta",
+              "at": 1797005022889
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Collecting recent commits for the release notes.",
+              "origin": "backend",
+              "eventId": "beta#2",
+              "seq": 2,
+              "taskId": "beta",
+              "at": 1797005023046
+            },
+            {
+              "kind": "run-finished",
+              "state": "cancelled",
+              "eventId": "beta#3",
+              "seq": 3,
+              "taskId": "beta",
+              "at": 1797005023100
+            }
+          ],
+          "counters": {
+            "liveApplied": 3,
+            "replayed": 0,
+            "duplicatesIgnored": 0,
+            "offlineRuntimeReplayed": 0
+          }
+        }
+      ]
+    },
+    "domText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\ngreeter.proposed.ts - Nova ADE Desktop Gate\ngreeter.ts (proposed)\n Nova ADE-worktrees\n theia-windows-desktop-gate\n spikes\n theia-windows-desktop-gate\n app\n dist\n win-unpacked\n resources\n sample-workspace\n src\n greeter.proposed.ts\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nexport interface GreetingOptions {\n    name: string;\n    punctuation?: string;\n}\nexport function greet(options: GreetingOptions): string {\n    const punctuation = options.punctuation ?? '!';\n    return 'Hello, ' + options.name + punctuation;\n}\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n    return 'Hello, ' + options.name + punctuation;\nexport interface GreetingOptions {\n    name: string;\n    punctuation?: string;\n}\nexport function greet(options: GreetingOptions): string {\n    const punctuation = options.punctuation ?? '!';\n    return `Hello, ${options.name}${punctuation}`;\n}\nProblems\nC:\\WINDOWS\\SYSTEM32\\cmd.exe\ncmd\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeterTask Beta - Draft release notes\nState: completed\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 9 | replayed: 0 | offline-runtime replayed: 0 | duplicates ignored: 0\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nApproved by the user\nalpha#6Approval approved (alpha-approval-1)\nalpha#7agent: Approval granted. Applying the staged change.\nalpha#8agent: Change staged at sample-workspace/src/greeter.proposed.ts.\nalpha#9Run finished: completed\n0\n0\nLn 8, Col 1\nLF\nUTF-8\nSpaces: 4\nPlain Text"
+  },
+  "passed": true,
+  "finishedAt": "2026-12-11T16:03:52.519Z"
+}

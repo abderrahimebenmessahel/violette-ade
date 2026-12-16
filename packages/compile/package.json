@@ -1,0 +1,36 @@
+{
+  "name": "@novaade/compile",
+  "version": "2.0.0",
+  "private": true,
+  "description": "NOVAADE pure Compile 2.0.0: byte-budgeted deterministic packet assembly with complete provenance. No filesystem, clock, randomness, network, or Canon writes.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --format=esm --platform=node --target=node22 --outfile=dist/index.js --sourcemap --log-level=warning",
+    "typecheck": "npm run build && tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@novaade/contracts": "file:../contracts"
+  },
+  "devDependencies": {
+    "@novaade/canon": "file:../canon",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "name": "nova-ade-theia-desktop-gate",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gated Theia 1.77.1 Windows Electron feasibility app. Fake runtime only; no production code.",
+  "license": "UNLICENSED",
+  "main": "lib/backend/electron-main.js",
+  "workspaces": [
+    "packages/gate-task-shell"
+  ],
+  "theia": {
+    "target": "electron",
+    "frontend": {
+      "config": {
+        "applicationName": "Nova ADE Desktop Gate",
+        "defaultTheme": "dark",
+        "defaultIconTheme": "none",
+        "reloadOnReconnect": false
+      }
+    },
+    "backend": {
+      "config": {
+        "http": {
+          "port": 3100
+        }
+      }
+    }
+  },
+  "scripts": {
+    "prepare:native": "node scripts/prepare-native.mjs",
+    "build:extension": "tsc -p packages/gate-task-shell/tsconfig.json",
+    "build:browser": "npm run build:extension && theia build --mode development --target browser",
+    "build:electron": "npm run build:extension && theia build --mode development --target electron",
+    "build:electron:prod": "npm run build:extension && theia build --mode production --target electron",
+    "start:browser": "node scripts/start.mjs browser",
+    "start:electron": "node scripts/start.mjs electron",
+    "package:win": "electron-builder --win --dir --config electron-builder.yml",
+    "test:protocol": "npm run build:extension && node --test packages/gate-task-shell/test/*.test.mjs",
+    "test:reconnect": "node scripts/reconnect-smoke.mjs",
+    "test:multi-window": "node scripts/multi-window-smoke.mjs",
+    "test:terminal": "node scripts/terminal-smoke.mjs",
+    "test:packaged": "node scripts/packaged-smoke.mjs",
+    "verify:no-shims": "node scripts/verify-no-shims.mjs",
+    "inventory": "node scripts/inventory.mjs"
+  },
+  "dependencies": {
+    "@nova-ade/gate-task-shell": "0.0.0",
+    "@theia/core": "1.77.1",
+    "@theia/editor": "1.77.1",
+    "@theia/electron": "1.77.1",
+    "@theia/ffmpeg": "1.77.1",
+    "@theia/filesystem": "1.77.1",
+    "@theia/monaco": "1.77.1",
+    "@theia/preferences": "1.77.1",
+    "@theia/process": "1.77.1",
+    "@theia/terminal": "1.77.1",
+    "@theia/workspace": "1.77.1"
+  },
+  "devDependencies": {
+    "@theia/cli": "1.77.1",
+    "@types/node": "24.9.0",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "electron@45.4.1": true,
+    "esbuild@0.28.2": true,
+    "keytar@7.9.0": true,
+    "msgpackr-extract@3.0.7": true,
+    "node-pty@1.2.0-beta.12": true
+  },
+  "author": "Nova ADE feasibility gate"
+}

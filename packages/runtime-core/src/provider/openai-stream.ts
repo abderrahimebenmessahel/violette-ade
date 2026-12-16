@@ -1,0 +1,261 @@
+import {
+  ProviderAbortError,
+  isToolName,
+  novaError,
+  type NovaError,
+  type ProviderFrame,
+} from "@novaade/contracts";
+import { SseDecoder } from "./sse.ts";
+
+interface WireToolCall {
+  index: number;
+  id: string | null;
+  name: string | null;
+  arguments: string;
+}
+
+export interface OpenAIStreamContext {
+  signal: AbortSignal;
+  maxBytes: number;
+  body: AsyncIterable<Uint8Array>;
+}
+
+interface StreamState {
+  accumulated: string;
+  frameCount: number;
+  finishReason: string | null;
+  done: boolean;
+  error: NovaError | null;
+  toolCalls: Map<number, WireToolCall>;
+  pending: ProviderFrame[];
+}
+
+function initialState(): StreamState {
+  return {
+    accumulated: "",
+    frameCount: 0,
+    finishReason: null,
+    done: false,
+    error: null,
+    toolCalls: new Map(),
+    pending: [],
+  };
+}
+
+// consumeEvent is implemented below.
+
+function consumeEvent(state: StreamState, data: string): void {
+  if (data === "[DONE]") {
+    state.done = true;
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data);
+  } catch {
+    state.error = novaError("PROVIDER_FAILED", "provider sent malformed stream JSON", {
+      details: { reason: "malformed_stream" },
+    });
+    state.done = true;
+    return;
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    state.error = novaError("PROVIDER_FAILED", "provider stream event is not an object", {
+      details: { reason: "malformed_stream" },
+    });
+    state.done = true;
+    return;
+  }
+  const record = parsed as Record<string, unknown>;
+  if (record["error"] !== undefined) {
+    state.error = novaError("PROVIDER_FAILED", "provider reported an error event", {
+      details: { reason: "provider_error" },
+    });
+    state.done = true;
+    return;
+  }
+  const choices = record["choices"];
+  if (!Array.isArray(choices) || choices.length === 0) return;
+  const choice = choices[0];
+  if (typeof choice !== "object" || choice === null) return;
+  const choiceRecord = choice as Record<string, unknown>;
+  if (typeof choiceRecord["finish_reason"] === "string") {
+    state.finishReason = choiceRecord["finish_reason"];
+  }
+  const delta = choiceRecord["delta"];
+  if (typeof delta !== "object" || delta === null) return;
+  const deltaRecord = delta as Record<string, unknown>;
+  const content = deltaRecord["content"];
+  if (typeof content === "string" && content.length > 0) {
+    state.accumulated += content;
+    state.frameCount += 1;
+    state.pending.push({ type: "delta", text: content });
+  }
+  const wireCalls = deltaRecord["tool_calls"];
+  if (!Array.isArray(wireCalls)) return;
+  for (const rawCall of wireCalls) {
+    if (typeof rawCall !== "object" || rawCall === null) continue;
+    const call = rawCall as Record<string, unknown>;
+    const index = typeof call["index"] === "number" ? call["index"] : 0;
+    const existing = state.toolCalls.get(index) ?? {
+      index,
+      id: null,
+      name: null,
+      arguments: "",
+    };
+    if (typeof call["id"] === "string" && call["id"].length > 0) existing.id = call["id"];
+    const fn = call["function"];
+    if (typeof fn === "object" && fn !== null) {
+      const fnRecord = fn as Record<string, unknown>;
+      if (typeof fnRecord["name"] === "string" && fnRecord["name"].length > 0) {
+        existing.name = fnRecord["name"];
+      }
+      if (typeof fnRecord["arguments"] === "string") {
+        existing.arguments += fnRecord["arguments"];
+      }
+    }
+    state.toolCalls.set(index, existing);
+  }
+}
+
+function terminalFrame(state: StreamState): ProviderFrame | null {
+  if (state.toolCalls.size > 1) {
+    return {
+      type: "error",
+      error: novaError("PROVIDER_FAILED", "more than one tool call in one turn is unsupported", {
+        details: { reason: "multiple_tool_calls" },
+      }),
+    };
+  }
+  const call = state.toolCalls.values().next().value as WireToolCall | undefined;
+  if (call !== undefined) {
+    if (call.id === null || call.id.length === 0) {
+      return {
+        type: "error",
+        error: novaError("PROVIDER_FAILED", "provider returned a tool call without an id", {
+          details: { reason: "missing_tool_call_id" },
+        }),
+      };
+    }
+    if (call.name === null || call.name.length === 0) {
+      return {
+        type: "error",
+        error: novaError("PROVIDER_FAILED", "provider returned a tool call without a name", {
+          details: { reason: "missing_tool_name", providerToolCallId: call.id },
+        }),
+      };
+    }
+    if (!isToolName(call.name)) {
+      return {
+        type: "error",
+        error: novaError("TOOL_NOT_ALLOWED", "tool " + call.name + " is not in the tool surface", {
+          details: { providerToolCallId: call.id },
+        }),
+      };
+    }
+    let parsedArguments: unknown;
+    try {
+      parsedArguments = call.arguments.trim().length === 0 ? {} : JSON.parse(call.arguments);
+    } catch {
+      return {
+        type: "error",
+        error: novaError("PROVIDER_FAILED", "provider tool arguments are malformed", {
+          details: {
+            reason: "malformed_tool_arguments",
+            providerToolCallId: call.id,
+            toolName: call.name,
+          },
+        }),
+      };
+    }
+    return {
+      type: "tool_call",
+      toolCall: {
+        providerToolCallId: call.id,
+        toolName: call.name,
+        arguments: parsedArguments,
+      },
+      frameCount: state.frameCount,
+    };
+  }
+  if (state.finishReason === "tool_calls" || state.finishReason === "function_call") {
+    return {
+      type: "error",
+      error: novaError("PROVIDER_FAILED", "provider finished a tool turn without a tool call", {
+        details: { reason: "missing_tool_call" },
+      }),
+    };
+  }
+  return { type: "completed", message: state.accumulated, frameCount: state.frameCount };
+}
+
+/**
+ * Decodes an OpenAI-compatible SSE stream into contract frames.
+ *
+ * Deltas are yielded as they arrive; a tool call is yielded only after the
+ * complete argument string has parsed, so a truncated call becomes a typed
+ * error frame and never an executable request. The abort signal is checked
+ * before reading, after every chunk, and around the reader's completion.
+ */
+export async function* decodeOpenAIStream(
+  context: OpenAIStreamContext,
+): AsyncIterable<ProviderFrame> {
+  const state: StreamState = {
+    accumulated: "",
+    frameCount: 0,
+    finishReason: null,
+    done: false,
+    error: null,
+    toolCalls: new Map<number, WireToolCall>(),
+    pending: [],
+  };
+  const decoder = new SseDecoder();
+
+  try {
+    for await (const chunk of context.body) {
+      if (context.signal.aborted) throw new ProviderAbortError();
+      for (const event of decoder.push(chunk)) {
+        consumeEvent(state, event.data);
+        if (state.done || state.error !== null) break;
+      }
+      for (const frame of state.pending.splice(0)) yield frame;
+      if (state.done || state.error !== null) break;
+      const bytes = Buffer.byteLength(state.accumulated, "utf8");
+      if (bytes > context.maxBytes) {
+        throw novaError("PROVIDER_OUTPUT_TOO_LARGE", "provider output exceeded the runtime cap", {
+          details: { bytes, maxOutputBytes: context.maxBytes },
+        });
+      }
+    }
+    if (!state.done && state.error === null && !context.signal.aborted) {
+      for (const event of decoder.end()) {
+        consumeEvent(state, event.data);
+        if (state.done || state.error !== null) break;
+      }
+      for (const frame of state.pending.splice(0)) yield frame;
+    }
+  } catch (error) {
+    if (error instanceof ProviderAbortError) throw error;
+    if (
+      (typeof error === "object" &&
+        error !== null &&
+        ((error as { name?: unknown }).name === "AbortError" ||
+          (error as { code?: unknown }).code === "ABORT_ERR")) ||
+      context.signal.aborted
+    ) {
+      throw new ProviderAbortError();
+    }
+    if (typeof error === "object" && error !== null && "code" in error) throw error;
+    throw novaError("PROVIDER_FAILED", "provider stream failed", {
+      details: { reason: "stream_error" },
+    });
+  }
+
+  if (context.signal.aborted) throw new ProviderAbortError();
+  if (state.error !== null) {
+    yield { type: "error", error: state.error };
+    return;
+  }
+  const terminal = terminalFrame(state);
+  if (terminal !== null) yield terminal;
+}

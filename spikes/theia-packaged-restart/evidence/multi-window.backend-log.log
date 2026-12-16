@@ -1,0 +1,17 @@
+2026-12-12T05:19:56.336Z [gate-runtime] session-open sessions=1 pid=28628
+2026-12-12T05:19:56.338Z [gate-runtime] backend-ready pid=28628 port=52103 bootId=cc70ca8a-93f4-4c06-8bd5-731ac4bbdceb journal=D:\nova-cleanroom\app\.gate-data\lifecycle-multi-window-2026-12-12T05-19-54-441Z\events.jsonl sessions=1
+2026-12-12T05:19:56.389Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=28628
+2026-12-12T05:20:04.886Z [gate-runtime] session-open sessions=2 pid=28628
+2026-12-12T05:20:04.947Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=5 state=waiting-approval lastSeq=5 sessions=2 pid=28628
+2026-12-12T05:20:05.002Z [gate-runtime] subscribe task=beta afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=2 pid=28628
+2026-12-12T05:20:13.288Z [gate-runtime] session-close sessions=1 pid=28628
+2026-12-12T05:20:13.316Z [gate-runtime] session-open sessions=2 pid=28628
+2026-12-12T05:20:13.322Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=0 state=waiting-approval lastSeq=5 sessions=2 pid=28628
+2026-12-12T05:20:17.526Z [gate-runtime] session-open sessions=1 pid=11760
+2026-12-12T05:20:17.529Z [gate-runtime] backend-ready pid=11760 port=52103 bootId=0f5648b5-d9f5-4895-93b9-2345c3500be9 journal=D:\nova-cleanroom\app\.gate-data\lifecycle-multi-window-2026-12-12T05-19-54-441Z\events.jsonl sessions=1
+2026-12-12T05:20:17.535Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=11760
+2026-12-12T05:20:17.557Z [gate-runtime] subscribe task=beta afterSeq=12 replayed=0 state=completed lastSeq=12 sessions=1 pid=11760
+2026-12-12T05:20:17.967Z [gate-runtime] session-open sessions=2 pid=11760
+2026-12-12T05:20:17.972Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=2 pid=11760
+2026-12-12T05:20:19.734Z [gate-runtime] session-close sessions=1 pid=11760
+2026-12-12T05:20:19.746Z [gate-runtime] session-close sessions=0 pid=11760

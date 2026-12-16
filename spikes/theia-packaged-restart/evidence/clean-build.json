@@ -1,0 +1,71 @@
+{
+  "startedAt": "2026-12-12T05:12:26.720Z",
+  "withSmoke": false,
+  "allowPrebuilt": true,
+  "buildRoot": "D:/nova-cleanroom/app",
+  "sourceRoot": "D:/Nova ADE-worktrees/build-repro/spikes/theia-packaged-restart/app",
+  "cleanRoomCopy": true,
+  "phases": {
+    "clean": {
+      "ok": true,
+      "ms": 10
+    },
+    "npm-ci": {
+      "ok": true,
+      "ms": 58715
+    },
+    "prerequisites": {
+      "ok": true,
+      "ms": 351
+    },
+    "native": {
+      "ok": true,
+      "ms": 2441
+    },
+    "build": {
+      "ok": true,
+      "ms": 6269
+    },
+    "package": {
+      "ok": true,
+      "ms": 22358
+    },
+    "unsigned": {
+      "ok": true,
+      "ms": 1617
+    },
+    "package-metrics": {
+      "ok": true,
+      "ms": 315
+    }
+  },
+  "versions": {
+    "node": "v22.24.0",
+    "npm": "10.9.9",
+    "electron": "45.4.1",
+    "theia": "1.77.1",
+    "typescript": "5.9.3",
+    "electronBuilder": "26.18.0",
+    "gitCommit": "5bc818d"
+  },
+  "package": {
+    "unpackedBytes": 546156564,
+    "appAsarBytes": 155901540,
+    "exeSha256": "0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687",
+    "exeBytes": 249978368
+  },
+  "reproducible": false,
+  "gate": "INCONCLUSIVE",
+  "ok": true,
+  "native": {
+    "mode": "prebuilt-fallback",
+    "reproducible": false,
+    "msvcVersion": "unknown",
+    "windowsSdkVersion": "unknown"
+  },
+  "finishedAt": "2026-12-12T05:13:59.458Z",
+  "totalMs": 92737,
+  "cleanRoomReason": "The host process held a read handle on the old app/node_modules/electron/dist/resources/default_app.asar, so the clean-room build ran from an identical fresh source copy.",
+  "workingTree": true,
+  "sourceRevision": "5bc818d + review fixes committed immediately after; clean-room copy of the task worktree"
+}

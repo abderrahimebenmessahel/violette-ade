@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": {
+      "@novaade/client-sdk": ["../../../../packages/client-sdk/dist/index.d.ts"],
+      "@novaade/execution": ["../../../../packages/execution/dist/src/index.d.ts"],
+      "@novaade/review": ["../../../../packages/review/dist/src/index.d.ts"]
+    },
+    "lib": ["ES2022", "DOM"],
+    "jsx": "react",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+    "outDir": "lib",
+    "rootDir": "src",
+    "strict": true,
+    "noImplicitOverride": false,
+    "forceConsistentCasingInFileNames": true,
+    "useUnknownInCatchVariables": true
+  },
+  "include": ["src"]
+}

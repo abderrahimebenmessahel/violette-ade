@@ -1,0 +1,841 @@
+/**
+ * Theia backend service. Owns the one runtime host, one project store and one
+ * set of per-connection sessions.
+ *
+ * The backend — not the renderer and not the Electron main process — owns the
+ * runtime sidecar lifetime. A backend restart creates a new sole writer; the
+ * renderer reconnects and resubscribes through `subscribe(afterSeq)`.
+ */
+import { injectable } from "inversify";
+import { randomUUID } from "node:crypto";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { backendGlobal } from "@theia/core/lib/node/backend-global";
+import type { BackendApplicationContribution } from "@theia/core/lib/node/backend-application";
+import type {
+  AdeBackendService,
+  AdeFrontendClient,
+  BackendInfo,
+  Backlog,
+  CommandOutcome,
+  E2eInfo,
+  E2eRuntimeInfo,
+  ProjectInfo,
+  ReviewDocument,
+  ShellState,
+} from "../common/rpc";
+import type { EventType, NovaError, StreamFrame } from "../common/contracts";
+import type { TaskSnapshot } from "../common/view-model";
+import { ProjectStore } from "./project-store";
+import { AdeRuntimeHost, emptyConnection } from "./runtime/host";
+import {
+  ReviewService,
+  RuntimeHostReviewSource,
+  FilesystemReviewSource,
+  type MutationPayloadLookup,
+} from "./review-service";
+import { E2eControl } from "./e2e/control";
+
+export interface AdeConnectionSession extends AdeBackendService {
+  wantsTask(taskId: string | null): boolean;
+  close(): void;
+}
+
+@injectable()
+export class AdeBackendServer implements BackendApplicationContribution {
+  readonly backendBootId = randomUUID();
+  readonly startedAt = Date.now();
+  readonly projectStore: ProjectStore;
+  protected readonly sessions = new Set<ConnectionSession>();
+  protected readonly reviewService: ReviewService;
+  protected e2e: E2eControl | null = null;
+  protected host: AdeRuntimeHost | null = null;
+  protected hostStarting: Promise<void> | null = null;
+  /**
+   * One serialized lifecycle queue. Project switch, close, restart, reconnect
+   * and command admission all pass through it so two sidecar writers can never
+   * be spawned for one backend.
+   */
+  protected lifecycleChain: Promise<void> = Promise.resolve();
+
+  constructor() {
+    this.projectStore = new ProjectStore();
+    const project = this.projectStore.restoreLast();
+    this.e2e = E2eControl.create({
+      project: () => this.project,
+      host: () => this.host,
+      openProject: async root => {
+        const opened = this.projectStore.open(root);
+        await this.startHostUnlocked(opened);
+        this.notifyStateChanged();
+      },
+    });
+    if (project !== null) {
+      void this.serialize(() => this.startHostUnlocked(project));
+    } else if (this.e2e !== null && this.e2e.enabled) {
+      // A packaged E2E run starts with an empty userData; open the designated
+      // E2E project so the real sidecar is live before the surface is used.
+      void this.serialize(() => this.e2e!.ensureProject());
+    }
+    const mutationLookup: MutationPayloadLookup = toolCallId =>
+      this.lookupMutationRecord(toolCallId);
+    this.reviewService = new ReviewService({
+      sources: [
+        new RuntimeHostReviewSource(mutationLookup),
+        new FilesystemReviewSource(),
+      ],
+    });
+    logBackend(`[novaade-ade] backend-ready pid=${process.pid} project=${project?.root ?? "none"}`);
+    const address = backendGlobal.serverAddress;
+    if (address) {
+      void address
+        .then(value => logBackend(`[novaade-ade] backend-address port=${value?.port ?? "unknown"}`))
+        .catch(() => undefined);
+    }
+  }
+
+  createSession(client: AdeFrontendClient): AdeConnectionSession {
+    const session = new ConnectionSession(this, client);
+    this.sessions.add(session);
+    logBackend(`[novaade-ade] session-open sessions=${this.sessions.size}`);
+    try {
+      const closeEvent = (client as AdeFrontendClient & {
+        onDidCloseConnection?: (listener: () => void) => { dispose(): void };
+      }).onDidCloseConnection;
+      const disposable = closeEvent?.(() => this.removeSession(session));
+      if (disposable) session.setCloseDisposable(disposable);
+    } catch {
+      // The channel may not expose the close event; RPC calls still fail.
+    }
+    return session;
+  }
+
+  removeSession(session: ConnectionSession): void {
+    this.sessions.delete(session);
+    session.close();
+    logBackend(`[novaade-ade] session-close sessions=${this.sessions.size}`);
+  }
+
+  get project(): ProjectInfo | null {
+    return this.host?.project ?? this.projectStore.project;
+  }
+
+  get connection() {
+    return this.host?.connectionInfo ?? emptyConnection();
+  }
+
+  async getState(routeTaskId?: string): Promise<ShellState> {
+    return this.serialize(async () => {
+      await this.ensureHostUnlocked();
+      return this.shellState(routeTaskId);
+    });
+  }
+
+  async openProject(root: string): Promise<ShellState> {
+    return this.serialize(async () => {
+      const project = this.projectStore.open(root);
+      for (const session of this.sessions) session.clearTaskRoute();
+      await this.stopHostUnlocked();
+      await this.startHostUnlocked(project);
+      this.notifyStateChanged();
+      return this.shellState();
+    });
+  }
+
+  async closeProject(): Promise<ShellState> {
+    return this.serialize(async () => {
+      for (const session of this.sessions) session.clearTaskRoute();
+      await this.stopHostUnlocked();
+      this.projectStore.close();
+      this.notifyStateChanged();
+      return this.shellState();
+    });
+  }
+
+  async subscribe(taskId: string, afterSeq: number): Promise<Backlog> {
+    return this.serialize(async () => {
+      const project = this.project;
+      if (project === null) {
+        throw {
+          code: "INVALID_PARAMS",
+          message: "No project is open.",
+          retryable: false,
+        } satisfies NovaError;
+      }
+      if (taskId !== project.taskId) {
+        throw {
+          code: "INVALID_PARAMS",
+          message: `This project owns one task '${project.taskId}', not '${taskId}'.`,
+          retryable: false,
+        } satisfies NovaError;
+      }
+      await this.ensureHostUnlocked();
+      return this.backlog(afterSeq);
+    });
+  }
+
+  async startRun(objective: string, message: string): Promise<CommandOutcome> {
+    if (message.trim().length === 0) {
+      return localError("INVALID_PARAMS", "The user message is empty.");
+    }
+    return this.serialize(async () => {
+      const host = await this.ensureHostUnlocked();
+      if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+      // `objective` is metadata with a 4096-code-point schema cap. The user
+      // message is never truncated; only this summary field is bounded.
+      const summary = Array.from(objective.length > 0 ? objective : message)
+        .slice(0, 4096)
+        .join("");
+      return host.command(
+        "command.task.start",
+        { objective: summary, message },
+        null,
+      );
+    });
+  }
+
+  async cancelRun(reason: string | null): Promise<CommandOutcome> {
+    return this.serialize(async () => {
+      const host = await this.ensureHostUnlocked();
+      if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+      const runId = host.snapshot().currentRunId;
+      if (runId === null) {
+        return localError("RUN_NOT_FOUND", "There is no run to cancel.");
+      }
+      return host.command("command.run.cancel", { reason }, runId);
+    });
+  }
+
+  async decideTool(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome> {
+    return this.serialize(() => this.decideUnlocked(toolCallId, proposalHash, decision, reason, true));
+  }
+
+  async decideToolOnly(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
+    return this.serialize(() => this.decideUnlocked(toolCallId, proposalHash, decision, reason, false));
+  }
+
+  /**
+   * One durable decision. The UI path also issues exactly one execute for an
+   * approval; the E2E path stops at the decision so the separate execute
+   * command is exercised explicitly (A6 E2E-05).
+   */
+  protected async decideUnlocked(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+    executeAfterApproval: boolean,
+  ): Promise<CommandOutcome> {
+    const host = await this.ensureHostUnlocked();
+    if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+    const pending = host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId);
+    if (pending !== undefined && pending.proposalHash !== proposalHash) {
+      return localError(
+        "APPROVAL_MISMATCH",
+        "The approval does not match the exact proposal hash. Re-read the proposal.",
+      );
+    }
+    const runId = pending?.runId ?? host.snapshot().tools[toolCallId]?.runId ?? null;
+    if (runId === null) {
+      return localError("TOOL_NOT_APPROVED", "That proposal is no longer awaiting approval.");
+    }
+    const decisionOutcome = await host.command(
+      "command.tool.decide",
+      {
+        toolCallId,
+        proposalHash,
+        decision,
+        approvalId: null,
+        reason,
+      },
+      runId,
+    );
+    if (!decisionOutcome.ok) return decisionOutcome;
+    if (decision === "deny" || !executeAfterApproval) return decisionOutcome;
+    // Approval alone does not touch the filesystem. The host issues the
+    // explicit execute command for the same proposal hash; the runtime
+    // re-checks admission, hash and base before mutating.
+    return host.command("command.tool.execute", { toolCallId, proposalHash }, runId);
+  }
+
+  async executeTool(toolCallId: string, proposalHash: string): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      const host = await this.ensureHostUnlocked();
+      if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+      const runId =
+        host.snapshot().tools[toolCallId]?.runId ??
+        host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId)?.runId ??
+        null;
+      if (runId === null) {
+        return localError("TOOL_NOT_FOUND", `Unknown tool call ${toolCallId}.`);
+      }
+      return host.command("command.tool.execute", { toolCallId, proposalHash }, runId);
+    });
+  }
+
+  async proposeWrite(targetPath: string, content: string): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      const host = await this.ensureHostUnlocked();
+      const project = this.project;
+      if (host === null || project === null) {
+        return localError("INTERNAL_ERROR", "No runtime host is available.");
+      }
+      const runId = host.snapshot().currentRunId;
+      if (runId === null) return localError("RUN_NOT_FOUND", "Start a task before proposing a write.");
+      let baseContentHash: string;
+      try {
+        baseContentHash = this.e2e!.baseContentHash(project.root, targetPath);
+      } catch (error) {
+        return localError(
+          "INVALID_PARAMS",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+      return host.command(
+        "command.tool.propose",
+        { toolName: "write", arguments: { path: targetPath, content, baseContentHash } },
+        runId,
+      );
+    });
+  }
+
+  async reconcileTool(
+    toolCallId: string,
+    resolution: "applied" | "not_applied",
+    decisionId: string,
+    note: string | null,
+  ): Promise<CommandOutcome> {
+    return this.serialize(async () => {
+      const host = await this.ensureHostUnlocked();
+      if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+      if (decisionId.trim().length === 0) {
+        return localError("INVALID_PARAMS", "A non-empty human decisionId is required to reconcile.");
+      }
+      const unresolved = host
+        .snapshot()
+        .unresolvedOutcomes.find(item => item.toolCallId === toolCallId);
+      if (unresolved === undefined) {
+        return localError("TOOL_NOT_FOUND", "That tool call has no unresolved outcome.");
+      }
+      return host.command(
+        "command.tool.reconcile",
+        { toolCallId, resolution, decisionId, note },
+        unresolved.runId,
+      );
+    });
+  }
+
+  async getE2eInfo(): Promise<E2eInfo> {
+    return this.e2e?.info() ?? { enabled: false, build: false, root: null };
+  }
+
+  async getRuntimeInfo(): Promise<E2eRuntimeInfo> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      await this.ensureHostUnlocked();
+      return this.e2e!.runtimeInfo(process.pid);
+    });
+  }
+
+  async canonHead(): Promise<{ seq: number; sha256: string; path: string }> {
+    this.assertE2eEnabled();
+    return this.serialize(async () => {
+      await this.ensureHostUnlocked();
+      return this.e2e!.canonHead();
+    });
+  }
+
+  protected assertE2eEnabled(): void {
+    if (this.e2e === null || !this.e2e.enabled) {
+      throw {
+        code: "INVALID_PARAMS",
+        message: "The E2E control surface is disabled in this application build.",
+        retryable: false,
+      } satisfies NovaError;
+    }
+  }
+
+  /**
+   * Exact durable payload pair for a write/edit tool call. This is the A4
+   * review input; it is never exposed to the renderer.
+   */
+  protected lookupMutationRecord(toolCallId: string): {
+    projectRoot: string;
+    blobDir: string;
+    started: unknown;
+    finished: unknown;
+  } | null {
+    const host = this.host;
+    const project = this.project;
+    if (host === null || project === null) return null;
+    const blobDir = host.blobDir;
+    if (blobDir === null) return null;
+    const events = host.snapshot().events;
+    let started: unknown = null;
+    let finished: unknown = null;
+    for (const event of events) {
+      if (event.type === "tool.started" && payloadToolCallId(event.payload) === toolCallId) {
+        started = event.payload;
+      } else if (
+        event.type === "tool.finished" &&
+        payloadToolCallId(event.payload) === toolCallId
+      ) {
+        finished = event.payload;
+      }
+    }
+    if (started === null || finished === null) return null;
+    return { projectRoot: project.root, blobDir, started, finished };
+  }
+
+  async getReview(toolCallId: string): Promise<ReviewDocument> {
+    const host = this.host;
+    const project = this.project;
+    if (host === null || project === null) {
+      throw {
+        code: "INVALID_PARAMS",
+        message: "No project is open.",
+        retryable: false,
+      } satisfies NovaError;
+    }
+    const tool = host.snapshot().tools[toolCallId];
+    if (tool === undefined) {
+      throw {
+        code: "TOOL_NOT_FOUND",
+        message: `Unknown toolCallId ${toolCallId}`,
+        retryable: false,
+      } satisfies NovaError;
+    }
+    return this.reviewService.getReview({ projectRoot: project.root, tool });
+  }
+
+  async getBackendInfo(): Promise<BackendInfo> {
+    let port: number | null = null;
+    try {
+      const address = await backendGlobal.serverAddress;
+      port = address?.port ?? null;
+    } catch {
+      // A browser-only backend may not expose an address here.
+    }
+    return {
+      backendPid: process.pid,
+      backendBootId: this.backendBootId,
+      startedAt: this.startedAt,
+      port,
+      appVersion: "0.1.0",
+      electronVersion: process.versions.electron ?? null,
+      nodeVersion: process.versions.node,
+      userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+    };
+  }
+
+  async restartRuntime(): Promise<ShellState> {
+    return this.serialize(async () => {
+      await this.stopHostUnlocked();
+      const project = this.projectStore.project;
+      if (project !== null) await this.startHostUnlocked(project);
+      this.notifyStateChanged();
+      return this.shellState();
+    });
+  }
+
+  async getTestInfo(): Promise<Record<string, unknown>> {
+    if (process.env.NOVAADE_TEST_HOOKS !== "1") {
+      throw {
+        code: "INVALID_PARAMS",
+        message: "Test hooks are disabled.",
+        retryable: false,
+      } satisfies NovaError;
+    }
+    return {
+      backendPid: process.pid,
+      backendBootId: this.backendBootId,
+      project: this.project,
+      connection: this.connection,
+      snapshot: this.host?.snapshot() ?? null,
+      sessions: this.sessions.size,
+      sidecarPid: this.connection.pid,
+    };
+  }
+
+  protected async ensureHostUnlocked(): Promise<AdeRuntimeHost | null> {
+    if (this.host !== null) {
+      if (this.host.connectionInfo.status === "ready") return this.host;
+      if (this.hostStarting !== null) {
+        await this.hostStarting.catch(() => undefined);
+      }
+      return this.host;
+    }
+    const project = this.projectStore.project;
+    if (project === null) return null;
+    await this.startHostUnlocked(project);
+    return this.host;
+  }
+
+  protected async startHostUnlocked(project: ProjectInfo): Promise<void> {
+    if (this.hostStarting !== null) await this.hostStarting.catch(() => undefined);
+    if (this.host !== null) await this.stopHostUnlocked();
+    const provider = this.e2e?.providerConfig() ?? null;
+    const host = new AdeRuntimeHost({ project, provider });
+    this.host = host;
+    host.addListener({
+      onEvent: event => {
+        if (this.host === host) this.broadcastEvent(event);
+      },
+      onStream: frame => {
+        if (this.host === host) this.broadcastStream(frame);
+      },
+      onConnection: () => {
+        if (this.host === host) this.notifyStateChanged();
+      },
+    });
+    this.hostStarting = host.start().catch(error => {
+      logBackend(`[novaade-ade] runtime-start-failed ${describe(error)}`);
+    }).finally(() => {
+      this.hostStarting = null;
+    });
+    await this.hostStarting;
+    logBackend(
+      `[novaade-ade] runtime-start status=${this.connection.status}` +
+        (this.connection.lastError === null ? "" : ` error=${this.connection.lastError}`),
+    );
+    this.notifyStateChanged();
+  }
+
+  protected async stopHostUnlocked(): Promise<void> {
+    const host = this.host;
+    this.host = null;
+    if (host !== null) await host.stop();
+  }
+
+  /**
+   * Serializes every lifecycle operation and command admission. A second
+   * openProject/restart cannot observe or overwrite a host that is still
+   * stopping, and no two sidecar writers can be spawned for one backend.
+   */
+  protected serialize<T>(operation: () => Promise<T>): Promise<T> {
+    const run = this.lifecycleChain.then(operation, operation);
+    this.lifecycleChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  protected shellState(routeTaskId?: string): ShellState {
+    const project = this.project;
+    const snapshot: TaskSnapshot | null = this.host?.snapshot() ?? null;
+    // State polling only needs identity/cursor. Shipping the whole event
+    // history on every connection transition is O(history) RPC traffic; the
+    // backlog is fetched through `subscribe(afterSeq)`.
+    const taskSummary: TaskSnapshot | null =
+      snapshot === null
+        ? null
+        : { ...snapshot, events: [], visibleEvents: [], streams: [] };
+    return {
+      project,
+      task: taskSummary,
+      connection: this.connection,
+      backend: {
+        backendPid: process.pid,
+        backendBootId: this.backendBootId,
+        startedAt: this.startedAt,
+        port: null,
+        appVersion: "0.1.0",
+        electronVersion: process.versions.electron ?? null,
+        nodeVersion: process.versions.node,
+        userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+      },
+      routeTaskMismatch:
+        routeTaskId !== undefined &&
+        project !== null &&
+        routeTaskId !== project.taskId,
+    };
+  }
+
+  protected backlog(afterSeq: number): Backlog {
+    if (this.host === null) {
+      return {
+        taskId: this.project?.taskId ?? "main",
+        fromSeq: afterSeq,
+        events: [],
+        task: emptySnapshot(this.project?.projectId ?? "unopened", this.project?.taskId ?? "main"),
+      };
+    }
+    return this.host.backlog(afterSeq);
+  }
+
+  protected broadcastEvent(event: import("../common/contracts").EventEnvelope): void {
+    for (const session of [...this.sessions]) {
+      if (!session.wantsTask(event.taskId ?? null)) continue;
+      try {
+        session.deliverEvent(event);
+      } catch {
+        this.removeSession(session);
+      }
+    }
+  }
+
+  protected broadcastStream(frame: StreamFrame): void {
+    for (const session of [...this.sessions]) {
+      if (!session.wantsTask(frame.taskId)) continue;
+      try {
+        session.deliverStream(frame);
+      } catch {
+        this.removeSession(session);
+      }
+    }
+  }
+
+  protected notifyStateChanged(): void {
+    for (const session of [...this.sessions]) {
+      try {
+        session.stateChanged();
+      } catch {
+        this.removeSession(session);
+      }
+    }
+  }
+
+  async dispose(): Promise<void> {
+    await this.serialize(async () => {
+      await this.stopHostUnlocked();
+      this.sessions.clear();
+    });
+  }
+
+  async onStop(): Promise<void> {
+    await this.dispose();
+  }
+}
+
+class ConnectionSession implements AdeConnectionSession {
+  protected closed = false;
+  protected closeDisposable: { dispose(): void } | undefined;
+  protected subscribedTaskId: string | null = null;
+
+  constructor(
+    protected readonly server: AdeBackendServer,
+    protected readonly client: AdeFrontendClient,
+  ) {}
+
+  get routeTaskId(): string | null {
+    return this.subscribedTaskId;
+  }
+
+  clearTaskRoute(): void {
+    this.subscribedTaskId = null;
+  }
+
+  getState(routeTaskId?: string): Promise<ShellState> {
+    return this.server.getState(this.subscribedTaskId ?? routeTaskId);
+  }
+
+  openProject(root: string): Promise<ShellState> {
+    return this.server.openProject(root);
+  }
+
+  closeProject(): Promise<ShellState> {
+    return this.server.closeProject();
+  }
+
+  async subscribe(taskId: string, afterSeq: number): Promise<Backlog> {
+    const backlog = await this.server.subscribe(taskId, afterSeq);
+    this.subscribedTaskId = taskId;
+    logBackend(
+      `[novaade-ade] subscribe task=${taskId} afterSeq=${afterSeq} replayed=${backlog.events.length}`,
+    );
+    return backlog;
+  }
+
+  startRun(objective: string, message: string): Promise<CommandOutcome> {
+    return this.server.startRun(objective, message);
+  }
+
+  cancelRun(reason: string | null): Promise<CommandOutcome> {
+    return this.server.cancelRun(reason);
+  }
+
+  decideTool(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome> {
+    return this.server.decideTool(toolCallId, proposalHash, decision, reason);
+  }
+
+  reconcileTool(
+    toolCallId: string,
+    resolution: "applied" | "not_applied",
+    decisionId: string,
+    note: string | null,
+  ): Promise<CommandOutcome> {
+    return this.server.reconcileTool(toolCallId, resolution, decisionId, note);
+  }
+
+  decideToolOnly(
+    toolCallId: string,
+    proposalHash: string,
+    decision: "approve" | "deny",
+    reason: string | null,
+  ): Promise<CommandOutcome> {
+    return this.server.decideToolOnly(toolCallId, proposalHash, decision, reason);
+  }
+
+  executeTool(toolCallId: string, proposalHash: string): Promise<CommandOutcome> {
+    return this.server.executeTool(toolCallId, proposalHash);
+  }
+
+  proposeWrite(targetPath: string, content: string): Promise<CommandOutcome> {
+    return this.server.proposeWrite(targetPath, content);
+  }
+
+  getE2eInfo(): Promise<E2eInfo> {
+    return this.server.getE2eInfo();
+  }
+
+  getRuntimeInfo(): Promise<E2eRuntimeInfo> {
+    return this.server.getRuntimeInfo();
+  }
+
+  canonHead(): Promise<{ seq: number; sha256: string; path: string }> {
+    return this.server.canonHead();
+  }
+
+  getReview(toolCallId: string): Promise<ReviewDocument> {
+    return this.server.getReview(toolCallId);
+  }
+
+  getBackendInfo(): Promise<BackendInfo> {
+    return this.server.getBackendInfo();
+  }
+
+  restartRuntime(): Promise<ShellState> {
+    return this.server.restartRuntime();
+  }
+
+  getTestInfo(): Promise<Record<string, unknown>> {
+    return this.server.getTestInfo();
+  }
+
+  wantsTask(taskId: string | null): boolean {
+    // A connection that has not completed a scoped subscribe must not receive
+    // any task/branch event. Runtime-scoped events go only to subscribed
+    // windows; backlog replay covers the rest.
+    if (this.closed || this.subscribedTaskId === null) return false;
+    return taskId === null || taskId === this.subscribedTaskId;
+  }
+
+  deliverEvent(event: import("../common/contracts").EventEnvelope): void {
+    if (this.closed) return;
+    this.client.deliverEvent(event);
+  }
+
+  deliverStream(frame: StreamFrame): void {
+    if (this.closed) return;
+    this.client.deliverStream(frame);
+  }
+
+  stateChanged(): void {
+    if (this.closed) return;
+    this.client.stateChanged();
+  }
+
+  setCloseDisposable(disposable: { dispose(): void }): void {
+    this.closeDisposable = disposable;
+  }
+
+  close(): void {
+    this.closed = true;
+    try {
+      this.closeDisposable?.dispose();
+    } catch {
+      // Channel already gone.
+    }
+    this.closeDisposable = undefined;
+  }
+}
+
+function localError(code: NovaError["code"], message: string): CommandOutcome {
+  return {
+    ok: false,
+    commandId: null,
+    error: { code, message, retryable: false },
+  };
+}
+
+function payloadToolCallId(payload: unknown): string | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  const value = (payload as { toolCallId?: unknown }).toolCallId;
+  return typeof value === "string" ? value : null;
+}
+
+function emptySnapshot(projectId: string, taskId: string): TaskSnapshot {
+  return {
+    contractVersion: "2.0.0",
+    projectId,
+    taskId,
+    lastSeq: -1,
+    events: [],
+    visibleEvents: [],
+    runs: [],
+    currentRunId: null,
+    currentRun: null,
+    tools: {},
+    pendingApprovals: [],
+    unresolvedOutcomes: [],
+    runtime: {
+      runtimeId: null,
+      previousRuntimeId: null,
+      restarted: false,
+      recoveredTools: 0,
+      unresolvedOutcomes: 0,
+      platform: null,
+      nodeVersion: null,
+      pid: null,
+    },
+    streams: [],
+    duplicatesIgnored: 0,
+    outOfOrderBuffered: 0,
+    rejected: [],
+  };
+}
+
+function logBackend(message: string): void {
+  console.info(message);
+  const target = process.env.NOVAADE_BACKEND_LOG;
+  if (!target) return;
+  try {
+    fs.mkdirSync(path.dirname(path.resolve(target)), { recursive: true });
+    fs.appendFileSync(path.resolve(target), `${new Date().toISOString()} ${message}\n`, "utf8");
+  } catch {
+    // Diagnostics must not affect the backend.
+  }
+}
+
+function describe(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    typeof (error as { code?: unknown }).code === "string"
+  ) {
+    const candidate = error as { code: string; message?: string };
+    return `${candidate.code}: ${candidate.message ?? ""}`.trim();
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+export type { EventType };

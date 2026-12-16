@@ -1,0 +1,33 @@
+{
+  "name": "novaade",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVAADE walking-skeleton workspace: frozen contracts 2.0.0, the reference conformance kit, and the A6 verification system.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": "22.24.0",
+    "npm": "10.9.9"
+  },
+  "workspaces": [
+    "packages/*",
+    "tests"
+  ],
+  "scripts": {
+    "verify:toolchain": "node scripts/toolchain.mjs",
+    "clean": "node scripts/clean.mjs",
+    "clean:install": "node scripts/clean-install.mjs",
+    "typecheck": "node scripts/run-workspaces.mjs typecheck",
+    "build": "node scripts/run-workspaces.mjs build",
+    "test:unit": "npm run build && node --test \"tests/dist/unit/*.test.js\"",
+    "test:conformance": "npm run -w @novaade/conformance test && npm run -w @novaade/conformance-adversarial test",
+    "test:integration": "npm run build && node packages/verification/dist/cli/verify.js --only integration --reporter human",
+    "test:e2e": "npm run build && node packages/verification/dist/cli/verify.js --only e2e --reporter human",
+    "package": "node scripts/run-workspaces.mjs package",
+    "verify": "npm run build && node packages/verification/dist/cli/verify.js",
+    "verify:ci": "npm run build && node packages/verification/dist/cli/verify.js --ci",
+    "verify:release": "npm run build && node packages/verification/dist/cli/verify.js --strict",
+    "verify:security": "npm run build && node packages/verification/dist/cli/verify.js --only security --reporter human",
+    "verify:performance": "npm run build && node packages/verification/dist/cli/verify.js --only performance --reporter human"
+  }
+}

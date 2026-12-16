@@ -1,0 +1,12 @@
+
+> theia clean
+
+> theia build --mode development
+[build/browser] Build started
+
+[build/browser] Finished with 0 errors in 1122ms.
+
+[build/node] Build started
+
+[build/node] Finished with 0 errors in 501ms.
+

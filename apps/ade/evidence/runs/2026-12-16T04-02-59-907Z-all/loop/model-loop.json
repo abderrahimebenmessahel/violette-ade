@@ -1,0 +1,555 @@
+{
+  "mode": "composer-sidecar",
+  "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+  "status": "completed",
+  "completedRun": true,
+  "readToolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8",
+  "writeToolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+  "proposalHash": "efe5cd1cb91a7294d1339abcae5ce572b2448af964b70f05197c14c818c2cbf0",
+  "mutationApplied": true,
+  "targetPath": "review-target.txt",
+  "beforeText": "alpha\nbeta\n",
+  "afterText": "alpha\nBETA\ngamma\n",
+  "diffText": "--- a/review-target.txt\n+++ b/review-target.txt\n@@ -2 +2 @@\n-beta\n+BETA\n+gamma\n",
+  "diffSource": "recorded_patch",
+  "baseContentHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+  "postContentHash": "b0d5fcac7492427d0767380786c6d7843c342299a8a447ac2ccc8deaa78ca153",
+  "directorySync": "unsupported_platform",
+  "verification": "content_hash",
+  "preImageRef": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+  "reviewOpened": true,
+  "events": [
+    {
+      "seq": 0,
+      "eventId": "6d1e7089-1302-4552-a24b-d4ad7e8692a6",
+      "type": "runtime.started",
+      "runId": null,
+      "writerPid": 25372,
+      "payload": {
+        "runtimeId": "0b0ae549-33bf-469c-8e46-5130fe1f0833",
+        "contractVersion": "2.0.0",
+        "platform": "win32",
+        "nodeVersion": "v24.22.3",
+        "pid": 25372
+      }
+    },
+    {
+      "seq": 1,
+      "eventId": "93231e22-4231-4a80-bd8a-595b7a3132cc",
+      "type": "command.received",
+      "runId": null,
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "7f7d8933-116e-4d3b-9f80-08aea6b0f0f0",
+        "commandType": "command.task.start",
+        "toolCallId": null
+      }
+    },
+    {
+      "seq": 2,
+      "eventId": "45ed353f-906c-4cd9-9a78-a661096630d5",
+      "type": "run.started",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "objective": "Update review-target.txt from its current content",
+        "policy": {
+          "approvalMode": "mutations_only",
+          "maxOutputBytes": 65536,
+          "maxToolIterations": 8
+        }
+      }
+    },
+    {
+      "seq": 3,
+      "eventId": "ed768229-1b44-479e-9130-a3b6b5601649",
+      "type": "user.message",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "text": "Update review-target.txt from its current content",
+        "textHash": "49c32ee76a084e65eff38f8c1969a69ee1955df080fcec66b908ad70ebae110a",
+        "bytes": 49
+      }
+    },
+    {
+      "seq": 4,
+      "eventId": "19b11403-d6e2-44d9-bc8d-795102b4ab80",
+      "type": "command.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "7f7d8933-116e-4d3b-9f80-08aea6b0f0f0",
+        "commandType": "command.task.start",
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "seq": 5,
+      "eventId": "0daa276a-5a44-4bc3-ab95-63352d30437f",
+      "type": "provider.started",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "providerId": "novaade-e2e-local",
+        "model": "deterministic-local",
+        "requestHash": "44d055e9ac218c895e514a34536591708f672b8c890a12dc0cc9c2af625013e3",
+        "promptBytes": 49,
+        "estimatedTokens": 13,
+        "messageCount": 1,
+        "toolsProvided": 3,
+        "iteration": 1
+      }
+    },
+    {
+      "seq": 6,
+      "eventId": "fde6f227-d096-4fb8-8580-313c082eae3e",
+      "type": "provider.message_completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "providerId": "novaade-e2e-local",
+        "model": "deterministic-local",
+        "requestHash": "44d055e9ac218c895e514a34536591708f672b8c890a12dc0cc9c2af625013e3",
+        "messageHash": "fe00c3d82f0d0dd228750ca70f52d028cd127654079e28ba37f8841cf4b7e6b1",
+        "text": "Reading review-target.txt",
+        "textBytes": 25,
+        "frameCount": 2,
+        "finishReason": "tool_call"
+      }
+    },
+    {
+      "seq": 7,
+      "eventId": "2c1483d3-64e2-45e7-a3c6-cfd018c456c8",
+      "type": "command.received",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "59d6a065-5628-4bec-8cd0-de7d10078ca4",
+        "commandType": "command.tool.propose",
+        "toolCallId": null
+      }
+    },
+    {
+      "seq": 8,
+      "eventId": "a7e9c0cc-03d8-46be-bed8-451a783c9c84",
+      "type": "tool.proposed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8",
+        "providerToolCallId": "e2e-read-1",
+        "origin": "provider",
+        "toolName": "read",
+        "proposalHash": "67853f294352c4dc18afecd3c05b666f9035ccec6385ce4481428de2b85d0ddc",
+        "proposalRef": "99cc1c0a89156d55ef6442e0d50d47fc887f64bb34ee8424a66e03b62b7017ef",
+        "targetPath": "review-target.txt",
+        "baseContentHash": null,
+        "argumentsBytes": 28
+      }
+    },
+    {
+      "seq": 9,
+      "eventId": "037a5567-2b47-416f-b8f5-3e72e1c5e6a6",
+      "type": "tool.approved",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8",
+        "proposalHash": "67853f294352c4dc18afecd3c05b666f9035ccec6385ce4481428de2b85d0ddc",
+        "approvalId": "2dfa1a13-8e00-440d-b2b6-29eae38441ea",
+        "approvedBy": "policy"
+      }
+    },
+    {
+      "seq": 10,
+      "eventId": "418907e1-8070-4cd6-96c5-a74caab006f7",
+      "type": "command.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "59d6a065-5628-4bec-8cd0-de7d10078ca4",
+        "commandType": "command.tool.propose",
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "seq": 11,
+      "eventId": "f340b151-c961-4d3c-8243-31e60f59aef3",
+      "type": "command.received",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "e8274dfb-b897-43af-8c8e-b9de3982027d",
+        "commandType": "command.tool.execute",
+        "toolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8"
+      }
+    },
+    {
+      "seq": 12,
+      "eventId": "ce3ba647-db3d-4863-8705-000b5c14465a",
+      "type": "tool.started",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8",
+        "commandId": "e8274dfb-b897-43af-8c8e-b9de3982027d",
+        "toolName": "read",
+        "proposalHash": "67853f294352c4dc18afecd3c05b666f9035ccec6385ce4481428de2b85d0ddc",
+        "targetPath": "review-target.txt",
+        "baseContentHash": null,
+        "plannedPostContentHash": null,
+        "preImageRef": null,
+        "tempFileName": null,
+        "raceDoctrine": "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas"
+      }
+    },
+    {
+      "seq": 13,
+      "eventId": "99a8effd-11f1-4580-8c5a-d08c01ce2b9d",
+      "type": "tool.finished",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8",
+        "commandId": "e8274dfb-b897-43af-8c8e-b9de3982027d",
+        "toolName": "read",
+        "proposalHash": "67853f294352c4dc18afecd3c05b666f9035ccec6385ce4481428de2b85d0ddc",
+        "targetPath": "review-target.txt",
+        "postContentHash": null,
+        "result": {
+          "ref": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+          "bytes": 11,
+          "hash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee"
+        },
+        "read": {
+          "offset": 0,
+          "totalBytes": 11,
+          "returnedBytes": 11,
+          "truncated": false,
+          "nextOffset": null
+        },
+        "patch": null,
+        "directorySync": "not_applicable",
+        "verification": "read_completed"
+      }
+    },
+    {
+      "seq": 14,
+      "eventId": "a3c081b3-c405-4b5e-9f0e-98aa2cec3c67",
+      "type": "command.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "e8274dfb-b897-43af-8c8e-b9de3982027d",
+        "commandType": "command.tool.execute",
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "seq": 15,
+      "eventId": "f0b617ba-862b-4cb2-b079-0b36499d286a",
+      "type": "tool.result_projected",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "a1ff5e5d-ea96-447a-8a08-bece02d5b7a8",
+        "providerToolCallId": "e2e-read-1",
+        "toolName": "read",
+        "status": "succeeded",
+        "originalHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+        "projectionHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+        "originalBytes": 11,
+        "projectionBytes": 11,
+        "truncated": false,
+        "redactions": [],
+        "summary": "read succeeded: 11 -> 11 bytes"
+      }
+    },
+    {
+      "seq": 16,
+      "eventId": "3a3afca7-2226-4b82-9fbc-c1a47524cffd",
+      "type": "provider.started",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "providerId": "novaade-e2e-local",
+        "model": "deterministic-local",
+        "requestHash": "814ce9855bfe6b26e1a8f16a4192c4ac4633304bfbf9daf8cb11970918c66366",
+        "promptBytes": 60,
+        "estimatedTokens": 15,
+        "messageCount": 2,
+        "toolsProvided": 3,
+        "iteration": 2
+      }
+    },
+    {
+      "seq": 17,
+      "eventId": "c458bd93-f7d1-4d70-8da1-b5697bb51900",
+      "type": "provider.message_completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "providerId": "novaade-e2e-local",
+        "model": "deterministic-local",
+        "requestHash": "814ce9855bfe6b26e1a8f16a4192c4ac4633304bfbf9daf8cb11970918c66366",
+        "messageHash": "38f5c5ade6c7d286aed0f57ca106d29b5988e90afdf31b0bb7d75993cfacab94",
+        "text": "Updating review-target.txt",
+        "textBytes": 26,
+        "frameCount": 2,
+        "finishReason": "tool_call"
+      }
+    },
+    {
+      "seq": 18,
+      "eventId": "f5ee9e24-3495-41f6-9d76-8c7d12eecd6a",
+      "type": "command.received",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "00e9069c-38a7-4472-b37d-b2366983708c",
+        "commandType": "command.tool.propose",
+        "toolCallId": null
+      }
+    },
+    {
+      "seq": 19,
+      "eventId": "6c07c8f7-16ee-43c8-b9e3-c68f80dfa2b4",
+      "type": "tool.proposed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "providerToolCallId": "e2e-write-1",
+        "origin": "provider",
+        "toolName": "write",
+        "proposalHash": "efe5cd1cb91a7294d1339abcae5ce572b2448af964b70f05197c14c818c2cbf0",
+        "proposalRef": "2e2273b35fe67cc3d6069a91fc80d2c96c8ba8a3e580d49987002abe4fe23888",
+        "targetPath": "review-target.txt",
+        "baseContentHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+        "argumentsBytes": 146
+      }
+    },
+    {
+      "seq": 20,
+      "eventId": "345cdee0-cbef-4db5-b8cc-c9afec26d6c7",
+      "type": "tool.approval_requested",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "proposalHash": "efe5cd1cb91a7294d1339abcae5ce572b2448af964b70f05197c14c818c2cbf0",
+        "summary": "write review-target.txt",
+        "expiresAt": null
+      }
+    },
+    {
+      "seq": 21,
+      "eventId": "0f723f57-053b-4b61-82c7-8c3ddd646bc8",
+      "type": "command.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "00e9069c-38a7-4472-b37d-b2366983708c",
+        "commandType": "command.tool.propose",
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "seq": 22,
+      "eventId": "0530e238-75fd-4c6f-9a16-18d0a858ecf5",
+      "type": "command.received",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "d9817d31-ddda-47d2-96a9-e543baf9e926",
+        "commandType": "command.tool.decide",
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f"
+      }
+    },
+    {
+      "seq": 23,
+      "eventId": "f84c5035-a0f4-4382-98d2-eb9bce2d6dd3",
+      "type": "tool.approved",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "proposalHash": "efe5cd1cb91a7294d1339abcae5ce572b2448af964b70f05197c14c818c2cbf0",
+        "approvalId": "0d1c1caa-da8c-43a1-841a-9e8fba1a91f9",
+        "approvedBy": "user"
+      }
+    },
+    {
+      "seq": 24,
+      "eventId": "deef0a8a-93f2-4650-a4ff-a4bf855a5b71",
+      "type": "command.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "d9817d31-ddda-47d2-96a9-e543baf9e926",
+        "commandType": "command.tool.decide",
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "seq": 25,
+      "eventId": "7ea92964-326e-44c5-b207-553a5168de8e",
+      "type": "command.received",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "2fecaf0c-5cea-4599-9c6c-bc0c2d98a040",
+        "commandType": "command.tool.execute",
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f"
+      }
+    },
+    {
+      "seq": 26,
+      "eventId": "479b5fa0-10ac-4c30-becc-cfea57d7fc67",
+      "type": "tool.started",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "commandId": "2fecaf0c-5cea-4599-9c6c-bc0c2d98a040",
+        "toolName": "write",
+        "proposalHash": "efe5cd1cb91a7294d1339abcae5ce572b2448af964b70f05197c14c818c2cbf0",
+        "targetPath": "review-target.txt",
+        "baseContentHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+        "plannedPostContentHash": "b0d5fcac7492427d0767380786c6d7843c342299a8a447ac2ccc8deaa78ca153",
+        "preImageRef": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+        "tempFileName": ".novaade-tmp-f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "raceDoctrine": "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas"
+      }
+    },
+    {
+      "seq": 27,
+      "eventId": "cd16cc4c-e516-40d9-9e9d-c57358ae5e2e",
+      "type": "tool.finished",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "commandId": "2fecaf0c-5cea-4599-9c6c-bc0c2d98a040",
+        "toolName": "write",
+        "proposalHash": "efe5cd1cb91a7294d1339abcae5ce572b2448af964b70f05197c14c818c2cbf0",
+        "targetPath": "review-target.txt",
+        "postContentHash": "b0d5fcac7492427d0767380786c6d7843c342299a8a447ac2ccc8deaa78ca153",
+        "result": null,
+        "read": null,
+        "patch": {
+          "hash": "fe642d6352b52924f725944f85b1858bdf159b1f1965ffa64d3b3c2e3069db5c",
+          "bytes": 79,
+          "addedLines": 2,
+          "removedLines": 1
+        },
+        "directorySync": "unsupported_platform",
+        "verification": "content_hash"
+      }
+    },
+    {
+      "seq": 28,
+      "eventId": "a2347e99-df9c-4efa-a483-87280c65fd86",
+      "type": "command.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "commandId": "2fecaf0c-5cea-4599-9c6c-bc0c2d98a040",
+        "commandType": "command.tool.execute",
+        "outcome": "succeeded"
+      }
+    },
+    {
+      "seq": 29,
+      "eventId": "41f4497f-ed7f-4ab4-83c8-615db5d71421",
+      "type": "tool.result_projected",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "toolCallId": "f4e33791-70ff-47d3-a837-315680e6ed4f",
+        "providerToolCallId": "e2e-write-1",
+        "toolName": "write",
+        "status": "succeeded",
+        "originalHash": "ba9d79d863b557fdff9339dbabe6fdfadfb2e5b3d26af801683394c3a82c3f7d",
+        "projectionHash": "ba9d79d863b557fdff9339dbabe6fdfadfb2e5b3d26af801683394c3a82c3f7d",
+        "originalBytes": 224,
+        "projectionBytes": 224,
+        "truncated": false,
+        "redactions": [],
+        "summary": "write succeeded: 224 -> 224 bytes"
+      }
+    },
+    {
+      "seq": 30,
+      "eventId": "a931b002-a471-4848-918b-de7846d26adc",
+      "type": "provider.started",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "providerId": "novaade-e2e-local",
+        "model": "deterministic-local",
+        "requestHash": "c026ea3a7d42cf41d7f350db1fce1909867f08656b5eacf6f9e8f26c0858daee",
+        "promptBytes": 324,
+        "estimatedTokens": 81,
+        "messageCount": 4,
+        "toolsProvided": 3,
+        "iteration": 1
+      }
+    },
+    {
+      "seq": 31,
+      "eventId": "911f9afd-b0b4-41c4-9a0f-5b9c96fccdab",
+      "type": "provider.message_completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "providerId": "novaade-e2e-local",
+        "model": "deterministic-local",
+        "requestHash": "c026ea3a7d42cf41d7f350db1fce1909867f08656b5eacf6f9e8f26c0858daee",
+        "messageHash": "f96d830d051e633807d57f77da0b276064096cf1941d9c481615d931a430c5d5",
+        "text": "Updated the review target.",
+        "textBytes": 26,
+        "frameCount": 3,
+        "finishReason": "stop"
+      }
+    },
+    {
+      "seq": 32,
+      "eventId": "43add136-0573-4320-adb1-1166b3adb2f3",
+      "type": "run.completed",
+      "runId": "dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+      "writerPid": 25372,
+      "payload": {
+        "turnsCompleted": 3
+      }
+    }
+  ],
+  "canonPath": "D:\\Nova ADE\\apps\\ade\\evidence\\runs\\2026-12-16T04-02-59-907Z-all\\loop\\user-data\\novaade\\projects\\e2e-root-95a98014d627\\canon\\main.branch",
+  "canonSha256": "95eab3dd6132728fa9fd9e3c2439a231d12291813e9a447f9b9c7cca8eb4fa84",
+  "provider": {
+    "providerId": "novaade-e2e-local",
+    "model": "deterministic-local",
+    "transport": "fake"
+  },
+  "streaming": {
+    "observed": true,
+    "texts": [
+      "Generating turn 1 (novaade-e2e-local)…Reading review-target.txt",
+      "Generating turn 2 (novaade-e2e-local)…Updating",
+      "Generating turn 1 (novaade-e2e-local)…Updated the review"
+    ]
+  },
+  "writerPids": {
+    "sidecarPid": 25372,
+    "backendPid": 20292,
+    "modelRowsBySidecar": true,
+    "backendWroteAnyModelRow": false
+  },
+  "notes": [
+    "composer submitted prompt through the UI composer; run dfe98a37-8669-42a9-8fb7-6aafdc9af6c9",
+    "read tool a1ff5e5d-ea96-447a-8a08-bece02d5b7a8 result projected (11 bytes, truncated=false); the bounded result reached the model before the write proposal",
+    "write proposal f4e33791-70ff-47d3-a837-315680e6ed4f approved through the rendered approval button; UI decide+execute path",
+    "Monaco diff opened from A4 review data"
+  ]
+}

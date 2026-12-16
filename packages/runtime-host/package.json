@@ -1,0 +1,33 @@
+{
+  "name": "@novaade/runtime-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVAADE runtime host: out-of-process sidecar, JSON-RPC 2.0 over stdio, durable subscriptions, restart orchestration.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "novaade-runtime-sidecar": "./dist/bin/sidecar.js"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "npm run build && tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"test/**/*.test.ts\"",
+    "test:unit": "node --test \"test/unit/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@novaade/contracts": "file:../contracts"
+  },
+  "devDependencies": {
+    "@novaade/conformance": "file:../conformance",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

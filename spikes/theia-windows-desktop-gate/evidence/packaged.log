@@ -1,0 +1,69 @@
+{
+  "passed": true,
+  "checks": {
+    "packagedSelfTestPassed": true,
+    "windowAndConsole": true,
+    "alphaRunCompleted": true,
+    "monacoDiffRendered": true,
+    "betaIsolation": true,
+    "theiaTerminalInPackagedApp": true,
+    "nodePtyInPackagedApp": true,
+    "nativeModulesInPackagedApp": true,
+    "journalActiveInPackagedApp": true,
+    "unsigned": true
+  },
+  "metrics": {
+    "packagedPid": 25088,
+    "launchToResultMs": 25413,
+    "processes": {
+      "count": 6,
+      "workingSetBytes": 1039572992,
+      "privateBytes": 857145344
+    },
+    "screenshot": {
+      "exitCode": 0,
+      "stderr": ""
+    },
+    "packageBytes": 583896275,
+    "appAsarBytes": 193641251,
+    "exeSha256": "cc86eeb969f04ef42310cc5cacf4af7d328ef9a9f2be681381e8bf10f6effeed",
+    "nativeBinaries": [
+      {
+        "file": "resources/app.asar.unpacked/node_modules/drivelist/build/Release/drivelist.node",
+        "exists": true,
+        "bytes": 88064,
+        "peMagic": true,
+        "sha256": "2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/native-keymap/build/Release/keymapping.node",
+        "exists": true,
+        "bytes": 46080,
+        "peMagic": true,
+        "sha256": "4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node",
+        "exists": true,
+        "bytes": 707584,
+        "peMagic": true,
+        "sha256": "90e35de89ab5e5f9290e4ff1bbadcf221a82b2aa0d9b922187dc980adff3c831"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/node-pty/prebuilds/win32-x64/conpty.node",
+        "exists": true,
+        "bytes": 312320,
+        "peMagic": true,
+        "sha256": "2d1fb89aa74b692ad026807e78f90d970ef4e4b5b4b0254f94854f0f3f442306"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/@theia/ffmpeg/build/Release/ffmpeg.node",
+        "exists": true,
+        "bytes": 16384,
+        "peMagic": true,
+        "sha256": "84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f"
+      }
+    ],
+    "selftestDurationMs": 20354
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "name": "nova-ade",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVAADE walking-skeleton desktop application: Theia 1.77.1 shell over the frozen runtime RPC 2.0 sidecar boundary.",
+  "license": "UNLICENSED",
+  "main": "lib/backend/electron-main.js",
+  "workspaces": [
+    "packages/ade-shell"
+  ],
+  "theia": {
+    "target": "electron",
+    "frontend": {
+      "config": {
+        "applicationName": "Nova ADE",
+        "defaultTheme": "dark",
+        "defaultIconTheme": "none",
+        "reloadOnReconnect": false,
+        "electron": {
+          "showWindowEarly": false
+        }
+      }
+    },
+    "backend": {
+      "config": {
+        "http": {
+          "port": 0
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check:prereqs": "node scripts/check-prerequisites.mjs",
+    "prepare:native": "node scripts/prepare-native.mjs",
+    "build:runtime": "node scripts/stage-runtime.mjs",
+    "build:extension": "tsc -p packages/ade-shell/tsconfig.json",
+    "build:prod": "node scripts/build-prod.mjs",
+    "build:e2e": "node scripts/build-e2e.mjs",
+    "build:electron:prod": "node scripts/build-target.mjs electron production",
+    "build:electron:dev": "node scripts/build-target.mjs electron development",
+    "package:win": "electron-builder --win --dir --config electron-builder.yml",
+    "verify:unsigned": "node scripts/verify-unsigned.mjs",
+    "verify:no-gate-hacks": "node scripts/verify-no-gate-hacks.mjs",
+    "metrics:package": "node scripts/package-metrics.mjs",
+    "test:unit": "node scripts/clean-lib-test.mjs && npm run build:extension && tsc -p packages/ade-shell/tsconfig.test.json && node --test \"packages/ade-shell/lib-test/test/**/*.test.js\"",
+    "test:integration": "node --test \"packages/ade-shell/lib-test/test/integration/**/*.test.js\"",
+    "test:packaged": "node scripts/packaged-smoke.mjs --scenario all"
+  },
+  "dependencies": {
+    "@novaade/ade-shell": "0.1.0",
+    "@novaade/client-sdk": "file:../../packages/client-sdk",
+    "@novaade/execution": "file:../../packages/execution",
+    "@novaade/review": "file:../../packages/review",
+    "@theia/core": "1.77.1",
+    "@theia/editor": "1.77.1",
+    "@theia/electron": "1.77.1",
+    "@theia/ffmpeg": "1.77.1",
+    "@theia/filesystem": "1.77.1",
+    "@theia/monaco": "1.77.1",
+    "@theia/monaco-editor-core": "1.108.201",
+    "@theia/preferences": "1.77.1",
+    "@theia/process": "1.77.1",
+    "@theia/terminal": "1.77.1",
+    "@theia/workspace": "1.77.1"
+  },
+  "devDependencies": {
+    "@theia/cli": "1.77.1",
+    "@types/node": "24.9.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "electron@45.4.1": true,
+    "esbuild@0.28.2": true,
+    "keytar@7.9.0": true,
+    "msgpackr-extract@3.0.7": true,
+    "node-pty@1.2.0-beta.12": true
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "author": "Nova ADE"
+}

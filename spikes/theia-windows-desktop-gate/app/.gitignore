@@ -1,0 +1,11 @@
+node_modules/
+lib/
+src-gen/
+dist/
+.gate-data/
+gate-result*.json
+*.log
+.theia/
+*.out
+esbuild.mjs
+gen-esbuild.*.mjs

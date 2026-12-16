@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "baseUrl": ".",
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@novaade/blob-store": ["../blob-store/src/index.ts"],
+      "@novaade/canon": ["../canon/src/index.ts"],
+      "@novaade/compile": ["../compile/src/index.ts"],
+      "@novaade/conformance": ["../conformance/src/index.ts"],
+      "@novaade/contracts": ["../contracts/src/index.ts"],
+      "@novaade/execution": ["../execution/src/index.ts"],
+      "@novaade/review": ["../review/src/index.ts"],
+      "@novaade/runtime-core": ["../runtime-core/src/index.ts"],
+      "@novaade/runtime-host": ["../runtime-host/src/index.ts"],
+      "@novaade/verification": ["../verification/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

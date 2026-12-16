@@ -1,0 +1,287 @@
+{
+  "generatedAt": "2026-12-11T16:40:24.564Z",
+  "gate": "theia-windows-desktop-gate",
+  "baselineCommit": "fdd80a2",
+  "branch": "task/theia-windows-desktop-gate",
+  "lockfileSha256": "f8c7a36f27850ccac122e3dac54b31711a3569ca120d61666f9fefdd6b1b22c8",
+  "packageJsonSha256": "fd09fbc88315d878acd43021b20380c06946f6b43d01f1a85960a447b11dd459",
+  "toolchain": {
+    "node": "v22.24.0",
+    "npm": "npm 10.9.9 (Node 22.24.0)",
+    "electron": "45.4.1",
+    "theia": "1.77.1",
+    "typescript": "5.9.3",
+    "electronBuilder": "26.18.0"
+  },
+  "gates": {
+    "G1": {
+      "devLaunchPassed": true,
+      "packagedLaunchPassed": true,
+      "workbenchAndConsole": true,
+      "alphaApprovalAndCompletion": true,
+      "monacoDiff": true,
+      "betaIsolation": true,
+      "unsigned": true
+    },
+    "G2": {
+      "nativePreparePassed": true,
+      "electronProbePassed": true,
+      "packagedNativePassed": true,
+      "modules": {
+        "node-pty": true,
+        "keytar": true,
+        "drivelist": true,
+        "native-keymap": true,
+        "@theia/ffmpeg": true
+      }
+    },
+    "G3": {
+      "checks": {
+        "transportWentOffline": true,
+        "transportReconnected": true,
+        "bootIdChanged": true,
+        "serverPidChanged": true,
+        "threeOfflineEventsReplayed": true,
+        "offlineCounterIsThree": true,
+        "gapReplayReported": true,
+        "noDuplicateSeq": true,
+        "transcriptRenderedEachOnce": true,
+        "runMarkedInterrupted": true,
+        "interruptedEventPresent": true,
+        "noDuplicateRendering": true
+      },
+      "passed": true,
+      "afterReconnect": {
+        "state": "interrupted",
+        "lastSeq": 7,
+        "eventCount": 7,
+        "counters": {
+          "liveApplied": 2,
+          "replayed": 5,
+          "duplicatesIgnored": 0,
+          "offlineRuntimeReplayed": 3
+        },
+        "lastReconnect": {
+          "reason": "transport",
+          "at": 1797004680695,
+          "tasks": 1,
+          "replayedEvents": 5,
+          "duplicatesIgnored": 0,
+          "offlineRuntimeEvents": 3,
+          "fromSeqByTask": {
+            "alpha": 2
+          }
+        },
+        "gateInfo": {
+          "serverPid": 17792,
+          "bootId": "ee6fcd99-16e9-4b22-af83-203e47bf1ca0",
+          "startedAt": 1797004680677,
+          "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+          "journalEvents": 7,
+          "port": 3211,
+          "selftest": false,
+          "versions": {
+            "node": "22.24.0",
+            "modules": "127",
+            "napi": "10",
+            "v8": "12.4.254.21-node.57",
+            "platform": "win32",
+            "arch": "x64"
+          }
+        },
+        "seqs": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "offlineEventSequences": [
+          4,
+          5,
+          6
+        ],
+        "downtimeRenders": 3,
+        "pageErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Error: reconnecting channel",
+          "Error: reconnecting channel",
+          "Error: reconnecting channel"
+        ]
+      }
+    },
+    "G4": {
+      "checks": {
+        "clientASubsetOnlyAlpha": true,
+        "clientBHasBothTasks": true,
+        "alphaDeliveredToBoth": true,
+        "approvalVisibleToA": true,
+        "alphaCompletedForBoth": true,
+        "betaRoutedOnlyToB": true,
+        "clientAStillOnlyAlpha": true,
+        "clientAWentOffline": true,
+        "clientBStayedOnlineDuringAOutage": true,
+        "clientBMissedNothing": true,
+        "clientAWasFrozen": true,
+        "clientBOnlineThroughout": true,
+        "clientAReconnected": true,
+        "clientAReplayedGap": true,
+        "clientBUnaffected": true,
+        "clientBStillHasBeta": true,
+        "clientAStillLacksBeta": true,
+        "clientAReconnectSummary": true
+      },
+      "passed": true,
+      "finalA": {
+        "online": true,
+        "lastReconnect": {
+          "reason": "transport",
+          "at": 1797004764079,
+          "tasks": 1,
+          "replayedEvents": 5,
+          "duplicatesIgnored": 0,
+          "offlineRuntimeEvents": 0,
+          "fromSeqByTask": {
+            "alpha": 9
+          }
+        },
+        "tasks": [
+          {
+            "taskId": "alpha",
+            "state": "waiting-approval",
+            "lastSeq": 14,
+            "counters": {
+              "liveApplied": 9,
+              "replayed": 5,
+              "duplicatesIgnored": 0,
+              "offlineRuntimeReplayed": 0
+            }
+          }
+        ]
+      },
+      "finalB": {
+        "online": true,
+        "tasks": [
+          {
+            "taskId": "alpha",
+            "state": "waiting-approval",
+            "lastSeq": 14,
+            "counters": {
+              "liveApplied": 14,
+              "replayed": 0,
+              "duplicatesIgnored": 0,
+              "offlineRuntimeReplayed": 0
+            }
+          },
+          {
+            "taskId": "beta",
+            "state": "cancelled",
+            "lastSeq": 3,
+            "counters": {
+              "liveApplied": 3,
+              "replayed": 0,
+              "duplicatesIgnored": 0,
+              "offlineRuntimeReplayed": 0
+            }
+          }
+        ]
+      }
+    },
+    "G5": {
+      "checks": {
+        "theiaTerminalOpened": true,
+        "theiaTerminalAcceptedInput": true,
+        "theiaTerminalClosed": true,
+        "theiaTerminalReopened": true,
+        "nodePtyLoaded": true,
+        "ptyCommandOutput": true,
+        "ptyInput": true,
+        "ptyTerminate": true,
+        "ptyReopen": true,
+        "native:node-pty": true,
+        "native:keytar": true,
+        "native:drivelist": true,
+        "native:native-keymap": true,
+        "nativeFfmpegResolved": true
+      },
+      "passed": true,
+      "packagedTerminal": true,
+      "packagedPty": true
+    },
+    "G6": {
+      "protocolTestsPassed": true,
+      "protocolTestsLog": "protocol-tests.log",
+      "noShimsPassed": true,
+      "deprecatedSymbols": {
+        "WebSocketConnectionProvider": 0,
+        "Module._load": 0
+      },
+      "deepImports": 15,
+      "importSpecifiers": 15,
+      "licensePackageCount": 865,
+      "licenseReviewItems": 4
+    }
+  },
+  "metrics": {
+    "packagedBytes": 583896275,
+    "appAsarBytes": 193641251,
+    "launchToResultMs": 25413,
+    "selftestDurationMs": 20354,
+    "processCount": 6,
+    "workingSetBytes": 1039572992,
+    "privateBytes": 857145344,
+    "backendPort": 50767,
+    "nativeBinaries": [
+      {
+        "file": "resources/app.asar.unpacked/node_modules/drivelist/build/Release/drivelist.node",
+        "exists": true,
+        "bytes": 88064,
+        "peMagic": true,
+        "sha256": "2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/native-keymap/build/Release/keymapping.node",
+        "exists": true,
+        "bytes": 46080,
+        "peMagic": true,
+        "sha256": "4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node",
+        "exists": true,
+        "bytes": 707584,
+        "peMagic": true,
+        "sha256": "90e35de89ab5e5f9290e4ff1bbadcf221a82b2aa0d9b922187dc980adff3c831"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/node-pty/prebuilds/win32-x64/conpty.node",
+        "exists": true,
+        "bytes": 312320,
+        "peMagic": true,
+        "sha256": "2d1fb89aa74b692ad026807e78f90d970ef4e4b5b4b0254f94854f0f3f442306"
+      },
+      {
+        "file": "resources/app.asar.unpacked/node_modules/@theia/ffmpeg/build/Release/ffmpeg.node",
+        "exists": true,
+        "bytes": 16384,
+        "peMagic": true,
+        "sha256": "84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f"
+      }
+    ]
+  },
+  "evidence": {
+    "electronDev": "electron-dev.json",
+    "reconnect": "reconnect.json",
+    "multiWindow": "multi-window.json",
+    "terminal": "terminal.json",
+    "packaged": "packaged.json",
+    "nativePrepare": "native-prepare.json",
+    "electronNativeProbe": "electron-native-probe.json",
+    "noShims": "no-shims.json",
+    "inventory": "inventory.json"
+  }
+}

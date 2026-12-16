@@ -1,0 +1,81 @@
+{
+  "name": "nova-ade-theia-packaged-restart",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Theia 1.77.1 Windows Electron gate for reproducible packaging and packaged backend restart. Fake runtime only; no production code.",
+  "license": "UNLICENSED",
+  "main": "lib/backend/electron-main.js",
+  "workspaces": [
+    "packages/gate-task-shell"
+  ],
+  "theia": {
+    "target": "electron",
+    "frontend": {
+      "config": {
+        "applicationName": "Nova ADE Packaged Restart Gate",
+        "defaultTheme": "dark",
+        "defaultIconTheme": "none",
+        "reloadOnReconnect": false,
+        "electron": {
+          "showWindowEarly": false
+        }
+      }
+    },
+    "backend": {
+      "config": {
+        "http": {
+          "port": 0
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check:prereqs": "node scripts/check-prerequisites.mjs",
+    "prepare:native": "node scripts/prepare-native.mjs",
+    "build:extension": "tsc -p packages/gate-task-shell/tsconfig.json",
+    "build:electron:prod": "node scripts/build-target.mjs electron production",
+    "build:clean": "node scripts/clean-build.mjs",
+    "package:win": "electron-builder --win --dir --config electron-builder.yml",
+    "metrics:package": "node scripts/package-metrics.mjs",
+    "verify:unsigned": "node scripts/verify-unsigned.mjs",
+    "test:unit": "npm run build:extension && node --test packages/gate-task-shell/test/*.test.mjs",
+    "test:packaged": "node scripts/packaged-lifecycle-smoke.mjs --scenario all",
+    "test:restart": "node scripts/packaged-lifecycle-smoke.mjs --scenario restart",
+    "test:multi-window": "node scripts/packaged-lifecycle-smoke.mjs --scenario multi-window",
+    "test:reopen": "node scripts/packaged-lifecycle-smoke.mjs --scenario reopen",
+    "verify:no-shims": "node scripts/verify-no-shims.mjs",
+    "ci:preflight": "node scripts/ci-assert-standard-toolchain.mjs --preflight",
+    "ci:assert-standard": "node scripts/ci-assert-standard-toolchain.mjs --post",
+    "ci:summary": "node scripts/ci-summary.mjs"
+  },
+  "dependencies": {
+    "@nova-ade/gate-task-shell": "0.0.0",
+    "@theia/core": "1.77.1",
+    "@theia/editor": "1.77.1",
+    "@theia/electron": "1.77.1",
+    "@theia/ffmpeg": "1.77.1",
+    "@theia/filesystem": "1.77.1",
+    "@theia/monaco": "1.77.1",
+    "@theia/preferences": "1.77.1",
+    "@theia/process": "1.77.1",
+    "@theia/terminal": "1.77.1",
+    "@theia/workspace": "1.77.1"
+  },
+  "devDependencies": {
+    "@theia/cli": "1.77.1",
+    "@types/node": "24.9.0",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "electron@45.4.1": true,
+    "esbuild@0.28.2": true,
+    "keytar@7.9.0": true,
+    "msgpackr-extract@3.0.7": true,
+    "node-pty@1.2.0-beta.12": true
+  },
+  "author": "Nova ADE build reproducibility gate"
+}

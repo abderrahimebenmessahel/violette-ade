@@ -1,0 +1,140 @@
+name: Windows packaged lifecycle
+
+# D1 reproducibility gate, standard-toolchain variant:
+#   clean install -> prerequisite check -> native compile on VS Build Tools ->
+#   production build -> unsigned packaging -> shim/native assertions ->
+#   packaged lifecycle smoke.
+#
+# No prebuilt fallback is allowed here. The workflow rejects
+# NOVA_GATE_ALLOW_PREBUILT / NOVA_GATE_NATIVE_PREBUILT, then asserts that the
+# three source-compiled addons were produced by this run and shipped into the
+# package unmodified. The artifact is never signed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - task/ci-standard-toolchain
+      - task/build-repro-and-packaged-restart
+  pull_request:
+    paths:
+      - 'spikes/theia-packaged-restart/**'
+      - '.github/workflows/windows-packaged-lifecycle.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-packaged-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-packaged:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: spikes/theia-packaged-restart/app
+    env:
+      NOVA_GATE_RESTART_DELAY_MS: '1500'
+      # Standard-toolchain gate: a prebuilt fallback cannot satisfy it.
+      NOVA_GATE_CI_STANDARD_ONLY: '1'
+      NOVA_GATE_ALLOW_PREBUILT: ''
+      NOVA_GATE_NATIVE_PREBUILT: ''
+      # Pin the native toolchain, not just "whatever windows-latest has".
+      # check:prereqs and prepare:native both read these, so the check and the
+      # compile path can never disagree.
+      NOVA_MSVC_VERSION: '14.44.35207'
+      NOVA_WINDOWS_SDK_VERSION: '10.0.26100.0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pin Node 22.24.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: spikes/theia-packaged-restart/app/package-lock.json
+
+      - name: Start run evidence (move the committed baseline aside)
+        shell: pwsh
+        run: |
+          $evidence = Join-Path (Get-Location) "..\evidence"
+          $baseline = Join-Path $evidence "committed-baseline"
+          New-Item -ItemType Directory -Force -Path $baseline | Out-Null
+          # The committed evidence is the local prebuilt-fallback run. Move it
+          # out of the root so every root evidence file is produced by THIS run
+          # and a summary can never report stale results.
+          Get-ChildItem -LiteralPath $evidence -File | Move-Item -Destination $baseline -Force
+          $context = [ordered]@{
+            startedAt = (Get-Date).ToUniversalTime().ToString("o")
+            runId = $env:GITHUB_RUN_ID
+            runAttempt = $env:GITHUB_RUN_ATTEMPT
+            ref = $env:GITHUB_REF
+            sha = $env:GITHUB_SHA
+            imageOS = $env:ImageOS
+            imageVersion = $env:ImageVersion
+          }
+          $context | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence "run-context.json") -Encoding utf8
+
+      - name: Record runner toolchain and reject prebuilt configuration
+        run: npm run ci:preflight
+
+      - name: Clean install (lockfile only, no dependency scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Verify prerequisite toolchain
+        run: npm run check:prereqs
+
+      - name: Rebuild native addons against Electron 45.4.1
+        run: npm run prepare:native
+
+      - name: Production Electron build
+        run: npm run build:electron:prod
+
+      - name: Package unsigned win-unpacked
+        run: npm run package:win
+
+      - name: Assert artifact is unsigned
+        run: npm run verify:unsigned
+
+      - name: Reject shims, fake binaries and Module._load patches
+        run: npm run verify:no-shims
+
+      - name: Assert standard toolchain (compiled here, not prebuilt)
+        run: npm run ci:assert-standard
+
+      - name: Unit tests (journal, accumulator, token adapter)
+        run: npm run test:unit
+
+      - name: Packaged lifecycle smoke (restart, multi-window, reopen)
+        run: npm run test:packaged
+
+      - name: Package metrics
+        run: npm run metrics:package
+
+      - name: Run summary
+        if: always()
+        run: npm run ci:summary
+
+      - name: Upload unsigned package
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-ade-packaged-restart-unsigned
+          path: spikes/theia-packaged-restart/app/dist/win-unpacked
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-ade-packaged-restart-evidence
+          path: |
+            spikes/theia-packaged-restart/evidence
+            spikes/theia-packaged-restart/app/build-electron-production.log
+            spikes/theia-packaged-restart/app/build-electron-development.log
+          retention-days: 14
+          if-no-files-found: warn

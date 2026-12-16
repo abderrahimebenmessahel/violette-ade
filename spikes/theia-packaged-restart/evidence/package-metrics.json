@@ -1,0 +1,52 @@
+{
+  "measuredAt": "2026-12-12T05:13:58.948Z",
+  "unpackedBytes": 546156564,
+  "appAsarBytes": 155901540,
+  "executable": {
+    "bytes": 249978368,
+    "sha256": "0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687"
+  },
+  "nativeAddons": [
+    {
+      "name": "drivelist",
+      "file": "resources/app.asar.unpacked/node_modules/drivelist/build/Release/drivelist.node",
+      "exists": true,
+      "bytes": 88064,
+      "sha256": "2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17",
+      "peMagic": true
+    },
+    {
+      "name": "native-keymap",
+      "file": "resources/app.asar.unpacked/node_modules/native-keymap/build/Release/keymapping.node",
+      "exists": true,
+      "bytes": 46080,
+      "sha256": "4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb",
+      "peMagic": true
+    },
+    {
+      "name": "keytar",
+      "file": "resources/app.asar.unpacked/node_modules/keytar/build/Release/keytar.node",
+      "exists": true,
+      "bytes": 707584,
+      "sha256": "90e35de89ab5e5f9290e4ff1bbadcf221a82b2aa0d9b922187dc980adff3c831",
+      "peMagic": true
+    },
+    {
+      "name": "node-pty",
+      "file": "resources/app.asar.unpacked/node_modules/node-pty/prebuilds/win32-x64/conpty.node",
+      "exists": true,
+      "bytes": 312320,
+      "sha256": "2d1fb89aa74b692ad026807e78f90d970ef4e4b5b4b0254f94854f0f3f442306",
+      "peMagic": true
+    },
+    {
+      "name": "@theia/ffmpeg",
+      "file": "resources/app.asar.unpacked/node_modules/@theia/ffmpeg/build/Release/ffmpeg.node",
+      "exists": true,
+      "bytes": 16384,
+      "sha256": "84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f",
+      "peMagic": true
+    }
+  ],
+  "fileCount": 300
+}

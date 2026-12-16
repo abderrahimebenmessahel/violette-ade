@@ -1,0 +1,34 @@
+{
+  "name": "@novaade/runtime-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NOVAADE walking-skeleton RuntimeCore: runs, cancellation, agent loop, provider adapters, Compile interaction.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "build": "node ./build.mjs",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run typecheck && node --test \"test/**/*.test.ts\" \"test/**/*.test.mjs\"",
+    "test:conformance": "npm run build && node --test \"test/**.conformance.test.ts\""
+  },
+  "dependencies": {
+    "@novaade/contracts": "file:../contracts"
+  },
+  "devDependencies": {
+    "@novaade/conformance": "file:../conformance",
+    "@types/node": "22.20.8",
+    "esbuild": "0.25.12",
+    "typescript": "5.8.3"
+  }
+}

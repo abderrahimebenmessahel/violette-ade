@@ -1,0 +1,111 @@
+{
+  "test": "G4-multi-window-routing-and-single-client-reconnect",
+  "runId": "2026-12-11T15-59-15-703Z",
+  "startedAt": "2026-12-11T15:59:15.713Z",
+  "port": 3212,
+  "journal": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\multi-window-2026-12-11T15-59-15-703Z\\events.jsonl",
+  "checks": {
+    "clientASubsetOnlyAlpha": true,
+    "clientBHasBothTasks": true,
+    "alphaDeliveredToBoth": true,
+    "approvalVisibleToA": true,
+    "alphaCompletedForBoth": true,
+    "betaRoutedOnlyToB": true,
+    "clientAStillOnlyAlpha": true,
+    "clientAWentOffline": true,
+    "clientBStayedOnlineDuringAOutage": true,
+    "clientBMissedNothing": true,
+    "clientAWasFrozen": true,
+    "clientBOnlineThroughout": true,
+    "clientAReconnected": true,
+    "clientAReplayedGap": true,
+    "clientBUnaffected": true,
+    "clientBStillHasBeta": true,
+    "clientAStillLacksBeta": true,
+    "clientAReconnectSummary": true
+  },
+  "evidence": {
+    "backend": {
+      "pid": 22856
+    },
+    "initialA": {
+      "tasks": [
+        "alpha"
+      ]
+    },
+    "initialB": {
+      "tasks": [
+        "alpha",
+        "beta"
+      ]
+    },
+    "alphaSeqBeforeOutage": 9,
+    "aReconnect": {
+      "reason": "transport",
+      "at": 1797004764079,
+      "tasks": 1,
+      "replayedEvents": 5,
+      "duplicatesIgnored": 0,
+      "offlineRuntimeEvents": 0,
+      "fromSeqByTask": {
+        "alpha": 9
+      }
+    },
+    "finalA": {
+      "online": true,
+      "lastReconnect": {
+        "reason": "transport",
+        "at": 1797004764079,
+        "tasks": 1,
+        "replayedEvents": 5,
+        "duplicatesIgnored": 0,
+        "offlineRuntimeEvents": 0,
+        "fromSeqByTask": {
+          "alpha": 9
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "alpha",
+          "state": "waiting-approval",
+          "lastSeq": 14,
+          "counters": {
+            "liveApplied": 9,
+            "replayed": 5,
+            "duplicatesIgnored": 0,
+            "offlineRuntimeReplayed": 0
+          }
+        }
+      ]
+    },
+    "finalB": {
+      "online": true,
+      "tasks": [
+        {
+          "taskId": "alpha",
+          "state": "waiting-approval",
+          "lastSeq": 14,
+          "counters": {
+            "liveApplied": 14,
+            "replayed": 0,
+            "duplicatesIgnored": 0,
+            "offlineRuntimeReplayed": 0
+          }
+        },
+        {
+          "taskId": "beta",
+          "state": "cancelled",
+          "lastSeq": 3,
+          "counters": {
+            "liveApplied": 3,
+            "replayed": 0,
+            "duplicatesIgnored": 0,
+            "offlineRuntimeReplayed": 0
+          }
+        }
+      ]
+    }
+  },
+  "passed": true,
+  "finishedAt": "2026-12-11T15:59:24.233Z"
+}

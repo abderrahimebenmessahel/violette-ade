@@ -1,0 +1,199 @@
+{
+  "test": "G3-real-transport-drop-backend-restart",
+  "runId": "2026-12-11T15-57-52-747Z",
+  "startedAt": "2026-12-11T15:57:52.748Z",
+  "port": 3211,
+  "journal": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+  "checks": {
+    "transportWentOffline": true,
+    "transportReconnected": true,
+    "bootIdChanged": true,
+    "serverPidChanged": true,
+    "threeOfflineEventsReplayed": true,
+    "offlineCounterIsThree": true,
+    "gapReplayReported": true,
+    "noDuplicateSeq": true,
+    "transcriptRenderedEachOnce": true,
+    "runMarkedInterrupted": true,
+    "interruptedEventPresent": true,
+    "noDuplicateRendering": true
+  },
+  "evidence": {
+    "backend1": {
+      "pid": 15916,
+      "bootLog": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\backend-1.log"
+    },
+    "beforeDrop": {
+      "state": "running",
+      "lastSeq": 2,
+      "eventCount": 2,
+      "journalEvents": 2,
+      "gateInfo": {
+        "serverPid": 15916,
+        "bootId": "33934e95-7882-4236-bd03-3d3b6e7c842f",
+        "startedAt": 1797004675377,
+        "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+        "journalEvents": 0,
+        "port": 3211,
+        "selftest": false,
+        "versions": {
+          "node": "22.24.0",
+          "modules": "127",
+          "napi": "10",
+          "v8": "12.4.254.21-node.57",
+          "platform": "win32",
+          "arch": "x64"
+        }
+      }
+    },
+    "offlineSnapshot": {
+      "online": false,
+      "initialized": true,
+      "activeTaskId": "alpha",
+      "tasks": [
+        {
+          "taskId": "alpha",
+          "title": "Task Alpha - Refactor greeter",
+          "state": "running",
+          "lastSeq": 2,
+          "events": [
+            {
+              "kind": "run-started",
+              "title": "Task Alpha - Refactor greeter",
+              "eventId": "alpha#1",
+              "seq": 1,
+              "taskId": "alpha",
+              "at": 1797004677925
+            },
+            {
+              "kind": "message",
+              "role": "agent",
+              "text": "Scanning the sample workspace for greeting code.",
+              "origin": "backend",
+              "eventId": "alpha#2",
+              "seq": 2,
+              "taskId": "alpha",
+              "at": 1797004678081
+            }
+          ],
+          "counters": {
+            "liveApplied": 2,
+            "replayed": 0,
+            "duplicatesIgnored": 0,
+            "offlineRuntimeReplayed": 0
+          }
+        }
+      ]
+    },
+    "publishedWhileDown": {
+      "journal": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+      "taskId": "alpha",
+      "appended": [
+        {
+          "kind": "message",
+          "role": "agent",
+          "text": "runtime-downtime #1",
+          "origin": "offline-runtime",
+          "eventId": "alpha#4",
+          "seq": 4,
+          "taskId": "alpha",
+          "at": 1797004678337
+        },
+        {
+          "kind": "message",
+          "role": "agent",
+          "text": "runtime-downtime #2",
+          "origin": "offline-runtime",
+          "eventId": "alpha#5",
+          "seq": 5,
+          "taskId": "alpha",
+          "at": 1797004678338
+        },
+        {
+          "kind": "message",
+          "role": "agent",
+          "text": "runtime-downtime #3",
+          "origin": "offline-runtime",
+          "eventId": "alpha#6",
+          "seq": 6,
+          "taskId": "alpha",
+          "at": 1797004678338
+        }
+      ]
+    },
+    "journalWhileDown": {
+      "validEvents": 6,
+      "corruptLines": 0,
+      "lastSeq": 6
+    },
+    "backend2": {
+      "pid": 17792,
+      "bootLog": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\backend-2.log"
+    },
+    "afterReconnect": {
+      "state": "interrupted",
+      "lastSeq": 7,
+      "eventCount": 7,
+      "counters": {
+        "liveApplied": 2,
+        "replayed": 5,
+        "duplicatesIgnored": 0,
+        "offlineRuntimeReplayed": 3
+      },
+      "lastReconnect": {
+        "reason": "transport",
+        "at": 1797004680695,
+        "tasks": 1,
+        "replayedEvents": 5,
+        "duplicatesIgnored": 0,
+        "offlineRuntimeEvents": 3,
+        "fromSeqByTask": {
+          "alpha": 2
+        }
+      },
+      "gateInfo": {
+        "serverPid": 17792,
+        "bootId": "ee6fcd99-16e9-4b22-af83-203e47bf1ca0",
+        "startedAt": 1797004680677,
+        "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+        "journalEvents": 7,
+        "port": 3211,
+        "selftest": false,
+        "versions": {
+          "node": "22.24.0",
+          "modules": "127",
+          "napi": "10",
+          "v8": "12.4.254.21-node.57",
+          "platform": "win32",
+          "arch": "x64"
+        }
+      },
+      "seqs": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "offlineEventSequences": [
+        4,
+        5,
+        6
+      ],
+      "downtimeRenders": 3,
+      "pageErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Error: reconnecting channel",
+        "Error: reconnecting channel",
+        "Error: reconnecting channel"
+      ]
+    },
+    "domText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeter\nState: interrupted\nlastSeq: 7\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 2 | replayed: 5 | offline-runtime replayed: 3 | duplicates ignored: 0\nLast transport reconnect: 1 task(s), 5 event(s) replayed, 3 published while the shell backend was down.\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent (offline runtime): runtime-downtime #1\nalpha#5agent (offline runtime): runtime-downtime #2\nalpha#6agent (offline runtime): runtime-downtime #3\nalpha#7Run interrupted by backend restart (previous state: running)\n0\n0"
+  },
+  "passed": true,
+  "finishedAt": "2026-12-11T15:58:00.856Z"
+}

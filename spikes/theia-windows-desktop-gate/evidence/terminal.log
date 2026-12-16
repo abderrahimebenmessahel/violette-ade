@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": {
+    "theiaTerminalOpened": true,
+    "theiaTerminalAcceptedInput": true,
+    "theiaTerminalClosed": true,
+    "theiaTerminalReopened": true,
+    "nodePtyLoaded": true,
+    "ptyCommandOutput": true,
+    "ptyInput": true,
+    "ptyTerminate": true,
+    "ptyReopen": true,
+    "native:node-pty": true,
+    "native:keytar": true,
+    "native:drivelist": true,
+    "native:native-keymap": true,
+    "nativeFfmpegResolved": true
+  }
+}

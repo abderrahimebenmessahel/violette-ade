@@ -1,0 +1,37 @@
+{
+  "kind": "normal-build-provider-not-configured",
+  "recordedAt": "2026-12-16T04:14:53.019Z",
+  "toolchain": {
+    "node": "22.24.0"
+  },
+  "build": "npm run build:prod (committed E2E_BUILD = false; normal composition staged)",
+  "package": {
+    "executable": "apps/ade/dist-release-normalb/win-unpacked/Nova ADE.exe",
+    "executableSha256": "554713c43bfa3113f3f651b4e4544f942b298e68743e22a1a50f27eb511c0614",
+    "executableBytes": 249978368,
+    "appAsar": "apps/ade/dist-release-normalb/win-unpacked/resources/app.asar",
+    "appAsarSha256": "6739607b7b27ba0890a3a28449a1c51c8f10ca24568278b8d82046fca1afe353",
+    "appAsarBytes": 156267329,
+    "runtimeManifest": "apps/ade/dist-release-normalb/win-unpacked/resources/runtime/manifest.json",
+    "runtimeManifestSha256": "b9895f79cc840d06f4ab37586598342a3aa8de7eab3f721c00a6f22a83433d8b",
+    "variant": "production",
+    "stagedSidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+    "stagedCompositionSha256": "b65dfeb04ef40fafaa9cdf4358d7941f260ddc8fbbca5e8ccca2b9c8c5e08cf2"
+  },
+  "checks": {
+    "windowE2eSurfaceAbsent": true,
+    "composerDisabled": true,
+    "sendDisabled": true,
+    "providerStatus": "provider: not configured",
+    "notice": "Provider not configured. The composer is disabled because this runtime has no model provider, so a run could never produce a response.",
+    "realRuntimeStarted": true,
+    "sidecarArgvHasNoProvider": true,
+    "testRuntimeAbsent": true,
+    "appAsarHasNoE2eMarker": true,
+    "appAsarHasNoInProcessModelLoop": true,
+    "compositionHasNoDeterministicProvider": true,
+    "manifestHashesMatchStagedRuntime": true
+  },
+  "packagedSmokeEvidence": "apps/ade/evidence/shell-integration-2026-12-16T04-02-59-907Z.json",
+  "note": "The normal package was built into dist-release-normalb because a previous dist-release-normal app.asar was still locked by the host; the committed source stayed unchanged. The production default remains dist-release2/dist-release-normal. The normal app.asar has no E2E control module at all: E2E modules are build-time templates and the normal source compiles stubs only. The committed source/tests/package inputs under test are 70c23c9869942855cad62514b0ca325859d13871."
+}
