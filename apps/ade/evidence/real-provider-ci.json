@@ -1,0 +1,138 @@
+{
+  "kind": "real-provider-ci-evidence",
+  "workflowRun": {
+    "id": 49851491943,
+    "attempt": 1,
+    "conclusion": "success",
+    "url": "https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49851491943",
+    "headBranch": "task/real-provider-enablement",
+    "headSha": "d57280e2c555b5ee83aeb2a9e9e9cf7fb9669327",
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "event": "workflow_dispatch",
+    "runPackaged": true
+  },
+  "jobs": {
+    "workspaceVerification": "success",
+    "packagedWindowsE2E": "success"
+  },
+  "workspaceVerification": {
+    "summary": {
+      "pass": 139,
+      "fail": 0,
+      "notRun": 12,
+      "notApplicable": 1,
+      "blockingNotRun": 0
+    },
+    "gitHead": "d57280e2c555b5ee83aeb2a9e9e9cf7fb9669327",
+    "dirty": false,
+    "frozenSuites": {
+      "main": "71/71",
+      "adversarial": "30/30"
+    },
+    "conformance": {
+      "baselinePass": 46,
+      "realPass": 46
+    },
+    "integration": {
+      "baselinePass": 15,
+      "baselineNotApplicable": 1,
+      "realPass": 16
+    },
+    "securityProfiles": [
+      {
+        "id": "runtime-production",
+        "status": "PASS",
+        "filesScanned": 100,
+        "findings": 0
+      },
+      {
+        "id": "shell-production",
+        "status": "PASS",
+        "filesScanned": 50,
+        "findings": 0
+      },
+      {
+        "id": "artifact",
+        "status": "PASS",
+        "filesScanned": 12316,
+        "findings": 0
+      }
+    ],
+    "secretHygiene": "PASS",
+    "realProviderSmoke": "LIVE_PROVIDER_SMOKE=NOT_RUN"
+  },
+  "packagedVerification": {
+    "summary": {
+      "pass": 16,
+      "fail": 0,
+      "notRun": 1,
+      "notApplicable": 0,
+      "blockingNotRun": 0
+    },
+    "gitHead": "d57280e2c555b5ee83aeb2a9e9e9cf7fb9669327",
+    "dirty": true,
+    "packagedE2E": {
+      "passed": 9,
+      "total": 9
+    },
+    "artifactProfile": {
+      "status": "PASS",
+      "executableSha256": "8e9cfb1ac0b1027eca99bc494ad60f98306e11830d3cc31b29d0cc009ed04551",
+      "appAsarSha256": "49d0744111faeaee3286576dfd49bb2cb82cb393f1319d7c1f37538032f5fac7",
+      "variant": "e2e"
+    },
+    "packagedSmoke": {
+      "scenarios": [
+        "launch",
+        "loop",
+        "loop-cancel",
+        "approval",
+        "sequential",
+        "cancel",
+        "stale",
+        "restart",
+        "sidecar",
+        "race",
+        "replay",
+        "terminal",
+        "normal",
+        "normal-provider"
+      ],
+      "checks": 172,
+      "passed": 172,
+      "failed": 0,
+      "normalProviderChecks": 36,
+      "normalProviderPassed": 36
+    }
+  },
+  "artifacts": {
+    "normal": {
+      "executableSha256": "d9775529fe473b8bb76eea8d3e40c452340ce074383ecf199e3161bafe5c01c9",
+      "appAsarSha256": "57aee2ce60ab73dd724d67ba6b59af3dd5a5228a355ec6ab01ee919a82fbeb80",
+      "runtimeManifestSha256": "c8b350810ce75a372dd116fee459d5431f65a5c9bc8ab961a54bada2a18a8e7d",
+      "sidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+      "compositionSha256": "7146842df45a2cbbc201d95168f02b7694f1194d7d965b64a910d0ca028a57a6",
+      "variant": "production"
+    },
+    "e2e": {
+      "executableSha256": "8e9cfb1ac0b1027eca99bc494ad60f98306e11830d3cc31b29d0cc009ed04551",
+      "appAsarSha256": "49d0744111faeaee3286576dfd49bb2cb82cb393f1319d7c1f37538032f5fac7",
+      "runtimeManifestSha256": "bdaa789a5015da0b8469241336afb9a1a31031bbf9f61a25e97355538c1bd9c6",
+      "sidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+      "compositionSha256": "00e8350a792ad4f72503702ce1025d7efdac06b4707094bba4528476b4422daf",
+      "variant": "e2e"
+    },
+    "signed": false,
+    "builtFromSource": true,
+    "prebuiltFallback": false,
+    "archiveDigests": {
+      "nova-ade-normal-unsigned-package": "sha256:16d566e432917acda549084f6c96206899164c10c28e7200f08c02c18b8fa348",
+      "nova-ade-e2e-unsigned-package": "sha256:c3b70de571e0bb14fb771e19b35877bef1f62a1c4bb23c8cf7306ef2801eb614",
+      "walking-skeleton-verification": "sha256:64eb1723309f49e2a150dcf62a14cfc30b45f04fa4989463a193fc3a8cf4aa15",
+      "packaged-e2e-evidence": "sha256:1804a4774c33b5738591d0ed5f3d29fdc8680dc8886402e9f63d10e89a20818a"
+    }
+  },
+  "liveProviderSmoke": "NOT_RUN",
+  "note": "Offline deterministic local mock provider only; no external-provider credentials were supplied or used. CI run artifacts remain private to the repository."
+}

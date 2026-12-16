@@ -51,7 +51,11 @@ See `../README.md`, `docs/integration/SHELL_INTEGRATION.md` (historical), and
 
 `real-provider-offline.json` records the offline packaged normal-app provider
 flow (`normal-provider` scenario, 36/36 checks, with the full local packaged
-smoke regression run at 172/172 checks across all 14 scenarios). The scenario
+smoke regression run at 172/172 checks across all 14 scenarios).
+`real-provider-ci.json` records the pinned-toolchain standard native CI run
+`49851491943` (commit `d57280e`), including workspace conformance/integration,
+security profiles, packaged scan, 9/9 packaged E2E, 172/172 packaged smoke
+checks, and normal/E2E package hashes. The scenario
 configures an explicit OpenAI-compatible loopback mock provider through the
 normal settings UI, stores the credential through the test-only keychain
 adapter (a temporary file outside the repository, removed after the run),

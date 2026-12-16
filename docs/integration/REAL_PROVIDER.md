@@ -204,9 +204,47 @@ conformance cases and all 16 real integration cases passed. The workflow pins
 Node `22.24.0` / npm `10.9.9` and is the authoritative CI gate.
 
 The curated local packaged evidence is recorded at
-`apps/ade/evidence/real-provider-offline.json` (no paths, no secrets). CI
-publishes the authoritative workflow artifacts and runs the standard native
-MSVC/Windows SDK build path.
+`apps/ade/evidence/real-provider-offline.json` (no paths, no secrets). The
+authoritative pinned-toolchain evidence is recorded at
+`apps/ade/evidence/real-provider-ci.json`.
+
+### Standard native CI evidence
+
+- **Workflow run:** `49851491943`, attempt 1, conclusion **success**
+  (`https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49851491943`)
+- **CI-tested commit:** `d57280e2c555b5ee83aeb2a9e9e9cf7fb9669327`
+  (`task/real-provider-enablement`, Node `22.24.0` / npm `10.9.9` and
+  MSVC/Windows SDK compiled from source)
+- **Workspace verification job:** success — 139 PASS, 0 FAIL, 12 NOT_RUN
+  (0 blocking), 1 NOT_APPLICABLE; frozen suites 71/71 + 30/30; baseline and
+  real conformance 46/46 each; real integration 16/16; security profiles
+  runtime-production 100 files / 0 findings, shell-production 44 files / 0
+  findings, secret hygiene PASS; `SEC-REAL-PROVIDER-SMOKE` NOT_RUN with
+  `LIVE_PROVIDER_SMOKE=NOT_RUN`.
+- **Packaged Windows E2E job:** success — native addons compiled from source,
+  both unsigned normal and designated E2E packages built and hash-bound;
+  packaged scan 16 PASS, 0 FAIL, 1 NOT_RUN (0 blocking, the external-provider
+  smoke); packaged E2E 9/9; artifact security profile PASS (12,316 files /
+  0 findings for the E2E package); packaged smoke **172/172** scored checks
+  across all 14 scenarios including the new `normal-provider` scenario
+  (36/36 checks).
+- **CI artifact hashes:** normal `Nova ADE.exe`
+  `d9775529fe473b8bb76eea8d3e40c452340ce074383ecf199e3161bafe5c01c9`,
+  normal `app.asar`
+  `57aee2ce60ab73dd724d67ba6b59af3dd5a5228a355ec6ab01ee919a82fbeb80`;
+  E2E `Nova ADE.exe`
+  `8e9cfb1ac0b1027eca99bc494ad60f98306e11830d3cc31b29d0cc009ed04551`,
+  E2E `app.asar`
+  `49d0744111faeaee3286576dfd49bb2cb82cb393f1319d7c1f37538032f5fac7`.
+- **Private workflow artifacts:** `nova-ade-normal-unsigned-package`
+  (`sha256:16d566e432917acda549084f6c96206899164c10c28e7200f08c02c18b8fa348`),
+  `nova-ade-e2e-unsigned-package`
+  (`sha256:c3b70de571e0bb14fb771e19b35877bef1f62a1c4bb23c8cf7306ef2801eb614`),
+  `walking-skeleton-verification`
+  (`sha256:64eb1723309f49e2a150dcf62a14cfc30b45f04fa4989463a193fc3a8cf4aa15`),
+  `packaged-e2e-evidence`
+  (`sha256:1804a4774c33b5738591d0ed5f3d29fdc8680dc8886402e9f63d10e89a20818a`). These
+  are private CI artifacts, not public release assets.
 
 ### Security and packaging evidence
 
@@ -222,7 +260,11 @@ MSVC/Windows SDK build path.
   `apps/ade/packages/ade-shell/src/node/provider/provider-service.ts` as the
   backend OS-keychain credential service; no blanket allowance was added and
   all other secret/credential/network rules still apply. The generated
-  `dist-e2e` build directory is recorded as generated build output.
+  `dist-e2e` build directory is recorded as generated build output. CI
+  security results: runtime-production 100 files / 0 findings, shell-production
+  44 files / 132 classified allowances / 0 findings, secret-hygiene PASS, and
+  packaged artifact profile PASS on the E2E package (12,316 files / 0
+  findings).
 - Packaged normal-provider flow verifies: no provider/E2E surface initially;
   no network on load/save/test-status; API key field cleared after submit;
   non-secret metadata file without secret or `apiKey`; sidecar argv has
