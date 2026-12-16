@@ -1,5 +1,14 @@
 # Shell Integration — Real A1–A4 Runtime in the Theia Shell
 
+> **Historical record (commit `fa37a82`).** The in-process E2E model loop,
+> separate E2E project/storage root, and “no provider-turn producer” limitation
+> described below are superseded by
+> [PRODUCT_LOOP.md](PRODUCT_LOOP.md). The current product path starts a
+> sidecar-hosted agent driver from `command.task.start`, streams through the
+> real sidecar, resumes after the existing approval/execute commands, and
+> completes through the existing `completeRun` path. This document remains the
+> record of the Shell Integration baseline.
+
 - **Owner:** A5 (Shell Integration)
 - **Baseline:** `cf239faa0d2b5f8d4dc5224cddf873d273b23a16` (`integration/runtime-composition`)
 - **Contract:** wire `2.0.0`, RPC `2.0`, Canon `2.0.0`; pack erratum `2.0.1`

@@ -22,6 +22,7 @@ export interface FactoryState {
   readonly faults: CompositionFaults | null;
   readonly reconcilePolicy: "hash_if_decisive" | "always_ask";
   readonly sizeWarningBytes: number | undefined;
+  readonly streams: StreamHub;
   blobs: CompositionBlobs | null;
   gateway: RealToolGateway | null;
 }
@@ -30,12 +31,14 @@ export function createFactoryState(options: {
   faults?: CompositionFaults | null;
   reconcilePolicy?: "hash_if_decisive" | "always_ask";
   sizeWarningBytes?: number;
+  streams?: StreamHub;
 } = {}): FactoryState {
   return {
     audit: new CompositionAudit(),
     faults: options.faults ?? null,
     reconcilePolicy: options.reconcilePolicy ?? "hash_if_decisive",
     sizeWarningBytes: options.sizeWarningBytes,
+    streams: options.streams ?? new StreamHub(),
     blobs: null,
     gateway: null,
   };
@@ -104,6 +107,7 @@ export function makeFactories(state: FactoryState): CompositionFactories {
   const runtime = createRuntimeFactory({
     faults: state.faults,
     reconcilePolicy: state.reconcilePolicy,
+    streams: state.streams,
   });
 
   return { canon, blobs, compile, tools, runtime };
@@ -117,7 +121,7 @@ export function buildRuntimeComposition(options: {
   retainFromSeq?: number;
 } = {}): { composition: RuntimeComposition; state: FactoryState; streams: StreamHub } {
   const state = createFactoryState(options);
-  const hub = new StreamHub();
+  const hub = state.streams;
   const inner = composeRuntime(makeFactories(state), {
     ...(options.retainFromSeq === undefined || options.retainFromSeq === 0
       ? {}

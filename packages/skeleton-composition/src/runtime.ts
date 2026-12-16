@@ -1,4 +1,4 @@
-import type { CanonPort } from "@novaade/contracts";
+import type { CanonPort, StreamFrame } from "@novaade/contracts";
 import {
   createRuntimeCore,
   type RuntimeCore,
@@ -12,6 +12,9 @@ import type { ToolGateway } from "@novaade/contracts";
 import { realCanonFor } from "./canon.ts";
 import type { RealToolGateway } from "./gateway.ts";
 import type { CompositionFaults } from "./faults.ts";
+import { createE2eProviderFactory } from "./e2e-provider.ts";
+
+declare const __NOVAADE_E2E_PROVIDER__: boolean;
 
 const gatewayRegistry = new WeakMap<ToolGateway, RealToolGateway>();
 
@@ -26,6 +29,7 @@ export function realGatewayFor(tools: ToolGateway): RealToolGateway | null {
 export interface RuntimeFactoryOptions {
   faults: CompositionFaults | null;
   reconcilePolicy: "hash_if_decisive" | "always_ask";
+  streams?: { publish(frame: StreamFrame): void } | null;
 }
 
 /**
@@ -45,6 +49,9 @@ export function createRuntimeFactory(options: RuntimeFactoryOptions) {
     create(input: HostRuntimeCoreOptions): HostRuntimeCore {
       const canon = realCanonFor(input.canon as CanonPort);
       const gateway = realGatewayFor(input.tools as ToolGateway);
+      const providerFactory = __NOVAADE_E2E_PROVIDER__
+        ? createE2eProviderFactory()
+        : undefined;
 
       const coreOptions: RuntimeCoreOptions = {
         scope: input.scope,
@@ -69,6 +76,10 @@ export function createRuntimeFactory(options: RuntimeFactoryOptions) {
               },
             }),
         ...(gateway === null ? {} : { evidence: gateway.evidenceSource() }),
+        ...(options.streams === undefined || options.streams === null
+          ? {}
+          : { streams: options.streams }),
+        ...(providerFactory === undefined ? {} : { providerFactory }),
         recovery: { reconcilePolicy: options.reconcilePolicy },
         ...(options.faults === null
           ? {}

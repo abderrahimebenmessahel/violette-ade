@@ -60,6 +60,16 @@ export interface InitializeResult {
    */
   runId?: string | null;
   methods: string[];
+  /**
+   * Additive provider status reported by the A3 sidecar. Absent on the
+   * reference server; never a frozen wire schema.
+   */
+  provider?: {
+    configured: boolean;
+    providerId?: string | null;
+    model?: string | null;
+    transport?: string | null;
+  };
   runtime?: {
     pid: number;
     nodeVersion: string;

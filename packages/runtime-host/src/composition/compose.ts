@@ -8,7 +8,9 @@ import type {
   CanonControlRecords,
   ComposeRuntimeOptions,
   CompositionFactories,
+  HostProviderConfiguration,
   OpenRuntime,
+  ProviderSummary,
   RuntimeCore,
   RuntimeCoreInitResult,
   RuntimeHostConfig,
@@ -132,6 +134,7 @@ export function composeRuntime(
           blobs: hostBlobs,
           startup,
           controls: canonOpen.controls,
+          provider: summarizeProvider(config.provider),
         });
         return openRuntime;
       } catch (error) {
@@ -152,6 +155,7 @@ class ComposedRuntime implements OpenRuntime {
   readonly canon: CanonPort;
   readonly startup: RuntimeCoreInitResult;
   readonly controls: CanonControlRecords;
+  readonly provider: ProviderSummary;
   private readonly blobs: BlobStorePort;
   private disposed = false;
 
@@ -163,6 +167,7 @@ class ComposedRuntime implements OpenRuntime {
     blobs: BlobStorePort;
     startup: RuntimeCoreInitResult;
     controls: CanonControlRecords;
+    provider: ProviderSummary;
   }) {
     this.scope = input.scope;
     this.core = input.core;
@@ -171,6 +176,7 @@ class ComposedRuntime implements OpenRuntime {
     this.blobs = input.blobs;
     this.startup = input.startup;
     this.controls = input.controls;
+    this.provider = input.provider;
   }
 
   async dispose(): Promise<void> {
@@ -183,6 +189,18 @@ class ComposedRuntime implements OpenRuntime {
     await this.blobs.close?.().catch(() => undefined);
     await this.canon.close().catch(() => undefined);
   }
+}
+
+function summarizeProvider(provider: HostProviderConfiguration | null): ProviderSummary {
+  if (provider === null) {
+    return { configured: false, providerId: null, model: null, transport: null };
+  }
+  return {
+    configured: true,
+    providerId: provider.config.providerId,
+    model: provider.config.model,
+    transport: provider.config.transport,
+  };
 }
 
 function assertComposableConfig(config: RuntimeHostConfig): void {

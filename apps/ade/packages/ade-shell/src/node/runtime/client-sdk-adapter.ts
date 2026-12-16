@@ -39,6 +39,16 @@ import {
   type StreamFrame,
 } from "../../common/contracts";
 
+export interface RuntimeProviderConfig {
+  providerId: string;
+  model: string;
+  transport: "fake" | "http";
+  baseUrl?: string;
+  credential?: { kind: "secret-ref"; handle: string };
+  maxOutputBytes?: number;
+  networkEnabled?: boolean;
+}
+
 export interface RuntimeInitializeResult {
   contractVersion: string;
   protocolVersion: string;
@@ -50,6 +60,12 @@ export interface RuntimeInitializeResult {
   runState: string;
   runId?: string | null;
   methods: string[];
+  provider?: {
+    configured: boolean;
+    providerId?: string | null;
+    model?: string | null;
+    transport?: string | null;
+  };
   runtime?: {
     pid: number;
     nodeVersion: string;
@@ -107,6 +123,8 @@ export interface RuntimeClientSdkOptions {
   /** Per-subscriber durable queue bound passed to the sidecar. */
   subscriptionQueue?: number;
   maxFrameBytes?: number;
+  /** Explicit provider configuration. Absent in every normal build path. */
+  provider?: RuntimeProviderConfig | null;
   /** Explicit additional environment for the child. Never a secret channel. */
   env?: Record<string, string>;
   /** Test seam only; production uses `process.execPath`. */
@@ -175,6 +193,9 @@ export function createSidecarLaunchSpec(
       String(options.subscriptionQueue ?? 512),
       "--max-frame-bytes",
       String(options.maxFrameBytes ?? 1024 * 1024),
+      ...(options.provider === undefined || options.provider === null
+        ? []
+        : ["--provider", JSON.stringify(options.provider)]),
     ],
     env,
     cwd: options.projectRoot,
@@ -251,6 +272,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
       runState: result.runState,
       ...(result.runId === undefined ? {} : { runId: result.runId }),
       methods: result.methods,
+      ...(result.provider === undefined ? {} : { provider: result.provider }),
       ...(result.runtime === undefined ? {} : { runtime: result.runtime }),
     };
   }

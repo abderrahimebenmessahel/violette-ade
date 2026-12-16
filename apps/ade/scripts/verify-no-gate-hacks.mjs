@@ -4,8 +4,7 @@
  *
  * Prohibited in the normal application path: a global Module._load patch, a
  * fake native binary, a drivelist shim, the gate prebuilt-fallback variable,
- * and a default fake runtime. The test runtime is allowed only under
- * `test-runtime/` and is never referenced from `packages/ade-shell/src`.
+ * and a default fake runtime.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -37,13 +36,6 @@ for (const sourceRoot of sourceRoots) {
 const srcText = walk(path.join(root, "packages", "ade-shell", "src"))
   .map(file => stripComments(fs.readFileSync(file, "utf8")))
   .join("\n");
-if (/test-runtime[\\/]|novaade-test-runtime/.test(srcText)) {
-  findings.push({
-    id: "test-runtime-referenced-from-src",
-    file: "packages/ade-shell/src",
-    needle: "test-runtime path",
-  });
-}
 if (/NOVA_GATE_/.test(srcText)) {
   findings.push({
     id: "gate-environment-variable",

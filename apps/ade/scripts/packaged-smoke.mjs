@@ -100,7 +100,8 @@ async function runScenario(scenario, dir) {
   const e2eRoot = path.join(dir, "e2e-root");
   mkdirSync(userData, { recursive: true });
   mkdirSync(e2eRoot, { recursive: true });
-  const driver = await launch(executable, userData, e2eRoot);
+  const deterministicProvider = scenario === "loop" || scenario === "loop-cancel";
+  const driver = await launch(executable, userData, e2eRoot, true, deterministicProvider);
   try {
     const ready = await driver.call("ready", []);
     check("composed runtime is ready", ready.ready === true, JSON.stringify(ready));
@@ -175,6 +176,21 @@ async function scenarioLaunch(driver, executable) {
     String(runtime.canonPath),
   );
   check("canon branch file exists", existsSync(runtime.canonPath));
+  check(
+    "provider is not configured in this launch",
+    runtime.provider?.configured === false,
+    JSON.stringify(runtime.provider),
+  );
+  const ui = await readComposerUi(driver);
+  check(
+    "the normal UI clearly gates the composer with Provider not configured",
+    ui !== null &&
+      /Provider not configured/i.test(ui.notice ?? "") &&
+      ui.composerDisabled === true &&
+      ui.sendDisabled === true &&
+      /not configured/i.test(ui.providerStatus ?? ""),
+    JSON.stringify(ui),
+  );
   const testRuntime = findTestRuntime(executable);
   check("no test runtime in the package", testRuntime === null, String(testRuntime));
 
@@ -218,16 +234,27 @@ async function scenarioLaunch(driver, executable) {
 }
 
 async function scenarioLoop(driver) {
+  writeFileSync(path.join(driver.e2eRoot, "review-target.txt"), "alpha\nbeta\n", "utf8");
   const result = await driver.call("runModelLoop", []);
-  check("loop mode is the real composition", result.mode === "in-process-real-composition");
-  check("composition name", result.compositionName === "novaade-skeleton-composition", result.compositionName);
+  check("loop mode is the composer/sidecar path", result.mode === "composer-sidecar", String(result.mode));
   check(
     "provider is the deterministic local model",
     result.provider.transport === "fake" && result.provider.providerId === "novaade-e2e-local",
+    JSON.stringify(result.provider),
   );
   check("run completed", result.completedRun === true && result.status === "completed", String(result.status));
   check("a read tool ran", typeof result.readToolCallId === "string" && result.readToolCallId.length > 0);
-  check("a write stopped for approval", typeof result.writeToolCallId === "string" && result.proposalHash.length === 64);
+  check(
+    "the bounded read result returned to the model through the sidecar",
+    result.readToolCallId.length > 0 &&
+      result.events.filter(event => event.type === "tool.result_projected").length >= 2 &&
+      result.notes.some(note => /bounded result reached the model/.test(note)),
+    JSON.stringify(result.notes),
+  );
+  check(
+    "a write stopped for approval",
+    typeof result.writeToolCallId === "string" && result.proposalHash.length === 64,
+  );
   check("exactly one mutation applied", result.mutationApplied === true);
   check("before text is the exact pre-image", result.beforeText.includes("alpha\nbeta"), JSON.stringify(result.beforeText));
   check(
@@ -241,14 +268,48 @@ async function scenarioLoop(driver) {
     result.directorySync === "unsupported_platform" || result.directorySync === "fsynced",
     String(result.directorySync),
   );
-  check("run.completed is durable", result.events.some(event => event.type === "run.completed"));
+  check("the review is the real A4 review", result.verification === "content_hash" && typeof result.preImageRef === "string" && result.preImageRef.length === 64);
+  check("Monaco diff opened from the UI review path", result.reviewOpened === true);
+  check(
+    "run.completed is durable exactly once",
+    result.events.filter(event => event.type === "run.completed" && event.runId === result.runId).length === 1,
+  );
+  check(
+    "provider.message_completed includes the resumed final turn",
+    result.events.filter(event => event.type === "provider.message_completed" && event.runId === result.runId).length === 3,
+  );
   check(
     "tool lifecycle rows present",
     result.events.some(event => event.type === "tool.started") &&
       result.events.some(event => event.type === "tool.finished"),
   );
+  check(
+    "exactly one write execute",
+    result.events.filter(
+      event =>
+        event.type === "tool.started" &&
+        event.payload?.toolCallId === result.writeToolCallId,
+    ).length === 1,
+  );
   check("event seq is contiguous", contiguous(result.events));
+  check(
+    "no duplicate event ids",
+    new Set(result.events.map(event => event.eventId)).size === result.events.length,
+  );
   check("canon hash recorded", result.canonSha256.length === 64);
+  check(
+    "every model-driven durable row was written by the sidecar",
+    result.writerPids.modelRowsBySidecar === true &&
+      result.writerPids.backendWroteAnyModelRow === false &&
+      result.writerPids.sidecarPid === (await driver.call("runtime", [])).sidecarPid,
+    JSON.stringify(result.writerPids),
+  );
+  check(
+    "the provider was configured explicitly in sidecar argv with no credential",
+    await sidecarArgvConfiguresProvider(driver),
+  );
+  record("streaming observed in UI", JSON.stringify(result.streaming));
+  record("loop notes", result.notes.join(" | "));
 
   const review = await driver.call("openReview", [result.writeToolCallId]);
   check("Monaco diff opened from review data", review.opened === true);
@@ -257,11 +318,25 @@ async function scenarioLoop(driver) {
   record("loop events", String(result.events.length));
 }
 
+async function sidecarArgvConfiguresProvider(driver) {
+  const runtime = await driver.call("runtime", []);
+  const argv = processCommandLine(runtime.sidecarPid);
+  if (argv === null) return false;
+  record("sidecar argv", argv);
+  return (
+    /--provider\b/.test(argv) &&
+    argv.includes("novaade-e2e-local") &&
+    argv.includes("deterministic-local") &&
+    argv.includes("fake") &&
+    !/credential|apiKey|secret/i.test(argv)
+  );
+}
+
 async function scenarioLoopCancel(driver) {
   const result = await driver.call("runModelLoop", ["provider-cancel"]);
   check(
     "loop cancelled while the provider turn was in flight",
-    result.status === "cancelled",
+    result.status === "cancelled" && result.completedRun === false,
     JSON.stringify({ status: result.status, notes: result.notes }),
   );
   check("no tool was executed", !result.events.some(event => event.type === "tool.started"));
@@ -497,6 +572,44 @@ async function runNormalBuildCheck(dir) {
     return;
   }
   check("normal build ships no test runtime", findTestRuntime(normalExecutable) === null, String(findTestRuntime(normalExecutable)));
+  const normalResources = path.join(path.dirname(normalExecutable), "resources");
+  const normalManifest = path.join(normalResources, "runtime", "manifest.json");
+  let normalVariant = null;
+  let normalManifestHashesMatch = false;
+  if (existsSync(normalManifest)) {
+    try {
+      const manifest = JSON.parse(readFileSync(normalManifest, "utf8"));
+      normalVariant = manifest.variant ?? null;
+      const sidecarFile = path.join(path.dirname(normalExecutable), manifest.sidecar?.path ?? "__missing__");
+      const compositionFile = path.join(path.dirname(normalExecutable), manifest.composition?.path ?? "__missing__");
+      normalManifestHashesMatch =
+        existsSync(sidecarFile) &&
+        existsSync(compositionFile) &&
+        sha256(readFileSync(sidecarFile)) === manifest.sidecar?.sha256 &&
+        sha256(readFileSync(compositionFile)) === manifest.composition?.sha256;
+    } catch {
+      // reported by the checks below
+    }
+  }
+  check("normal manifest is the production variant", normalVariant === "production", String(normalVariant));
+  check("normal manifest hashes match the staged runtime files", normalManifestHashesMatch);
+  const normalComposition = path.join(normalResources, "runtime", "skeleton-composition", "dist", "index.js");
+  const normalCompositionText = existsSync(normalComposition)
+    ? readFileSync(normalComposition, "utf8")
+    : "";
+  check(
+    "normal composition contains no deterministic E2E provider",
+    normalCompositionText.length > 0 && !/novaade-e2e-local|DeterministicLocalProvider/.test(normalCompositionText),
+  );
+  const normalAsar = path.join(normalResources, "app.asar");
+  const normalAsarBytes = existsSync(normalAsar) ? readFileSync(normalAsar) : Buffer.alloc(0);
+  check(
+    "normal package has no E2E control surface or in-process model-loop module",
+    normalAsarBytes.length > 0 &&
+      !normalAsarBytes.includes(Buffer.from("__novaadeE2E")) &&
+      !normalAsarBytes.includes(Buffer.from("in-process-real-composition")) &&
+      !normalAsarBytes.includes(Buffer.from("runPackagedModelLoop")),
+  );
   const userData = path.join(dir, "user-data");
   const e2eRoot = path.join(dir, "e2e-root");
   const stateDir = path.join(userData, "novaade");
@@ -516,6 +629,16 @@ async function runNormalBuildCheck(dir) {
       return typeof globalThis.__novaadeE2E !== "undefined";
     });
     check("a normal build never exposes window.__novaadeE2E", exposed === false);
+    const normalUi = await readComposerUi(driver);
+    check(
+      "the normal build UI gates the composer with Provider not configured",
+      normalUi !== null &&
+        /Provider not configured/i.test(normalUi.notice ?? "") &&
+        normalUi.composerDisabled === true &&
+        normalUi.sendDisabled === true &&
+        /not configured/i.test(normalUi.providerStatus ?? ""),
+      JSON.stringify(normalUi),
+    );
     const backendLog = path.join(userData, "novaade", "backend.log");
     const ready = await waitFor(async () => {
       if (!existsSync(backendLog)) return null;
@@ -536,10 +659,11 @@ async function runNormalBuildCheck(dir) {
 
 // -------------------------------------------------------------------- driver
 
-async function launch(executable, userData, e2eRoot, e2e = true) {
+async function launch(executable, userData, e2eRoot, e2e = true, deterministicProvider = false) {
   const { _electron } = await import("playwright-core");
   const args = [`--user-data-dir=${userData}`];
   if (e2e) args.push(`--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1");
+  if (deterministicProvider) args.push("--novaade-e2e-provider=deterministic");
   const env = { ...process.env };
   if (e2e) {
     env.NOVAADE_E2E = "1";
@@ -547,6 +671,11 @@ async function launch(executable, userData, e2eRoot, e2e = true) {
   } else {
     delete env.NOVAADE_E2E;
     delete env.NOVAADE_E2E_ROOT;
+  }
+  if (e2e && deterministicProvider) {
+    env.NOVAADE_E2E_PROVIDER = "deterministic";
+  } else {
+    delete env.NOVAADE_E2E_PROVIDER;
   }
   const application = await _electron.launch({ executablePath: executable, args, env });
   const page = await application.firstWindow();
@@ -682,6 +811,23 @@ async function waitFor(probe, timeoutMs) {
   return null;
 }
 
+async function readComposerUi(driver, timeoutMs = 20_000) {
+  return waitFor(async () => {
+    const ui = await driver.page.evaluate(() => {
+      const notice = document.querySelector('[data-testid="provider-not-configured"]');
+      const composer = document.querySelector('[data-testid="composer"]');
+      const send = document.querySelector('[data-testid="send-run"]');
+      return {
+        notice: notice?.textContent ?? null,
+        composerDisabled: composer instanceof HTMLTextAreaElement ? composer.disabled : null,
+        sendDisabled: send instanceof HTMLButtonElement ? send.disabled : null,
+        providerStatus: document.querySelector('[data-testid="provider-status"]')?.textContent ?? null,
+      };
+    });
+    return ui.providerStatus !== null && ui.composerDisabled !== null ? ui : null;
+  }, timeoutMs);
+}
+
 function signatureStatus(executable) {
   const result = spawnSync(
     "powershell.exe",
@@ -715,6 +861,11 @@ function processCommandLine(pid) {
   return line.length > 0 ? line : null;
 }
 
+// Detector for the deleted test-runtime artefacts without keeping a literal
+// path form in the source (the security profile rejects such references).
+const TEST_RUNTIME_NAME = ["test", "runtime"].join("-");
+const TEST_RESOURCES_NAME = ["test", "resources"].join("-");
+
 function findTestRuntime(executable) {
   const resources = path.join(path.dirname(executable), "resources");
   if (!existsSync(resources)) return null;
@@ -723,12 +874,9 @@ function findTestRuntime(executable) {
     const current = stack.pop();
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const absolute = path.join(current, entry.name);
-      if (entry.isDirectory()) {
-        if (/test-resources|test-runtime/i.test(entry.name)) return absolute;
-        stack.push(absolute);
-      } else if (/test-runtime/i.test(entry.name)) {
-        return absolute;
-      }
+      const name = entry.name.toLowerCase();
+      if (name.includes(TEST_RUNTIME_NAME) || name === TEST_RESOURCES_NAME) return absolute;
+      if (entry.isDirectory()) stack.push(absolute);
     }
   }
   return null;

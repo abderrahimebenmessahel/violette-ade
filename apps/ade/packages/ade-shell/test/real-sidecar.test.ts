@@ -17,8 +17,12 @@ import { FileBlobStore } from "@novaade/execution";
 import { mutationRecordFrom, ReviewService as A4ReviewService } from "@novaade/review";
 import { deriveProjectId } from "../src/node/project-store";
 import type { ProjectInfo } from "../src/common/rpc";
+import type { StreamFrame } from "../src/common/contracts";
 import { AdeRuntimeHost } from "../src/node/runtime/host";
-import { createSidecarLaunchSpec } from "../src/node/runtime/client-sdk-adapter";
+import {
+  createSidecarLaunchSpec,
+  type RuntimeProviderConfig,
+} from "../src/node/runtime/client-sdk-adapter";
 import { ReviewService, RuntimeHostReviewSource } from "../src/node/review-service";
 import { resolveProductionStorage, storageKeyFor } from "../src/node/runtime/storage";
 
@@ -31,6 +35,19 @@ const compositionPath = path.join(
   "dist",
   "index.js",
 );
+const e2eCompositionPath = path.join(
+  repoRoot,
+  "packages",
+  "skeleton-composition",
+  "dist-e2e",
+  "index.js",
+);
+const e2eProvider: RuntimeProviderConfig = {
+  providerId: "novaade-e2e-local",
+  model: "deterministic-local",
+  transport: "fake",
+  maxOutputBytes: 65_536,
+};
 
 interface Fixture {
   dir: string;
@@ -39,13 +56,28 @@ interface Fixture {
   cleanup(): Promise<void>;
 }
 
-function makeFixture(): Fixture {
+interface FixtureOptions {
+  provider?: RuntimeProviderConfig | null;
+  compositionPath?: string;
+  files?: Record<string, string>;
+}
+
+function makeFixture(options: FixtureOptions = {}): Fixture {
+  const selectedComposition = options.compositionPath ?? compositionPath;
   assert.ok(fs.existsSync(sidecarPath), `missing real sidecar at ${sidecarPath}`);
-  assert.ok(fs.existsSync(compositionPath), `missing real composition at ${compositionPath}`);
+  assert.ok(
+    fs.existsSync(selectedComposition),
+    `missing real composition at ${selectedComposition}`,
+  );
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-shell-"));
   const projectRoot = path.join(dir, "project");
   fs.mkdirSync(projectRoot, { recursive: true });
-  fs.writeFileSync(path.join(projectRoot, "notes.txt"), "notes\n", "utf8");
+  const files = options.files ?? { "notes.txt": "notes\n" };
+  for (const [name, content] of Object.entries(files)) {
+    const target = path.join(projectRoot, ...name.split("/"));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content, "utf8");
+  }
   const project: ProjectInfo = {
     root: fs.realpathSync(projectRoot),
     projectId: deriveProjectId("fixture", fs.realpathSync(projectRoot)),
@@ -57,7 +89,10 @@ function makeFixture(): Fixture {
     project,
     stateDir: path.join(dir, "state"),
     sidecarPath,
-    compositionPath,
+    compositionPath: selectedComposition,
+    ...(options.provider === undefined || options.provider === null
+      ? {}
+      : { provider: options.provider }),
     restartDelayMs: 50,
     maxRestartDelayMs: 200,
     maxRestartAttempts: 20,
@@ -337,3 +372,335 @@ test("a missing real composition resource fails closed and spawns nothing", asyn
 void A4ReviewService;
 void FileBlobStore;
 void mutationRecordFrom;
+
+test("real sidecar: explicit provider drives the background loop, streams, pauses for approval, resumes and completes", async () => {
+  const fixture = makeFixture({
+    compositionPath: e2eCompositionPath,
+    provider: e2eProvider,
+    files: { "review-target.txt": "alpha\nbeta\n", "notes.txt": "notes\n" },
+  });
+  const frames: StreamFrame[] = [];
+  fixture.host.addListener({
+    onEvent: () => undefined,
+    onStream: frame => frames.push(frame),
+    onConnection: () => undefined,
+  });
+  try {
+    await fixture.host.start();
+    const connection = fixture.host.connectionInfo;
+    assert.equal(connection.status, "ready", connection.lastError ?? "");
+    assert.equal(connection.provider.configured, true);
+    assert.equal(connection.provider.providerId, "novaade-e2e-local");
+    assert.equal(connection.provider.model, "deterministic-local");
+    assert.equal(connection.provider.transport, "fake");
+
+    const started = await fixture.host.command(
+      "command.task.start",
+      { objective: "update review target", message: "update review-target.txt" },
+      null,
+    );
+    assert.equal(started.ok, true, JSON.stringify(started));
+    const runId = (started as { ok: true; result: { runId: string } }).result.runId;
+    assert.equal(typeof runId, "string");
+
+    const writeProposal = await waitFor(async () => {
+      const event = fixture.host
+        .snapshot()
+        .events.find(
+          candidate =>
+            candidate.type === "tool.proposed" &&
+            candidate.runId === runId &&
+            (candidate.payload as { toolName?: string }).toolName === "write",
+        );
+      if (event === undefined) return null;
+      const payload = event.payload as {
+        toolCallId?: unknown;
+        proposalHash?: unknown;
+        providerToolCallId?: unknown;
+        origin?: unknown;
+      };
+      if (
+        typeof payload.toolCallId !== "string" ||
+        typeof payload.proposalHash !== "string"
+      ) {
+        return null;
+      }
+      return {
+        toolCallId: payload.toolCallId,
+        proposalHash: payload.proposalHash,
+        providerToolCallId: payload.providerToolCallId,
+        origin: payload.origin,
+      };
+    }, 30_000);
+    assert.notEqual(writeProposal, null, "the provider did not reach a write proposal");
+    if (writeProposal === null) return;
+    assert.equal(writeProposal.origin, "provider");
+    assert.equal(writeProposal.providerToolCallId, "e2e-write-1");
+
+    const beforeApproval = fixture.host.snapshot().events;
+    const readProposal = beforeApproval.find(
+      event =>
+        event.type === "tool.proposed" &&
+        event.runId === runId &&
+        (event.payload as { toolName?: string }).toolName === "read",
+    );
+    assert.ok(readProposal !== undefined, "the provider did not call read first");
+    const readToolCallId = (readProposal.payload as { toolCallId: string }).toolCallId;
+    assert.ok(
+      beforeApproval.some(
+        event =>
+          event.type === "tool.finished" &&
+          (event.payload as { toolCallId?: string }).toolCallId === readToolCallId,
+      ),
+      "the read tool did not finish",
+    );
+    const readProjection = beforeApproval.find(
+      event =>
+        event.type === "tool.result_projected" &&
+        (event.payload as { toolCallId?: string }).toolCallId === readToolCallId,
+    );
+    assert.ok(readProjection !== undefined, "the bounded read projection was not recorded");
+    assert.equal(
+      (readProjection.payload as { status?: string }).status,
+      "succeeded",
+    );
+
+    const target = path.join(fixture.project.root, "review-target.txt");
+    assert.equal(fs.readFileSync(target, "utf8"), "alpha\nbeta\n", "no mutation before approval");
+
+    const approved = await fixture.host.command(
+      "command.tool.decide",
+      {
+        toolCallId: writeProposal.toolCallId,
+        proposalHash: writeProposal.proposalHash,
+        decision: "approve",
+        approvalId: null,
+        reason: null,
+      },
+      runId,
+    );
+    assert.equal(approved.ok, true, JSON.stringify(approved));
+    assert.equal(
+      fs.readFileSync(target, "utf8"),
+      "alpha\nbeta\n",
+      "decide alone must never mutate",
+    );
+
+    const executed = await fixture.host.command(
+      "command.tool.execute",
+      { toolCallId: writeProposal.toolCallId, proposalHash: writeProposal.proposalHash },
+      runId,
+    );
+    assert.equal(executed.ok, true, JSON.stringify(executed));
+    assert.equal(
+      (executed as { ok: true; result: { status: string } }).result.status,
+      "succeeded",
+    );
+    assert.equal(fs.readFileSync(target, "utf8"), "alpha\nBETA\ngamma\n");
+
+    const completed = await waitFor(async () => {
+      const events = fixture.host.snapshot().events;
+      return events.some(event => event.type === "run.completed" && event.runId === runId)
+        ? events
+        : null;
+    }, 30_000);
+    assert.notEqual(completed, null, "the driver did not complete the run");
+    const events = fixture.host.snapshot().events;
+    const runEvents = events.filter(event => event.runId === runId);
+    assert.equal(runEvents.filter(event => event.type === "run.completed").length, 1);
+    assert.equal(
+      runEvents.filter(
+        event =>
+          event.type === "tool.started" &&
+          (event.payload as { toolCallId?: string }).toolCallId === writeProposal.toolCallId,
+      ).length,
+      1,
+    );
+    assert.equal(
+      runEvents.filter(
+        event =>
+          event.type === "tool.finished" &&
+          (event.payload as { toolCallId?: string }).toolCallId === writeProposal.toolCallId,
+      ).length,
+      1,
+    );
+    assert.equal(
+      runEvents.filter(event => event.type === "tool.result_projected").length,
+      2,
+      "read and write both have a bounded projection",
+    );
+    const providerMessages = runEvents.filter(
+      event => event.type === "provider.message_completed",
+    );
+    assert.equal(providerMessages.length, 3);
+    const finalMessage = providerMessages[providerMessages.length - 1];
+    assert.equal((finalMessage?.payload as { finishReason?: string }).finishReason, "stop");
+    assert.equal(
+      (finalMessage?.payload as { text?: string }).text,
+      "Updated the review target.",
+    );
+
+    assert.ok(frames.length > 0, "no ephemeral stream frames reached the shell");
+    for (const frame of frames) {
+      assert.equal(frame.durable, false);
+      assert.equal("seq" in frame, false, "a stream frame must not carry a durable seq");
+      assert.equal(frame.runId, runId);
+    }
+    assert.ok(frames.some(frame => frame.type === "provider.delta"));
+    assert.ok(frames.some(frame => frame.type === "provider.tool_call"));
+    assert.ok(
+      frames.some(
+        frame =>
+          frame.type === "provider.delta" &&
+          (frame.payload as { text?: string }).text === "Reading ",
+      ),
+    );
+
+    const info = fixture.host.runtimeInfo();
+    assert.equal(info.provider.configured, true);
+    const sidecarPid = connection.pid;
+    assert.ok(sidecarPid !== null);
+    assert.ok(
+      info.events.every(event => event.writerPid === sidecarPid),
+      "a durable row in the product loop was not written by the sidecar",
+    );
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test("real sidecar: a provider turn cancelled mid-stream emits one run.cancelled and never run.completed", async () => {
+  const fixture = makeFixture({
+    compositionPath: e2eCompositionPath,
+    provider: e2eProvider,
+    files: { "review-target.txt": "alpha\nbeta\n" },
+  });
+  const frames: StreamFrame[] = [];
+  fixture.host.addListener({
+    onEvent: () => undefined,
+    onStream: frame => frames.push(frame),
+    onConnection: () => undefined,
+  });
+  try {
+    await fixture.host.start();
+    const started = await fixture.host.command(
+      "command.task.start",
+      { objective: "cancel provider turn", message: "[cancel-provider-turn] stream" },
+      null,
+    );
+    assert.equal(started.ok, true, JSON.stringify(started));
+    const runId = (started as { ok: true; result: { runId: string } }).result.runId;
+
+    const streaming = await waitFor(async () => {
+      const events = fixture.host.snapshot().events;
+      const providerStarted = events.some(
+        event => event.type === "provider.started" && event.runId === runId,
+      );
+      const delta = frames.some(
+        frame => frame.runId === runId && frame.type === "provider.delta",
+      );
+      return providerStarted && delta ? true : null;
+    }, 20_000);
+    assert.notEqual(streaming, null, "the provider turn did not start streaming");
+
+    const cancelled = await fixture.host.command(
+      "command.run.cancel",
+      { reason: "test cancel during provider turn" },
+      runId,
+    );
+    assert.equal(cancelled.ok, true, JSON.stringify(cancelled));
+    const terminal = await waitFor(async () => {
+      const events = fixture.host.snapshot().events;
+      return events.some(event => event.type === "run.cancelled" && event.runId === runId)
+        ? events
+        : null;
+    }, 20_000);
+    assert.notEqual(terminal, null, "no run.cancelled row");
+    await pause(500);
+    const events = fixture.host.snapshot().events.filter(event => event.runId === runId);
+    assert.equal(events.filter(event => event.type === "run.cancelled").length, 1);
+    assert.equal(events.filter(event => event.type === "run.completed").length, 0);
+    assert.equal(events.filter(event => event.type === "tool.proposed").length, 0);
+    assert.equal(fixture.host.snapshot().currentRun?.phase, "cancelled");
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test("real sidecar: denying a provider write never executes or completes the run", async () => {
+  const fixture = makeFixture({
+    compositionPath: e2eCompositionPath,
+    provider: e2eProvider,
+    files: { "review-target.txt": "alpha\nbeta\n" },
+  });
+  try {
+    await fixture.host.start();
+    const started = await fixture.host.command(
+      "command.task.start",
+      { objective: "deny write", message: "update review-target.txt" },
+      null,
+    );
+    assert.equal(started.ok, true, JSON.stringify(started));
+    const runId = (started as { ok: true; result: { runId: string } }).result.runId;
+    const proposal = await waitFor(async () => {
+      const event = fixture.host
+        .snapshot()
+        .events.find(
+          candidate =>
+            candidate.type === "tool.proposed" &&
+            candidate.runId === runId &&
+            (candidate.payload as { toolName?: string }).toolName === "write",
+        );
+      if (event === undefined) return null;
+      const payload = event.payload as { toolCallId?: unknown; proposalHash?: unknown };
+      if (
+        typeof payload.toolCallId !== "string" ||
+        typeof payload.proposalHash !== "string"
+      ) {
+        return null;
+      }
+      return { toolCallId: payload.toolCallId, proposalHash: payload.proposalHash };
+    }, 30_000);
+    assert.notEqual(proposal, null);
+    if (proposal === null) return;
+    const denied = await fixture.host.command(
+      "command.tool.decide",
+      {
+        toolCallId: proposal.toolCallId,
+        proposalHash: proposal.proposalHash,
+        decision: "deny",
+        approvalId: null,
+        reason: "not wanted",
+      },
+      runId,
+    );
+    assert.equal(denied.ok, true, JSON.stringify(denied));
+    await pause(400);
+    const events = fixture.host.snapshot().events.filter(event => event.runId === runId);
+    assert.equal(
+      events.filter(
+        event =>
+          event.type === "tool.denied" &&
+          (event.payload as { toolCallId?: string }).toolCallId === proposal.toolCallId,
+      ).length,
+      1,
+    );
+    assert.equal(
+      events.some(
+        event =>
+          event.type === "tool.started" &&
+          (event.payload as { toolCallId?: string }).toolCallId === proposal.toolCallId,
+      ),
+      false,
+      "a denied proposal must never execute",
+    );
+    assert.equal(events.some(event => event.type === "run.completed"), false);
+    assert.equal(
+      fs.readFileSync(path.join(fixture.project.root, "review-target.txt"), "utf8"),
+      "alpha\nbeta\n",
+    );
+    assert.equal(fixture.host.snapshot().currentRun?.phase, "running");
+  } finally {
+    await fixture.cleanup();
+  }
+});

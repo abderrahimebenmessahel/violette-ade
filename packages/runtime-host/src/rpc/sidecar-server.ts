@@ -26,7 +26,7 @@ import {
   rpcErrorResponse,
   validateCommandEnvelope,
 } from "@novaade/contracts";
-import type { HostedRuntime, RuntimeScope } from "../composition/types.ts";
+import type { HostedRuntime, ProviderSummary, RuntimeScope } from "../composition/types.ts";
 import { FrameWriter, type WritableLike } from "../transport/frame-writer.ts";
 
 const SUBSCRIPTION_FAILED = "novaade/subscription_failed";
@@ -63,6 +63,7 @@ interface InitializeResult {
   headSeq: number;
   runState: RunState;
   runId: string | null;
+  provider: ProviderSummary;
   methods: string[];
   runtime: {
     pid: number;
@@ -257,6 +258,12 @@ export class SidecarServer {
           headSeq,
           runState: this.runtime.core.runState(),
           runId: this.runtime.core.runId(),
+          provider: this.runtime.provider ?? {
+            configured: false,
+            providerId: null,
+            model: null,
+            transport: null,
+          },
           methods: Object.values(RPC_METHODS),
           runtime: {
             pid: process.pid,

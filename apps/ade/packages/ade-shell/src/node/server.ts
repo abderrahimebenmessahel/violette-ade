@@ -19,7 +19,6 @@ import type {
   Backlog,
   CommandOutcome,
   E2eInfo,
-  E2eModelLoopResult,
   E2eRuntimeInfo,
   ProjectInfo,
   ReviewDocument,
@@ -359,11 +358,6 @@ export class AdeBackendServer implements BackendApplicationContribution {
     });
   }
 
-  async runModelLoop(mode?: "full" | "provider-cancel"): Promise<E2eModelLoopResult> {
-    this.assertE2eEnabled();
-    return this.e2e!.runModelLoop(mode);
-  }
-
   protected assertE2eEnabled(): void {
     if (this.e2e === null || !this.e2e.enabled) {
       throw {
@@ -407,8 +401,6 @@ export class AdeBackendServer implements BackendApplicationContribution {
   }
 
   async getReview(toolCallId: string): Promise<ReviewDocument> {
-    const loopDocument = this.e2e?.loopReviewDocument(toolCallId) ?? null;
-    if (loopDocument !== null) return loopDocument;
     const host = this.host;
     const project = this.project;
     if (host === null || project === null) {
@@ -495,7 +487,8 @@ export class AdeBackendServer implements BackendApplicationContribution {
   protected async startHostUnlocked(project: ProjectInfo): Promise<void> {
     if (this.hostStarting !== null) await this.hostStarting.catch(() => undefined);
     if (this.host !== null) await this.stopHostUnlocked();
-    const host = new AdeRuntimeHost({ project });
+    const provider = this.e2e?.providerConfig() ?? null;
+    const host = new AdeRuntimeHost({ project, provider });
     this.host = host;
     host.addListener({
       onEvent: event => {
@@ -720,10 +713,6 @@ class ConnectionSession implements AdeConnectionSession {
 
   canonHead(): Promise<{ seq: number; sha256: string; path: string }> {
     return this.server.canonHead();
-  }
-
-  runModelLoop(mode?: "full" | "provider-cancel"): Promise<E2eModelLoopResult> {
-    return this.server.runModelLoop(mode);
   }
 
   getReview(toolCallId: string): Promise<ReviewDocument> {

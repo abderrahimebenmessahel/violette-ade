@@ -102,6 +102,51 @@ interface CommandRun<T> {
   replayed: boolean;
 }
 
+interface DriverSignal {
+  promise: Promise<void>;
+  resolve(): void;
+}
+
+type DriverPendingState =
+  | "awaiting_decision"
+  | "approved"
+  | "denied"
+  | "executed"
+  | "cancelled";
+
+interface DriverPending {
+  toolCallId: string;
+  proposalHash: string;
+  providerToolCallId: string | null;
+  state: DriverPendingState;
+  executed: ToolExecuteResult | null;
+  signal: DriverSignal;
+}
+
+interface RunDriver {
+  runId: string;
+  turnsUsed: number;
+  pending: DriverPending | null;
+  stopped: boolean;
+  done: Promise<void>;
+}
+
+function createDriverSignal(): DriverSignal {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => {
+    resolve = done;
+  });
+  let settled = false;
+  return {
+    promise,
+    resolve(): void {
+      if (settled) return;
+      settled = true;
+      resolve();
+    },
+  };
+}
+
 /**
  * Production RuntimeCore for the NOVAADE walking skeleton.
  *
@@ -133,6 +178,8 @@ export class RuntimeCore {
   private isDisposed = false;
   private lastCancelReason: string | null = null;
   private executing = false;
+  /** Exactly one background driver per admitted run when a provider is configured. */
+  private readonly drivers = new Map<string, RunDriver>();
 
   constructor(options: RuntimeCoreOptions) {
     assertRuntimeCoreOptions(options);
@@ -226,10 +273,25 @@ export class RuntimeCore {
    */
   async dispose(): Promise<void> {
     if (this.isDisposed) return;
+    for (const driver of this.drivers.values()) {
+      driver.stopped = true;
+      const pending = driver.pending;
+      if (pending !== null) {
+        if (pending.state !== "executed") pending.state = "cancelled";
+        pending.signal.resolve();
+      }
+    }
     const active = this.projection.activeRun();
     active?.turn?.controller.abort();
     const turn = active?.turn;
     if (turn !== undefined && turn !== null) await waitForTurn(turn.done);
+    for (const driver of [...this.drivers.values()]) {
+      await Promise.race([
+        driver.done,
+        new Promise<void>(resolve => setTimeout(resolve, CANCEL_TURN_WAIT_MS)),
+      ]);
+    }
+    this.drivers.clear();
     this.isDisposed = true;
   }
 
@@ -246,7 +308,7 @@ export class RuntimeCore {
   }): Promise<TaskStartResult> {
     await this.ensureReady();
     const commandId = input.commandId ?? this.newId();
-    return this.withLock(async () => {
+    const result = await this.withLock(async () => {
       const cached = this.cached<TaskStartResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
 
@@ -297,6 +359,16 @@ export class RuntimeCore {
       });
       return { ...run.value, replayed: run.replayed };
     });
+    // An explicit provider starts the background agent driver after the task
+    // is admitted and this command has returned normally. Replays and blocked
+    // runs never start a second driver.
+    if (!result.replayed && this.options.provider !== null) {
+      const record = this.projection.runs.get(result.runId);
+      if (record !== undefined && record.state === "running") {
+        this.beginDriver(result.runId);
+      }
+    }
+    return result;
   }
 
   /**
@@ -348,7 +420,7 @@ export class RuntimeCore {
     if (plan.kind === "replay") return plan.value;
     if (plan.turn !== null) await waitForTurn(plan.turn.done);
 
-    return this.withLock(async () => {
+    const result = await this.withLock(async () => {
       const active = this.projection.activeRun();
       const turn = plan.turn;
       if (active === null || isTerminalRunState(active.state)) {
@@ -407,6 +479,8 @@ export class RuntimeCore {
       this.completeLedger(commandId, result, "succeeded");
       return result;
     });
+    this.releaseTerminalDrivers();
+    return result;
   }
 
   /**
@@ -525,7 +599,7 @@ export class RuntimeCore {
   }): Promise<DecisionResult> {
     await this.ensureReady();
     const commandId = input.commandId ?? this.newId();
-    return this.withLock(async () => {
+    const result = await this.withLock(async () => {
       const cached = this.cached<DecisionResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
 
@@ -574,6 +648,10 @@ export class RuntimeCore {
         await this.afterSync().catch(() => undefined);
       }
     });
+    // A denied tool ends the driver's model progress; an approval records the
+    // decision only and waits for the separate execute command.
+    this.notifyDriverDecision(input.toolCallId, input.decision);
+    return result;
   }
 
   async execute(input: {
@@ -586,7 +664,7 @@ export class RuntimeCore {
     const commandId = input.commandId ?? this.newId();
     try {
       await this.ensureReady();
-      return await this.withLock(async () => {
+      const result = await this.withLock(async () => {
         const cached = this.cached<ToolExecuteResult>(commandId);
         if (cached !== null) return { ...cached, replayed: true };
 
@@ -652,6 +730,8 @@ export class RuntimeCore {
           await this.afterSync().catch(() => undefined);
         }
       });
+      this.notifyDriverExecution(input.toolCallId, result);
+      return result;
     } finally {
       this.executing = false;
     }
@@ -844,11 +924,212 @@ export class RuntimeCore {
       return createOpenAICompatibleProvider(httpOptions, { secrets: this.options.secrets });
     }
     // The deterministic scripted provider needs an explicit script. A host
-    // that selected `fake` must supply the instance to `runAgentLoop`.
+    // that selected `fake` must supply the instance or a provider factory.
+    if (config.transport === "fake" && this.options.providerFactory !== undefined) {
+      return this.options.providerFactory(configured);
+    }
     throw novaError(
       "PROVIDER_CONFIG_REQUIRED",
       "the fake provider must be supplied explicitly to runAgentLoop",
     );
+  }
+
+  // --------------------------------------------------------- agent driver
+
+  /**
+   * Starts the one background driver for an admitted run. The run is already
+   * durable and `command.task.start` has returned; the driver drives the same
+   * public `runAgentLoop`, pauses at a user approval, resumes with the bounded
+   * tool-result projection after `decide` + `execute`, and completes through
+   * the existing `completeRun` path on final provider completion.
+   */
+  private beginDriver(runId: string): void {
+    if (this.drivers.has(runId)) return;
+    let resolveDone!: () => void;
+    const done = new Promise<void>(resolve => {
+      resolveDone = resolve;
+    });
+    const driver: RunDriver = {
+      runId,
+      turnsUsed: 0,
+      pending: null,
+      stopped: false,
+      done,
+    };
+    this.drivers.set(runId, driver);
+    setImmediate(() => {
+      void this.runDriver(driver)
+        .catch(() => undefined)
+        .finally(() => {
+          if (this.drivers.get(runId) === driver) this.drivers.delete(runId);
+          resolveDone();
+        });
+    });
+  }
+
+  private async runDriver(driver: RunDriver): Promise<void> {
+    const runId = driver.runId;
+    let provider: ProviderPort;
+    try {
+      provider = this.createProvider();
+    } catch (error) {
+      await this.failDrivenRun(runId, toNovaError(error));
+      return;
+    }
+    let messages: ProviderMessage[] | null | undefined;
+    try {
+      for (;;) {
+        if (driver.stopped) return;
+        const record = this.projection.runs.get(runId);
+        if (record === undefined || record.state !== "running") return;
+        if (this.projection.activeRunIdOrNull() !== runId) return;
+        if (driver.turnsUsed >= this.policy.maxToolIterations) return;
+        const remaining = this.policy.maxToolIterations - driver.turnsUsed;
+        let result: AgentLoopResult;
+        try {
+          result = await this.runAgentLoop(provider, {
+            ...(messages === undefined || messages === null ? {} : { messages }),
+            maxToolIterations: remaining,
+          });
+        } catch (error) {
+          await this.failDrivenRun(runId, toNovaError(error));
+          return;
+        }
+        driver.turnsUsed += result.iterations;
+        if (result.status === "completed") {
+          await this.tryCompleteDrivenRun(runId);
+          return;
+        }
+        if (result.status === "awaiting_approval") {
+          const tool = this.projection.tools.get(result.toolCallId);
+          const pending: DriverPending = {
+            toolCallId: result.toolCallId,
+            proposalHash: result.proposalHash,
+            providerToolCallId: tool?.providerToolCallId ?? null,
+            state: "awaiting_decision",
+            executed: null,
+            signal: createDriverSignal(),
+          };
+          driver.pending = pending;
+          if (driver.stopped) {
+            pending.state = "cancelled";
+            pending.signal.resolve();
+          }
+          messages = await this.awaitPendingDriverApproval(driver, pending);
+          driver.pending = null;
+          if (messages === null) return;
+          continue;
+        }
+        // cancelled, failed, iteration_limit: the run state machine owns the
+        // outcome; never complete here.
+        return;
+      }
+    } finally {
+      if (driver.pending !== null) {
+        driver.pending.signal.resolve();
+      }
+    }
+  }
+
+  private async awaitPendingDriverApproval(
+    driver: RunDriver,
+    pending: DriverPending,
+  ): Promise<ProviderMessage[] | null> {
+    await pending.signal.promise;
+    if (driver.stopped) return null;
+    if (pending.state !== "executed" || pending.executed === null) return null;
+    const record = this.projection.runs.get(driver.runId);
+    if (record === undefined || record.state !== "running") return null;
+    const executed = pending.executed;
+    if (executed.status === "outcome_unknown" || executed.status === "cancelled") {
+      return null;
+    }
+    // Same bounded, redacted projection producer used by the in-loop path;
+    // the durable `tool.result_projected` row is emitted before the next turn.
+    const projection = await this.projectToolResult(executed, pending.providerToolCallId);
+    const toolMessage: ProviderMessage = {
+      role: "tool",
+      content: projection.content,
+      toolCallId: projection.toolCallId,
+      ...(projection.providerToolCallId === null
+        ? {}
+        : { providerToolCallId: projection.providerToolCallId }),
+    };
+    return [...this.buildMessages(driver.runId), toolMessage];
+  }
+
+  private async tryCompleteDrivenRun(runId: string): Promise<void> {
+    if (!this.initialized || this.isDisposed) return;
+    const record = this.projection.runs.get(runId);
+    if (record === undefined || record.state !== "running") return;
+    if (this.projection.activeRunIdOrNull() !== runId) return;
+    if (this.projection.outstandingTool(runId) !== null) return;
+    if (record.turn !== null) return;
+    if (this.projection.taskUnresolved.size > 0) return;
+    try {
+      await this.completeRun();
+    } catch {
+      // completeRun refused (blocked, unresolved, turn in flight, or a
+      // cancellation race): leave the frozen state machine's outcome intact.
+    }
+  }
+
+  private async failDrivenRun(runId: string, error: NovaError): Promise<void> {
+    if (!this.initialized || this.isDisposed) return;
+    try {
+      await this.withLock(async () => {
+        const record = this.projection.runs.get(runId);
+        if (record === undefined || record.state !== "running") return;
+        if (record.turn !== null) return;
+        await this.emit("provider.failed", { requestHash: null, error }, { runId });
+        await this.emit("run.failed", { error }, { runId });
+      });
+    } catch {
+      // A failing driver never overwrites a durable terminal or blocked state.
+    }
+  }
+
+  private notifyDriverDecision(toolCallId: string, decision: "approve" | "deny"): void {
+    for (const driver of this.drivers.values()) {
+      const pending = driver.pending;
+      if (pending === null || pending.toolCallId !== toolCallId) continue;
+      if (pending.state !== "awaiting_decision") continue;
+      if (decision === "deny") {
+        pending.state = "denied";
+        pending.signal.resolve();
+      } else {
+        pending.state = "approved";
+      }
+    }
+  }
+
+  private notifyDriverExecution(toolCallId: string, result: ToolExecuteResult): void {
+    for (const driver of this.drivers.values()) {
+      const pending = driver.pending;
+      if (pending === null || pending.toolCallId !== toolCallId) continue;
+      if (pending.state !== "approved") continue;
+      pending.executed = result;
+      pending.state = "executed";
+      pending.signal.resolve();
+    }
+  }
+
+  /**
+   * Release any driver waiting for a user approval once its run is terminal
+   * (for example after cancellation). A terminal run never resumes or
+   * completes on a later approval/execute.
+   */
+  private releaseTerminalDrivers(): void {
+    for (const driver of this.drivers.values()) {
+      const record = this.projection.runs.get(driver.runId);
+      if (record === undefined || !isTerminalRunState(record.state)) continue;
+      driver.stopped = true;
+      const pending = driver.pending;
+      if (pending !== null) {
+        pending.state = "cancelled";
+        pending.signal.resolve();
+      }
+    }
   }
 
   /**
@@ -1365,6 +1646,12 @@ export class RuntimeCore {
     this.streamFrameLog.push(frame);
     const overflow = this.streamFrameLog.length - this.maxStreamFrames;
     if (overflow > 0) this.streamFrameLog.splice(0, overflow);
+    try {
+      this.options.streams?.publish(frame);
+    } catch {
+      // A stream sink cannot break the provider loop; durable delivery is the
+      // completion authority.
+    }
   }
 
   private async ensureCancelRequested(reason: string | null): Promise<void> {

@@ -8,12 +8,13 @@
  * `window.__novaadeE2E`.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const flagFile = path.join(appRoot, "packages", "ade-shell", "src", "common", "e2e-build.ts");
+const packageRoot = path.join(appRoot, "packages", "ade-shell");
+const flagFile = path.join(packageRoot, "src", "common", "e2e-build.ts");
 const source = readFileSync(flagFile, "utf8");
 if (!/export const E2E_BUILD = false;/.test(source)) {
   console.error(
@@ -30,10 +31,14 @@ function run(executable, args, env = process.env) {
 
 let status = run(process.execPath, [path.join(appRoot, "scripts", "stage-runtime.mjs")]);
 if (status === 0) {
+  // Remove any output produced by a prior E2E build. The normal package is
+  // rebuilt from the committed stubs only and cannot retain E2E modules.
+  rmSync(path.join(appRoot, "lib"), { recursive: true, force: true });
+  rmSync(path.join(packageRoot, "lib"), { recursive: true, force: true });
   status = run(process.execPath, [
     path.join(appRoot, "node_modules", "typescript", "bin", "tsc"),
     "-p",
-    path.join(appRoot, "packages", "ade-shell", "tsconfig.json"),
+    path.join(packageRoot, "tsconfig.json"),
   ]);
 }
 if (status === 0) {

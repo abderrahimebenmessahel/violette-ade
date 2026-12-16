@@ -72,6 +72,15 @@ port and reuses the main-process security token across backend restarts. The
 backend owns the **runtime sidecar** lifetime. The renderer never spawns a
 process, never appends a durable event and never allocates `seq`.
 
+When the sidecar has an explicitly configured provider, `command.task.start`
+admits the run and starts A1's background agent driver inside the sidecar. The
+driver streams provider deltas over the existing ephemeral `novaade/event`
+path, pauses at a user write/edit approval, resumes after the existing
+`command.tool.decide` + `command.tool.execute`, and completes through the
+existing `completeRun` path. There is no provider-turn or run-complete wire
+command. With no provider, the composer is disabled with “Provider not
+configured” and the host-driven command surface remains available.
+
 ### Runtime resources and argv
 
 The package ships the real runtime at:
@@ -81,9 +90,11 @@ resources/runtime/runtime-host/dist/bin/sidecar.js
 resources/runtime/skeleton-composition/dist/index.js
 ```
 
-`scripts/stage-runtime.mjs` copies both from `packages/*/dist` and records their
-SHA-256 digests in `resources/runtime/manifest.json`. `electron-builder.yml`
-ships only `resources/runtime`.
+`scripts/stage-runtime.mjs` copies both from `packages/*/dist` and records the
+exact staged file hashes plus the build variant in
+`resources/runtime/manifest.json`. `electron-builder.yml` ships only
+`resources/runtime`; the workspace extension package is build-time input and is
+excluded from the application.
 
 The sidecar argv is the normative one:
 
@@ -96,11 +107,16 @@ The sidecar argv is the normative one:
   --project <slug> --task <taskId> --branch <branchId>
   --composition <resources>/runtime/skeleton-composition/dist/index.js
   --subscription-queue 512 --max-frame-bytes 1048576
+  [--provider <explicit JSON configuration>]
 ```
 
-The application fails closed when either resource is absent. `--provider` is
-never passed: there is no default network provider, and no credential appears in
-argv, environment, events, logs, or storage paths.
+The application fails closed when a required resource is absent. A normal build
+never passes `--provider`: there is no default network provider, no environment
+fallback, and no credential in argv, events, logs, or storage paths. The
+designated E2E build may pass one explicit deterministic local provider
+(`transport: "fake"`, no network, no credential) only when the launch also sets
+`NOVAADE_E2E_PROVIDER=deterministic`; the normal composition rejects a fake
+provider configuration with `PROVIDER_CONFIG_REQUIRED`.
 
 Lifetime: stdio EOF is the primary parent-lifetime signal (shutdown closes
 stdin; a backend crash closes the pipe). The stdout pipe is always drained by the
@@ -126,22 +142,27 @@ apps/ade/
     common/contracts.ts      frozen 2.0.0 wire-type projection (parity-tested)
     common/view-model.ts     pure run/approval/unresolved reducer
     common/rpc.ts            shell-only Theia RPC surface
-    common/e2e-build.ts      compile-time E2E flag (committed false)
+    common/e2e-build.ts      normal-build stub (E2E_BUILD = false)
     node/runtime/
       client-sdk-adapter.ts  the ONLY runtime wire adapter (A3 SidecarClient)
       host.ts                supervision, one subscription, command envelopes
       storage.ts             external production storage layout
       resources.ts           packaged real-runtime resource resolution
-    node/e2e/                E2E-only control surface + real-composition loop
+    node/e2e/control.ts      normal-build E2E controller stub
     node/server.ts           Theia backend service, per-connection sessions
     node/review-service.ts   A4 ReviewService review source
     browser/                 shell widget, Theia editor/dialog/terminal adapters
+    browser/e2e-contribution.ts  normal-build no-op contribution stub
     electron-main/           same-port backend supervisor (isolated)
+  packages/ade-shell/e2e/    build-time-only E2E modules (never in a normal build)
   scripts/                   build, stage, package, verify, packaged smoke
   evidence/                  packaged results and screenshots
 ```
 
-There is no test runtime in this tree.
+There is no test runtime in this tree. The normal build compiles stubs only; the
+designated E2E build temporarily installs the `packages/ade-shell/e2e/`
+templates, builds, and restores the stubs. The normal app.asar contains no E2E
+control module and no deterministic provider.
 
 ## Safety behavior implemented
 
@@ -169,9 +190,14 @@ There is no test runtime in this tree.
 
 `window.__novaadeE2E` exists only when the package was built with
 `npm run build:e2e` **and** launched with `NOVAADE_E2E=1` +
-`NOVAADE_E2E_ROOT`. A normal build (`npm run build:prod`) compiles
-`E2E_BUILD = false` and can never install it. See
-`docs/integration/SHELL_INTEGRATION.md`.
+`NOVAADE_E2E_ROOT`. That build temporarily installs real modules from
+`packages/ade-shell/e2e/`; the normal build (`npm run build:prod`) compiles a
+no-op contribution and a null controller instead, so the module and marker are
+absent from the normal package. The deterministic provider is opt-in per launch
+(`NOVAADE_E2E_PROVIDER=deterministic`) and is the only model path used by the
+packaged product-path test. `runModelLoop`, when present in the E2E surface,
+drives the actual composer and real sidecar; the old in-process model loop is
+deleted. See `docs/integration/PRODUCT_LOOP.md`.
 
 ## Theia internal API risk
 

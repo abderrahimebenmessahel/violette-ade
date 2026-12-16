@@ -34,7 +34,13 @@ const checks = {
   theiaPinned: observed.theia === PINNED.theia,
   typescriptPinned: observed.typescript === PINNED.typescript,
   extensionCompiled: fs.existsSync(path.resolve("packages", "ade-shell", "lib", "common", "rpc.js")),
-  testRuntimeEntryPresent: fs.existsSync(path.resolve("test-runtime", "novaade-test-runtime.cjs")),
+  staleTestRuntimeAbsent: !fs.existsSync(path.resolve("test-runtime")),
+  runtimeSidecarPresent: fs.existsSync(
+    path.resolve("resources", "runtime", "runtime-host", "dist", "bin", "sidecar.js"),
+  ),
+  runtimeCompositionPresent: fs.existsSync(
+    path.resolve("resources", "runtime", "skeleton-composition", "dist", "index.js"),
+  ),
 };
 
 const ok = checks.nodePinned && checks.npmPinned && checks.electronPinned && checks.theiaPinned;
@@ -46,7 +52,8 @@ const report = {
   ok,
   note:
     "The runtime sidecar is exercised with Electron's embedded Node in the packaged smoke tests. " +
-    "The test runtime is test-only; production requires A3/A4 at resources/runtime/novaade-runtime.js.",
+    "There is no test runtime; the product package requires resources/runtime/runtime-host/dist/bin/sidecar.js " +
+    "and resources/runtime/skeleton-composition/dist/index.js, hash-bound by resources/runtime/manifest.json.",
 };
 console.log(JSON.stringify(report, undefined, 2));
 process.exit(ok ? 0 : 1);

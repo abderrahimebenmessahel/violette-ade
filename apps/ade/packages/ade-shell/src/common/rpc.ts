@@ -25,6 +25,13 @@ export interface ProjectInfo {
   displayName: string;
 }
 
+export interface RuntimeProviderInfo {
+  configured: boolean;
+  providerId: string | null;
+  model: string | null;
+  transport: "fake" | "http" | null;
+}
+
 export interface RuntimeConnectionInfo {
   status: "not-started" | "starting" | "ready" | "restarting" | "failed" | "stopped";
   /** Packaged A3 sidecar resource (`<resources>/runtime/runtime-host/...`). */
@@ -41,6 +48,8 @@ export interface RuntimeConnectionInfo {
   protocolVersion: string | null;
   headSeq: number | null;
   sessionId: string | null;
+  /** Additive provider status reported by the sidecar at initialize. */
+  provider: RuntimeProviderInfo;
   stderrTail: string[];
 }
 
@@ -106,7 +115,7 @@ export interface ReviewDocument {
   postContentHash: string | null;
   before: ReviewFile;
   after: ReviewFile;
-  source: "runtime-host" | "test-runtime" | "filesystem" | "unavailable";
+  source: "runtime-host" | "filesystem" | "unavailable";
   note: string;
   /** A4 review metadata (present for real durable mutation records). */
   preImageRef?: string | null;
@@ -164,8 +173,6 @@ export interface AdeBackendService {
   getRuntimeInfo(): Promise<E2eRuntimeInfo>;
   /** E2E-only: byte identity of the Canon branch file. */
   canonHead(): Promise<{ seq: number; sha256: string; path: string }>;
-  /** E2E-only: real A1–A4 model → tool loop on a separate E2E project. */
-  runModelLoop(mode?: "full" | "provider-cancel"): Promise<E2eModelLoopResult>;
   /** Test-only hooks are absent from the production build path. */
   getTestInfo?(): Promise<Record<string, unknown>>;
 }
@@ -200,18 +207,16 @@ export interface E2eRuntimeInfo {
   storageRoot: string | null;
   sidecarPath: string | null;
   compositionPath: string | null;
+  provider: RuntimeProviderInfo;
   tools: string[];
   events: E2eRuntimeEvent[];
 }
 
 export interface E2eModelLoopResult {
-  /** Always `in-process-real-composition`; this is an E2E-only path. */
-  mode: "in-process-real-composition";
-  compositionName: string;
-  compositionVersion: string;
+  /** Product sidecar path driven through the actual UI composer. */
+  mode: "composer-sidecar";
   runId: string;
   status: "completed" | "awaiting_approval" | "failed" | "cancelled" | "iteration_limit";
-  iterations: number;
   completedRun: boolean;
   readToolCallId: string;
   writeToolCallId: string;
@@ -225,11 +230,28 @@ export interface E2eModelLoopResult {
   baseContentHash: string;
   postContentHash: string;
   directorySync: string;
-  events: Array<{ seq: number; eventId: string; type: string; runId: string | null }>;
+  verification: string;
+  preImageRef: string | null;
+  reviewOpened: boolean;
+  events: Array<{
+    seq: number;
+    eventId: string;
+    type: string;
+    runId: string | null;
+    writerPid?: number | null;
+    payload?: Record<string, unknown> | null;
+  }>;
   canonPath: string;
   canonSha256: string;
-  /** Deterministic local model provider; no network, no credential. */
-  provider: { providerId: string; model: string; transport: "fake" };
+  /** Explicit provider configuration used by the sidecar; no credential. */
+  provider: { providerId: string; model: string; transport: "fake" | "http" };
+  streaming: { observed: boolean; texts: string[] };
+  writerPids: {
+    sidecarPid: number | null;
+    backendPid: number;
+    modelRowsBySidecar: boolean;
+    backendWroteAnyModelRow: boolean;
+  };
   notes: string[];
 }
 

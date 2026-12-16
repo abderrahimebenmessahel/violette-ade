@@ -360,6 +360,8 @@ const Shell: React.FC<ShellProps> = ({
   const snapshot = client.snapshot;
   const project = client.project;
   const connection = client.connection;
+  const providerInfo = connection?.provider ?? null;
+  const providerConfigured = providerInfo?.configured === true;
   const error = client.lastError;
 
   React.useEffect(() => {
@@ -401,6 +403,7 @@ const Shell: React.FC<ShellProps> = ({
 
   const start = (): void => {
     const text = message;
+    if (!providerConfigured) return;
     if (text.trim().length === 0) return;
     void act(async () => {
       const outcome = await client.startRun(text);
@@ -485,6 +488,12 @@ const Shell: React.FC<ShellProps> = ({
             {connection?.pid ? ` (pid ${connection.pid})` : ""}
           </span>
           <span>contract: {connection?.contractVersion ?? "—"}</span>
+          <span data-testid="provider-status">
+            provider:{" "}
+            {providerConfigured
+              ? `${providerInfo?.providerId ?? "configured"}/${providerInfo?.model ?? "unknown"}`
+              : "not configured"}
+          </span>
           <span>last seq: {snapshot?.lastSeq ?? "—"}</span>
           {connection?.lastError ? (
             <span style={{ color: colors.danger }}>{connection.lastError}</span>
@@ -541,7 +550,12 @@ const Shell: React.FC<ShellProps> = ({
                   : "New run"}
                 testId="start-run"
                 primary
-                disabled={busy || active}
+                disabled={busy || active || !providerConfigured}
+                title={
+                  providerConfigured
+                    ? undefined
+                    : "Provider not configured; the composer is disabled."
+                }
                 onClick={start}
               />
               <Button
@@ -673,6 +687,7 @@ const Shell: React.FC<ShellProps> = ({
               value={message}
               busy={busy}
               disabled={active}
+              providerConfigured={providerConfigured}
               onChange={setMessage}
               onSubmit={start}
             />
@@ -692,44 +707,69 @@ const Composer: React.FC<{
   value: string;
   busy: boolean;
   disabled: boolean;
+  providerConfigured: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
-}> = ({ value, busy, disabled, onChange, onSubmit }) => (
-  <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
-    <textarea
-      data-testid="composer"
-      value={value}
-      onChange={event => onChange(event.target.value)}
-      placeholder={disabled ? "A run is active. Cancel or wait for it to finish." : "Describe the change you want…"}
-      rows={3}
-      disabled={disabled}
-      style={{
-        flex: 1,
-        resize: "vertical",
-        minHeight: 54,
-        maxHeight: 180,
-        background: colors.background,
-        color: colors.foreground,
-        border: `1px solid ${colors.border}`,
-        borderRadius: 3,
-        padding: 5,
-        fontFamily: uiFont,
-        fontSize: 12,
-      }}
-      onKeyDown={event => {
-        if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-          event.preventDefault();
-          onSubmit();
+}> = ({ value, busy, disabled, providerConfigured, onChange, onSubmit }) => (
+  <div>
+    {providerConfigured ? null : (
+      <div
+        data-testid="provider-not-configured"
+        style={{
+          marginBottom: 4,
+          padding: "4px 6px",
+          border: `1px solid ${colors.warning}`,
+          borderRadius: 3,
+          color: colors.warning,
+          fontSize: 11,
+        }}
+      >
+        Provider not configured. The composer is disabled because this runtime has no model
+        provider, so a run could never produce a response.
+      </div>
+    )}
+    <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+      <textarea
+        data-testid="composer"
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        placeholder={
+          !providerConfigured
+            ? "Provider not configured"
+            : disabled
+              ? "A run is active. Cancel or wait for it to finish."
+              : "Describe the change you want…"
         }
-      }}
-    />
-    <Button
-      label={busy ? "Working…" : "Send"}
-      primary
-      disabled={busy || disabled || value.trim().length === 0}
-      testId="send-run"
-      onClick={onSubmit}
-    />
+        rows={3}
+        disabled={disabled || !providerConfigured}
+        style={{
+          flex: 1,
+          resize: "vertical",
+          minHeight: 54,
+          maxHeight: 180,
+          background: colors.background,
+          color: colors.foreground,
+          border: `1px solid ${colors.border}`,
+          borderRadius: 3,
+          padding: 5,
+          fontFamily: uiFont,
+          fontSize: 12,
+        }}
+        onKeyDown={event => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            onSubmit();
+          }
+        }}
+      />
+      <Button
+        label={busy ? "Working…" : "Send"}
+        primary
+        disabled={busy || disabled || !providerConfigured || value.trim().length === 0}
+        testId="send-run"
+        onClick={onSubmit}
+      />
+    </div>
   </div>
 );
 

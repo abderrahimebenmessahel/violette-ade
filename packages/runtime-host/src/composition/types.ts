@@ -52,6 +52,14 @@ export interface HostProviderConfiguration {
   networkEnabled: boolean;
 }
 
+/** Additive initialize diagnostic: whether this runtime has a provider. */
+export interface ProviderSummary {
+  configured: boolean;
+  providerId: string | null;
+  model: string | null;
+  transport: "fake" | "http" | null;
+}
+
 export interface RuntimeHostConfig extends RuntimeHostPaths {
   scope: RuntimeScope;
   /** Human repair decision for an incomplete final Canon frame. */
@@ -270,6 +278,8 @@ export interface HostedRuntime {
   readonly startup: RuntimeCoreInitResult;
   /** Optional ephemeral StreamFrame producer. */
   readonly streams?: StreamSource;
+  /** Additive provider status for the initialize result and the shell UI. */
+  readonly provider?: ProviderSummary;
 }
 
 export interface OpenRuntime extends HostedRuntime {

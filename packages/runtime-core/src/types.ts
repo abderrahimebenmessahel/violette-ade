@@ -5,9 +5,11 @@ import type {
   CompilePort,
   EventTransport,
   ProviderConfig,
+  ProviderPort,
   RunPolicy,
   RunState,
   SecretRef,
+  StreamFrame,
   ToolGateway,
   ToolName,
 } from "@novaade/contracts";
@@ -54,6 +56,21 @@ export interface HostProviderConfiguration {
   config: ProviderConfig;
   /** Network egress is opt-in. An `http` provider is rejected unless true. */
   networkEnabled: boolean;
+}
+
+/**
+ * Host-supplied provider constructor for an explicitly configured provider
+ * whose transport is not built into RuntimeCore (the deterministic E2E local
+ * provider). Normal builds do not inject one, so a `fake` configuration fails
+ * closed instead of acquiring an implicit provider.
+ */
+export type HostProviderFactory = (
+  configuration: HostProviderConfiguration,
+) => ProviderPort;
+
+/** Ephemeral StreamFrame sink (A3's StreamHub / sidecar stream delivery). */
+export interface StreamFrameSink {
+  publish(frame: StreamFrame): void;
 }
 
 export type RuntimePlatform = "win32" | "linux" | "darwin" | "other";
@@ -138,6 +155,14 @@ export interface RuntimeCoreOptions {
    * attempted and the original error is rethrown.
    */
   isUnrecoverable?: (error: unknown) => boolean;
+  /** Ephemeral stream-frame sink; frames are never durable and never replayed. */
+  streams?: StreamFrameSink;
+  /**
+   * Explicit provider constructor for a configured non-HTTP transport. Only an
+   * explicitly designated build injects this; otherwise a `fake` provider
+   * configuration is refused with PROVIDER_CONFIG_REQUIRED.
+   */
+  providerFactory?: HostProviderFactory;
 }
 
 export interface RunPolicyDefaults {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   CaseNotRun,
@@ -19,6 +19,7 @@ const REQUIREMENT = "A6 objective 4 — unsigned packaged Windows E2E";
 async function withDriver(
   ctx: Parameters<VerificationCase["run"]>[0],
   run: (driver: PackagedAppDriver, executable: string) => Promise<void>,
+  options: { deterministicProvider?: boolean } = {},
 ): Promise<void> {
   if (process.platform !== "win32") {
     const { CaseNotApplicable } = await import("@novaade/verification");
@@ -35,6 +36,7 @@ async function withDriver(
     ...(ctx.composition.e2e?.controlSurface === undefined
       ? {}
       : { controlSurface: ctx.composition.e2e.controlSurface }),
+    ...(options.deterministicProvider === true ? { deterministicProvider: true } : {}),
   });
   try {
     await driver.call<{ ready: boolean }>("ready");
@@ -99,6 +101,11 @@ export const packagedCases: VerificationCase[] = [
           "the normal production package ships the old test runtime under test-resources/test-runtime",
         );
         assert.equal(runtime.contractVersion, "2.0.0");
+        assert.equal(
+          runtime.provider?.configured,
+          false,
+          "a packaged launch without an explicit provider must report no provider configured",
+        );
         assert.ok(runtime.sidecarPid > 0, "sidecar pid is reported");
         assert.ok(runtime.backendPid > 0, "backend pid is reported");
         assert.notEqual(runtime.sidecarPid, runtime.backendPid, "sidecar and backend are distinct processes");
@@ -495,63 +502,252 @@ export const packagedCases: VerificationCase[] = [
     owners: ["A5", "A6"],
     async run(ctx) {
       assert.equal(ctx.composition.kind, "real", "E2E-09 requires a real composition");
-      await withDriver(ctx, async (driver) => {
-        const runtime = await driver.runtime();
-        assert.equal(runtime.kind, "composed", "the packaged app is not running the composed runtime");
-        assert.equal(runtime.contractVersion, "2.0.0");
-        const started = await driver.startTask("composer-driven flow: create e2e-model-flow.txt");
+      await withDriver(
+        ctx,
+        async (driver) => {
+          const prompt = "Update review-target.txt from its current content";
+          const targetPath = path.join(driver.rootDirectory, "review-target.txt");
+          writeFileSync(targetPath, "alpha\nbeta\n", "utf8");
 
-        // The composer (not this test) drives a real provider turn to a tool
-        // proposal. The durable transcript must show both rows for this run.
-        const driven = await waitFor(async () => {
-          const state = await driver.runtime();
-          const completed = state.events.find(
-            (event) =>
-              event.type === "provider.message_completed" && event.runId === started.runId,
+          const runtime = await driver.runtime();
+          assert.equal(runtime.kind, "composed", "the packaged app is not running the composed runtime");
+          assert.equal(runtime.contractVersion, "2.0.0");
+          assert.equal(
+            runtime.provider?.configured,
+            true,
+            "the designated E2E launch must configure the deterministic provider in the sidecar",
           );
-          const proposed = state.events.find(
-            (event) => event.type === "tool.proposed" && event.runId === started.runId,
+          assert.equal(runtime.provider?.providerId, "novaade-e2e-local");
+          assert.equal(runtime.provider?.model, "deterministic-local");
+          assert.equal(runtime.provider?.transport, "fake");
+
+          const composerState = await waitFor(async () => {
+            const state = await driver.call<{
+              providerStatus: string;
+              composerEnabled: boolean;
+              sendEnabled: boolean;
+              notConfiguredNotice: string | null;
+            }>("composerState");
+            return state.composerEnabled ? state : null;
+          }, 30_000);
+          assert.notEqual(
+            composerState,
+            null,
+            "the actual composer is enabled when a provider is explicitly configured",
           );
-          if (completed === undefined || proposed === undefined) return null;
-          const payload = proposed.payload ?? {};
-          const toolCallId = payload["toolCallId"];
-          const proposalHash = payload["proposalHash"];
-          const toolName = payload["toolName"];
-          if (
-            typeof toolCallId !== "string" ||
-            typeof proposalHash !== "string" ||
-            typeof toolName !== "string"
-          ) {
-            return null;
+          if (composerState === null) return;
+          assert.equal(composerState.notConfiguredNotice, null);
+          assert.match(composerState.providerStatus, /novaade-e2e-local/);
+
+          // The E2E surface drives the actual composer when a provider is
+          // configured; this prompt reaches the real sidecar through the UI.
+          const started = await driver.startTask(prompt);
+
+          const driven = await waitFor(async () => {
+            const state = await driver.runtime();
+            const events = state.events.filter((event) => event.runId === started.runId);
+            const readProposal = events.find(
+              (event) =>
+                event.type === "tool.proposed" && event.payload?.["toolName"] === "read",
+            );
+            if (readProposal === undefined) return null;
+            const readToolCallId = String(readProposal.payload?.["toolCallId"] ?? "");
+            if (readToolCallId.length === 0) return null;
+            const readFinished = events.find(
+              (event) =>
+                event.type === "tool.finished" &&
+                event.payload?.["toolCallId"] === readToolCallId,
+            );
+            const readProjection = events.find(
+              (event) =>
+                event.type === "tool.result_projected" &&
+                event.payload?.["toolCallId"] === readToolCallId,
+            );
+            const writeProposal = events.find(
+              (event) =>
+                event.type === "tool.proposed" && event.payload?.["toolName"] === "write",
+            );
+            if (
+              readFinished === undefined ||
+              readProjection === undefined ||
+              writeProposal === undefined
+            ) {
+              return null;
+            }
+            const payload = writeProposal.payload ?? {};
+            const toolCallId = payload["toolCallId"];
+            const proposalHash = payload["proposalHash"];
+            if (typeof toolCallId !== "string" || typeof proposalHash !== "string") {
+              return null;
+            }
+            return {
+              state,
+              events,
+              readToolCallId,
+              readProjection,
+              writeToolCallId: toolCallId,
+              proposalHash,
+              writeProposal,
+            };
+          }, 90_000);
+          assert.notEqual(
+            driven,
+            null,
+            "the packaged composer did not drive read → bounded projection → write proposal",
+          );
+          if (driven === null) return;
+
+          assert.ok(
+            driven.events.some(
+              (event) =>
+                event.type === "user.message" && event.payload?.["text"] === prompt,
+            ),
+            "the prompt entered through the composer is the durable user message",
+          );
+          assert.equal(
+            driven.readProjection.payload?.["status"],
+            "succeeded",
+            "the bounded read projection is durable",
+          );
+          assert.ok(
+            typeof driven.readProjection.payload?.["projectionBytes"] === "number" &&
+              (driven.readProjection.payload?.["projectionBytes"] as number) > 0,
+            "the bounded read projection has content bytes",
+          );
+          assert.ok(
+            driven.events.some(
+              (event) =>
+                event.type === "provider.started" &&
+                event.seq > driven.readProjection.seq &&
+                event.seq < driven.writeProposal.seq,
+            ),
+            "the provider resumed with the bounded read result before proposing the write",
+          );
+          assert.equal(driven.writeProposal.payload?.["origin"], "provider");
+          assert.equal(
+            driven.writeProposal.payload?.["providerToolCallId"],
+            "e2e-write-1",
+          );
+          assert.equal(
+            readFileSync(targetPath, "utf8"),
+            "alpha\nbeta\n",
+            "no mutation occurs before the UI approval",
+          );
+
+          const approval = await driver.approveViaUi(driven.writeToolCallId);
+          assert.equal(approval.clicked, true, "the rendered UI approval button was clicked");
+
+          const final = await waitFor(async () => {
+            const state = await driver.runtime();
+            const events = state.events.filter((event) => event.runId === started.runId);
+            const finished = events.some(
+              (event) =>
+                event.type === "tool.finished" &&
+                event.payload?.["toolCallId"] === driven.writeToolCallId,
+            );
+            const writeProjection = events.some(
+              (event) =>
+                event.type === "tool.result_projected" &&
+                event.payload?.["toolCallId"] === driven.writeToolCallId,
+            );
+            const completed = events.some((event) => event.type === "run.completed");
+            const messages = events.filter(
+              (event) => event.type === "provider.message_completed",
+            );
+            const lastMessage = messages[messages.length - 1];
+            if (
+              !finished ||
+              !writeProjection ||
+              !completed ||
+              lastMessage === undefined ||
+              lastMessage.payload?.["finishReason"] !== "stop"
+            ) {
+              return null;
+            }
+            return { state, events, lastMessage };
+          }, 90_000);
+          assert.notEqual(
+            final,
+            null,
+            "the sidecar did not resume the model after approval/execution and complete the run",
+          );
+          if (final === null) return;
+
+          assert.equal(
+            final.events.filter(
+              (event) =>
+                event.type === "tool.started" &&
+                event.payload?.["toolCallId"] === driven.writeToolCallId,
+            ).length,
+            1,
+            "the approved write executes exactly once",
+          );
+          assert.equal(
+            final.events.filter(
+              (event) =>
+                event.type === "tool.finished" &&
+                event.payload?.["toolCallId"] === driven.writeToolCallId,
+            ).length,
+            1,
+            "exactly one durable finish for the write",
+          );
+          assert.equal(
+            final.events.filter((event) => event.type === "run.completed").length,
+            1,
+            "exactly one run.completed",
+          );
+          assert.equal(
+            final.events.filter((event) => event.type === "provider.message_completed").length,
+            3,
+            "read turn, write turn, and resumed final turn each complete",
+          );
+          assert.equal(
+            final.lastMessage.payload?.["text"],
+            "Updated the review target.",
+          );
+          assert.equal(
+            readFileSync(targetPath, "utf8"),
+            "alpha\nBETA\ngamma\n",
+            "the approved write changed the target exactly once",
+          );
+          const again = await driver.execute(driven.writeToolCallId, driven.proposalHash);
+          assert.equal(again.status, "failed");
+          assert.ok(
+            again.error?.code === "TOOL_ALREADY_FINISHED" ||
+              again.error?.code === "RUN_TERMINAL",
+            `second execute code ${again.error?.code ?? "none"} is a frozen terminal refusal`,
+          );
+
+          const review = await driver.review(driven.writeToolCallId);
+          assert.equal(review.source, "runtime-host");
+          assert.equal(review.before.text, "alpha\nbeta\n");
+          assert.equal(review.after.text, "alpha\nBETA\ngamma\n");
+          assert.ok(review.diff !== null && review.diff.text.length > 0, "A4 diff is present");
+          assert.equal(review.verification, "content_hash");
+          assert.equal(
+            typeof review.preImageRef === "string" && review.preImageRef.length === 64,
+            true,
+            "the A4 pre-image ref is present",
+          );
+          const opened = await driver.openReview(driven.writeToolCallId);
+          assert.equal(opened.opened, true, "Monaco opens the real A4 review diff");
+
+          // Every durable row of this model-driven run was delivered by the
+          // sidecar process, never by the Theia backend.
+          for (const event of final.state.events.filter(
+            (candidate) => candidate.runId === started.runId,
+          )) {
+            assert.equal(
+              event.writerPid,
+              final.state.sidecarPid,
+              `model-driven row ${event.eventId} was not written by the sidecar`,
+            );
+            assert.notEqual(event.writerPid, final.state.backendPid);
           }
-          return { toolCallId, proposalHash, toolName };
-        }, 90_000);
-        assert.notEqual(
-          driven,
-          null,
-          "the packaged composer did not drive a provider turn to a tool proposal",
-        );
-        if (driven === null) return;
-
-        const decision = await driver.decide(driven.toolCallId, driven.proposalHash, "approve");
-        assert.equal(decision.ok, true, "the composer-driven proposal is approvable");
-        const executed = await driver.execute(driven.toolCallId, driven.proposalHash);
-        assert.equal(executed.status, "succeeded", "the composer-driven tool executes");
-
-        const finished = await waitFor(async () => {
-          const state = await driver.runtime();
-          const event = state.events.find(
-            (candidate) =>
-              candidate.type === "tool.finished" &&
-              (candidate.payload?.["toolCallId"] ?? null) === driven.toolCallId,
-          );
-          return event ?? null;
-        }, 60_000);
-        assert.notEqual(finished, null, "the tool flow has no durable tool.finished row");
-        // A real composed flow leaves provider + tool rows written by the
-        // sidecar; the shell only renders them. New rows still continue seq.
-        assert.ok(maxSeq((await driver.runtime()).events) >= 0);
-      });
+          assert.ok(maxSeq(final.state.events) >= 0);
+        },
+        { deterministicProvider: true },
+      );
     },
   },
 ];

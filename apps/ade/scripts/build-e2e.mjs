@@ -11,16 +11,41 @@
  * with NOVAADE_E2E=1 and a NOVAADE_E2E_ROOT.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const flagFile = path.join(appRoot, "packages", "ade-shell", "src", "common", "e2e-build.ts");
+const packageRoot = path.join(appRoot, "packages", "ade-shell");
+const flagFile = path.join(packageRoot, "src", "common", "e2e-build.ts");
+const templateRoot = path.join(packageRoot, "e2e");
 const original = readFileSync(flagFile, "utf8");
 if (!/export const E2E_BUILD = false;/.test(original)) {
   console.error(`${flagFile} does not contain the committed E2E_BUILD = false marker`);
   process.exit(2);
+}
+
+const e2eFiles = [
+  "common/e2e-build.ts",
+  "browser/e2e-control.ts",
+  "browser/e2e-contribution.ts",
+  "node/e2e/control.ts",
+];
+const originals = new Map();
+for (const relative of e2eFiles) {
+  const target = path.join(packageRoot, "src", relative);
+  if (existsSync(target)) {
+    originals.set(target, readFileSync(target, "utf8"));
+  } else {
+    originals.set(target, null);
+  }
 }
 
 function run(executable, args, env = process.env) {
@@ -28,15 +53,44 @@ function run(executable, args, env = process.env) {
   return result.status ?? 1;
 }
 
+function restoreSources() {
+  for (const [target, content] of originals) {
+    if (content === null) {
+      rmSync(target, { force: true });
+    } else {
+      writeFileSync(target, content, "utf8");
+    }
+  }
+}
+
 let status = 1;
 try {
-  writeFileSync(flagFile, original.replace("E2E_BUILD = false", "E2E_BUILD = true"), "utf8");
-  status = run(process.execPath, [path.join(appRoot, "scripts", "stage-runtime.mjs")]);
+  for (const relative of e2eFiles) {
+    const target = path.join(packageRoot, "src", relative);
+    const template = path.join(templateRoot, relative);
+    if (!existsSync(template)) {
+      console.error(`missing E2E build template: ${template}`);
+      process.exit(2);
+    }
+    mkdirSync(path.dirname(target), { recursive: true });
+    copyFileSync(template, target);
+  }
+  const copiedFlag = readFileSync(flagFile, "utf8");
+  writeFileSync(
+    flagFile,
+    copiedFlag.replace("E2E_BUILD = false", "E2E_BUILD = true"),
+    "utf8",
+  );
+  // Remove the previous compile output so no normal-build stub survives in the
+  // E2E package.
+  rmSync(path.join(appRoot, "lib"), { recursive: true, force: true });
+  rmSync(path.join(packageRoot, "lib"), { recursive: true, force: true });
+  status = run(process.execPath, [path.join(appRoot, "scripts", "stage-runtime.mjs"), "--e2e"]);
   if (status === 0) {
     status = run(process.execPath, [
       path.join(appRoot, "node_modules", "typescript", "bin", "tsc"),
       "-p",
-      path.join(appRoot, "packages", "ade-shell", "tsconfig.json"),
+      path.join(packageRoot, "tsconfig.json"),
     ]);
   }
   if (status === 0) {
@@ -47,6 +101,6 @@ try {
     );
   }
 } finally {
-  writeFileSync(flagFile, original, "utf8");
+  restoreSources();
 }
 process.exit(status);

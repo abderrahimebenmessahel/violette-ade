@@ -51,6 +51,13 @@ export interface E2EEvent {
   payload?: Record<string, unknown> | null;
 }
 
+export interface E2EProviderInfo {
+  configured: boolean;
+  providerId: string | null;
+  model: string | null;
+  transport: "fake" | "http" | null;
+}
+
 export interface E2ERuntimeState {
   kind: "composed" | "reference-fake" | string;
   contractVersion: string;
@@ -59,6 +66,7 @@ export interface E2ERuntimeState {
   canonPath: string;
   events: E2EEvent[];
   tools: string[];
+  provider?: E2EProviderInfo;
 }
 
 export interface E2EBoot {
@@ -70,6 +78,26 @@ export interface E2ECanonHead {
   seq: number;
   sha256: string;
   path: string;
+}
+
+export interface E2EReviewDocument {
+  toolCallId: string;
+  runId: string;
+  source: string;
+  before: { text: string | null };
+  after: { text: string | null };
+  diff: { text: string; source: string } | null;
+  preImageRef?: string | null;
+  verification?: string | null;
+  baseContentHash: string | null;
+  postContentHash: string | null;
+}
+
+export interface E2EComposerState {
+  providerStatus: string;
+  composerEnabled: boolean;
+  sendEnabled: boolean;
+  notConfiguredNotice: string | null;
 }
 
 export interface E2EControl {
@@ -86,10 +114,16 @@ export interface E2EControl {
     proposalHash: string,
     decision: "approve" | "deny",
   ): Promise<{ ok: boolean; error?: { code?: string } | null }>;
+  approve?(toolCallId: string, proposalHash: string): Promise<{ ok: boolean; status?: string }>;
+  approveViaUi?(toolCallId: string): Promise<{ clicked: boolean }>;
   execute(
     toolCallId: string,
     proposalHash: string,
   ): Promise<{ status: string; error?: { code?: string } | null }>;
+  review?(toolCallId: string): Promise<E2EReviewDocument>;
+  openReview?(toolCallId: string): Promise<{ opened: boolean }>;
+  composerState?(): Promise<E2EComposerState>;
+  runModelLoop?(mode?: "full" | "provider-cancel"): Promise<Record<string, unknown>>;
   events(): Promise<E2EEvent[]>;
   canonHead(): Promise<E2ECanonHead>;
   tools(): Promise<string[]>;
@@ -230,6 +264,7 @@ export class PackagedAppDriver {
   private readonly userDataDir: string;
   private readonly e2eRoot: string;
   private readonly controlSurface: string;
+  private readonly deterministicProvider: boolean;
   private secondInstance: ChildProcess | null = null;
 
   private constructor(input: {
@@ -238,23 +273,27 @@ export class PackagedAppDriver {
     userDataDir: string;
     e2eRoot: string;
     controlSurface: string;
+    deterministicProvider: boolean;
   }) {
     this.application = input.application;
     this.executable = input.executable;
     this.userDataDir = input.userDataDir;
     this.e2eRoot = input.e2eRoot;
     this.controlSurface = input.controlSurface;
+    this.deterministicProvider = input.deterministicProvider;
   }
 
   static async launch(input: {
     executable: string;
     runDir: string;
     controlSurface?: string;
+    deterministicProvider?: boolean;
   }): Promise<PackagedAppDriver> {
     const userDataDir = path.join(input.runDir, "user-data");
     const e2eRoot = path.join(input.runDir, "e2e-root");
     await mkdir(userDataDir, { recursive: true });
     await mkdir(e2eRoot, { recursive: true });
+    const deterministicProvider = input.deterministicProvider === true;
     const { _electron } = (await import("playwright-core")) as unknown as {
       _electron: {
         launch(options: {
@@ -264,23 +303,41 @@ export class PackagedAppDriver {
         }): Promise<ElectronAppLike>;
       };
     };
+    const args = [
+      `--user-data-dir=${userDataDir}`,
+      `--novaade-e2e-root=${e2eRoot}`,
+      "--novaade-e2e=1",
+    ];
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      NOVAADE_E2E: "1",
+      NOVAADE_E2E_ROOT: e2eRoot,
+    };
+    if (deterministicProvider) {
+      args.push("--novaade-e2e-provider=deterministic");
+      env.NOVAADE_E2E_PROVIDER = "deterministic";
+    } else {
+      delete env.NOVAADE_E2E_PROVIDER;
+    }
     const application = await _electron.launch({
       executablePath: input.executable,
-      args: [
-        `--user-data-dir=${userDataDir}`,
-        `--novaade-e2e-root=${e2eRoot}`,
-        "--novaade-e2e=1",
-      ],
-      env: { ...process.env, NOVAADE_E2E: "1", NOVAADE_E2E_ROOT: e2eRoot },
+      args,
+      env,
     });
     const page = await application.firstWindow();
     await page.waitForLoadState("domcontentloaded").catch(() => undefined);
+    const controlSurface = input.controlSurface ?? "__novaadeE2E";
+    // The frontend installs the surface after the backend reports E2E mode.
+    // Wait for the documented surface instead of racing startup; a missing
+    // surface remains a real failure for the first control call.
+    await waitForControlSurface(page, controlSurface);
     return new PackagedAppDriver({
       application,
       executable: input.executable,
       userDataDir,
       e2eRoot,
-      controlSurface: input.controlSurface ?? "__novaadeE2E",
+      controlSurface,
+      deterministicProvider,
     });
   }
 
@@ -390,6 +447,22 @@ export class PackagedAppDriver {
     return this.call("execute", toolCallId, proposalHash);
   }
 
+  async approveViaUi(toolCallId: string): Promise<{ clicked: boolean }> {
+    return this.call<{ clicked: boolean }>("approveViaUi", toolCallId);
+  }
+
+  async review(toolCallId: string): Promise<E2EReviewDocument> {
+    return this.call<E2EReviewDocument>("review", toolCallId);
+  }
+
+  async openReview(toolCallId: string): Promise<{ opened: boolean }> {
+    return this.call("openReview", toolCallId);
+  }
+
+  async composerState(): Promise<E2EComposerState> {
+    return this.call<E2EComposerState>("composerState");
+  }
+
   async openTerminal(): Promise<{ opened: boolean }> {
     return this.call("openTerminal");
   }
@@ -401,18 +474,22 @@ export class PackagedAppDriver {
   /** Launch the same packaged executable again; the single-instance lock opens a window. */
   async spawnSecondInstance(): Promise<PageLike> {
     const windowPromise = this.application.waitForEvent("window", { timeout: 60_000 });
-    this.secondInstance = spawn(
-      this.executable,
-      [
-        `--user-data-dir=${this.userDataDir}`,
-        `--novaade-e2e-root=${this.e2eRoot}`,
-        "--novaade-e2e=1",
-      ],
-      { stdio: "ignore", windowsHide: true, shell: false, detached: false },
-    );
+    const args = [
+      `--user-data-dir=${this.userDataDir}`,
+      `--novaade-e2e-root=${this.e2eRoot}`,
+      "--novaade-e2e=1",
+    ];
+    if (this.deterministicProvider) args.push("--novaade-e2e-provider=deterministic");
+    this.secondInstance = spawn(this.executable, args, {
+      stdio: "ignore",
+      windowsHide: true,
+      shell: false,
+      detached: false,
+    });
     this.secondInstance.unref();
     const page = await windowPromise;
     await page.waitForLoadState("domcontentloaded").catch(() => undefined);
+    await waitForControlSurface(page, this.controlSurface);
     return page;
   }
 
@@ -429,6 +506,27 @@ export class PackagedAppDriver {
 
 export function killPid(pid: number): void {
   process.kill(pid);
+}
+
+async function waitForControlSurface(
+  page: PageLike,
+  controlSurface: string,
+  timeoutMs = 120_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const present = await page
+      .evaluate(
+        (name: string) => {
+          const global = globalThis as unknown as Record<string, unknown>;
+          return typeof global[name] !== "undefined";
+        },
+        controlSurface,
+      )
+      .catch(() => false);
+    if (present === true) return;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
 }
 
 export function isProcessAlive(pid: number): boolean {

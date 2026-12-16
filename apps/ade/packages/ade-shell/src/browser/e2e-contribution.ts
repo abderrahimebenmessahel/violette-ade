@@ -1,29 +1,15 @@
 /**
- * Installs the packaged E2E control surface after the frontend starts.
+ * Normal-build contribution stub.
  *
- * In a normal build `E2E_BUILD` is `false`, so `installE2EControl` returns
- * immediately and `window.__novaadeE2E` never exists.
+ * The designated E2E build replaces this file with the real contribution
+ * template before compiling. The normal bundle contains no E2E control module
+ * and never installs a window surface.
  */
-import { inject, injectable } from "inversify";
-import { FrontendApplicationContribution } from "@theia/core/lib/browser/frontend-application-contribution";
-import { AdeRuntimeClient } from "./client";
-import { installE2EControl } from "./e2e-control";
-import { TheiaEditorAdapter, TheiaTerminalAdapter } from "./theia-adapters";
+import { injectable } from "inversify";
 
 @injectable()
-export class E2eContribution implements FrontendApplicationContribution {
-  constructor(
-    @inject(AdeRuntimeClient) protected readonly client: AdeRuntimeClient,
-    @inject(TheiaTerminalAdapter) protected readonly terminals: TheiaTerminalAdapter,
-    @inject(TheiaEditorAdapter) protected readonly editor: TheiaEditorAdapter,
-  ) {}
-
+export class E2eContribution {
   async initialize(): Promise<void> {
-    await installE2EControl({
-      service: this.client.backend,
-      terminals: this.terminals,
-      editor: this.editor,
-      state: () => this.client.state,
-    });
+    // No E2E surface exists in a normal build.
   }
 }

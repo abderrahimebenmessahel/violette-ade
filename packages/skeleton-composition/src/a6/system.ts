@@ -126,9 +126,7 @@ export class RealConformanceSystem implements ConformanceSystem {
     provider: ProviderPort,
     options: AgentLoopOptions = {} as AgentLoopOptions,
   ): Promise<AgentLoopResult> {
-    return this.crashBoundary(
-      this.core.runAgentLoop(this.streamingProvider(provider), options),
-    );
+    return this.crashBoundary(this.core.runAgentLoop(provider, options));
   }
 
   /** A simulated process death releases the Canon lease, as the reference does. */
@@ -180,61 +178,7 @@ export class RealConformanceSystem implements ConformanceSystem {
       iteration?: number;
     } = {},
   ): Promise<TurnResult> {
-    return this.crashBoundary(
-      this.core.startTurn(this.streamingProvider(provider), options),
-    );
-  }
-
-  /**
-   * Ephemeral StreamFrames for the agent loop. Delta and tool-call frames are
-   * published with `durable: false`; the durable provider.message_completed row
-   * is the completion fallback and is untouched.
-   */
-  private streamingProvider(provider: ProviderPort): ProviderPort {
-    const self = this;
-    return {
-      providerId: provider.providerId,
-      model: provider.model,
-      async *stream(request, options) {
-        for await (const frame of provider.stream(request, options)) {
-          self.publishProviderFrame(frame, provider.providerId);
-          yield frame;
-        }
-      },
-    };
-  }
-
-  private publishProviderFrame(frame: ProviderFrame, providerId: string): void {
-    const runId = this.core.runId() ?? "no-run";
-    const streamId = `${runId}:${providerId}`;
-    const frameSeq = (this.streamSequences.get(streamId) ?? 0) + 1;
-    this.streamSequences.set(streamId, frameSeq);
-    const base = {
-      schemaVersion: CONTRACT_VERSION,
-      frameId: randomUUID(),
-      streamId,
-      frameSeq,
-      projectId: PROJECT_ID,
-      taskId: TASK_ID,
-      runId,
-      timestamp: new Date().toISOString(),
-      durable: false as const,
-    };
-    if (frame.type === "delta") {
-      this.streams.publish({ ...base, type: "provider.delta", payload: { text: frame.text } });
-      return;
-    }
-    if (frame.type === "tool_call") {
-      this.streams.publish({
-        ...base,
-        type: "provider.tool_call",
-        payload: {
-          providerToolCallId: frame.toolCall.providerToolCallId,
-          toolName: frame.toolCall.toolName,
-          argumentsBytes: Buffer.byteLength(JSON.stringify(frame.toolCall.arguments), "utf8"),
-        },
-      });
-    }
+    return this.crashBoundary(this.core.startTurn(provider, options));
   }
 
 

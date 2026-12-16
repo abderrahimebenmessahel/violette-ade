@@ -54,6 +54,14 @@ export interface SecurityArtifactScan {
   resourcesRoot: string | null;
   appAsar: { path: string; sha256: string; bytes: number } | null;
   appAsarEntries: number | null;
+  /** Manifest variant: production (normal build) or e2e (designated E2E build). */
+  variant: "production" | "e2e" | null;
+  manifest: { path: string; sha256: string; bytes: number } | null;
+  runtimeFiles: {
+    sidecar: { path: string; sha256: string; bytes: number } | null;
+    composition: { path: string; sha256: string; bytes: number } | null;
+    manifestMatches: boolean;
+  } | null;
   productionRuntimeResource: boolean;
   testRuntimeInPackage: boolean;
   findings: SecurityFinding[];
@@ -166,7 +174,7 @@ const SHIM_MARKERS = new RegExp(
   ].join("|"),
 );
 const NATIVE_ADDON_MARKERS = /(?:\bdrivelist\b|native-keymap|node-pty|keytar|@theia\/ffmpeg)/;
-const E2E_CONTROL = /NOVAADE_(?:TEST_HOOKS|TEST_RUNTIME|E2E)/;
+const E2E_CONTROL = /NOVAADE_(?:TEST_HOOKS|E2E)/;
 const RUNTIME_SIDECAR_OVERRIDE = /NOVAADE_RUNTIME_SIDECAR/;
 const TEST_RUNTIME_PATH = /(?:test-runtime[\\/]|novaade-test-runtime)/;
 const PREBUILT_POLICY = /(?:npmRebuild|nodeGypRebuild|buildDependenciesFromSource)\s*:/;
@@ -482,7 +490,6 @@ function shellProductionProfile(input: {
     const text = readFileSync(file, "utf8");
     const hasShellFalse = /\bshell\s*:\s*false\b/.test(text);
     const inShellSource = rel.startsWith("apps/ade/packages/ade-shell/src/");
-    const inTestRuntime = rel.startsWith("apps/ade/test-runtime/");
     const isPackagedSmoke = rel === "apps/ade/scripts/packaged-smoke.mjs";
     const isElectronBuilder = rel === "apps/ade/electron-builder.yml";
     const isPrepareNative = rel === "apps/ade/scripts/prepare-native.mjs";
@@ -491,20 +498,18 @@ function shellProductionProfile(input: {
     const isAppManifest = rel === "apps/ade/package.json";
     const isElectronMain = rel.startsWith("apps/ade/packages/ade-shell/src/electron-main/");
     const isBuildTooling = rel.startsWith("apps/ade/scripts/");
+    // Theia regenerates these bundler configs on every build; they are build
+    // tooling, not packaged application runtime (`files` excludes them).
+    const isGeneratedTheiaBuildConfig =
+      rel.startsWith("apps/ade/gen-esbuild.") || rel === "apps/ade/esbuild.mjs";
 
     for (const hit of scanLines(file, SHELL_RULES)) {
       const classify = (): { rule: string; detail: string } | null => {
-        if (inTestRuntime) {
-          return {
-            rule: "e2e-only-runtime-double",
-            detail:
-              "test-only deterministic runtime; packaged only under test-resources for packaged E2E",
-          };
-        }
-        if (isPackagedSmoke) {
+        if (isPackagedSmoke && hit.kind !== "test-runtime-path") {
           return {
             rule: "e2e-harness",
-            detail: "packaged E2E driver; selects the test runtime only via NOVAADE_RUNTIME_SIDECAR",
+            detail:
+              "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface",
           };
         }
         if (isDeclarationComment(hit.text)) {
@@ -532,7 +537,7 @@ function shellProductionProfile(input: {
             return {
               rule: "e2e-control-surface",
               detail:
-                "E2E-only switch; the production package carries no test runtime (see artifact profile)",
+                "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)",
             };
           case "runtime-sidecar-override":
             return {
@@ -541,7 +546,13 @@ function shellProductionProfile(input: {
                 "absolute-only explicit sidecar override; no default endpoint and no bundled fallback",
             };
           case "native-addon-marker":
-            if (isElectronBuilder || isPrepareNative || isPackageMetrics || isAppManifest) {
+            if (
+              isElectronBuilder ||
+              isPrepareNative ||
+              isPackageMetrics ||
+              isAppManifest ||
+              isGeneratedTheiaBuildConfig
+            ) {
               return {
                 rule: "native-addon-declaration",
                 detail:
@@ -573,7 +584,7 @@ function shellProductionProfile(input: {
                   "fixed taskkill argv for Windows backend tree shutdown; no shell and no user-controlled command",
               };
             }
-            if (isBuildTooling) {
+            if (isBuildTooling || isGeneratedTheiaBuildConfig) {
               return {
                 rule: "explicit-process-launch",
                 detail: "build/prerequisite tooling; not part of the packaged application runtime",
@@ -596,13 +607,7 @@ function shellProductionProfile(input: {
             }
             return null;
           case "test-runtime-path":
-            if (!inShellSource && (isElectronBuilder || isBuildTooling)) {
-              return {
-                rule: "e2e-only-resource",
-                detail:
-                  "E2E-only test runtime reference outside the production shell source; the artifact profile enforces exclusion from the normal package",
-              };
-            }
+            // The old test runtime was deleted; no path reference is allowed.
             return null;
           default:
             return null;
@@ -660,8 +665,13 @@ function readAsarEntries(file: string): string[] | null {
         if (typeof children !== "object" || children === null) return;
         for (const [name, child] of Object.entries(children as Record<string, unknown>)) {
           const childPath = prefix.length === 0 ? name : `${prefix}/${name}`;
-          if (typeof child === "object" && child !== null) {
-            walk(child as Record<string, unknown>, childPath);
+          const childRecord =
+            typeof child === "object" && child !== null
+              ? (child as Record<string, unknown>)
+              : null;
+          const childFiles = childRecord?.["files"];
+          if (typeof childFiles === "object" && childFiles !== null) {
+            walk(childRecord as Record<string, unknown>, childPath);
           } else {
             entries.push(childPath);
           }
@@ -754,6 +764,9 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     resourcesRoot: found.artifact?.resources ?? null,
     appAsar: null,
     appAsarEntries: null,
+    variant: null,
+    manifest: null,
+    runtimeFiles: null,
     productionRuntimeResource: false,
     testRuntimeInPackage: false,
     findings: [],
@@ -777,13 +790,17 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
   const findings: SecurityFinding[] = [];
   const rel = (file: string): string => relative(input.workspaceRoot, file);
   const { executable, resources } = found.artifact;
+  const installRoot = path.dirname(executable);
   const executableSha256 = sha256File(executable);
   const testRuntimeMarkers = new Set<string>();
-  const productionRuntimeCandidates = [
-    path.join(resources, "runtime", "novaade-runtime.js"),
-    path.join(resources, "runtime", "sidecar.js"),
-  ];
-  let productionRuntimeResource = productionRuntimeCandidates.some((file) => existsSync(file));
+  const runtimeRoot = path.join(resources, "runtime");
+  const expectedSidecar = path.join(runtimeRoot, "runtime-host", "dist", "bin", "sidecar.js");
+  const expectedComposition = path.join(runtimeRoot, "skeleton-composition", "dist", "index.js");
+  const expectedManifest = path.join(runtimeRoot, "manifest.json");
+  const fileScan = (file: string): { path: string; sha256: string; bytes: number } | null =>
+    existsSync(file)
+      ? { path: rel(file), sha256: sha256File(file), bytes: statSync(file).size }
+      : null;
 
   const scanResourceTree = (directory: string, depth: number): void => {
     if (depth > 6 || !existsSync(directory)) return;
@@ -799,16 +816,125 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
           kind: "test-runtime-in-production-package",
         });
       }
-      if (entry.isDirectory()) {
-        scanResourceTree(absolute, depth + 1);
-        continue;
-      }
-      if (name === "novaade-runtime.js" && absolute.startsWith(path.join(resources, "runtime"))) {
-        productionRuntimeResource = true;
-      }
+      if (entry.isDirectory()) scanResourceTree(absolute, depth + 1);
     }
   };
   scanResourceTree(resources, 0);
+
+  const sidecarScan = fileScan(expectedSidecar);
+  const compositionScan = fileScan(expectedComposition);
+  const manifestScan = fileScan(expectedManifest);
+  if (sidecarScan === null) {
+    findings.push({
+      profile: "artifact",
+      file: rel(expectedSidecar),
+      line: 0,
+      kind: "missing-runtime-resource",
+    });
+  }
+  if (compositionScan === null) {
+    findings.push({
+      profile: "artifact",
+      file: rel(expectedComposition),
+      line: 0,
+      kind: "missing-runtime-resource",
+    });
+  }
+  if (manifestScan === null) {
+    findings.push({
+      profile: "artifact",
+      file: rel(expectedManifest),
+      line: 0,
+      kind: "missing-runtime-resource",
+    });
+  }
+
+  let variant: "production" | "e2e" | null = null;
+  let manifestMatches = false;
+  if (manifestScan !== null) {
+    let parsed: Record<string, unknown> | null = null;
+    try {
+      const value: unknown = JSON.parse(readFileSync(expectedManifest, "utf8"));
+      if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+        parsed = value as Record<string, unknown>;
+      }
+    } catch {
+      parsed = null;
+    }
+    if (parsed === null) {
+      findings.push({
+        profile: "artifact",
+        file: rel(expectedManifest),
+        line: 0,
+        kind: "runtime-manifest-invalid",
+      });
+    } else {
+      const declaredVariant = parsed["variant"];
+      if (declaredVariant === "production" || declaredVariant === "e2e") {
+        variant = declaredVariant;
+      } else {
+        findings.push({
+          profile: "artifact",
+          file: rel(expectedManifest),
+          line: 0,
+          kind: "runtime-manifest-invalid",
+        });
+      }
+      const record = (name: string): Record<string, unknown> | null => {
+        const value = parsed?.[name];
+        return typeof value === "object" && value !== null && !Array.isArray(value)
+          ? (value as Record<string, unknown>)
+          : null;
+      };
+      const sidecarClaim = record("sidecar");
+      const compositionClaim = record("composition");
+      const samePath = (left: string, right: string): boolean => {
+        const a = path.resolve(left);
+        const b = path.resolve(right);
+        return process.platform === "win32"
+          ? a.toLowerCase() === b.toLowerCase()
+          : a === b;
+      };
+      const claimMatches = (
+        claim: Record<string, unknown> | null,
+        actual: { sha256: string; bytes: number } | null,
+        expectedPath: string,
+      ): boolean => {
+        if (claim === null || actual === null) return false;
+        const claimedPath = claim["path"];
+        if (typeof claimedPath !== "string" || claimedPath.length === 0) return false;
+        if (!samePath(path.resolve(installRoot, claimedPath), expectedPath)) return false;
+        if (claim["sha256"] !== actual.sha256) return false;
+        return claim["bytes"] === actual.bytes;
+      };
+      manifestMatches =
+        claimMatches(sidecarClaim, sidecarScan, expectedSidecar) &&
+        claimMatches(compositionClaim, compositionScan, expectedComposition);
+      if (!manifestMatches) {
+        findings.push({
+          profile: "artifact",
+          file: rel(expectedManifest),
+          line: 0,
+          kind: "runtime-manifest-mismatch",
+        });
+      }
+    }
+  }
+
+  const productionRuntimeResource =
+    sidecarScan !== null && compositionScan !== null && manifestMatches;
+
+  if (variant === "production" && compositionScan !== null) {
+    const compositionText = readFileSync(expectedComposition, "utf8");
+    if (/novaade-e2e-local|DeterministicLocalProvider/.test(compositionText)) {
+      findings.push({
+        profile: "artifact",
+        file: rel(expectedComposition),
+        line: 0,
+        kind: "e2e-provider-in-normal-composition",
+      });
+    }
+  }
 
   const asarPath = path.join(resources, "app.asar");
   let appAsar: SecurityArtifactScan["appAsar"] = null;
@@ -842,6 +968,27 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
         }
       }
     }
+    const asarBytes = readFileSync(asarPath);
+    const forbiddenMarkers: Array<{ needle: string; kind: string }> = [
+      { needle: "in-process-real-composition", kind: "in-process-model-loop-in-package" },
+      { needle: "runPackagedModelLoop", kind: "in-process-model-loop-in-package" },
+    ];
+    if (variant !== "e2e") {
+      forbiddenMarkers.push({
+        needle: "__novaadeE2E",
+        kind: "e2e-control-surface-in-normal-package",
+      });
+    }
+    for (const marker of forbiddenMarkers) {
+      if (asarBytes.includes(Buffer.from(marker.needle, "utf8"))) {
+        findings.push({
+          profile: "artifact",
+          file: appAsar.path,
+          line: 0,
+          kind: marker.kind,
+        });
+      }
+    }
   }
 
   let status: SecurityArtifactScan["status"];
@@ -852,10 +999,6 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
   } else if (asarReason !== null) {
     status = "NOT_RUN";
     reason = asarReason;
-  } else if (!productionRuntimeResource) {
-    status = "NOT_RUN";
-    reason =
-      "artifact does not contain the integrated runtime resource (Shell Integration not merged); the source scan does not apply to this package";
   } else {
     status = "PASS";
     reason = null;
@@ -869,6 +1012,13 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     resourcesRoot: rel(resources),
     appAsar,
     appAsarEntries,
+    variant,
+    manifest: manifestScan,
+    runtimeFiles: {
+      sidecar: sidecarScan,
+      composition: compositionScan,
+      manifestMatches,
+    },
     productionRuntimeResource,
     testRuntimeInPackage: testRuntimeMarkers.size > 0,
     findings,
@@ -879,7 +1029,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     title: "Packaged artifact profile (resources, app.asar, bound to artifact hash)",
     status,
     roots: [rel(resources)],
-    filesScanned: appAsarEntries ?? 0,
+    filesScanned: (appAsarEntries ?? 0) + (sidecarScan === null ? 0 : 1) + (compositionScan === null ? 0 : 1),
     exclusions: [],
     allowances: [],
     findings,
@@ -962,10 +1112,10 @@ function artifactEntry(result: SecurityProfileResult, required: boolean): Verifi
       ? ""
       : `; executable sha256 ${artifact.executableSha256}${
           artifact.appAsar === null ? "" : `; app.asar sha256 ${artifact.appAsar.sha256}`
-        }`;
+        }; variant ${artifact?.variant ?? "unknown"}; manifest sha256 ${artifact?.manifest?.sha256 ?? "missing"}; sidecar sha256 ${artifact?.runtimeFiles?.sidecar?.sha256 ?? "missing"}; composition sha256 ${artifact?.runtimeFiles?.composition?.sha256 ?? "missing"}`;
   const detail =
     result.status === "PASS"
-      ? `executable ${artifact?.executable ?? "unknown"}${binding}; ${artifact?.appAsarEntries ?? 0} asar entr(ies); production runtime resource present; no test runtime`
+      ? `executable ${artifact?.executable ?? "unknown"}${binding}; ${artifact?.appAsarEntries ?? 0} asar entr(ies); staged runtime files present and manifest hash-bound; no test runtime; no in-process model loop`
       : findingDetail(result.findings);
   return makeEntry({
     id: "SEC-PROFILE:artifact",
@@ -975,7 +1125,7 @@ function artifactEntry(result: SecurityProfileResult, required: boolean): Verifi
     status: result.status,
     owners: ["A5", "A6"],
     requirement:
-      "A6 objective 6 / SEC-8 — inspect the packaged artifact, bind evidence to its hash, and reject the old test runtime in the normal production package",
+      "A6 objective 6 / SEC-8 — inspect the packaged artifact, hash-bind the actual staged runtime files, and reject the old test runtime or in-process model loop in the normal production package",
     ...(detail === null ? {} : { detail }),
     ...(result.reason === undefined ? {} : { reason: result.reason }),
     blocking: required || result.status === "FAIL",

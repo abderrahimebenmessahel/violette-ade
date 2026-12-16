@@ -41,9 +41,18 @@ rmSync(join(packageRoot, "dist"), { recursive: true, force: true });
 // the order in which sibling workspaces happened to build.
 runTsc("tsconfig.build.json");
 
+// The normal bundle never enables the deterministic E2E provider. The
+// explicitly designated E2E bundle is a separate artifact; it is never staged
+// into the normal production package.
+rmSync(join(packageRoot, "dist-e2e"), { recursive: true, force: true });
 for (const [entry, output, extra] of [
-  ["src/index.ts", "dist/index.js", []],
-  ["src/a6/index.ts", "dist/a6/index.js", ["--external:@novaade/conformance"]],
+  ["src/index.ts", "dist/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=false"]],
+  ["src/index.ts", "dist-e2e/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=true"]],
+  [
+    "src/a6/index.ts",
+    "dist/a6/index.js",
+    ["--external:@novaade/conformance", "--define:__NOVAADE_E2E_PROVIDER__=false"],
+  ],
 ]) {
   mkdirSync(dirname(join(packageRoot, output)), { recursive: true });
   run(process.execPath, [
@@ -60,23 +69,26 @@ for (const [entry, output, extra] of [
   ]);
 }
 
+const packageMarker = `${JSON.stringify(
+  {
+    name: "@novaade/skeleton-composition",
+    version: "0.1.0",
+    private: true,
+    type: "module",
+    exports: {
+      ".": "./index.js",
+      "./a6": "./a6/index.js",
+    },
+  },
+  null,
+  2,
+)}\n`;
+
 // A package marker so a bare path import of the directory is unambiguous. The
 // sidecar uses the file path, not the package name.
+writeFileSync(join(packageRoot, "dist", "package.json"), packageMarker, "utf8");
 writeFileSync(
-  join(packageRoot, "dist", "package.json"),
-  `${JSON.stringify(
-    {
-      name: "@novaade/skeleton-composition",
-      version: "0.1.0",
-      private: true,
-      type: "module",
-      exports: {
-        ".": "./index.js",
-        "./a6": "./a6/index.js",
-      },
-    },
-    null,
-    2,
-  )}\n`,
+  join(packageRoot, "dist-e2e", "package.json"),
+  packageMarker,
   "utf8",
 );

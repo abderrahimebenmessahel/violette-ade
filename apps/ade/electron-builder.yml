@@ -12,6 +12,10 @@ files:
   - src-gen/**/*
   - package.json
   - "!**/*.map"
+  # Theia bundles the extension into lib/frontend and lib/backend. The
+  # workspace package is build-time input only and must not ship its source,
+  # tests, or E2E-only build templates in the application.
+  - "!node_modules/@novaade/ade-shell/**"
 
 asar: true
 asarUnpack:

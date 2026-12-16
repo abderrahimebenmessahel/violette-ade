@@ -32,12 +32,14 @@ import type {
   CommandOutcome,
   ProjectInfo,
   RuntimeConnectionInfo,
+  RuntimeProviderInfo,
 } from "../../common/rpc";
 import { TaskStore, type TaskSnapshot } from "../../common/view-model";
 import {
   createRuntimeClientSdk,
   type RuntimeClientSdk,
   type RuntimeInitializeResult,
+  type RuntimeProviderConfig,
 } from "./client-sdk-adapter";
 import {
   readResourceOverrides,
@@ -58,6 +60,8 @@ export interface RuntimeHostOptions {
   resourcesPath?: string;
   sidecarPath?: string;
   compositionPath?: string;
+  /** Explicit provider configuration; only the designated E2E build sets it. */
+  provider?: RuntimeProviderConfig | null;
   restartDelayMs?: number;
   maxRestartDelayMs?: number;
   maxRestartAttempts?: number;
@@ -85,6 +89,7 @@ export interface RuntimeHostInfo {
   storageRoot: string | null;
   sidecarPath: string | null;
   compositionPath: string | null;
+  provider: RuntimeProviderInfo;
   tools: string[];
   events: Array<{
     seq: number;
@@ -116,6 +121,7 @@ export class AdeRuntimeHost {
   protected readonly storage: ProductionStorage | null;
   protected readonly resources: RuntimeResourcePaths | null;
   protected readonly pathError: string | null;
+  protected readonly provider: RuntimeProviderConfig | null;
   protected unsubscribeStream: (() => void) | null = null;
   /**
    * Test-only writer attribution. A row delivered at or after this session's
@@ -132,6 +138,7 @@ export class AdeRuntimeHost {
     this.maxRestartDelayMs = options.maxRestartDelayMs ?? 10_000;
     this.maxRestartAttempts = options.maxRestartAttempts ?? 10;
     this.stateDir = options.stateDir ?? defaultStateDir();
+    this.provider = options.provider ?? null;
 
     let storage: ProductionStorage | null = null;
     let resources: RuntimeResourcePaths | null = null;
@@ -227,6 +234,7 @@ export class AdeRuntimeHost {
         projectId: this.project.projectId,
         taskId: this.project.taskId,
         branchId: this.project.branchId,
+        ...(this.provider === null ? {} : { provider: this.provider }),
       });
     } catch (error) {
       this.setConnection({
@@ -270,6 +278,7 @@ export class AdeRuntimeHost {
         protocolVersion: initialized.protocolVersion,
         headSeq: initialized.headSeq,
         sessionId: initialized.sessionId,
+        provider: normalizeProviderInfo(initialized.provider),
         pid: client.pid,
         lastError: null,
       };
@@ -604,6 +613,7 @@ export class AdeRuntimeHost {
       storageRoot: this.storage?.storageRoot ?? null,
       sidecarPath: this.resources?.sidecarPath ?? null,
       compositionPath: this.resources?.compositionPath ?? null,
+      provider: this.connection.provider,
       tools: [...TOOL_CATALOG],
       events: snapshot.events.map(event => ({
         seq: event.seq,
@@ -668,7 +678,26 @@ export function emptyConnection(): RuntimeConnectionInfo {
     protocolVersion: null,
     headSeq: null,
     sessionId: null,
+    provider: { configured: false, providerId: null, model: null, transport: null },
     stderrTail: [],
+  };
+}
+
+function normalizeProviderInfo(
+  provider: RuntimeInitializeResult["provider"],
+): RuntimeProviderInfo {
+  if (provider === undefined || provider.configured !== true) {
+    return { configured: false, providerId: null, model: null, transport: null };
+  }
+  const transport =
+    provider.transport === "fake" || provider.transport === "http"
+      ? provider.transport
+      : null;
+  return {
+    configured: true,
+    providerId: typeof provider.providerId === "string" ? provider.providerId : null,
+    model: typeof provider.model === "string" ? provider.model : null,
+    transport,
   };
 }
 

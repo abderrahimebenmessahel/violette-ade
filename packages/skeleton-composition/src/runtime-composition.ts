@@ -1,6 +1,9 @@
+import { novaError } from "@novaade/contracts";
 import type { RuntimeComposition, RuntimeHostConfig } from "@novaade/runtime-host";
 import { buildRuntimeComposition } from "./factories.ts";
 import { assertProductionStorage } from "./paths.ts";
+
+declare const __NOVAADE_E2E_PROVIDER__: boolean;
 
 export const COMPOSITION_NAME = "novaade-skeleton-composition";
 export const COMPOSITION_VERSION = "1";
@@ -40,5 +43,13 @@ export function createRuntimeComposition(config: RuntimeHostConfig): RuntimeComp
     blobDir: config.blobDir,
     projectRoot: config.projectRoot,
   });
+  if (config.provider !== null && config.provider.config.transport === "fake") {
+    if (!__NOVAADE_E2E_PROVIDER__) {
+      throw novaError(
+        "PROVIDER_CONFIG_REQUIRED",
+        "deterministic provider is not available in this build",
+      );
+    }
+  }
   return buildRuntimeComposition().composition;
 }

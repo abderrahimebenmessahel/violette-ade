@@ -14,7 +14,6 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { FileBlobStore } from "@novaade/execution";
 import { mutationRecordFrom, ReviewService as A4ReviewService } from "@novaade/review";
 import type { MutationReview } from "@novaade/review";
 import type { ReviewDocument, ReviewFile } from "../common/rpc";
@@ -103,10 +102,40 @@ export class RuntimeHostReviewSource implements ReviewSource {
 
     const service = new A4ReviewService({
       projectRoot: found.projectRoot,
-      blobs: new FileBlobStore({ directory: found.blobDir }),
+      blobs: new ExactBlobReader(found.blobDir),
     });
     const review = await service.getMutationReview(record);
     return fromMutationReview(review, request.tool);
+  }
+}
+
+/**
+ * Read-only content-addressed blob reader for the host-local review source.
+ * The shell backend does not load the execution runtime to render review data;
+ * this port verifies the hash of each pre-image before it is shown.
+ */
+class ExactBlobReader {
+  constructor(private readonly directory: string) {}
+
+  async has(ref: string): Promise<boolean> {
+    try {
+      await this.get(ref);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async get(ref: string): Promise<Buffer> {
+    if (!/^[0-9a-f]{64}$/.test(ref)) {
+      throw new Error(`invalid blob ref ${ref}`);
+    }
+    const bytes = await fs.promises.readFile(path.join(this.directory, ref));
+    const digest = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (digest !== ref) {
+      throw new Error(`blob integrity failure for ${ref}`);
+    }
+    return bytes;
   }
 }
 
