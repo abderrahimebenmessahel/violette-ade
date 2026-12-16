@@ -834,36 +834,60 @@ async function readComposerUi(driver, timeoutMs = 20_000) {
 }
 
 function signatureStatus(executable) {
-  const result = spawnSync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      `(Get-AuthenticodeSignature -LiteralPath ${JSON.stringify(executable)}).Status`,
-    ],
-    { encoding: "utf8", shell: false, windowsHide: true, timeout: 30_000 },
+  const result = runPowerShell(
+    `(Get-AuthenticodeSignature -LiteralPath ${JSON.stringify(executable)}).Status`,
   );
-  if (result.status !== 0) return null;
+  if (result === null || result.status !== 0) return null;
   return String(result.stdout).trim();
 }
 
 /** Full command line of a live process, read from the OS. */
 function processCommandLine(pid) {
   if (typeof pid !== "number" || pid <= 0) return null;
-  const result = spawnSync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
-    ],
-    { encoding: "utf8", shell: false, windowsHide: true, timeout: 30_000 },
+  const result = runPowerShell(
+    `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
   );
-  if (result.status !== 0) return null;
+  if (result === null || result.status !== 0) return null;
   const line = String(result.stdout).trim();
   return line.length > 0 ? line : null;
+}
+
+/**
+ * Run a PowerShell command on CI and local Windows hosts. PowerShell 7 is
+ * preferred; the Windows PowerShell 5.1 fallback resets PSModulePath so a child
+ * launched from a `pwsh` step can still autoload Security/CimCmdlets.
+ */
+function runPowerShell(command) {
+  const args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command];
+  const systemRoot = process.env.SystemRoot ?? process.env.WINDIR ?? "C:\\Windows";
+  const env = { ...process.env };
+  env.PSModulePath = [
+    path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "Modules"),
+    process.env.ProgramFiles
+      ? path.join(process.env.ProgramFiles, "WindowsPowerShell", "Modules")
+      : null,
+    process.env.USERPROFILE
+      ? path.join(process.env.USERPROFILE, "Documents", "WindowsPowerShell", "Modules")
+      : null,
+  ]
+    .filter((entry) => entry !== null)
+    .join(path.delimiter);
+  let last = null;
+  for (const attempt of [
+    { executable: "pwsh", env: process.env },
+    { executable: "powershell.exe", env },
+  ]) {
+    const result = spawnSync(attempt.executable, args, {
+      encoding: "utf8",
+      shell: false,
+      windowsHide: true,
+      timeout: 30_000,
+      env: attempt.env,
+    });
+    last = result;
+    if (result.error === undefined && result.status === 0) return result;
+  }
+  return last;
 }
 
 // Detector for the deleted test-runtime artefacts without keeping a literal
