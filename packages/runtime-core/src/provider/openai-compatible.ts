@@ -253,7 +253,6 @@ export class OpenAICompatibleProvider implements ProviderPort {
       timedOut = true;
       controller.abort();
     }, this.timeoutMs);
-    timer.unref?.();
     try {
       const response = await this.openResponse(request, controller.signal);
       if (response.redirected === true) {

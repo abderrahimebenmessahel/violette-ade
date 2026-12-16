@@ -761,7 +761,6 @@ export class ProviderSettingsService {
     const url = new URL("chat/completions", base).toString();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.connectionTimeoutMs);
-    timer.unref?.();
     const started = Date.now();
     try {
       const response = await fetchImpl(url, {
