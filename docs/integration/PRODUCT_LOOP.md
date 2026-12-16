@@ -8,7 +8,12 @@
 - **Contract freeze:** `contracts-v2.0.0` (`1185dda`), pack erratum `2.0.1`
 - **Wire contract:** `2.0.0`; RPC `2.0`; Canon `2.0.0` — **unchanged**
 - **No new command/event types, no schema edit, no RPC version change**
-- **Production CI gate commit:** `b3f43a103fa2f472ec1c653b4984eb982668b032`
+- **Source/tests/package inputs under test:**
+  `b3f43a103fa2f472ec1c653b4984eb982668b032`
+- **Production CI gate commit:** `0d53d69767765b3b0f8dd335635b72b8df2518fe`
+  (CI-only follow-up over `b3f43a1`: it changes only the packaged workflow's
+  E2E build and artifact-hash binding, not the runtime, app, tests or package
+  inputs)
 - **Clean evidence run:** `8301f16b-676f-4be4-ae26-a7890c43bef8`
 
 This document is about the **product path**. The runtime and shell were already
@@ -329,7 +334,11 @@ None.
 
 ## 12. Production CI gate
 
-- **Source/tests/package inputs under test:** `b3f43a103fa2f472ec1c653b4984eb982668b032`
+- **Production CI gate commit:** `0d53d69767765b3b0f8dd335635b72b8df2518fe`
+  (the packaged job now runs `npm --prefix apps/ade run build:e2e` and binds
+  `app.asar` and the runtime manifest to the evidence record)
+- **Source/tests/package inputs under test:**
+  `b3f43a103fa2f472ec1c653b4984eb982668b032`
 - **Clean full-matrix evidence:** run `8301f16b-676f-4be4-ae26-a7890c43bef8`
 - **Evidence files:** `artifacts/verification/manifest.json`,
   `artifacts/verification/security.json`,
