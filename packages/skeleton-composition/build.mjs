@@ -47,7 +47,7 @@ runTsc("tsconfig.build.json");
 rmSync(join(packageRoot, "dist-e2e"), { recursive: true, force: true });
 for (const [entry, output, extra] of [
   ["src/index.ts", "dist/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=false"]],
-  ["src/index.ts", "dist-e2e/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=true"]],
+  ["src/index.e2e.ts", "dist-e2e/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=true"]],
   [
     "src/a6/index.ts",
     "dist/a6/index.js",

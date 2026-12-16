@@ -244,6 +244,9 @@ export class TaskStore {
   protected readonly tools = new Map<string, ToolView>();
   protected readonly streams = new Map<string, RunStreamView>();
   protected readonly streamFrameSeq = new Map<string, number>();
+  /** False between provider turns, so early frames wait for provider.started. */
+  protected readonly streamStarted = new Map<string, boolean>();
+  protected readonly pendingStreamFrames = new Map<string, StreamFrame[]>();
   protected runtime: RuntimeView = {
     runtimeId: null,
     previousRuntimeId: null,
@@ -274,6 +277,8 @@ export class TaskStore {
     this.tools.clear();
     this.streams.clear();
     this.streamFrameSeq.clear();
+    this.streamStarted.clear();
+    this.pendingStreamFrames.clear();
     this.duplicatesIgnored = 0;
     this.rejected.length = 0;
     this.runtime = createEmptyRuntime();
@@ -329,6 +334,22 @@ export class TaskStore {
     if (frame.projectId !== this.projectId || frame.taskId !== this.taskId) return false;
     const run = this.runs.get(frame.runId);
     if (run === undefined || TERMINAL_RUN_PHASES.has(run.phase)) return false;
+    // A frame can overtake the durable provider.started row under transport
+    // backpressure. Hold it briefly instead of dropping it; provider.started
+    // establishes the turn's frame sequence and flushes the buffer.
+    if (this.streamStarted.get(frame.runId) !== true) {
+      const pending = this.pendingStreamFrames.get(frame.runId) ?? [];
+      if (pending.length >= 256) return false;
+      pending.push(frame);
+      this.pendingStreamFrames.set(frame.runId, pending);
+      return true;
+    }
+    return this.acceptStreamFrame(frame);
+  }
+
+  private acceptStreamFrame(frame: StreamFrame): boolean {
+    const run = this.runs.get(frame.runId);
+    if (run === undefined || TERMINAL_RUN_PHASES.has(run.phase)) return false;
     const lastFrame = this.streamFrameSeq.get(frame.runId) ?? -1;
     // Ephemeral frames are not replayable. Accept only the next frame in this
     // stream; a late or out-of-order frame must not recreate a completed turn.
@@ -364,6 +385,13 @@ export class TaskStore {
     }
     this.streamDirty = true;
     return true;
+  }
+
+  private clearStreamState(runId: string): void {
+    this.streams.delete(runId);
+    this.streamFrameSeq.delete(runId);
+    this.streamStarted.delete(runId);
+    this.pendingStreamFrames.delete(runId);
   }
 
   snapshot(): TaskSnapshot {
@@ -508,7 +536,7 @@ export class TaskStore {
             run.cancelStage = event.payload.stage;
           }
         });
-        this.streams.delete(requireRunId(event));
+        this.clearStreamState(requireRunId(event));
         break;
       case "run.completed":
         this.patchRun(event, run => {
@@ -517,7 +545,7 @@ export class TaskStore {
             run.turnsCompleted = event.payload.turnsCompleted;
           }
         });
-        this.streams.delete(requireRunId(event));
+        this.clearStreamState(requireRunId(event));
         break;
       case "run.failed":
         this.patchRun(event, run => {
@@ -526,13 +554,14 @@ export class TaskStore {
             run.error = event.payload.error;
           }
         });
-        this.streams.delete(requireRunId(event));
+        this.clearStreamState(requireRunId(event));
         break;
       case "provider.started": {
         const runId = requireRunId(event);
         const run = this.runs.get(runId);
         if (run === undefined || TERMINAL_RUN_PHASES.has(run.phase)) break;
         this.streamFrameSeq.set(runId, -1);
+        this.streamStarted.set(runId, true);
         this.streams.set(runId, {
           runId,
           providerId: event.payload.providerId,
@@ -540,10 +569,16 @@ export class TaskStore {
           text: "",
           toolCalls: [],
         });
+        const pending = this.pendingStreamFrames.get(runId);
+        if (pending !== undefined) {
+          this.pendingStreamFrames.delete(runId);
+          for (const frame of pending) this.acceptStreamFrame(frame);
+        }
         break;
       }
       case "provider.message_completed":
         this.streams.delete(requireRunId(event));
+        this.streamStarted.set(requireRunId(event), false);
         break;
       case "provider.aborted":
       case "provider.failed":

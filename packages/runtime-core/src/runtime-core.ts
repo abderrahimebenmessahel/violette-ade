@@ -381,12 +381,17 @@ export class RuntimeCore {
     input: { reason?: string | null; commandId?: string } = {},
   ): Promise<CancelResult> {
     this.assertLive();
+    const commandId = input.commandId ?? this.newId();
+    const reason = input.reason ?? null;
+    // A replay of an old cancel must never abort the current run's provider
+    // turn. Check the ledger synchronously before the first abort/await; the
+    // locked check below remains the authoritative race-free lookup.
+    const early = this.cached<CancelResult>(commandId);
+    if (early !== null) return { ...early, replayed: true };
+
     const wasExecuting = this.executing;
     this.projection.activeRun()?.turn?.controller.abort();
     await this.ensureReady();
-
-    const commandId = input.commandId ?? this.newId();
-    const reason = input.reason ?? null;
 
     const plan = await this.withLock(async () => {
       const cached = this.cached<CancelResult>(commandId);
@@ -998,6 +1003,10 @@ export class RuntimeCore {
         driver.turnsUsed += result.iterations;
         if (result.status === "completed") {
           await this.tryCompleteDrivenRun(runId);
+          return;
+        }
+        if (result.status === "failed") {
+          await this.failDrivenRun(runId, result.error);
           return;
         }
         if (result.status === "awaiting_approval") {

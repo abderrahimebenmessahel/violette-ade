@@ -41,7 +41,6 @@
     "package:win": "electron-builder --win --dir --config electron-builder.yml",
     "verify:unsigned": "node scripts/verify-unsigned.mjs",
     "verify:no-gate-hacks": "node scripts/verify-no-gate-hacks.mjs",
-    "verify:normal-package": "node scripts/verify-normal-package.mjs",
     "metrics:package": "node scripts/package-metrics.mjs",
     "test:unit": "node scripts/clean-lib-test.mjs && npm run build:extension && tsc -p packages/ade-shell/tsconfig.test.json && node --test \"packages/ade-shell/lib-test/test/**/*.test.js\"",
     "test:integration": "node --test \"packages/ade-shell/lib-test/test/integration/**/*.test.js\"",

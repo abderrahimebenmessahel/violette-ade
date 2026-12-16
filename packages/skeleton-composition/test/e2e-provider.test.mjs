@@ -41,10 +41,16 @@ function config(root) {
 
 test("the normal composition bundle contains no deterministic E2E provider", () => {
   const text = readFileSync(normalBundle, "utf8");
-  assert.equal(/novaade-e2e-local|DeterministicLocalProvider|cancel-provider-turn/.test(text), false);
+  assert.equal(
+    /novaade-e2e-local|DeterministicLocalProvider|cancel-provider-turn|createE2eProviderFactory/.test(
+      text,
+    ),
+    false,
+  );
   const e2eText = readFileSync(e2eBundle, "utf8");
   assert.ok(e2eText.includes("novaade-e2e-local"));
   assert.ok(e2eText.includes("DeterministicLocalProvider"));
+  assert.ok(e2eText.includes("createE2eProviderFactory"));
 });
 
 test("the normal production composition refuses a fake provider configuration", async () => {

@@ -12,9 +12,7 @@ import type { ToolGateway } from "@novaade/contracts";
 import { realCanonFor } from "./canon.ts";
 import type { RealToolGateway } from "./gateway.ts";
 import type { CompositionFaults } from "./faults.ts";
-import { createE2eProviderFactory } from "./e2e-provider.ts";
-
-declare const __NOVAADE_E2E_PROVIDER__: boolean;
+import { getHostProviderFactory } from "./provider-factory.ts";
 
 const gatewayRegistry = new WeakMap<ToolGateway, RealToolGateway>();
 
@@ -49,9 +47,7 @@ export function createRuntimeFactory(options: RuntimeFactoryOptions) {
     create(input: HostRuntimeCoreOptions): HostRuntimeCore {
       const canon = realCanonFor(input.canon as CanonPort);
       const gateway = realGatewayFor(input.tools as ToolGateway);
-      const providerFactory = __NOVAADE_E2E_PROVIDER__
-        ? createE2eProviderFactory()
-        : undefined;
+      const providerFactory = getHostProviderFactory();
 
       const coreOptions: RuntimeCoreOptions = {
         scope: input.scope,

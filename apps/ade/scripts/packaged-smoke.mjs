@@ -308,7 +308,12 @@ async function scenarioLoop(driver) {
     "the provider was configured explicitly in sidecar argv with no credential",
     await sidecarArgvConfiguresProvider(driver),
   );
-  record("streaming observed in UI", JSON.stringify(result.streaming));
+  check(
+    "ephemeral stream deltas were observed in the UI",
+    result.streaming.observed === true &&
+      result.streaming.texts.some(text => typeof text === "string" && text.length > 0),
+    JSON.stringify(result.streaming),
+  );
   record("loop notes", result.notes.join(" | "));
 
   const review = await driver.call("openReview", [result.writeToolCallId]);

@@ -92,6 +92,112 @@ test("model -> read -> tool result -> write proposal -> approval -> completion",
   }
 });
 
+test("a background driver loop failure leaves no non-terminal run", async () => {
+  const dir = await makeRoot("driver-fail");
+  const provider = newFakeProvider({
+    toolCall: {
+      providerToolCallId: "p-escape",
+      toolName: "read",
+      arguments: { path: "../escape.txt" },
+    },
+  });
+  const system = await HarnessSystem.create({
+    dir,
+    provider: {
+      config: {
+        providerId: "fake-driver",
+        model: "fake-driver",
+        transport: "fake",
+        maxOutputBytes: 4096,
+      },
+      networkEnabled: false,
+    },
+    providerFactory: () => provider,
+  });
+  try {
+    await system.startTask({ objective: "fail", message: "escape the project root" });
+    const deadline = Date.now() + 5_000;
+    while (system.runState() === "running" && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(system.runState(), "failed");
+    const events = await system.events();
+    assert.equal(eventsOfType(events, "run.failed").length, 1);
+    assert.equal(eventsOfType(events, "run.completed").length, 0);
+    assert.equal(provider.calls.length, 1);
+  } finally {
+    await system.dispose();
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+});
+
+test("replaying an old cancel command does not abort a later run", async () => {
+  const dir = await makeRoot("driver-cancel-replay");
+  const first = new ScriptedProvider(
+    { providerId: "scripted", model: "scripted-1", transport: "fake", maxOutputBytes: 4096 },
+    { text: "first run", chunkSize: 1, gateAfterFrame: 1 },
+  );
+  const second = new ScriptedProvider(
+    { providerId: "scripted", model: "scripted-1", transport: "fake", maxOutputBytes: 4096 },
+    { text: "second run", chunkSize: 1, gateAfterFrame: 1 },
+  );
+  const providers = [first, second];
+  const system = await HarnessSystem.create({
+    dir,
+    provider: {
+      config: {
+        providerId: "scripted",
+        model: "scripted-1",
+        transport: "fake",
+        maxOutputBytes: 4096,
+      },
+      networkEnabled: false,
+    },
+    providerFactory: () => {
+      const provider = providers.shift();
+      if (provider === undefined) throw new Error("no scripted provider left");
+      return provider;
+    },
+  });
+  try {
+    const oldCancelId = "00000000-0000-4000-8000-000000000001";
+    const firstRun = await system.startTask({ objective: "first", message: "first run" });
+    await first.waitForFrame(1);
+    const firstCancel = await system.cancel({ commandId: oldCancelId, reason: "first" });
+    assert.equal(firstCancel.replayed, false);
+    assert.equal(system.runState(), "cancelled");
+
+    const secondRun = await system.startTask({ objective: "second", message: "second run" });
+    await second.waitForFrame(1);
+    const replay = await system.cancel({ commandId: oldCancelId });
+    assert.equal(replay.replayed, true);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(system.runState(), "running", "the replay must not abort the new run");
+    const events = await system.events();
+    assert.equal(
+      events.filter(
+        event => event.type === "run.cancelled" && event.runId === secondRun.runId,
+      ).length,
+      0,
+    );
+    assert.equal(
+      events.filter(
+        event => event.type === "run.cancelled" && event.runId === firstRun.runId,
+      ).length,
+      1,
+    );
+
+    await system.cancel({
+      commandId: "00000000-0000-4000-8000-000000000002",
+      reason: "second",
+    });
+    assert.equal(system.runState(), "cancelled");
+  } finally {
+    await system.dispose();
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+});
+
 test("a write without the oracle stops awaiting approval and executes nothing", async () => {
   const dir = await makeRoot("loop-approval");
   const system = await HarnessSystem.create({ dir });

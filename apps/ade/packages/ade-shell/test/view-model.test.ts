@@ -345,6 +345,32 @@ test("ephemeral deltas stream and clear when the durable message completes", () 
   assert.equal(task.snapshot().streams.length, 0);
 });
 
+test("an early ephemeral delta waits for provider.started instead of being lost", () => {
+  const task = store();
+  task.apply(runStarted(0, "run-1"));
+  assert.equal(task.applyStream(streamFrame("early ", { frameSeq: 0 })), true);
+  assert.equal(task.snapshot().streams.length, 0, "no stream is shown before the turn starts");
+  task.apply(
+    makeEvent(
+      "provider.started",
+      {
+        providerId: "p",
+        model: "m",
+        requestHash: "e".repeat(64),
+        promptBytes: 10,
+        estimatedTokens: 3,
+        messageCount: 1,
+        toolsProvided: 3,
+        iteration: 1,
+      },
+      { seq: 1, runId: "run-1" },
+    ),
+  );
+  assert.equal(task.snapshot().streams[0]?.text, "early ");
+  assert.equal(task.applyStream(streamFrame("delta", { frameSeq: 1 })), true);
+  assert.equal(task.snapshot().streams[0]?.text, "early delta");
+});
+
 test("late run-scoped events cannot reopen a terminal run or create an approval", () => {
   const task = store();
   task.apply(runStarted(0, "run-1"));

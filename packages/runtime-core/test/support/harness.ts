@@ -32,6 +32,8 @@ import {
 import {
   createRuntimeCore,
   type CompileInput,
+  type HostProviderConfiguration,
+  type HostProviderFactory,
   type RuntimeCore,
   type RuntimeCoreOptions,
 } from "../../src/index.ts";
@@ -50,6 +52,8 @@ export interface HarnessOptions {
   repair?: { decisionId: string; confirmed: true };
   sizeWarningBytes?: number;
   maxQueuedEvents?: number;
+  provider?: HostProviderConfiguration;
+  providerFactory?: HostProviderFactory;
 }
 
 /**
@@ -202,7 +206,10 @@ export class HarnessSystem {
         repair: repairTicket === null ? null : repairTicket,
         lease: null,
       },
-      provider: null,
+      provider: options.provider ?? null,
+      ...(options.providerFactory === undefined
+        ? {}
+        : { providerFactory: options.providerFactory }),
       secrets: null,
       now: clock,
       newId,
