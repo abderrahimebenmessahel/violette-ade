@@ -9,12 +9,11 @@
 - **Wire contract:** `2.0.0`; RPC `2.0`; Canon `2.0.0` — **unchanged**
 - **No new command/event types, no schema edit, no RPC version change**
 - **Source/tests/package inputs under test:**
-  `b3f43a103fa2f472ec1c653b4984eb982668b032`
-- **Production CI gate commit:** `0d53d69767765b3b0f8dd335635b72b8df2518fe`
-  (CI-only follow-up over `b3f43a1`: it changes only the packaged workflow's
-  E2E build and artifact-hash binding, not the runtime, app, tests or package
-  inputs)
-- **Clean evidence run:** `8301f16b-676f-4be4-ae26-a7890c43bef8`
+  `70c23c9869942855cad62514b0ca325859d13871` (includes the packaged-workflow
+  E2E build and the review fixes below)
+- **Production CI gate commit:** `70c23c9869942855cad62514b0ca325859d13871`
+- **Clean evidence run:** `fcabd219-1cee-4496-93a8-5925eca0eef1` (auto mode,
+  git head `70c23c9`, `dirty: false`)
 
 This document is about the **product path**. The runtime and shell were already
 individually verified, but the sidecar could not run a provider turn or finish a
@@ -62,6 +61,12 @@ background driver per admitted run:
    turn is in flight at a time; `startTurn` still enforces
    `TURN_IN_PROGRESS`. A driver map keyed by `runId` guarantees exactly one
    active driver per run; a replayed `command.task.start` never starts another.
+   A `runAgentLoop` result of `status: "failed"` (for example a propose/execute
+   error) is converted into the existing `provider.failed` + `run.failed`
+   terminal rows by the driver, so a failed driver can never leave a run
+   `running` with no driver. A replay of an already-completed
+   `command.run.cancel` returns its cached result before aborting anything, so it
+   cannot cancel a later run's in-flight turn.
 4. Provider deltas/tool calls are converted by A1's existing stream-frame
    producer. A new optional `streams` sink publishes each frame to the
    composition's `StreamHub`; A3's `runSidecarHost` forwards it over the
@@ -131,15 +136,21 @@ independent drivers.
 - Properties: `durable: false`, no `seq`, no Canon row, no replay; bounded queue
   drops only ephemeral frames. Durable `provider.message_completed` clears the
   stream and is the final transcript.
+- Ordering: a frame can overtake the durable `provider.started` row under
+  transport backpressure. The shell view model buffers such a frame briefly and
+  flushes it when `provider.started` establishes the turn's frame sequence;
+  terminal runs discard the buffer. A frame that arrives before `run.started`
+  is still rejected because the run does not exist.
 
 **Real sidecar test (not unit wiring):**
 `apps/ade/packages/ade-shell/test/real-sidecar.test.ts` spawns the real
 `runtime-host/dist/bin/sidecar.js`, loads the real E2E composition, configures
 the deterministic provider, starts a task, and observes real `StreamFrame`s
 through the A3 client while read projection, approval pause, single execute,
-resume, and `run.completed` occur. The packaged `loop` scenario also records the
-renderer's live streaming DOM (`streaming.observed: true`) before the durable
-completion clears it.
+resume, and `run.completed` occur. The packaged `loop` scenario now **requires**
+the renderer's live streaming DOM (`streaming.observed: true` and at least one
+non-empty streamed text) before the durable completion clears it; this is a hard
+check, not an informational record.
 
 ---
 
@@ -166,10 +177,15 @@ The normal composition rejects any `fake` provider configuration with
 
 - `packages/skeleton-composition/src/e2e-provider.ts` is a deterministic local
   `ProviderPort`: no network, no credential, no module-level state.
-- `packages/skeleton-composition/build.mjs` builds two bundles:
-  - `dist/index.js` — normal, `__NOVAADE_E2E_PROVIDER__ = false`; contains no
-    deterministic provider identifiers;
-  - `dist-e2e/index.js` — designated E2E, `__NOVAADE_E2E_PROVIDER__ = true`.
+- `packages/skeleton-composition/build.mjs` builds two bundles from separate
+  entries:
+  - `dist/index.js` — normal, from `src/index.ts`; it never imports the E2E
+    provider module, so it contains no deterministic provider implementation or
+    factory reference at all;
+  - `dist-e2e/index.js` — designated E2E, from `src/index.e2e.ts`, which
+    installs the deterministic factory before exporting the same composition
+    surface. The normal bundle's test rejects the E2E marker and
+    `createE2eProviderFactory`.
 - `scripts/stage-runtime.mjs --e2e` stages the E2E bundle; the normal staging
   path stages only the normal bundle. `manifest.json` records `variant`
   (`production` or `e2e`) and exact hashes.
@@ -189,9 +205,11 @@ Deleted from `apps/ade`:
 
 - `src/node/e2e/model-loop.ts` (in-process composition/model loop);
 - backend `runModelLoop` RPC method and loop review override;
-- imports of `@novaade/execution` from the backend review path (a hash-verified
-  local blob reader replaces `FileBlobStore`; the Theia backend loads no
-  RuntimeCore/Canon/Execution to run the conversation).
+- the direct `@novaade/execution` import from the backend review path (a
+  hash-verified local blob reader replaces `FileBlobStore`). The review helper
+  package still imports execution's path/file helpers, but the backend loads no
+  RuntimeCore or conversation loop and does not run the agent in-process; the
+  review path is the only transitive use.
 
 The normal UI talks only to the real sidecar through the A3 client. The E2E
 surface's `runModelLoop` (when retained) now drives the actual rendered composer
@@ -257,28 +275,32 @@ package, or any in-process model-loop marker. Normal package evidence:
 
 | Item | Value |
 |---|---|
-| Executable SHA-256 | `2ecdd985e62e829a5535ad5ce02fa400fd6247bdd2dcb10fbf190d7421449ef6` |
-| `app.asar` SHA-256 | `bad5a0d4822051aedff221e03b95f77f0e7407e08c739df0b0043920113c7a5b` |
-| Manifest SHA-256 | `7992bce1be1c46ce357f7fa17efc9009f7108a74c13a6b39d103a7ec2495c9ae` |
+| Executable SHA-256 | `554713c43bfa3113f3f651b4e4544f942b298e68743e22a1a50f27eb511c0614` |
+| `app.asar` SHA-256 | `6739607b7b27ba0890a3a28449a1c51c8f10ca24568278b8d82046fca1afe353` |
+| Manifest SHA-256 | `b9895f79cc840d06f4ab37586598342a3aa8de7eab3f721c00a6f22a83433d8b` |
 | Variant | `production` |
 | Sidecar SHA-256 | `3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7` |
-| Composition SHA-256 | `cfff4564cea26f4d407cf590b5075f4ee760184dd83c764c3f21666cab1cbdcb` |
+| Composition SHA-256 | `b65dfeb04ef40fafaa9cdf4358d7941f260ddc8fbbca5e8ccca2b9c8c5e08cf2` |
 
-The normal package directory is removed after this check so A6 discovery sees
-exactly one packaged executable (the designated E2E package). The final clean
-run's `SEC-PROFILE:artifact` entry records the E2E package:
+This host built the normal package into the ignored
+`dist-release-normalb` path because a prior `dist-release-normal` `app.asar` was
+still locked; the production default paths are unchanged. The A6 packaged runs
+select the E2E package explicitly with `NOVAADE_PACKAGED_APP`, so no normal
+executable is discovered. The final clean run's `SEC-PROFILE:artifact` entry
+records the E2E package:
 
 | Item | Value |
 |---|---|
-| Executable SHA-256 | `3265d4c2e02d9d78119738be385b0fab3d5b36a9379546f51830535536f96b95` |
-| `app.asar` SHA-256 | `56f9b297005b2e949c430b01e5a1c00452e99eba4ce3c977590528421e3cc0df` |
-| Manifest SHA-256 | `f41a877ecff4687aef2e016e85098632e6c91fd0b19a727d85525e6827dfae61` |
+| Executable SHA-256 | `5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887` |
+| `app.asar` SHA-256 | `77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa` |
+| Manifest SHA-256 | `076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d65a881825bba2c648059f9` |
 | Variant | `e2e` |
 | Sidecar SHA-256 | `3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7` |
-| Composition SHA-256 | `fa7777f970fe72b4446787c1c1aa37cd2626ee28730061b4b10c063ab765fd98` |
+| Composition SHA-256 | `18b925b26d8c098999a2e408193933c4e4faec29d721a058173bded344aeae7e` |
 
-Both the normal and E2E artifact profiles pass with 12,263 inspected `app.asar`
-entries and the manifest hash-bound to the actual staged runtime files.
+The E2E artifact profile passes with 12,263 inspected `app.asar` entries and the
+manifest hash-bound to the actual staged runtime files. The normal packaged
+scenario independently passes its manifest, marker and test-runtime checks.
 
 Security scans are the three explicit profiles from Verification Hardening:
 runtime production (nine packages), shell production (`apps/ade`), and the
@@ -300,14 +322,14 @@ path in shell source or a test-runtime artefact in a package is a hard finding.
 | Real integration INT-01..INT-16 | **16/16** |
 | Corrected INT-14 (paced real subscriber, BACKPRESSURE/resync) | PASS |
 | Baseline integration | 15 PASS + INT-14 NOT_APPLICABLE (reference has no bounded queue) |
-| Runtime-core unit/conformance | 25 tests PASS |
+| Runtime-core unit/conformance | 27 tests PASS (including driver failure and cancel-replay tests) |
 | Runtime-host unit + process e2e | 35 pass, 1 Electron-env skip, 0 fail |
 | Client SDK | 9/9 |
 | Skeleton composition tests | 14 pass, 1 Electron-env skip, 0 fail |
 | Root A6 unit self-tests | 25/25 |
-| Shell unit + real-sidecar tests | **30/30**, including real sidecar provider loop, streaming, cancellation, denial |
+| Shell unit + real-sidecar tests | **31/31**, including real sidecar provider loop, streaming, cancellation, denial, and early-frame buffering |
 | A6 packaged E2E catalog | **9/9** (E2E-01..E2E-09) |
-| Packaged smoke scenarios (launch, loop, loop-cancel, approval, sequential, cancel, stale, restart, sidecar, race, replay, terminal, normal) | **135 checks, 135 pass** |
+| Packaged smoke scenarios (launch, loop, loop-cancel, approval, sequential, cancel, stale, restart, sidecar, race, replay, terminal, normal) | **143 checks, 143 pass** (streaming is a hard check) |
 | Normal build: provider not configured, composer disabled, no E2E surface, clean artifact | PASS |
 | Artifact security profile | PASS (hash-bound executable/app.asar/manifest/runtime files) |
 | Full verification matrix | **149 PASS, 0 FAIL, 1 NOT_RUN, 1 NOT_APPLICABLE** |
@@ -334,15 +356,16 @@ None.
 
 ## 12. Production CI gate
 
-- **Production CI gate commit:** `0d53d69767765b3b0f8dd335635b72b8df2518fe`
-  (the packaged job now runs `npm --prefix apps/ade run build:e2e` and binds
-  `app.asar` and the runtime manifest to the evidence record)
+- **Production CI gate commit:** `70c23c9869942855cad62514b0ca325859d13871`
+  (includes the packaged job's `build:e2e` step and `app.asar`/manifest hash
+  binding, plus the runtime-core review fixes)
 - **Source/tests/package inputs under test:**
-  `b3f43a103fa2f472ec1c653b4984eb982668b032`
-- **Clean full-matrix evidence:** run `8301f16b-676f-4be4-ae26-a7890c43bef8`
+  `70c23c9869942855cad62514b0ca325859d13871`
+- **Clean full-matrix evidence:** run
+  `fcabd219-1cee-4496-93a8-5925eca0eef1` (`dirty: false`)
 - **Evidence files:** `artifacts/verification/manifest.json`,
   `artifacts/verification/security.json`,
-  `apps/ade/evidence/shell-integration-2026-12-16T01-40-06-780Z.json`,
+  `apps/ade/evidence/shell-integration-2026-12-16T04-02-59-907Z.json`,
   `apps/ade/evidence/normal-build-check.json`
 
 The standard-toolchain packaged CI job remains an external, gated run; this

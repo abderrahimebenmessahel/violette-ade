@@ -1,7 +1,7 @@
 # Verification run summary
 
-- Run: 8301f16b-676f-4be4-ae26-a7890c43bef8 (mode auto; layers conformance,e2e,integration,performance,security; git b3f43a103fa2f472ec1c653b4984eb982668b032)
-- Generated: 2026-12-16T01:34:54.601Z
+- Run: fcabd219-1cee-4496-93a8-5925eca0eef1 (mode auto; layers conformance,e2e,integration,performance,security; git 70c23c9869942855cad62514b0ca325859d13871)
+- Generated: 2026-12-16T04:11:30.022Z
 - Node/npm: 22.24.0 / 10.9.9
 - Composition: novaade-skeleton-composition (real; target novaade-real-composition; reference fakes: false)
 - Result: 149 PASS, 0 FAIL, 1 NOT_RUN (0 blocking), 1 NOT_APPLICABLE
@@ -10,9 +10,9 @@
 |---|---|---|---|---|
 | PASS | static | TOOLCHAIN | A6 | node 22.24.0, npm 10.9.9 |
 | PASS | static | SEC-TOOLCHAIN | A6 | node 22.24.0, npm 10.9.9 |
-| PASS | static | SEC-PROFILE:runtime-production | A6 | scanned 98 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 31 documented exclusion(s); 0 findings |
-| PASS | static | SEC-PROFILE:shell-production | A5, A6 | scanned 47 file(s) under apps/ade; 121 classified allowance(s) by explicit rule; 11 documented exclusion(s); 0 findings |
-| PASS | static | SEC-PROFILE:artifact | A5, A6 | executable apps/ade/dist-release2/win-unpacked/Nova ADE.exe; executable sha256 3265d4c2e02d9d78119738be385b0fab3d5b36a9379546f51830535536f96b95; app.asar sha256 56f9b297005b2e949c430b01e5a1c00452e99eba4ce3c977590528421e3cc0df; variant e2e; manifest sha256 f41a877ecff4687aef2e016e85098632e6c91fd0b19a |
+| PASS | static | SEC-PROFILE:runtime-production | A6 | scanned 100 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 31 documented exclusion(s); 0 findings |
+| PASS | static | SEC-PROFILE:shell-production | A5, A6 | scanned 49 file(s) under apps/ade; 121 classified allowance(s) by explicit rule; 14 documented exclusion(s); 0 findings |
+| PASS | static | SEC-PROFILE:artifact | A5, A6 | executable apps/ade/dist-release2b/win-unpacked/Nova ADE.exe; executable sha256 5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887; app.asar sha256 77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa; variant e2e; manifest sha256 076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d6 |
 | PASS | static | SEC-SECRET-HYGIENE | A6 | scanned 31 file(s) |
 | NOT_RUN | real | SEC-REAL-PROVIDER-SMOKE | A4, A6 | no externally supplied real-provider credentials/adapter; deterministic local mock only |
 | PASS | baseline | FROZEN-SUITE-MAIN | A6 | 71/71 tests passed (0 fail, 0 skipped) |
@@ -150,13 +150,13 @@
 | PASS | real | REAL:E2E-07 | A5, A6, COORDINATOR | A6 objective 4 — unsigned packaged Windows E2E — user terminal operation; no agent shell (SEC-3, TOOL-1) |
 | PASS | real | REAL:E2E-08 | A5, A6, COORDINATOR | A6 objective 4 — unsigned packaged Windows E2E — no runtime event writes from the shell (stored Canon authority) |
 | PASS | real | REAL:E2E-09 | A5, A6, COORDINATOR | A6 objective 4 — unsigned packaged Windows E2E — at least one real composer-driven model/tool flow in the package |
-| PASS | baseline | BASE:PERF-01 | A6 | {"branchBytes":542705,"rows":605,"appendMs":1785,"reopenMs":69,"reportedCostBytes":543570,"reportedCostRows":606,"reportedCostDurationMs":36} |
-| PASS | baseline | BASE:PERF-02 | A6, A2 | {"compileMs":49,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"312d63e905c5cdfc2a4c8c0bea0b47d5cf7ca29c034a1ef25f5a6707680a3207"} |
-| PASS | baseline | BASE:PERF-03 | A3, A6 | {"pid":12080,"workingSetBytes":65167360,"measuredAfterMs":750,"referenceFakes":true} |
-| PASS | baseline | BASE:PERF-04 | A4, A6 | {"recoveryMs":28,"runState":"running","unresolved":0} |
-| PASS | real | REAL:PERF-01 | A6 | {"branchBytes":542705,"rows":605,"appendMs":1538,"reopenMs":32,"reportedCostBytes":543570,"reportedCostRows":606,"reportedCostDurationMs":26} |
-| PASS | real | REAL:PERF-02 | A6, A2 | {"compileMs":28,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"f7ada1aca5257d59a6fa110ed564770d59de57b195f3e80058a88e0ff1e771a8"} |
-| PASS | real | REAL:PERF-03 | A3, A6 | {"pid":19040,"workingSetBytes":54046720,"measuredAfterMs":750,"referenceFakes":false} |
-| PASS | real | REAL:PERF-04 | A4, A6 | {"recoveryMs":26,"runState":"running","unresolved":0} |
+| PASS | baseline | BASE:PERF-01 | A6 | {"branchBytes":542704,"rows":605,"appendMs":2619,"reopenMs":54,"reportedCostBytes":543569,"reportedCostRows":606,"reportedCostDurationMs":27} |
+| PASS | baseline | BASE:PERF-02 | A6, A2 | {"compileMs":23,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"182d6b87cd2f9089dece96b2ab3a4e332aab95407e1c513dcce484fc21954907"} |
+| PASS | baseline | BASE:PERF-03 | A3, A6 | {"pid":17240,"workingSetBytes":62603264,"measuredAfterMs":750,"referenceFakes":true} |
+| PASS | baseline | BASE:PERF-04 | A4, A6 | {"recoveryMs":39,"runState":"running","unresolved":0} |
+| PASS | real | REAL:PERF-01 | A6 | {"branchBytes":542704,"rows":605,"appendMs":2326,"reopenMs":32,"reportedCostBytes":543569,"reportedCostRows":606,"reportedCostDurationMs":41} |
+| PASS | real | REAL:PERF-02 | A6, A2 | {"compileMs":28,"promptBytes":467,"promptBytesReported":467,"estimatedTokens":117,"rows":606,"resultHash":"86addb5adf8d16181a53ad93c785f10e70b48cc2250027fa82ba4325faff121a"} |
+| PASS | real | REAL:PERF-03 | A3, A6 | {"pid":31656,"workingSetBytes":51429376,"measuredAfterMs":750,"referenceFakes":false} |
+| PASS | real | REAL:PERF-04 | A4, A6 | {"recoveryMs":41,"runState":"running","unresolved":0} |
 | PASS | static | TRACEABILITY-REPORT | A6 | 153 frozen row(s); 10 partial/uncovered recorded; 103 verified by real evidence; 0 failed |
 

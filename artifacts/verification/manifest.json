@@ -1,6 +1,6 @@
 {
   "manifestVersion": "1.0.0",
-  "generatedAt": "2026-12-16T01:34:54.601Z",
+  "generatedAt": "2026-12-16T04:11:30.022Z",
   "generator": "@novaade/verification 0.1.0",
   "toolchain": {
     "node": "22.24.0",
@@ -84,7 +84,7 @@
     ]
   },
   "run": {
-    "id": "8301f16b-676f-4be4-ae26-a7890c43bef8",
+    "id": "fcabd219-1cee-4496-93a8-5925eca0eef1",
     "mode": "auto",
     "selectedLayers": [
       "conformance",
@@ -93,7 +93,7 @@
       "performance",
       "security"
     ],
-    "gitHead": "b3f43a103fa2f472ec1c653b4984eb982668b032",
+    "gitHead": "70c23c9869942855cad62514b0ca325859d13871",
     "dirty": false
   },
   "composition": {
@@ -157,7 +157,7 @@
         "A6"
       ],
       "requirement": "SEC-1, SEC-2, SEC-4, PROV-4 — no undeclared endpoint, credential env, shell launch, vendor import, shim, or reference fake in runtime production",
-      "detail": "scanned 98 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 31 documented exclusion(s); 0 findings",
+      "detail": "scanned 100 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 31 documented exclusion(s); 0 findings",
       "reason": null,
       "durationMs": null,
       "blocking": true,
@@ -177,7 +177,7 @@
         "A6"
       ],
       "requirement": "SEC-1/SEC-2 — classify Theia/loopback, explicit provider networking, renderer access, runtime resources, E2E-only surfaces, and native addon provenance without a blanket allowlist",
-      "detail": "scanned 47 file(s) under apps/ade; 121 classified allowance(s) by explicit rule; 11 documented exclusion(s); 0 findings",
+      "detail": "scanned 49 file(s) under apps/ade; 121 classified allowance(s) by explicit rule; 14 documented exclusion(s); 0 findings",
       "reason": null,
       "durationMs": null,
       "blocking": true,
@@ -197,7 +197,7 @@
         "A6"
       ],
       "requirement": "A6 objective 6 / SEC-8 — inspect the packaged artifact, hash-bind the actual staged runtime files, and reject the old test runtime or in-process model loop in the normal production package",
-      "detail": "executable apps/ade/dist-release2/win-unpacked/Nova ADE.exe; executable sha256 3265d4c2e02d9d78119738be385b0fab3d5b36a9379546f51830535536f96b95; app.asar sha256 56f9b297005b2e949c430b01e5a1c00452e99eba4ce3c977590528421e3cc0df; variant e2e; manifest sha256 f41a877ecff4687aef2e016e85098632e6c91fd0b19a727d85525e6827dfae61; sidecar sha256 3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7; composition sha256 fa7777f970fe72b4446787c1c1aa37cd2626ee28730061b4b10c063ab765fd98; 12263 asar entr(ies); staged runtime files present and manifest hash-bound; no test runtime; no in-process model loop",
+      "detail": "executable apps/ade/dist-release2b/win-unpacked/Nova ADE.exe; executable sha256 5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887; app.asar sha256 77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa; variant e2e; manifest sha256 076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d65a881825bba2c648059f9; sidecar sha256 3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7; composition sha256 18b925b26d8c098999a2e408193933c4e4faec29d721a058173bded344aeae7e; 12263 asar entr(ies); staged runtime files present and manifest hash-bound; no test runtime; no in-process model loop",
       "reason": null,
       "durationMs": null,
       "blocking": true,
@@ -290,7 +290,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario duplicate-command-delivery (TEX-2, TEX-3, TOOL-1, TOOL-7, RUN-3, TRANS-9, TOOL-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 103,
+      "durationMs": 138,
       "blocking": false,
       "evidence": [
         "frozen scenario:duplicate-command-delivery"
@@ -309,7 +309,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-before-tool-side-effect (CAN-2, CAN-4, TOOL-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 64,
+      "durationMs": 97,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-before-tool-side-effect"
@@ -327,7 +327,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario external-modification-while-awaiting-approval (TEX-6, TEX-8, FS-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 66,
+      "durationMs": 90,
       "blocking": false,
       "evidence": [
         "frozen scenario:external-modification-while-awaiting-approval"
@@ -345,7 +345,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-before-tool-started (REC-7, TEX-5, FS-3, FS-4)",
       "detail": null,
       "reason": null,
-      "durationMs": 91,
+      "durationMs": 117,
       "blocking": false,
       "evidence": [
         "frozen scenario:crash-before-tool-started"
@@ -364,7 +364,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-after-started-before-mutation (REC-1, REC-2, REC-5, REC-8, RUN-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 95,
+      "durationMs": 129,
       "blocking": false,
       "evidence": [
         "frozen scenario:crash-after-started-before-mutation"
@@ -382,7 +382,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-after-rename-before-finished (REC-1, REC-2, REC-9, FS-5, FS-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 102,
+      "durationMs": 139,
       "blocking": false,
       "evidence": [
         "frozen scenario:crash-after-rename-before-finished"
@@ -401,7 +401,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario unknown-outcome-blocks-mutations (RUN-7, RUN-8, TEX-5, REC-3, REC-4, REC-6, REC-11)",
       "detail": null,
       "reason": null,
-      "durationMs": 176,
+      "durationMs": 229,
       "blocking": false,
       "evidence": [
         "frozen scenario:unknown-outcome-blocks-mutations"
@@ -420,7 +420,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario ambiguous-outcome-requires-user-decision (REC-3, REC-4, REC-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 103,
+      "durationMs": 143,
       "blocking": false,
       "evidence": [
         "frozen scenario:ambiguous-outcome-requires-user-decision"
@@ -438,7 +438,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario reconnect-with-gap-and-out-of-order (TRANS-2, TRANS-3, TRANS-4, TRANS-5, TRANS-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 56,
+      "durationMs": 71,
       "blocking": false,
       "evidence": [
         "frozen scenario:reconnect-with-gap-and-out-of-order"
@@ -456,7 +456,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario restart-seq-continuity-and-replay (TRANS-3, TRANS-6, TRANS-8, TRANS-9)",
       "detail": null,
       "reason": null,
-      "durationMs": 49,
+      "durationMs": 55,
       "blocking": false,
       "evidence": [
         "frozen scenario:restart-seq-continuity-and-replay"
@@ -476,7 +476,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-during-provider-streaming (CAN-1, CAN-5, PROV-2, PROV-5, TRANS-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 47,
+      "durationMs": 61,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-during-provider-streaming"
@@ -495,7 +495,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario provider-explicit-config-and-independence (PROV-1, PROV-3, PROV-4, SEC-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 36,
+      "durationMs": 52,
       "blocking": false,
       "evidence": [
         "frozen scenario:provider-explicit-config-and-independence"
@@ -513,7 +513,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario oversized-user-input (CMP-2, CMP-3)",
       "detail": null,
       "reason": null,
-      "durationMs": 37,
+      "durationMs": 42,
       "blocking": false,
       "evidence": [
         "frozen scenario:oversized-user-input"
@@ -531,7 +531,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario selected-non-renderable-rows (CMP-4, CMP-5, CMP-11)",
       "detail": null,
       "reason": null,
-      "durationMs": 32,
+      "durationMs": 44,
       "blocking": false,
       "evidence": [
         "frozen scenario:selected-non-renderable-rows"
@@ -549,7 +549,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario compile-read-only-and-deterministic (CMP-1, CMP-2, CMP-3, CMP-6, CMP-9, CANON-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 46,
+      "durationMs": 63,
       "blocking": false,
       "evidence": [
         "frozen scenario:compile-read-only-and-deterministic"
@@ -569,7 +569,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario malformed-and-truncated-canon-tail (CANON-2, CANON-3, CANON-10, CMP-7, REC-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 114,
+      "durationMs": 111,
       "blocking": false,
       "evidence": [
         "frozen scenario:malformed-and-truncated-canon-tail"
@@ -587,7 +587,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario tampered-canon-row-hash (CANON-2, CANON-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 62,
+      "durationMs": 53,
       "blocking": false,
       "evidence": [
         "frozen scenario:tampered-canon-row-hash"
@@ -605,7 +605,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario symlink-escape-and-stale-base-rejection (SEC-5, TEX-6, TEX-7, TEX-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 109,
+      "durationMs": 137,
       "blocking": false,
       "evidence": [
         "frozen scenario:symlink-escape-and-stale-base-rejection"
@@ -623,7 +623,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario file-mutation-durability-order (FS-1, FS-2, FS-3, FS-4, FS-5, FS-6, FS-7, TEX-9, TEX-10, SEC-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 79,
+      "durationMs": 114,
       "blocking": false,
       "evidence": [
         "frozen scenario:file-mutation-durability-order"
@@ -641,7 +641,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario write-new-file-with-empty-base (FS-7, TEX-11)",
       "detail": null,
       "reason": null,
-      "durationMs": 75,
+      "durationMs": 107,
       "blocking": false,
       "evidence": [
         "frozen scenario:write-new-file-with-empty-base"
@@ -659,7 +659,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario approval-bound-to-exact-proposal (TOOL-2, TOOL-3, TOOL-4, TOOL-5, TOOL-6, TOOL-7, TEX-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 111,
+      "durationMs": 152,
       "blocking": false,
       "evidence": [
         "frozen scenario:approval-bound-to-exact-proposal"
@@ -678,7 +678,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-during-tool-execution (CAN-3, CAN-6, TEX-9)",
       "detail": null,
       "reason": null,
-      "durationMs": 89,
+      "durationMs": 128,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-during-tool-execution"
@@ -696,7 +696,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario one-writer-canon-lease (CANON-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 37,
+      "durationMs": 50,
       "blocking": false,
       "evidence": [
         "frozen scenario:one-writer-canon-lease"
@@ -714,7 +714,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario durable-persist-before-publication (TRANS-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 33,
+      "durationMs": 51,
       "blocking": false,
       "evidence": [
         "frozen scenario:durable-persist-before-publication"
@@ -733,7 +733,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario sequential-runs-per-task (RUN-3, RUN-3a, RUN-5, RUN-9, CAN-7, TRANS-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 96,
+      "durationMs": 125,
       "blocking": false,
       "evidence": [
         "frozen scenario:sequential-runs-per-task"
@@ -751,7 +751,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-races-provider-completion (CAN-1, CAN-7, CAN-8, RUN-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 40,
+      "durationMs": 57,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-races-provider-completion"
@@ -770,7 +770,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario one-provider-turn-and-one-outstanding-tool (RUN-10, F10, TURN_IN_PROGRESS)",
       "detail": null,
       "reason": null,
-      "durationMs": 97,
+      "durationMs": 142,
       "blocking": false,
       "evidence": [
         "frozen scenario:one-provider-turn-and-one-outstanding-tool"
@@ -789,7 +789,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario unresolved-survives-cancel (RUN-14, F14, REC-11, RUN-7, REC-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 186,
+      "durationMs": 258,
       "blocking": false,
       "evidence": [
         "frozen scenario:unresolved-survives-cancel"
@@ -808,7 +808,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario reconcile-window-is-reentrant (REC-6, REC-10, REC-12, REC-13)",
       "detail": null,
       "reason": null,
-      "durationMs": 111,
+      "durationMs": 154,
       "blocking": false,
       "evidence": [
         "frozen scenario:reconcile-window-is-reentrant"
@@ -827,7 +827,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crashed-read-aborts-and-does-not-block (REC-1, F9, RUN-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 283,
+      "durationMs": 119,
       "blocking": false,
       "evidence": [
         "frozen scenario:crashed-read-aborts-and-does-not-block"
@@ -845,7 +845,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-repair-incomplete-final-frame (CANON-3, CANON-9, CANON-10, F5)",
       "detail": null,
       "reason": null,
-      "durationMs": 121,
+      "durationMs": 131,
       "blocking": false,
       "evidence": [
         "frozen scenario:canon-repair-incomplete-final-frame"
@@ -863,7 +863,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-repair-refuses-non-tail-corruption (CANON-3, CANON-9, F5)",
       "detail": null,
       "reason": null,
-      "durationMs": 39,
+      "durationMs": 50,
       "blocking": false,
       "evidence": [
         "frozen scenario:canon-repair-refuses-non-tail-corruption"
@@ -882,7 +882,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario torn-tool-started-and-finished-appends (CANON-9, CANON-10, F5, REC-1, REC-7, REC-9)",
       "detail": null,
       "reason": null,
-      "durationMs": 247,
+      "durationMs": 339,
       "blocking": false,
       "evidence": [
         "frozen scenario:torn-tool-started-and-finished-appends"
@@ -900,7 +900,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario lease-requires-human-override (CANON-1, CANON-1a, CANON-1b, F13)",
       "detail": null,
       "reason": null,
-      "durationMs": 64,
+      "durationMs": 54,
       "blocking": false,
       "evidence": [
         "frozen scenario:lease-requires-human-override"
@@ -918,7 +918,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario transport-backpressure-bounds-subscriber-queues (TRANS-10, F15)",
       "detail": null,
       "reason": null,
-      "durationMs": 71,
+      "durationMs": 123,
       "blocking": false,
       "evidence": [
         "frozen scenario:transport-backpressure-bounds-subscriber-queues"
@@ -936,7 +936,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-size-metric-is-not-an-event (CANON-11, F20)",
       "detail": null,
       "reason": null,
-      "durationMs": 35,
+      "durationMs": 42,
       "blocking": false,
       "evidence": [
         "frozen scenario:canon-size-metric-is-not-an-event"
@@ -954,7 +954,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario read-byte-ranges (TOOL-9, READ-1, READ-2, READ-3, F9)",
       "detail": null,
       "reason": null,
-      "durationMs": 193,
+      "durationMs": 239,
       "blocking": false,
       "evidence": [
         "frozen scenario:read-byte-ranges"
@@ -973,7 +973,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario links-resolving-inside-allowed-and-hardlinks-rejected (TEX-7, SEC-5, SEC-9, F11, F16)",
       "detail": null,
       "reason": null,
-      "durationMs": 158,
+      "durationMs": 216,
       "blocking": false,
       "evidence": [
         "frozen scenario:links-resolving-inside-allowed-and-hardlinks-rejected"
@@ -992,7 +992,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-read-write-and-limit (PROV-6, PROV-7, CAN-5, TOOL-9, AGENT-1, AGENT-2, AGENT-3, AGENT-4, F7, F10)",
       "detail": null,
       "reason": null,
-      "durationMs": 80,
+      "durationMs": 108,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-read-write-and-limit"
@@ -1010,7 +1010,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-projection-is-bounded-and-redacted (AGENT-5, SEC-8, PROV-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 81,
+      "durationMs": 106,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-projection-is-bounded-and-redacted"
@@ -1028,7 +1028,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-write-requires-user-approval (TOOL-9, AGENT-2, AGENT-3, F6)",
       "detail": null,
       "reason": null,
-      "durationMs": 187,
+      "durationMs": 261,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-write-requires-user-approval"
@@ -1047,7 +1047,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-iteration-limit (AGENT-4, RUN-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 124,
+      "durationMs": 154,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-iteration-limit"
@@ -1066,7 +1066,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario aborted-turn-never-executes-a-tool-call (CAN-5, AGENT-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 2067,
+      "durationMs": 2076,
       "blocking": false,
       "evidence": [
         "frozen scenario:aborted-turn-never-executes-a-tool-call"
@@ -1084,7 +1084,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario compile-attestation-budget-and-purity (CMP-1, CMP-2, CMP-3, CMP-7a, CMP-12, CMP-13, F6, F8, F19)",
       "detail": null,
       "reason": null,
-      "durationMs": 88,
+      "durationMs": 114,
       "blocking": false,
       "evidence": [
         "frozen scenario:compile-attestation-budget-and-purity"
@@ -1102,7 +1102,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario jsonrpc-stdio-process-boundary (RPC-1, RPC-3, RPC-4, RPC-5, RPC-6, TRANS-2, TRANS-6, F7)",
       "detail": null,
       "reason": null,
-      "durationMs": 491,
+      "durationMs": 504,
       "blocking": false,
       "evidence": [
         "frozen scenario:jsonrpc-stdio-process-boundary"
@@ -1120,7 +1120,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario one-outstanding-tool-per-run (RUN-10, F10)",
       "detail": null,
       "reason": null,
-      "durationMs": 45,
+      "durationMs": 60,
       "blocking": false,
       "evidence": [
         "frozen scenario:one-outstanding-tool-per-run"
@@ -1140,7 +1140,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario duplicate-command-delivery (TEX-2, TEX-3, TOOL-1, TOOL-7, RUN-3, TRANS-9, TOOL-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 97,
+      "durationMs": 121,
       "blocking": false,
       "evidence": [
         "frozen scenario:duplicate-command-delivery"
@@ -1159,7 +1159,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-before-tool-side-effect (CAN-2, CAN-4, TOOL-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 66,
+      "durationMs": 94,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-before-tool-side-effect"
@@ -1177,7 +1177,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario external-modification-while-awaiting-approval (TEX-6, TEX-8, FS-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 65,
+      "durationMs": 113,
       "blocking": false,
       "evidence": [
         "frozen scenario:external-modification-while-awaiting-approval"
@@ -1195,7 +1195,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-before-tool-started (REC-7, TEX-5, FS-3, FS-4)",
       "detail": null,
       "reason": null,
-      "durationMs": 92,
+      "durationMs": 125,
       "blocking": false,
       "evidence": [
         "frozen scenario:crash-before-tool-started"
@@ -1214,7 +1214,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-after-started-before-mutation (REC-1, REC-2, REC-5, REC-8, RUN-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 100,
+      "durationMs": 146,
       "blocking": false,
       "evidence": [
         "frozen scenario:crash-after-started-before-mutation"
@@ -1232,7 +1232,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-after-rename-before-finished (REC-1, REC-2, REC-9, FS-5, FS-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 95,
+      "durationMs": 139,
       "blocking": false,
       "evidence": [
         "frozen scenario:crash-after-rename-before-finished"
@@ -1251,7 +1251,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario unknown-outcome-blocks-mutations (RUN-7, RUN-8, TEX-5, REC-3, REC-4, REC-6, REC-11)",
       "detail": null,
       "reason": null,
-      "durationMs": 170,
+      "durationMs": 235,
       "blocking": false,
       "evidence": [
         "frozen scenario:unknown-outcome-blocks-mutations"
@@ -1270,7 +1270,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario ambiguous-outcome-requires-user-decision (REC-3, REC-4, REC-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 97,
+      "durationMs": 146,
       "blocking": false,
       "evidence": [
         "frozen scenario:ambiguous-outcome-requires-user-decision"
@@ -1288,7 +1288,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario reconnect-with-gap-and-out-of-order (TRANS-2, TRANS-3, TRANS-4, TRANS-5, TRANS-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 54,
+      "durationMs": 73,
       "blocking": false,
       "evidence": [
         "frozen scenario:reconnect-with-gap-and-out-of-order"
@@ -1306,7 +1306,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario restart-seq-continuity-and-replay (TRANS-3, TRANS-6, TRANS-8, TRANS-9)",
       "detail": null,
       "reason": null,
-      "durationMs": 44,
+      "durationMs": 60,
       "blocking": false,
       "evidence": [
         "frozen scenario:restart-seq-continuity-and-replay"
@@ -1326,7 +1326,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-during-provider-streaming (CAN-1, CAN-5, PROV-2, PROV-5, TRANS-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 44,
+      "durationMs": 60,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-during-provider-streaming"
@@ -1345,7 +1345,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario provider-explicit-config-and-independence (PROV-1, PROV-3, PROV-4, SEC-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 34,
+      "durationMs": 56,
       "blocking": false,
       "evidence": [
         "frozen scenario:provider-explicit-config-and-independence"
@@ -1363,7 +1363,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario oversized-user-input (CMP-2, CMP-3)",
       "detail": null,
       "reason": null,
-      "durationMs": 36,
+      "durationMs": 41,
       "blocking": false,
       "evidence": [
         "frozen scenario:oversized-user-input"
@@ -1381,7 +1381,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario selected-non-renderable-rows (CMP-4, CMP-5, CMP-11)",
       "detail": null,
       "reason": null,
-      "durationMs": 36,
+      "durationMs": 41,
       "blocking": false,
       "evidence": [
         "frozen scenario:selected-non-renderable-rows"
@@ -1399,7 +1399,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario compile-read-only-and-deterministic (CMP-1, CMP-2, CMP-3, CMP-6, CMP-9, CANON-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 51,
+      "durationMs": 66,
       "blocking": false,
       "evidence": [
         "frozen scenario:compile-read-only-and-deterministic"
@@ -1419,7 +1419,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario malformed-and-truncated-canon-tail (CANON-2, CANON-3, CANON-10, CMP-7, REC-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 97,
+      "durationMs": 196,
       "blocking": false,
       "evidence": [
         "frozen scenario:malformed-and-truncated-canon-tail"
@@ -1437,7 +1437,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario tampered-canon-row-hash (CANON-2, CANON-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 48,
+      "durationMs": 55,
       "blocking": false,
       "evidence": [
         "frozen scenario:tampered-canon-row-hash"
@@ -1455,7 +1455,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario symlink-escape-and-stale-base-rejection (SEC-5, TEX-6, TEX-7, TEX-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 378,
+      "durationMs": 159,
       "blocking": false,
       "evidence": [
         "frozen scenario:symlink-escape-and-stale-base-rejection"
@@ -1473,7 +1473,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario file-mutation-durability-order (FS-1, FS-2, FS-3, FS-4, FS-5, FS-6, FS-7, TEX-9, TEX-10, SEC-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 83,
+      "durationMs": 119,
       "blocking": false,
       "evidence": [
         "frozen scenario:file-mutation-durability-order"
@@ -1491,7 +1491,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario write-new-file-with-empty-base (FS-7, TEX-11)",
       "detail": null,
       "reason": null,
-      "durationMs": 83,
+      "durationMs": 110,
       "blocking": false,
       "evidence": [
         "frozen scenario:write-new-file-with-empty-base"
@@ -1509,7 +1509,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario approval-bound-to-exact-proposal (TOOL-2, TOOL-3, TOOL-4, TOOL-5, TOOL-6, TOOL-7, TEX-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 106,
+      "durationMs": 152,
       "blocking": false,
       "evidence": [
         "frozen scenario:approval-bound-to-exact-proposal"
@@ -1528,7 +1528,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-during-tool-execution (CAN-3, CAN-6, TEX-9)",
       "detail": null,
       "reason": null,
-      "durationMs": 89,
+      "durationMs": 126,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-during-tool-execution"
@@ -1546,7 +1546,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario one-writer-canon-lease (CANON-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 40,
+      "durationMs": 53,
       "blocking": false,
       "evidence": [
         "frozen scenario:one-writer-canon-lease"
@@ -1564,7 +1564,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario durable-persist-before-publication (TRANS-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 41,
+      "durationMs": 52,
       "blocking": false,
       "evidence": [
         "frozen scenario:durable-persist-before-publication"
@@ -1583,7 +1583,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario sequential-runs-per-task (RUN-3, RUN-3a, RUN-5, RUN-9, CAN-7, TRANS-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 91,
+      "durationMs": 128,
       "blocking": false,
       "evidence": [
         "frozen scenario:sequential-runs-per-task"
@@ -1601,7 +1601,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-races-provider-completion (CAN-1, CAN-7, CAN-8, RUN-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 39,
+      "durationMs": 60,
       "blocking": false,
       "evidence": [
         "frozen scenario:cancel-races-provider-completion"
@@ -1620,7 +1620,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario one-provider-turn-and-one-outstanding-tool (RUN-10, F10, TURN_IN_PROGRESS)",
       "detail": null,
       "reason": null,
-      "durationMs": 102,
+      "durationMs": 145,
       "blocking": false,
       "evidence": [
         "frozen scenario:one-provider-turn-and-one-outstanding-tool"
@@ -1639,7 +1639,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario unresolved-survives-cancel (RUN-14, F14, REC-11, RUN-7, REC-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 189,
+      "durationMs": 258,
       "blocking": false,
       "evidence": [
         "frozen scenario:unresolved-survives-cancel"
@@ -1658,7 +1658,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario reconcile-window-is-reentrant (REC-6, REC-10, REC-12, REC-13)",
       "detail": null,
       "reason": null,
-      "durationMs": 108,
+      "durationMs": 145,
       "blocking": false,
       "evidence": [
         "frozen scenario:reconcile-window-is-reentrant"
@@ -1677,7 +1677,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario crashed-read-aborts-and-does-not-block (REC-1, F9, RUN-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 89,
+      "durationMs": 121,
       "blocking": false,
       "evidence": [
         "frozen scenario:crashed-read-aborts-and-does-not-block"
@@ -1695,7 +1695,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-repair-incomplete-final-frame (CANON-3, CANON-9, CANON-10, F5)",
       "detail": null,
       "reason": null,
-      "durationMs": 143,
+      "durationMs": 168,
       "blocking": false,
       "evidence": [
         "frozen scenario:canon-repair-incomplete-final-frame"
@@ -1713,7 +1713,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-repair-refuses-non-tail-corruption (CANON-3, CANON-9, F5)",
       "detail": null,
       "reason": null,
-      "durationMs": 38,
+      "durationMs": 48,
       "blocking": false,
       "evidence": [
         "frozen scenario:canon-repair-refuses-non-tail-corruption"
@@ -1732,7 +1732,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario torn-tool-started-and-finished-appends (CANON-9, CANON-10, F5, REC-1, REC-7, REC-9)",
       "detail": null,
       "reason": null,
-      "durationMs": 343,
+      "durationMs": 381,
       "blocking": false,
       "evidence": [
         "frozen scenario:torn-tool-started-and-finished-appends"
@@ -1750,7 +1750,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario lease-requires-human-override (CANON-1, CANON-1a, CANON-1b, F13)",
       "detail": null,
       "reason": null,
-      "durationMs": 54,
+      "durationMs": 63,
       "blocking": false,
       "evidence": [
         "frozen scenario:lease-requires-human-override"
@@ -1768,7 +1768,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario transport-backpressure-bounds-subscriber-queues (TRANS-10, F15)",
       "detail": null,
       "reason": null,
-      "durationMs": 55,
+      "durationMs": 80,
       "blocking": false,
       "evidence": [
         "frozen scenario:transport-backpressure-bounds-subscriber-queues"
@@ -1786,7 +1786,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-size-metric-is-not-an-event (CANON-11, F20)",
       "detail": null,
       "reason": null,
-      "durationMs": 33,
+      "durationMs": 41,
       "blocking": false,
       "evidence": [
         "frozen scenario:canon-size-metric-is-not-an-event"
@@ -1804,7 +1804,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario read-byte-ranges (TOOL-9, READ-1, READ-2, READ-3, F9)",
       "detail": null,
       "reason": null,
-      "durationMs": 159,
+      "durationMs": 233,
       "blocking": false,
       "evidence": [
         "frozen scenario:read-byte-ranges"
@@ -1823,7 +1823,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario links-resolving-inside-allowed-and-hardlinks-rejected (TEX-7, SEC-5, SEC-9, F11, F16)",
       "detail": null,
       "reason": null,
-      "durationMs": 149,
+      "durationMs": 217,
       "blocking": false,
       "evidence": [
         "frozen scenario:links-resolving-inside-allowed-and-hardlinks-rejected"
@@ -1842,7 +1842,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-read-write-and-limit (PROV-6, PROV-7, CAN-5, TOOL-9, AGENT-1, AGENT-2, AGENT-3, AGENT-4, F7, F10)",
       "detail": null,
       "reason": null,
-      "durationMs": 78,
+      "durationMs": 111,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-read-write-and-limit"
@@ -1860,7 +1860,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-projection-is-bounded-and-redacted (AGENT-5, SEC-8, PROV-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 76,
+      "durationMs": 106,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-projection-is-bounded-and-redacted"
@@ -1878,7 +1878,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-write-requires-user-approval (TOOL-9, AGENT-2, AGENT-3, F6)",
       "detail": null,
       "reason": null,
-      "durationMs": 174,
+      "durationMs": 250,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-write-requires-user-approval"
@@ -1897,7 +1897,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-iteration-limit (AGENT-4, RUN-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 103,
+      "durationMs": 159,
       "blocking": false,
       "evidence": [
         "frozen scenario:agent-loop-iteration-limit"
@@ -1916,7 +1916,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario aborted-turn-never-executes-a-tool-call (CAN-5, AGENT-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 2061,
+      "durationMs": 2064,
       "blocking": false,
       "evidence": [
         "frozen scenario:aborted-turn-never-executes-a-tool-call"
@@ -1934,7 +1934,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario compile-attestation-budget-and-purity (CMP-1, CMP-2, CMP-3, CMP-7a, CMP-12, CMP-13, F6, F8, F19)",
       "detail": null,
       "reason": null,
-      "durationMs": 81,
+      "durationMs": 111,
       "blocking": false,
       "evidence": [
         "frozen scenario:compile-attestation-budget-and-purity"
@@ -1952,7 +1952,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario jsonrpc-stdio-process-boundary (RPC-1, RPC-3, RPC-4, RPC-5, RPC-6, TRANS-2, TRANS-6, F7)",
       "detail": null,
       "reason": null,
-      "durationMs": 469,
+      "durationMs": 523,
       "blocking": false,
       "evidence": [
         "frozen scenario:jsonrpc-stdio-process-boundary"
@@ -1970,7 +1970,7 @@
       "requirement": "docs/contracts/TRACEABILITY.md — scenario one-outstanding-tool-per-run (RUN-10, F10)",
       "detail": null,
       "reason": null,
-      "durationMs": 42,
+      "durationMs": 59,
       "blocking": false,
       "evidence": [
         "frozen scenario:one-outstanding-tool-per-run"
@@ -1988,7 +1988,7 @@
       "requirement": "A6 objective 3 — model/tool/approval/diff/completion integration",
       "detail": null,
       "reason": null,
-      "durationMs": 138,
+      "durationMs": 202,
       "blocking": false,
       "evidence": [
         "INT-01"
@@ -2008,7 +2008,7 @@
       "requirement": "A6 objective 3 — second sequential run (RUN-3a, TRANS-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 224,
+      "durationMs": 69,
       "blocking": false,
       "evidence": [
         "INT-02"
@@ -2027,7 +2027,7 @@
       "requirement": "A6 objective 3 — concurrent approvals from two clients (CMD-1..3, TOOL-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 288,
+      "durationMs": 336,
       "blocking": false,
       "evidence": [
         "INT-03"
@@ -2047,7 +2047,7 @@
       "requirement": "A6 objective 3 — cancellation at provider completion (RUN-5, PROV-2)",
       "detail": null,
       "reason": null,
-      "durationMs": 67,
+      "durationMs": 73,
       "blocking": false,
       "evidence": [
         "INT-04"
@@ -2065,7 +2065,7 @@
       "requirement": "A6 objective 3 — external modification while awaiting approval (TEX-6, TEX-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 75,
+      "durationMs": 84,
       "blocking": false,
       "evidence": [
         "INT-05"
@@ -2083,7 +2083,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-7, TOOL-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 83,
+      "durationMs": 110,
       "blocking": false,
       "evidence": [
         "INT-06"
@@ -2101,7 +2101,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-1, REC-2, REC-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 97,
+      "durationMs": 139,
       "blocking": false,
       "evidence": [
         "INT-07"
@@ -2119,7 +2119,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-2, REC-9, FS-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 92,
+      "durationMs": 133,
       "blocking": false,
       "evidence": [
         "INT-08"
@@ -2138,7 +2138,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (CANON-9, CANON-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 235,
+      "durationMs": 333,
       "blocking": false,
       "evidence": [
         "INT-09"
@@ -2157,7 +2157,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-12, REC-13)",
       "detail": null,
       "reason": null,
-      "durationMs": 109,
+      "durationMs": 155,
       "blocking": false,
       "evidence": [
         "INT-10"
@@ -2177,7 +2177,7 @@
       "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (RUN-7, RUN-11, RUN-14, REC-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 134,
+      "durationMs": 204,
       "blocking": false,
       "evidence": [
         "INT-11"
@@ -2195,7 +2195,7 @@
       "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read — REC-14 terminal-run reconciliation (frozen partial row)",
       "detail": null,
       "reason": null,
-      "durationMs": 122,
+      "durationMs": 164,
       "blocking": false,
       "evidence": [
         "INT-12"
@@ -2213,7 +2213,7 @@
       "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (REC-1, READ-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 83,
+      "durationMs": 120,
       "blocking": false,
       "evidence": [
         "INT-13"
@@ -2251,7 +2251,7 @@
       "requirement": "A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-6, TRANS-9, CANON-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 441,
+      "durationMs": 486,
       "blocking": false,
       "evidence": [
         "INT-15"
@@ -2269,7 +2269,7 @@
       "requirement": "A6 objective 2 — close frozen CANON-1c (fencing under a live writer)",
       "detail": null,
       "reason": null,
-      "durationMs": 33,
+      "durationMs": 46,
       "blocking": false,
       "evidence": [
         "INT-16"
@@ -2287,7 +2287,7 @@
       "requirement": "A6 objective 3 — model/tool/approval/diff/completion integration",
       "detail": null,
       "reason": null,
-      "durationMs": 138,
+      "durationMs": 197,
       "blocking": true,
       "evidence": [
         "INT-01"
@@ -2307,7 +2307,7 @@
       "requirement": "A6 objective 3 — second sequential run (RUN-3a, TRANS-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 45,
+      "durationMs": 69,
       "blocking": true,
       "evidence": [
         "INT-02"
@@ -2326,7 +2326,7 @@
       "requirement": "A6 objective 3 — concurrent approvals from two clients (CMD-1..3, TOOL-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 211,
+      "durationMs": 252,
       "blocking": true,
       "evidence": [
         "INT-03"
@@ -2346,7 +2346,7 @@
       "requirement": "A6 objective 3 — cancellation at provider completion (RUN-5, PROV-2)",
       "detail": null,
       "reason": null,
-      "durationMs": 60,
+      "durationMs": 78,
       "blocking": true,
       "evidence": [
         "INT-04"
@@ -2364,7 +2364,7 @@
       "requirement": "A6 objective 3 — external modification while awaiting approval (TEX-6, TEX-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 55,
+      "durationMs": 84,
       "blocking": true,
       "evidence": [
         "INT-05"
@@ -2382,7 +2382,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-7, TOOL-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 81,
+      "durationMs": 110,
       "blocking": true,
       "evidence": [
         "INT-06"
@@ -2400,7 +2400,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-1, REC-2, REC-8)",
       "detail": null,
       "reason": null,
-      "durationMs": 90,
+      "durationMs": 139,
       "blocking": true,
       "evidence": [
         "INT-07"
@@ -2418,7 +2418,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-2, REC-9, FS-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 94,
+      "durationMs": 133,
       "blocking": true,
       "evidence": [
         "INT-08"
@@ -2437,7 +2437,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (CANON-9, CANON-10)",
       "detail": null,
       "reason": null,
-      "durationMs": 344,
+      "durationMs": 375,
       "blocking": true,
       "evidence": [
         "INT-09"
@@ -2456,7 +2456,7 @@
       "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-12, REC-13)",
       "detail": null,
       "reason": null,
-      "durationMs": 182,
+      "durationMs": 143,
       "blocking": true,
       "evidence": [
         "INT-10"
@@ -2476,7 +2476,7 @@
       "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (RUN-7, RUN-11, RUN-14, REC-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 158,
+      "durationMs": 288,
       "blocking": true,
       "evidence": [
         "INT-11"
@@ -2494,7 +2494,7 @@
       "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read — REC-14 terminal-run reconciliation (frozen partial row)",
       "detail": null,
       "reason": null,
-      "durationMs": 121,
+      "durationMs": 163,
       "blocking": true,
       "evidence": [
         "INT-12"
@@ -2512,7 +2512,7 @@
       "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (REC-1, READ-5)",
       "detail": null,
       "reason": null,
-      "durationMs": 92,
+      "durationMs": 118,
       "blocking": true,
       "evidence": [
         "INT-13"
@@ -2531,7 +2531,7 @@
       "requirement": "A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-10, RPC-7)",
       "detail": null,
       "reason": null,
-      "durationMs": 24443,
+      "durationMs": 25405,
       "blocking": true,
       "evidence": [
         "INT-14"
@@ -2550,7 +2550,7 @@
       "requirement": "A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-6, TRANS-9, CANON-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 310,
+      "durationMs": 382,
       "blocking": true,
       "evidence": [
         "INT-15"
@@ -2568,7 +2568,7 @@
       "requirement": "A6 objective 2 — close frozen CANON-1c (fencing under a live writer)",
       "detail": null,
       "reason": null,
-      "durationMs": 34,
+      "durationMs": 45,
       "blocking": true,
       "evidence": [
         "INT-16"
@@ -2588,7 +2588,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E",
       "detail": null,
       "reason": null,
-      "durationMs": 4560,
+      "durationMs": 5151,
       "blocking": true,
       "evidence": [
         "E2E-01"
@@ -2608,7 +2608,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — real composed runtime when integrated",
       "detail": null,
       "reason": null,
-      "durationMs": 2533,
+      "durationMs": 2791,
       "blocking": true,
       "evidence": [
         "E2E-02"
@@ -2628,7 +2628,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — backend kill and restart without reload",
       "detail": null,
       "reason": null,
-      "durationMs": 6595,
+      "durationMs": 6331,
       "blocking": true,
       "evidence": [
         "E2E-03"
@@ -2649,7 +2649,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — sidecar termination and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 3551,
+      "durationMs": 3862,
       "blocking": true,
       "evidence": [
         "E2E-04"
@@ -2669,7 +2669,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — two packaged windows, one approval (TOOL-5, CMD-3)",
       "detail": null,
       "reason": null,
-      "durationMs": 4360,
+      "durationMs": 4482,
       "blocking": true,
       "evidence": [
         "E2E-05"
@@ -2689,7 +2689,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — full transcript replay after reopen (CANON-6, TRANS-6)",
       "detail": null,
       "reason": null,
-      "durationMs": 5131,
+      "durationMs": 5435,
       "blocking": true,
       "evidence": [
         "E2E-06"
@@ -2709,7 +2709,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — user terminal operation; no agent shell (SEC-3, TOOL-1)",
       "detail": null,
       "reason": null,
-      "durationMs": 5281,
+      "durationMs": 5326,
       "blocking": true,
       "evidence": [
         "E2E-07"
@@ -2729,7 +2729,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — no runtime event writes from the shell (stored Canon authority)",
       "detail": null,
       "reason": null,
-      "durationMs": 3976,
+      "durationMs": 3770,
       "blocking": true,
       "evidence": [
         "E2E-08"
@@ -2749,7 +2749,7 @@
       "requirement": "A6 objective 4 — unsigned packaged Windows E2E — at least one real composer-driven model/tool flow in the package",
       "detail": null,
       "reason": null,
-      "durationMs": 6433,
+      "durationMs": 6123,
       "blocking": true,
       "evidence": [
         "E2E-09"
@@ -2765,7 +2765,7 @@
         "A6"
       ],
       "requirement": "CANON-12 / L6 — startup cost is measured, no target asserted",
-      "detail": "{\"branchBytes\":542705,\"rows\":605,\"appendMs\":1785,\"reopenMs\":69,\"reportedCostBytes\":543570,\"reportedCostRows\":606,\"reportedCostDurationMs\":36}",
+      "detail": "{\"branchBytes\":542704,\"rows\":605,\"appendMs\":2619,\"reopenMs\":54,\"reportedCostBytes\":543569,\"reportedCostRows\":606,\"reportedCostDurationMs\":27}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2784,7 +2784,7 @@
         "A2"
       ],
       "requirement": "CMP-11 / L6 — Compile is measured, token estimate remains advisory",
-      "detail": "{\"compileMs\":49,\"promptBytes\":467,\"promptBytesReported\":467,\"estimatedTokens\":117,\"rows\":606,\"resultHash\":\"312d63e905c5cdfc2a4c8c0bea0b47d5cf7ca29c034a1ef25f5a6707680a3207\"}",
+      "detail": "{\"compileMs\":23,\"promptBytes\":467,\"promptBytesReported\":467,\"estimatedTokens\":117,\"rows\":606,\"resultHash\":\"182d6b87cd2f9089dece96b2ab3a4e332aab95407e1c513dcce484fc21954907\"}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2803,7 +2803,7 @@
         "A6"
       ],
       "requirement": "A6 objective 5 — sidecar memory",
-      "detail": "{\"pid\":12080,\"workingSetBytes\":65167360,\"measuredAfterMs\":750,\"referenceFakes\":true}",
+      "detail": "{\"pid\":17240,\"workingSetBytes\":62603264,\"measuredAfterMs\":750,\"referenceFakes\":true}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2822,7 +2822,7 @@
         "A6"
       ],
       "requirement": "REC-1..REC-13 / A6 objective 5 — recovery time",
-      "detail": "{\"recoveryMs\":28,\"runState\":\"running\",\"unresolved\":0}",
+      "detail": "{\"recoveryMs\":39,\"runState\":\"running\",\"unresolved\":0}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2840,7 +2840,7 @@
         "A6"
       ],
       "requirement": "CANON-12 / L6 — startup cost is measured, no target asserted",
-      "detail": "{\"branchBytes\":542705,\"rows\":605,\"appendMs\":1538,\"reopenMs\":32,\"reportedCostBytes\":543570,\"reportedCostRows\":606,\"reportedCostDurationMs\":26}",
+      "detail": "{\"branchBytes\":542704,\"rows\":605,\"appendMs\":2326,\"reopenMs\":32,\"reportedCostBytes\":543569,\"reportedCostRows\":606,\"reportedCostDurationMs\":41}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2859,7 +2859,7 @@
         "A2"
       ],
       "requirement": "CMP-11 / L6 — Compile is measured, token estimate remains advisory",
-      "detail": "{\"compileMs\":28,\"promptBytes\":467,\"promptBytesReported\":467,\"estimatedTokens\":117,\"rows\":606,\"resultHash\":\"f7ada1aca5257d59a6fa110ed564770d59de57b195f3e80058a88e0ff1e771a8\"}",
+      "detail": "{\"compileMs\":28,\"promptBytes\":467,\"promptBytesReported\":467,\"estimatedTokens\":117,\"rows\":606,\"resultHash\":\"86addb5adf8d16181a53ad93c785f10e70b48cc2250027fa82ba4325faff121a\"}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2878,7 +2878,7 @@
         "A6"
       ],
       "requirement": "A6 objective 5 — sidecar memory",
-      "detail": "{\"pid\":19040,\"workingSetBytes\":54046720,\"measuredAfterMs\":750,\"referenceFakes\":false}",
+      "detail": "{\"pid\":31656,\"workingSetBytes\":51429376,\"measuredAfterMs\":750,\"referenceFakes\":false}",
       "reason": null,
       "durationMs": null,
       "blocking": false,
@@ -2897,7 +2897,7 @@
         "A6"
       ],
       "requirement": "REC-1..REC-13 / A6 objective 5 — recovery time",
-      "detail": "{\"recoveryMs\":26,\"runState\":\"running\",\"unresolved\":0}",
+      "detail": "{\"recoveryMs\":41,\"runState\":\"running\",\"unresolved\":0}",
       "reason": null,
       "durationMs": null,
       "blocking": false,

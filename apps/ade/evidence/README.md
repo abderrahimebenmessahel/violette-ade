@@ -2,7 +2,10 @@
 
 `shell-integration-<timestamp>.json` plus the screenshots under
 `runs/<timestamp>-<scenario>/` are produced by `npm run test:packaged` against the
-unsigned `dist-release2/win-unpacked/Nova ADE.exe`.
+unsigned designated-E2E package. The production default is
+`dist-release2/win-unpacked/Nova ADE.exe`; the 2026-12-16 run used the
+host-local `dist-release2b` path because the previous `dist-release2` `app.asar`
+was locked, and selected it explicitly with `NOVAADE_PACKAGED_APP`.
 
 - **Runtime:** the real A1–A4 composition. The package ships
   `resources/runtime/runtime-host/dist/bin/sidecar.js`,
@@ -27,8 +30,11 @@ unsigned `dist-release2/win-unpacked/Nova ADE.exe`.
 The normal (`npm run build:prod`) package has no E2E control module and no
 deterministic provider at all. `normal-build-check.json` records its hashes,
 the disabled “Provider not configured” composer, the absent E2E surface, and
-the clean artifact scan. The normal package directory is removed after that
-check so A6 discovery sees exactly one executable (the designated E2E package).
+the clean artifact scan. A6 packaged discovery uses an explicit
+`NOVAADE_PACKAGED_APP` path, so only the designated E2E package is selected. The
+2026-12-16 normal package used the ignored `dist-release-normalb` path because a
+previous `dist-release-normal` `app.asar` was locked; the production default
+paths remain unchanged.
 
 The former `packaged-*.png` files and `packaged-smoke.json` were produced against
 the **test-only** runtime that preceded this integration. They were deleted so

@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-16T01:34:51.381Z",
+  "generatedAt": "2026-12-16T04:11:25.920Z",
   "measurements": [
     {
       "id": "PERF-STARTUP-VERIFICATION",
       "mode": "baseline",
-      "measuredAt": "2026-12-16T01:34:49.860Z",
+      "measuredAt": "2026-12-16T04:11:24.468Z",
       "values": {
-        "branchBytes": 542705,
+        "branchBytes": 542704,
         "rows": 605,
-        "appendMs": 1785,
-        "reopenMs": 69,
-        "reportedCostBytes": 543570,
+        "appendMs": 2619,
+        "reopenMs": 54,
+        "reportedCostBytes": 543569,
         "reportedCostRows": 606,
-        "reportedCostDurationMs": 36
+        "reportedCostDurationMs": 27
       },
       "budget": null,
       "note": "Measured after appending 200 session-summary rows to a fresh branch. No budget is asserted: the frozen contract establishes no performance target."
@@ -20,14 +20,14 @@
     {
       "id": "PERF-COMPILE",
       "mode": "baseline",
-      "measuredAt": "2026-12-16T01:34:49.939Z",
+      "measuredAt": "2026-12-16T04:11:24.515Z",
       "values": {
-        "compileMs": 49,
+        "compileMs": 23,
         "promptBytes": 467,
         "promptBytesReported": 467,
         "estimatedTokens": 117,
         "rows": 606,
-        "resultHash": "312d63e905c5cdfc2a4c8c0bea0b47d5cf7ca29c034a1ef25f5a6707680a3207"
+        "resultHash": "182d6b87cd2f9089dece96b2ab3a4e332aab95407e1c513dcce484fc21954907"
       },
       "budget": null,
       "note": "Pure Compile over the attested snapshot. No budget is asserted: the frozen contract establishes no performance target."
@@ -35,10 +35,10 @@
     {
       "id": "PERF-SIDECAR-MEMORY",
       "mode": "baseline",
-      "measuredAt": "2026-12-16T01:34:51.282Z",
+      "measuredAt": "2026-12-16T04:11:25.779Z",
       "values": {
-        "pid": 12080,
-        "workingSetBytes": 65167360,
+        "pid": 17240,
+        "workingSetBytes": 62603264,
         "measuredAfterMs": 750,
         "referenceFakes": true
       },
@@ -48,9 +48,9 @@
     {
       "id": "PERF-RECOVERY",
       "mode": "baseline",
-      "measuredAt": "2026-12-16T01:34:51.381Z",
+      "measuredAt": "2026-12-16T04:11:25.920Z",
       "values": {
-        "recoveryMs": 28,
+        "recoveryMs": 39,
         "runState": "running",
         "unresolved": 0
       },

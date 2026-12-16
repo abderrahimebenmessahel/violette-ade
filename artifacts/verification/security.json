@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T01:33:12.841Z",
+  "generatedAt": "2026-12-16T04:09:39.805Z",
   "profiles": [
     {
       "id": "runtime-production",
@@ -16,7 +16,7 @@
         "packages/review",
         "packages/skeleton-composition"
       ],
-      "filesScanned": 98,
+      "filesScanned": 100,
       "exclusions": [
         {
           "profile": "runtime-production",
@@ -241,11 +241,26 @@
       "roots": [
         "apps/ade"
       ],
-      "filesScanned": 47,
+      "filesScanned": 49,
       "exclusions": [
         {
           "profile": "shell-production",
+          "path": "apps/ade/dist-release-normal/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-release-normalb/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
           "path": "apps/ade/dist-release2",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-release2b/win-unpacked",
           "reason": "packaging output"
         },
         {
@@ -401,21 +416,21 @@
         {
           "profile": "shell-production",
           "file": "apps/ade/package.json",
-          "line": 58,
+          "line": 57,
           "rule": "native-addon-declaration",
           "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
         },
         {
           "profile": "shell-production",
           "file": "apps/ade/package.json",
-          "line": 81,
+          "line": 80,
           "rule": "native-addon-declaration",
           "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
         },
         {
           "profile": "shell-production",
           "file": "apps/ade/package.json",
-          "line": 83,
+          "line": 82,
           "rule": "native-addon-declaration",
           "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
         },
@@ -884,35 +899,21 @@
         {
           "profile": "shell-production",
           "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 669,
+          "line": 674,
           "rule": "e2e-harness",
           "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
         },
         {
           "profile": "shell-production",
           "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 670,
+          "line": 675,
           "rule": "e2e-harness",
           "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
         },
         {
           "profile": "shell-production",
           "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 672,
-          "rule": "e2e-harness",
-          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
-        },
-        {
-          "profile": "shell-production",
-          "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 673,
-          "rule": "e2e-harness",
-          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
-        },
-        {
-          "profile": "shell-production",
-          "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 676,
+          "line": 677,
           "rule": "e2e-harness",
           "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
         },
@@ -926,21 +927,35 @@
         {
           "profile": "shell-production",
           "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 717,
+          "line": 681,
           "rule": "e2e-harness",
           "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
         },
         {
           "profile": "shell-production",
           "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 832,
+          "line": 683,
           "rule": "e2e-harness",
           "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
         },
         {
           "profile": "shell-production",
           "file": "apps/ade/scripts/packaged-smoke.mjs",
-          "line": 849,
+          "line": 722,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 837,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 854,
           "rule": "e2e-harness",
           "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
         },
@@ -1155,7 +1170,7 @@
       "title": "Packaged artifact profile (resources, app.asar, bound to artifact hash)",
       "status": "PASS",
       "roots": [
-        "apps/ade/dist-release2/win-unpacked/resources"
+        "apps/ade/dist-release2b/win-unpacked/resources"
       ],
       "filesScanned": 12265,
       "exclusions": [],
@@ -1164,31 +1179,31 @@
       "artifact": {
         "id": "artifact",
         "status": "PASS",
-        "executable": "apps/ade/dist-release2/win-unpacked/Nova ADE.exe",
-        "executableSha256": "3265d4c2e02d9d78119738be385b0fab3d5b36a9379546f51830535536f96b95",
-        "resourcesRoot": "apps/ade/dist-release2/win-unpacked/resources",
+        "executable": "apps/ade/dist-release2b/win-unpacked/Nova ADE.exe",
+        "executableSha256": "5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887",
+        "resourcesRoot": "apps/ade/dist-release2b/win-unpacked/resources",
         "appAsar": {
-          "path": "apps/ade/dist-release2/win-unpacked/resources/app.asar",
-          "sha256": "56f9b297005b2e949c430b01e5a1c00452e99eba4ce3c977590528421e3cc0df",
-          "bytes": 156279292
+          "path": "apps/ade/dist-release2b/win-unpacked/resources/app.asar",
+          "sha256": "77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa",
+          "bytes": 156280762
         },
         "appAsarEntries": 12263,
         "variant": "e2e",
         "manifest": {
-          "path": "apps/ade/dist-release2/win-unpacked/resources/runtime/manifest.json",
-          "sha256": "f41a877ecff4687aef2e016e85098632e6c91fd0b19a727d85525e6827dfae61",
+          "path": "apps/ade/dist-release2b/win-unpacked/resources/runtime/manifest.json",
+          "sha256": "076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d65a881825bba2c648059f9",
           "bytes": 544
         },
         "runtimeFiles": {
           "sidecar": {
-            "path": "apps/ade/dist-release2/win-unpacked/resources/runtime/runtime-host/dist/bin/sidecar.js",
+            "path": "apps/ade/dist-release2b/win-unpacked/resources/runtime/runtime-host/dist/bin/sidecar.js",
             "sha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
             "bytes": 2640
           },
           "composition": {
-            "path": "apps/ade/dist-release2/win-unpacked/resources/runtime/skeleton-composition/dist/index.js",
-            "sha256": "fa7777f970fe72b4446787c1c1aa37cd2626ee28730061b4b10c063ab765fd98",
-            "bytes": 283483
+            "path": "apps/ade/dist-release2b/win-unpacked/resources/runtime/skeleton-composition/dist/index.js",
+            "sha256": "18b925b26d8c098999a2e408193933c4e4faec29d721a058173bded344aeae7e",
+            "bytes": 283967
           },
           "manifestMatches": true
         },
