@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
@@ -11,6 +10,7 @@ import {
 import type { ConformanceSystem, ConformanceTarget } from "@novaade/conformance";
 import { makeEntry } from "./manifest.js";
 import { PipeRpcClient } from "./pipe-client.js";
+import { runPowerShell } from "./powershell.js";
 import type { SkeletonComposition, VerificationEntry } from "./types.js";
 
 export interface PerformanceMeasurement {
@@ -363,17 +363,11 @@ export async function runPerformance(input: {
 function readProcessRssBytes(pid: number): number | null {
   try {
     if (process.platform === "win32") {
-      const result = spawnSync(
-        "powershell.exe",
-        [
-          "-NoProfile",
-          "-NonInteractive",
-          "-Command",
-          `(Get-Process -Id ${pid} -ErrorAction Stop).WorkingSet64`,
-        ],
-        { encoding: "utf8", shell: false, windowsHide: true, timeout: 15_000 },
+      const result = runPowerShell(
+        `(Get-Process -Id ${pid} -ErrorAction Stop).WorkingSet64`,
+        15_000,
       );
-      if (result.status !== 0) return null;
+      if (result === null || result.status !== 0) return null;
       const value = Number(String(result.stdout).trim());
       return Number.isFinite(value) && value > 0 ? value : null;
     }

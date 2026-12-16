@@ -207,8 +207,8 @@ async function scenarioLaunch(driver, executable) {
     record("sidecar argv", "NOT_RUN: process command line unavailable");
   } else {
     record("sidecar argv", argv);
-    const storageRoot = /--storage-root\s+"([^"]+)"/.exec(argv)?.[1] ?? "";
-    const sidecarProjectRoot = /--project-root\s+"([^"]+)"/.exec(argv)?.[1] ?? "";
+    const storageRoot = extractArgValue(argv, "storage-root");
+    const sidecarProjectRoot = extractArgValue(argv, "project-root");
     check("sidecar argv carries --composition", /--composition\s+\S+/.test(argv), argv);
     check("sidecar argv has no --provider", !/--provider\b/.test(argv), argv);
     check("sidecar argv has no --dir", !/--dir\b/.test(argv), argv);
@@ -850,6 +850,12 @@ function processCommandLine(pid) {
   if (result === null || result.status !== 0) return null;
   const line = String(result.stdout).trim();
   return line.length > 0 ? line : null;
+}
+
+/** Read a --flag value from an OS command line, quoted or unquoted. */
+function extractArgValue(commandLine, flag) {
+  const match = new RegExp(`--${flag}\\s+(?:"([^"]+)"|(\\S+))`).exec(commandLine);
+  return match?.[1] ?? match?.[2] ?? "";
 }
 
 /**

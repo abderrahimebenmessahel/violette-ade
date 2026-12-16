@@ -27,11 +27,12 @@
  * A packaged application that does not publish this surface makes every E2E
  * case FAIL with a clear A5 reason; it is never skipped.
  */
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { runPowerShell } from "./powershell.js";
 import type { SkeletonComposition } from "./types.js";
 
 export interface E2EEvent {
@@ -555,17 +556,11 @@ export async function waitFor<T>(
 /** Authenticode status of the packaged executable (unsigned is required). */
 export function signatureStatus(executable: string): string | null {
   if (process.platform !== "win32") return null;
-  const result = spawnSync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      `(Get-AuthenticodeSignature -LiteralPath ${JSON.stringify(executable)}).Status`,
-    ],
-    { encoding: "utf8", shell: false, windowsHide: true, timeout: 30_000 },
+  const result = runPowerShell(
+    `(Get-AuthenticodeSignature -LiteralPath ${JSON.stringify(executable)}).Status`,
+    30_000,
   );
-  if (result.status !== 0) return null;
+  if (result === null || result.status !== 0) return null;
   return String(result.stdout).trim();
 }
 
