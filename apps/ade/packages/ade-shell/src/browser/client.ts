@@ -20,6 +20,10 @@ import type {
   BackendInfo,
   CommandOutcome,
   ProjectInfo,
+  ProviderSettingsInput,
+  ProviderSettingsResult,
+  ProviderSettingsView,
+  ProviderTestResult,
   ReviewDocument,
   RuntimeConnectionInfo,
   ShellState,
@@ -422,6 +426,69 @@ export class AdeRuntimeClient implements AdeFrontendClient {
     }
   }
 
+  async getProviderSettings(): Promise<ProviderSettingsView> {
+    return this.service.getProviderSettings();
+  }
+
+  async saveProviderSettings(input: ProviderSettingsInput): Promise<ProviderSettingsResult> {
+    try {
+      const result = await this.service.saveProviderSettings(input);
+      if (result.settings.configured || result.ok) {
+        await this.resync();
+        await this.refreshShellState();
+      }
+      this.fireChange();
+      return result;
+    } catch (error) {
+      return {
+        ok: false,
+        settings: await this.getProviderSettings().catch(() => emptyProviderSettings()),
+        error: {
+          code: "INTERNAL_ERROR",
+          message: errorMessage(error),
+          retryable: false,
+        },
+      };
+    }
+  }
+
+  async deleteProviderSettings(): Promise<ProviderSettingsResult> {
+    try {
+      const result = await this.service.deleteProviderSettings();
+      await this.resync();
+      await this.refreshShellState();
+      this.fireChange();
+      return result;
+    } catch (error) {
+      return {
+        ok: false,
+        settings: await this.getProviderSettings().catch(() => emptyProviderSettings()),
+        error: {
+          code: "INTERNAL_ERROR",
+          message: errorMessage(error),
+          retryable: false,
+        },
+      };
+    }
+  }
+
+  async testProviderConnection(): Promise<ProviderTestResult> {
+    try {
+      return await this.service.testProviderConnection();
+    } catch (error) {
+      return {
+        ok: false,
+        status: null,
+        latencyMs: null,
+        error: {
+          code: "PROVIDER_FAILED",
+          message: errorMessage(error),
+          retryable: false,
+        },
+      };
+    }
+  }
+
   protected async resync(): Promise<void> {
     if (this.resyncPromise !== null) return this.resyncPromise;
     this.resyncPromise = this.ensureSubscribed(true).finally(() => {
@@ -547,6 +614,16 @@ function readQuery(name: string): string | null {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function emptyProviderSettings(): ProviderSettingsView {
+  return {
+    configured: false,
+    saved: false,
+    credentialStatus: "not-configured",
+    keychainAvailable: false,
+    provider: null,
+  };
 }
 
 function delay(ms: number): Promise<void> {

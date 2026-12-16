@@ -11,8 +11,18 @@
  * sidecar, race, replay, terminal, normal.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -53,6 +63,7 @@ async function main() {
           "replay",
           "terminal",
           "normal",
+          "normal-provider",
         ]
       : [scenarioArg];
 
@@ -62,6 +73,10 @@ async function main() {
     mkdirSync(dir, { recursive: true });
     if (scenario === "normal") {
       await runNormalBuildCheck(dir);
+      continue;
+    }
+    if (scenario === "normal-provider") {
+      await runNormalProviderCheck(dir);
       continue;
     }
     await runScenario(scenario, dir);
@@ -570,10 +585,15 @@ async function scenarioTerminal(driver) {
 }
 
 async function runNormalBuildCheck(dir) {
-  const normalExecutable =
-    process.env.NOVAADE_NORMAL_APP ?? path.join(appRoot, "dist-release-normal", "win-unpacked", "Nova ADE.exe");
-  if (!existsSync(normalExecutable)) {
-    record("normal build package", `NOT_RUN: no normal package at ${normalExecutable}`);
+  const normalExecutable = resolveNormalExecutable();
+  if (normalExecutable === null) {
+    record(
+      "normal build package",
+      `NOT_RUN: no normal package at ${
+        process.env.NOVAADE_NORMAL_APP ??
+        path.join(appRoot, "dist-release-normal", "win-unpacked", "Nova ADE.exe")
+      }`,
+    );
     return;
   }
   check("normal build ships no test runtime", findTestRuntime(normalExecutable) === null, String(findTestRuntime(normalExecutable)));
@@ -662,9 +682,445 @@ async function runNormalBuildCheck(dir) {
   }
 }
 
-// -------------------------------------------------------------------- driver
+function resolveNormalExecutable() {
+  const explicit = process.env.NOVAADE_NORMAL_APP;
+  if (explicit && existsSync(explicit)) return path.resolve(explicit);
+  const candidate = path.join(appRoot, "dist-release-normal", "win-unpacked", "Nova ADE.exe");
+  return existsSync(candidate) ? candidate : null;
+}
 
-async function launch(executable, userData, e2eRoot, e2e = true, deterministicProvider = false) {
+async function runNormalProviderCheck(dir) {
+  const normalExecutable = resolveNormalExecutable();
+  if (normalExecutable === null) {
+    record("normal provider package", "NOT_RUN: no normal package");
+    return;
+  }
+  const normalManifestPath = path.join(
+    path.dirname(normalExecutable),
+    "resources",
+    "runtime",
+    "manifest.json",
+  );
+  let normalVariant = null;
+  try {
+    normalVariant = JSON.parse(readFileSync(normalManifestPath, "utf8")).variant ?? null;
+  } catch {
+    normalVariant = null;
+  }
+  check("normal provider flow uses the production package variant", normalVariant === "production", String(normalVariant));
+
+  const apiKey = ["local", "mock", "key", randomUUID().replace(/-/g, "")].join("-");
+  const responseEcho = ["mock-response-body", randomUUID()].join("-");
+  const keychainDir = mkdtempSync(path.join(os.tmpdir(), "novaade-keychain-"));
+  const keychainFile = path.join(keychainDir, "keychain.json");
+  let totalRequests = 0;
+  let testRequests = 0;
+  let streamRequests = 0;
+  const authHeaders = [];
+  const server = createServer((req, res) => {
+    totalRequests += 1;
+    const header = req.headers.authorization;
+    authHeaders.push(typeof header === "string" ? header : "");
+    let raw = "";
+    req.setEncoding("utf8");
+    req.on("data", chunk => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      let body = null;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        body = null;
+      }
+      if (body && body.stream === false) {
+        testRequests += 1;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ choices: [{ message: { content: responseEcho } }] }));
+        return;
+      }
+      streamRequests += 1;
+      const turn = streamRequests;
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      const send = payload => {
+        res.write("data: " + JSON.stringify(payload) + "\n\n");
+      };
+      if (turn === 1) {
+        send({ choices: [{ index: 0, delta: { content: "Reading " } }] });
+        setTimeout(() => {
+          send({
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: "normal-read-1",
+                      function: {
+                        name: "read",
+                        arguments: JSON.stringify({ path: "review-target.txt" }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          });
+          send({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+          res.end();
+        }, 500);
+        return;
+      }
+      if (turn === 2) {
+        const baseContentHash = sha256(Buffer.from("alpha\nbeta\n", "utf8"));
+        send({ choices: [{ index: 0, delta: { content: "Updating " } }] });
+        setTimeout(() => {
+          send({
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: "normal-write-1",
+                      function: {
+                        name: "write",
+                        arguments: JSON.stringify({
+                          path: "review-target.txt",
+                          content: "alpha\nBETA\ngamma\n",
+                          baseContentHash,
+                        }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          });
+          send({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+          res.end();
+        }, 150);
+        return;
+      }
+      send({ choices: [{ index: 0, delta: { content: "Updated " } }] });
+      send({ choices: [{ index: 0, delta: { content: "the review " } }] });
+      send({ choices: [{ index: 0, delta: { content: "target." } }] });
+      send({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+      res.end();
+    });
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
+  const userData = path.join(dir, "user-data");
+  const e2eRoot = path.join(dir, "e2e-root");
+  const stateDir = path.join(userData, "novaade");
+  mkdirSync(e2eRoot, { recursive: true });
+  mkdirSync(stateDir, { recursive: true });
+  writeFileSync(
+    path.join(stateDir, "last-project.json"),
+    `${JSON.stringify({ root: e2eRoot, openedAt: new Date().toISOString() }, undefined, 2)}\n`,
+    "utf8",
+  );
+  writeFileSync(path.join(e2eRoot, "review-target.txt"), "alpha\nbeta\n", "utf8");
+  let driver = null;
+  try {
+    driver = await launch(normalExecutable, userData, e2eRoot, false, false, {
+      NOVAADE_TEST_HOOKS: "1",
+      NOVAADE_TEST_KEYCHAIN_FILE: keychainFile,
+    });
+    const page = driver.page;
+    const initialStatus = await waitFor(async () => {
+      const status = await page.textContent('[data-testid="provider-configured-state"]');
+      const composerDisabled = await page.evaluate(() => {
+        const composer = document.querySelector('[data-testid="composer"]');
+        return composer instanceof HTMLTextAreaElement ? composer.disabled : null;
+      });
+      return status !== null &&
+        !/Loading/i.test(status) &&
+        composerDisabled !== null
+        ? { status, composerDisabled }
+        : null;
+    }, 60_000);
+    check(
+      "normal app starts with no configured provider and no network request",
+      initialStatus !== null &&
+        /not configured/i.test(initialStatus.status) &&
+        initialStatus.composerDisabled === true &&
+        totalRequests === 0,
+      JSON.stringify(initialStatus),
+    );
+    const exposed = await page.evaluate(() => typeof globalThis.__novaadeE2E !== "undefined");
+    check("normal provider app exposes no E2E control surface", exposed === false);
+
+    await page.click('[data-testid="provider-settings-toggle"]');
+    await page.fill('[data-testid="provider-label-input"]', "Local mock provider");
+    await page.fill('[data-testid="provider-base-url-input"]', baseUrl);
+    await page.fill('[data-testid="provider-model-input"]', "mock-model");
+    await page.fill('[data-testid="provider-api-key-input"]', apiKey);
+    await page.check('[data-testid="provider-network-enabled"]');
+    await page.check('[data-testid="provider-allow-loopback-http"]');
+    await page.click('[data-testid="provider-save-button"]');
+    const cleared = await waitFor(async () => {
+      const value = await page.inputValue('[data-testid="provider-api-key-input"]');
+      return value === "" ? true : null;
+    }, 15_000);
+    check("sensitive API key field is cleared after submission", cleared === true);
+
+    const configured = await waitFor(async () => {
+      const status = await page.textContent('[data-testid="provider-configured-state"]');
+      const providerStatus = await page.textContent('[data-testid="provider-status"]');
+      const composerDisabled = await page.evaluate(() => {
+        const composer = document.querySelector('[data-testid="composer"]');
+        return composer instanceof HTMLTextAreaElement ? composer.disabled : null;
+      });
+      if (
+        status !== null &&
+        /^Configured:/i.test(status.trim()) &&
+        providerStatus !== null &&
+        providerStatus.includes("openai-compatible/mock-model") &&
+        composerDisabled === false
+      ) {
+        return { status, providerStatus };
+      }
+      return null;
+    }, 60_000);
+    check(
+      "normal app configures the provider through the settings UI",
+      configured !== null,
+      configured === null ? "provider did not become configured" : undefined,
+    );
+    check(
+      "saving settings made no network request",
+      totalRequests === 0,
+      `requests=${String(totalRequests)}`,
+    );
+    const configPath = path.join(stateDir, "provider-config.json");
+    check("provider metadata file exists", existsSync(configPath));
+    const configRaw = existsSync(configPath) ? readFileSync(configPath, "utf8") : "";
+    check(
+      "provider metadata file contains no secret",
+      configRaw.length > 0 && !configRaw.includes(apiKey) && !configRaw.includes("apiKey"),
+    );
+    const parsedConfig = configRaw.length > 0 ? JSON.parse(configRaw) : null;
+    check(
+      "provider metadata uses non-secret identifiers derived from configuration",
+      parsedConfig?.providerId === "openai-compatible" &&
+        /^provider-[a-f0-9]{32}$/.test(parsedConfig?.credentialHandle ?? "") &&
+        parsedConfig?.model === "mock-model" &&
+        parsedConfig?.baseUrl === baseUrl,
+    );
+
+    const sidecar = findSidecarProcess(runStamp);
+    if (sidecar === null) {
+      record("sidecar command line", "NOT_RUN: process command line unavailable");
+    } else {
+      check(
+        "sidecar argv passes explicit provider configuration with a SecretRef only",
+        /--provider\b/.test(sidecar.commandLine) &&
+          sidecar.commandLine.includes("secret-ref") &&
+          /provider-[a-f0-9]{32}/.test(sidecar.commandLine),
+        sidecar.commandLine,
+      );
+      check(
+        "sidecar argv contains no secret",
+        !sidecar.commandLine.includes(apiKey),
+        "secret value absent",
+      );
+    }
+    const backendLog = path.join(stateDir, "backend.log");
+    if (existsSync(backendLog)) {
+      const logText = readFileSync(backendLog, "utf8");
+      check("backend log contains no secret", !logText.includes(apiKey));
+      check("backend log records a ready runtime", /runtime-start status=ready/.test(logText));
+    }
+
+    await page.click('[data-testid="provider-test-button"]');
+    const testNotice = await waitFor(async () => {
+      const notice = await page.textContent('[data-testid="provider-settings-notice"]');
+      return notice !== null && /Connection OK/i.test(notice) ? notice : null;
+    }, 30_000);
+    check("explicit connection test succeeds", testNotice !== null);
+    check(
+      "explicit connection test made exactly one request",
+      testRequests === 1 && totalRequests === 1,
+      `test=${String(testRequests)} total=${String(totalRequests)}`,
+    );
+    check(
+      "explicit connection test used only the Authorization header for the secret",
+      authHeaders.length === 1 && authHeaders[0] === `Bearer ${apiKey}`,
+    );
+    const afterTestText = await page.evaluate(() => document.body.textContent ?? "");
+    check("provider response body is not surfaced in the UI", !afterTestText.includes(responseEcho));
+    check("provider secret is not present in the rendered UI", !afterTestText.includes(apiKey));
+    check(
+      "API key field remains empty after test connection",
+      (await page.inputValue('[data-testid="provider-api-key-input"]')) === "",
+    );
+
+    await page.fill(
+      '[data-testid="composer"]',
+      "Update review-target.txt from its current content",
+    );
+    await page.click('[data-testid="send-run"]');
+    let approvalTestId = null;
+    let streamingObserved = false;
+    const streamingTexts = new Set();
+    const approvalDeadline = Date.now() + 60_000;
+    while (Date.now() < approvalDeadline) {
+      const snapshot = await page.evaluate(() => {
+        const streaming = document.querySelector('[data-testid="streaming"]');
+        const approve = document.querySelector('button[data-testid^="approve-"]');
+        return {
+          stream: streaming?.textContent ?? null,
+          approveId:
+            approve instanceof HTMLButtonElement && !approve.disabled
+              ? approve.getAttribute("data-testid")
+              : null,
+        };
+      });
+      if (snapshot.stream) {
+        streamingObserved = true;
+        streamingTexts.add(snapshot.stream);
+      }
+      if (snapshot.approveId) {
+        approvalTestId = snapshot.approveId;
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    check("live provider streaming reached the normal UI", streamingObserved);
+    check("provider write proposal reached the rendered approval UI", approvalTestId !== null);
+    const beforeApprovalText = await page.evaluate(() => document.body.textContent ?? "");
+    check(
+      "read tool completed through the real sidecar before the write proposal",
+      /read review-target\.txt/i.test(beforeApprovalText),
+    );
+    check(
+      "approval pause made no mutation before the user decision",
+      readFileSync(path.join(e2eRoot, "review-target.txt"), "utf8") === "alpha\nbeta\n",
+    );
+    await page.click(`[data-testid="${approvalTestId}"]`);
+    const completed = await waitFor(async () => {
+      const result = await page.evaluate(() => ({
+        completed: document.querySelector('[data-testid="event-run-completed"]') !== null,
+        state: document.querySelector('[data-testid="run-state"]')?.textContent ?? null,
+        body: document.body.textContent ?? "",
+      }));
+      return result.completed ? result : null;
+    }, 60_000);
+    check(
+      "composer-driven provider loop completed through the actual sidecar",
+      completed !== null && completed.state === "completed",
+      completed === null ? "run.completed was not rendered" : undefined,
+    );
+    check(
+      "approved mutation was applied exactly once through the UI path",
+      readFileSync(path.join(e2eRoot, "review-target.txt"), "utf8") === "alpha\nBETA\ngamma\n",
+    );
+    const finalText = await page.evaluate(() => document.body.textContent ?? "");
+    check("assistant final message is visible after completion", finalText.includes("Updated the review target."));
+    check("provider secret is absent from the final rendered transcript", !finalText.includes(apiKey));
+
+    const reviewTestId = await page.evaluate(() => {
+      const button = document.querySelector('button[data-testid^="review-"]');
+      return button ? button.getAttribute("data-testid") : null;
+    });
+    check("review control is rendered for the applied mutation", reviewTestId !== null);
+    if (reviewTestId !== null) {
+      await page.click(`[data-testid="${reviewTestId}"]`);
+      const reviewOpened = await waitFor(async () => {
+        const opened = await page.evaluate(() =>
+          Boolean(
+            document.querySelector(
+              ".monaco-diff-editor, .monaco-editor.diff, .theia-editor-diff, .diff-editor",
+            ),
+          ),
+        );
+        return opened ? true : null;
+      }, 15_000);
+      check("review diff opened from the review control", reviewOpened === true);
+    }
+
+    const canonFiles = findFiles(stateDir, entry => entry.endsWith(".branch"));
+    const canonText = canonFiles.map(file => readFileSync(file, "utf8")).join("\n");
+    check("Canon records the completed provider run", /"type"\s*:\s*"run\.completed"/.test(canonText));
+    check("Canon records provider events", canonText.includes("provider.started"));
+    check("Canon contains no provider secret", !canonText.includes(apiKey));
+    const lifecycle = path.join(stateDir, "lifecycle.jsonl");
+    if (existsSync(lifecycle)) {
+      const lifecycleText = readFileSync(lifecycle, "utf8");
+      check("lifecycle log contains no secret", !lifecycleText.includes(apiKey));
+    }
+    if (existsSync(backendLog)) {
+      const logText = readFileSync(backendLog, "utf8");
+      check("backend log remains secret-free after the run", !logText.includes(apiKey));
+    }
+    check(
+      "API key field is empty before the evidence screenshot",
+      (await page.inputValue('[data-testid="provider-api-key-input"]')) === "",
+    );
+    const screenshotPath = path.join(dir, "normal-provider.png");
+    await driver.screenshot(screenshotPath);
+    if (existsSync(screenshotPath)) {
+      const bytes = readFileSync(screenshotPath);
+      check(
+        "evidence screenshot does not contain the literal secret",
+        !bytes.includes(Buffer.from(apiKey, "utf8")),
+      );
+    }
+  } finally {
+    if (driver !== null) await driver.close();
+    server.closeAllConnections?.();
+    await new Promise(resolve => server.close(resolve));
+    rmSync(keychainDir, { recursive: true, force: true });
+  }
+}
+
+function findSidecarProcess(marker) {
+  const script =
+    "$p = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*sidecar.js*' -and $_.CommandLine -like '*" +
+    marker +
+    "*' } | Select-Object -First 1; if ($p) { [pscustomobject]@{ pid = $p.ProcessId; commandLine = $p.CommandLine } | ConvertTo-Json -Compress }";
+  const result = runPowerShell(script);
+  if (result === null || result.status !== 0) return null;
+  const stdout = String(result.stdout).trim();
+  if (stdout.length === 0) return null;
+  try {
+    const parsed = JSON.parse(stdout);
+    if (typeof parsed.pid === "number" && typeof parsed.commandLine === "string") {
+      return { pid: parsed.pid, commandLine: parsed.commandLine };
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+function findFiles(root, predicate) {
+  const results = [];
+  if (!existsSync(root)) return results;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const absolute = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === "Cache" || entry.name === "Code Cache" || entry.name === "GPUCache") continue;
+      results.push(...findFiles(absolute, predicate));
+    } else if (entry.isFile() && predicate(absolute)) {
+      results.push(absolute);
+    }
+  }
+  return results;
+}
+
+async function launch(
+  executable,
+  userData,
+  e2eRoot,
+  e2e = true,
+  deterministicProvider = false,
+  extraEnv = {},
+) {
   const { _electron } = await import("playwright-core");
   const args = [`--user-data-dir=${userData}`];
   if (e2e) args.push(`--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1");
@@ -682,6 +1138,7 @@ async function launch(executable, userData, e2eRoot, e2e = true, deterministicPr
   } else {
     delete env.NOVAADE_E2E_PROVIDER;
   }
+  Object.assign(env, extraEnv);
   const application = await _electron.launch({ executablePath: executable, args, env });
   const page = await application.firstWindow();
   await page.waitForLoadState("domcontentloaded").catch(() => undefined);

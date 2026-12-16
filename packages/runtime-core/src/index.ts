@@ -51,7 +51,19 @@ export type { ScriptedToolCall, ScriptedTurn } from "./provider/scripted.ts";
 export {
   OpenAICompatibleProvider,
   createOpenAICompatibleProvider,
+  DEFAULT_PROVIDER_TIMEOUT_MS,
 } from "./provider/openai-compatible.ts";
+export {
+  classifyProviderHost,
+  isProviderEndpointBlockedReason,
+  validateProviderEndpoint,
+} from "./provider/endpoint-policy.ts";
+export type {
+  ProviderEndpointClassification,
+  ProviderEndpointFailureReason,
+  ProviderEndpointPolicyInput,
+  ProviderEndpointValidation,
+} from "./provider/endpoint-policy.ts";
 export type {
   FetchInitLike,
   FetchLike,

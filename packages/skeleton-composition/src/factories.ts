@@ -7,6 +7,7 @@ import {
   type CompileFactory,
   type CompositionFactories,
   type RuntimeComposition,
+  type SecretBoundary,
   type ToolGatewayFactory,
 } from "@novaade/runtime-host";
 import { CompositionAudit } from "./audit.ts";
@@ -119,6 +120,7 @@ export function buildRuntimeComposition(options: {
   reconcilePolicy?: "hash_if_decisive" | "always_ask";
   sizeWarningBytes?: number;
   retainFromSeq?: number;
+  secrets?: SecretBoundary | null;
 } = {}): { composition: RuntimeComposition; state: FactoryState; streams: StreamHub } {
   const state = createFactoryState(options);
   const hub = state.streams;
@@ -126,6 +128,7 @@ export function buildRuntimeComposition(options: {
     ...(options.retainFromSeq === undefined || options.retainFromSeq === 0
       ? {}
       : { transport: { retainFromSeq: options.retainFromSeq } }),
+    ...(options.secrets === undefined ? {} : { secrets: options.secrets }),
   });
   // Attach the ephemeral producer without changing the A3 open surface. A3's
   // runSidecarHost forwards frames when present and is a no-op otherwise.

@@ -56,6 +56,12 @@ export interface HostProviderConfiguration {
   config: ProviderConfig;
   /** Network egress is opt-in. An `http` provider is rejected unless true. */
   networkEnabled: boolean;
+  /** Explicit exception for an HTTP loopback development provider. */
+  allowLoopbackHttp?: boolean;
+  /** Explicit exception for private/local-network provider endpoints. */
+  allowPrivateNetwork?: boolean;
+  /** Bounds provider headers and stream lifetime in milliseconds. */
+  timeoutMs?: number;
 }
 
 /**

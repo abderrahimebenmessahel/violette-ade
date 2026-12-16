@@ -21,12 +21,17 @@ import type {
   E2eInfo,
   E2eRuntimeInfo,
   ProjectInfo,
+  ProviderSettingsInput,
+  ProviderSettingsResult,
+  ProviderSettingsView,
+  ProviderTestResult,
   ReviewDocument,
   ShellState,
 } from "../common/rpc";
 import type { EventType, NovaError, StreamFrame } from "../common/contracts";
 import type { TaskSnapshot } from "../common/view-model";
 import { ProjectStore } from "./project-store";
+import { ProviderSettingsService } from "./provider/provider-service";
 import { AdeRuntimeHost, emptyConnection } from "./runtime/host";
 import {
   ReviewService,
@@ -46,6 +51,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
   readonly backendBootId = randomUUID();
   readonly startedAt = Date.now();
   readonly projectStore: ProjectStore;
+  readonly providerSettings: ProviderSettingsService;
   protected readonly sessions = new Set<ConnectionSession>();
   protected readonly reviewService: ReviewService;
   protected e2e: E2eControl | null = null;
@@ -60,6 +66,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
 
   constructor() {
     this.projectStore = new ProjectStore();
+    this.providerSettings = new ProviderSettingsService();
     const project = this.projectStore.restoreLast();
     this.e2e = E2eControl.create({
       project: () => this.project,
@@ -451,6 +458,76 @@ export class AdeBackendServer implements BackendApplicationContribution {
     });
   }
 
+  async getProviderSettings(): Promise<ProviderSettingsView> {
+    return this.providerSettings.getSettings();
+  }
+
+  async saveProviderSettings(input: ProviderSettingsInput): Promise<ProviderSettingsResult> {
+    return this.serialize(async () => {
+      const active = this.host?.snapshot().currentRun ?? null;
+      if (
+        active !== null &&
+        (active.phase === "running" ||
+          active.phase === "blocked" ||
+          active.phase === "cancelling")
+      ) {
+        return {
+          ok: false,
+          settings: await this.providerSettings.getSettings(),
+          error: {
+            code: "RUN_ALREADY_ACTIVE",
+            message: "Provider settings cannot change while a run is active.",
+            retryable: false,
+          },
+        };
+      }
+      const result = await this.providerSettings.saveSettings(input);
+      if (result.ok) {
+        const project = this.projectStore.project;
+        if (project !== undefined && project !== null) {
+          await this.stopHostUnlocked();
+          await this.startHostUnlocked(project);
+        }
+        this.notifyStateChanged();
+      }
+      return result;
+    });
+  }
+
+  async deleteProviderSettings(): Promise<ProviderSettingsResult> {
+    return this.serialize(async () => {
+      const active = this.host?.snapshot().currentRun ?? null;
+      if (
+        active !== null &&
+        (active.phase === "running" ||
+          active.phase === "blocked" ||
+          active.phase === "cancelling")
+      ) {
+        return {
+          ok: false,
+          settings: await this.providerSettings.getSettings(),
+          error: {
+            code: "RUN_ALREADY_ACTIVE",
+            message: "Provider settings cannot change while a run is active.",
+            retryable: false,
+          },
+        };
+      }
+      const result = await this.providerSettings.deleteSettings();
+      const project = this.projectStore.project;
+      if (result.ok && project !== undefined && project !== null) {
+        await this.stopHostUnlocked();
+        await this.startHostUnlocked(project);
+      }
+      this.notifyStateChanged();
+      return result;
+    });
+  }
+
+  async testProviderConnection(): Promise<ProviderTestResult> {
+    return this.providerSettings.testConnection();
+  }
+
   async getTestInfo(): Promise<Record<string, unknown>> {
     if (process.env.NOVAADE_TEST_HOOKS !== "1") {
       throw {
@@ -487,7 +564,8 @@ export class AdeBackendServer implements BackendApplicationContribution {
   protected async startHostUnlocked(project: ProjectInfo): Promise<void> {
     if (this.hostStarting !== null) await this.hostStarting.catch(() => undefined);
     if (this.host !== null) await this.stopHostUnlocked();
-    const provider = this.e2e?.providerConfig() ?? null;
+    const provider =
+      this.e2e?.providerConfig() ?? (await this.providerSettings.getRuntimeProviderConfig());
     const host = new AdeRuntimeHost({ project, provider });
     this.host = host;
     host.addListener({
@@ -725,6 +803,22 @@ class ConnectionSession implements AdeConnectionSession {
 
   restartRuntime(): Promise<ShellState> {
     return this.server.restartRuntime();
+  }
+
+  getProviderSettings(): Promise<ProviderSettingsView> {
+    return this.server.getProviderSettings();
+  }
+
+  saveProviderSettings(input: ProviderSettingsInput): Promise<ProviderSettingsResult> {
+    return this.server.saveProviderSettings(input);
+  }
+
+  deleteProviderSettings(): Promise<ProviderSettingsResult> {
+    return this.server.deleteProviderSettings();
+  }
+
+  testProviderConnection(): Promise<ProviderTestResult> {
+    return this.server.testProviderConnection();
   }
 
   getTestInfo(): Promise<Record<string, unknown>> {

@@ -32,6 +32,52 @@ export interface RuntimeProviderInfo {
   transport: "fake" | "http" | null;
 }
 
+export interface ProviderSettingsMetadata {
+  label: string;
+  providerId: "openai-compatible";
+  baseUrl: string;
+  model: string;
+  networkEnabled: boolean;
+  allowLoopbackHttp: boolean;
+  allowPrivateNetwork: boolean;
+}
+
+export type ProviderCredentialStatus =
+  | "configured"
+  | "not-configured"
+  | "keychain-unavailable";
+
+/** Non-secret provider view. It never includes a credential value or handle. */
+export interface ProviderSettingsView {
+  configured: boolean;
+  saved: boolean;
+  credentialStatus: ProviderCredentialStatus;
+  keychainAvailable: boolean;
+  provider: ProviderSettingsMetadata | null;
+}
+
+export interface ProviderSettingsInput {
+  label: string;
+  baseUrl: string;
+  model: string;
+  /** Secret entered once by the renderer; never echoed back or persisted here. */
+  apiKey: string | null;
+  networkEnabled: boolean;
+  allowLoopbackHttp: boolean;
+  allowPrivateNetwork: boolean;
+}
+
+export type ProviderSettingsResult =
+  | { ok: true; settings: ProviderSettingsView }
+  | { ok: false; settings: ProviderSettingsView; error: NovaError };
+
+export interface ProviderTestResult {
+  ok: boolean;
+  status: number | null;
+  latencyMs: number | null;
+  error: NovaError | null;
+}
+
 export interface RuntimeConnectionInfo {
   status: "not-started" | "starting" | "ready" | "restarting" | "failed" | "stopped";
   /** Packaged A3 sidecar resource (`<resources>/runtime/runtime-host/...`). */
@@ -167,6 +213,14 @@ export interface AdeBackendService {
   getReview(toolCallId: string): Promise<ReviewDocument>;
   getBackendInfo(): Promise<BackendInfo>;
   restartRuntime(): Promise<ShellState>;
+  /** Non-secret provider configuration state; no network request is made. */
+  getProviderSettings(): Promise<ProviderSettingsView>;
+  /** Persist non-secret provider metadata and store the API key in the keychain. */
+  saveProviderSettings(input: ProviderSettingsInput): Promise<ProviderSettingsResult>;
+  /** Delete the stored provider credential and metadata. */
+  deleteProviderSettings(): Promise<ProviderSettingsResult>;
+  /** Explicit user-triggered minimal provider request; never returns a body. */
+  testProviderConnection(): Promise<ProviderTestResult>;
   /** E2E-only: whether the test control surface may be installed. */
   getE2eInfo(): Promise<E2eInfo>;
   /** E2E-only: composed-runtime projection (pids, Canon path, events). */

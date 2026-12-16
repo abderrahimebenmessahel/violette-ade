@@ -82,6 +82,7 @@ function providerFor(
       baseUrl: `http://127.0.0.1:${port}/v1`,
       credential: { kind: "secret-ref", handle: "test-key" },
       networkEnabled: true,
+      allowLoopbackHttp: true,
       maxOutputBytes: 1024 * 1024,
       ...overrides,
     },

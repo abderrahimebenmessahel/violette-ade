@@ -23,5 +23,5 @@
     "forceConsistentCasingInFileNames": true,
     "useUnknownInCatchVariables": true
   },
-  "include": ["src/common", "src/node/runtime", "src/node/review-service.ts", "test"]
+  "include": ["src/common", "src/node/runtime", "src/node/provider", "src/node/review-service.ts", "test"]
 }

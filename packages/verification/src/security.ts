@@ -117,6 +117,7 @@ const SOURCE_EXTENSIONS = new Set([
 const BUILD_DIRECTORIES = new Map<string, string>([
   ["node_modules", "dependency tree; not project source"],
   ["dist", "generated build output"],
+  ["dist-e2e", "generated E2E build output"],
   ["lib", "generated build output"],
   ["lib-test", "generated test output"],
   ["build", "generated build output"],
@@ -408,6 +409,8 @@ function runtimeProductionProfile(input: {
     // local compiler/bundler and are never packaged. They are still scanned and
     // each process launch is recorded as a classified allowance.
     const isBuildScript = /(?:^|\/)(?:build\.mjs|scripts\/[^/]+\.mjs)$/.test(rel);
+    const isKeytarSecretBoundary =
+      rel === "packages/skeleton-composition/src/secret-boundary.ts";
     for (const hit of scanLines(file, RUNTIME_RULES)) {
       if (isDeclarationComment(hit.text)) {
         allowances.push({
@@ -416,6 +419,17 @@ function runtimeProductionProfile(input: {
           line: hit.line,
           rule: "declaration-comment",
           detail: "comment declares the prohibited mechanism absent; comments never execute",
+        });
+        continue;
+      }
+      if (isKeytarSecretBoundary && hit.kind === "native-addon-marker") {
+        allowances.push({
+          profile: "runtime-production",
+          file: rel,
+          line: hit.line,
+          rule: "os-keychain-boundary",
+          detail:
+            "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch",
         });
         continue;
       }
@@ -498,6 +512,8 @@ function shellProductionProfile(input: {
     const isAppManifest = rel === "apps/ade/package.json";
     const isElectronMain = rel.startsWith("apps/ade/packages/ade-shell/src/electron-main/");
     const isBuildTooling = rel.startsWith("apps/ade/scripts/");
+    const isProviderCredentialService =
+      rel === "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts";
     // Theia regenerates these bundler configs on every build; they are build
     // tooling, not packaged application runtime (`files` excludes them).
     const isGeneratedTheiaBuildConfig =
@@ -546,6 +562,13 @@ function shellProductionProfile(input: {
                 "absolute-only explicit sidecar override; no default endpoint and no bundled fallback",
             };
           case "native-addon-marker":
+            if (isProviderCredentialService) {
+              return {
+                rule: "os-keychain-credential-service",
+                detail:
+                  "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer",
+              };
+            }
             if (
               isElectronBuilder ||
               isPrepareNative ||
@@ -1231,8 +1254,8 @@ export function runStaticSecurityChecks(input: {
       requirement:
         "A6 objective 5 — real-provider smoke only with explicit credentials; otherwise NOT_RUN",
       reason: requested
-        ? "NOVAADE_REAL_PROVIDER_SMOKE=1 is set, but no real provider adapter is exported by the composition module; the request was not executed and is NOT_RUN, never PASS"
-        : "no externally supplied real-provider credentials/adapter; deterministic local mock only",
+        ? "LIVE_PROVIDER_SMOKE=NOT_RUN — NOVAADE_REAL_PROVIDER_SMOKE=1 was requested, but no deliberately supplied external-provider credentials/adapter were provided; the request was not executed and is NOT_RUN, never PASS"
+        : "LIVE_PROVIDER_SMOKE=NOT_RUN — no external-provider credentials were supplied; deterministic local mock provider only",
       blocking: false,
       evidence: [],
     }),

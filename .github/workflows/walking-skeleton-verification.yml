@@ -113,6 +113,24 @@ jobs:
           npm run test:unit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Runtime provider and policy tests
+        shell: pwsh
+        run: |
+          npm run -w @novaade/runtime-core test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sidecar secret-boundary and composition tests
+        shell: pwsh
+        run: |
+          npm run -w @novaade/skeleton-composition test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Runtime host configuration tests
+        shell: pwsh
+        run: |
+          npm run -w @novaade/runtime-host test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       # Corrected real integration suite: real A3 sidecar over stdio, the
       # paced-subscriber INT-14, restart/fencing/backpressure, crash/recovery.
       # Fails on any real FAIL; a NOT_RUN carries a stated reason.

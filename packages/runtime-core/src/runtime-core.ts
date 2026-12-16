@@ -925,6 +925,9 @@ export class RuntimeCore {
         networkEnabled: true,
         maxOutputBytes: config.maxOutputBytes,
         temperature: 0,
+        allowLoopbackHttp: configured.allowLoopbackHttp === true,
+        allowPrivateNetwork: configured.allowPrivateNetwork === true,
+        ...(configured.timeoutMs === undefined ? {} : { timeoutMs: configured.timeoutMs }),
       };
       return createOpenAICompatibleProvider(httpOptions, { secrets: this.options.secrets });
     }

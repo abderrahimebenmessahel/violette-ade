@@ -246,8 +246,8 @@ export async function* decodeOpenAIStream(
       throw new ProviderAbortError();
     }
     if (typeof error === "object" && error !== null && "code" in error) throw error;
-    throw novaError("PROVIDER_FAILED", "provider stream failed", {
-      details: { reason: "stream_error" },
+    throw novaError("PROVIDER_FAILED", "provider stream disconnected", {
+      details: { reason: "stream_disconnected" },
     });
   }
 
