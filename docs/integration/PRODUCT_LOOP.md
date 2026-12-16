@@ -8,8 +8,8 @@
 - **Contract freeze:** `contracts-v2.0.0` (`1185dda`), pack erratum `2.0.1`
 - **Wire contract:** `2.0.0`; RPC `2.0`; Canon `2.0.0` — **unchanged**
 - **No new command/event types, no schema edit, no RPC version change**
-- **Production CI gate commit:** `TO_BE_FILLED_SOURCE_COMMIT`
-- **Clean evidence run:** `TO_BE_FILLED_VERIFY_RUN`
+- **Production CI gate commit:** `b3f43a103fa2f472ec1c653b4984eb982668b032`
+- **Clean evidence run:** `8301f16b-676f-4be4-ae26-a7890c43bef8`
 
 This document is about the **product path**. The runtime and shell were already
 individually verified, but the sidecar could not run a provider turn or finish a
@@ -254,15 +254,26 @@ package, or any in-process model-loop marker. Normal package evidence:
 |---|---|
 | Executable SHA-256 | `2ecdd985e62e829a5535ad5ce02fa400fd6247bdd2dcb10fbf190d7421449ef6` |
 | `app.asar` SHA-256 | `bad5a0d4822051aedff221e03b95f77f0e7407e08c739df0b0043920113c7a5b` |
-| Manifest SHA-256 | `06ae64faea3599db5d3b0f7be50dcf73a251b03f48fbdd8c0f3a184a5babe725` |
+| Manifest SHA-256 | `7992bce1be1c46ce357f7fa17efc9009f7108a74c13a6b39d103a7ec2495c9ae` |
 | Variant | `production` |
 | Sidecar SHA-256 | `3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7` |
-| Composition SHA-256 | `2dedc70f1bab2a30ba92298e5e258b2ffc7d120e2d0b6ba733466bbda243f870` |
+| Composition SHA-256 | `cfff4564cea26f4d407cf590b5075f4ee760184dd83c764c3f21666cab1cbdcb` |
 
 The normal package directory is removed after this check so A6 discovery sees
 exactly one packaged executable (the designated E2E package). The final clean
-run's `SEC-PROFILE:artifact` entry records the E2E package executable/app.asar
-hashes and the E2E manifest binding in `artifacts/verification/security.json`.
+run's `SEC-PROFILE:artifact` entry records the E2E package:
+
+| Item | Value |
+|---|---|
+| Executable SHA-256 | `3265d4c2e02d9d78119738be385b0fab3d5b36a9379546f51830535536f96b95` |
+| `app.asar` SHA-256 | `56f9b297005b2e949c430b01e5a1c00452e99eba4ce3c977590528421e3cc0df` |
+| Manifest SHA-256 | `f41a877ecff4687aef2e016e85098632e6c91fd0b19a727d85525e6827dfae61` |
+| Variant | `e2e` |
+| Sidecar SHA-256 | `3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7` |
+| Composition SHA-256 | `fa7777f970fe72b4446787c1c1aa37cd2626ee28730061b4b10c063ab765fd98` |
+
+Both the normal and E2E artifact profiles pass with 12,263 inspected `app.asar`
+entries and the manifest hash-bound to the actual staged runtime files.
 
 Security scans are the three explicit profiles from Verification Hardening:
 runtime production (nine packages), shell production (`apps/ade`), and the
@@ -284,7 +295,7 @@ path in shell source or a test-runtime artefact in a package is a hard finding.
 | Real integration INT-01..INT-16 | **16/16** |
 | Corrected INT-14 (paced real subscriber, BACKPRESSURE/resync) | PASS |
 | Baseline integration | 15 PASS + INT-14 NOT_APPLICABLE (reference has no bounded queue) |
-| Runtime-core unit/conformance | 24 tests PASS |
+| Runtime-core unit/conformance | 25 tests PASS |
 | Runtime-host unit + process e2e | 35 pass, 1 Electron-env skip, 0 fail |
 | Client SDK | 9/9 |
 | Skeleton composition tests | 14 pass, 1 Electron-env skip, 0 fail |
@@ -318,11 +329,11 @@ None.
 
 ## 12. Production CI gate
 
-- **Source/tests/package inputs under test:** `TO_BE_FILLED_SOURCE_COMMIT`
-- **Clean full-matrix evidence:** run `TO_BE_FILLED_VERIFY_RUN`
+- **Source/tests/package inputs under test:** `b3f43a103fa2f472ec1c653b4984eb982668b032`
+- **Clean full-matrix evidence:** run `8301f16b-676f-4be4-ae26-a7890c43bef8`
 - **Evidence files:** `artifacts/verification/manifest.json`,
   `artifacts/verification/security.json`,
-  `apps/ade/evidence/shell-integration-2026-12-16T00-21-13-983Z.json`,
+  `apps/ade/evidence/shell-integration-2026-12-16T01-40-06-780Z.json`,
   `apps/ade/evidence/normal-build-check.json`
 
 The standard-toolchain packaged CI job remains an external, gated run; this

@@ -1,0 +1,37 @@
+{
+  "kind": "normal-build-provider-not-configured",
+  "recordedAt": "2026-12-16T01:40:06.780Z",
+  "toolchain": {
+    "node": "22.24.0"
+  },
+  "build": "npm run build:prod (committed E2E_BUILD = false; normal composition staged)",
+  "package": {
+    "executable": "apps/ade/dist-release-normal/win-unpacked/Nova ADE.exe",
+    "executableSha256": "2ecdd985e62e829a5535ad5ce02fa400fd6247bdd2dcb10fbf190d7421449ef6",
+    "executableBytes": 249978368,
+    "appAsar": "apps/ade/dist-release-normal/win-unpacked/resources/app.asar",
+    "appAsarSha256": "bad5a0d4822051aedff221e03b95f77f0e7407e08c739df0b0043920113c7a5b",
+    "appAsarBytes": 156265859,
+    "runtimeManifest": "apps/ade/dist-release-normal/win-unpacked/resources/runtime/manifest.json",
+    "runtimeManifestSha256": "7992bce1be1c46ce357f7fa17efc9009f7108a74c13a6b39d103a7ec2495c9ae",
+    "variant": "production",
+    "stagedSidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+    "stagedCompositionSha256": "cfff4564cea26f4d407cf590b5075f4ee760184dd83c764c3f21666cab1cbdcb"
+  },
+  "checks": {
+    "windowE2eSurfaceAbsent": true,
+    "composerDisabled": true,
+    "sendDisabled": true,
+    "providerStatus": "provider: not configured",
+    "notice": "Provider not configured. The composer is disabled because this runtime has no model provider, so a run could never produce a response.",
+    "realRuntimeStarted": true,
+    "sidecarArgvHasNoProvider": true,
+    "testRuntimeAbsent": true,
+    "appAsarHasNoE2eMarker": true,
+    "appAsarHasNoInProcessModelLoop": true,
+    "compositionHasNoDeterministicProvider": true,
+    "manifestHashesMatchStagedRuntime": true
+  },
+  "packagedSmokeEvidence": "apps/ade/evidence/shell-integration-2026-12-16T01-40-06-780Z.json",
+  "note": "The normal package directory is removed after this check so A6 packaged discovery sees exactly one executable (the designated E2E package). The normal app.asar has no E2E control module at all: E2E modules are build-time templates and the normal source compiles stubs only. The committed source commit under test is b3f43a103fa2f472ec1c653b4984eb982668b032."
+}
