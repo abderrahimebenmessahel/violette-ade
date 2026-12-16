@@ -223,10 +223,10 @@ jobs:
           npm --prefix apps/ade run prepare:native
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Production Electron build and unsigned package
+      - name: Designated E2E Electron build and unsigned package
         shell: pwsh
         run: |
-          npm --prefix apps/ade run build:electron:prod
+          npm --prefix apps/ade run build:e2e
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm --prefix apps/ade run package:win
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -246,12 +246,19 @@ jobs:
             exit 1
           }
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLower()
+          $resources = Join-Path (Split-Path $exe.FullName) 'resources'
+          $asar = Join-Path $resources 'app.asar'
+          $manifest = Join-Path $resources 'runtime\manifest.json'
+          $asarHash = if (Test-Path $asar) { (Get-FileHash -Algorithm SHA256 -LiteralPath $asar).Hash.ToLower() } else { $null }
+          $manifestHash = if (Test-Path $manifest) { (Get-FileHash -Algorithm SHA256 -LiteralPath $manifest).Hash.ToLower() } else { $null }
           $record = [ordered]@{
             commit = $env:GITHUB_SHA
             runId = $env:GITHUB_RUN_ID
             runAttempt = $env:GITHUB_RUN_ATTEMPT
             executable = $exe.FullName
             executableSha256 = $hash
+            appAsarSha256 = $asarHash
+            runtimeManifestSha256 = $manifestHash
             signed = $false
             builtFromSource = $true
             prebuiltFallback = $false
