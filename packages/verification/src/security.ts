@@ -46,6 +46,93 @@ export interface SecurityAllowance {
   detail: string;
 }
 
+export interface SecurityAutomationSurface {
+  /** The normal-build read-only automation adapter marker is present. */
+  readOnlyAdapterMarker: boolean;
+  /** The E2E-only automation control marker is present. */
+  e2eControlMarker: boolean;
+  /** The E2E-only fault-control method name is present. */
+  e2eFaultMethodMarker: boolean;
+}
+
+export const AUTOMATION_READ_ONLY_MARKER = "novaade-automation-adapter-readonly";
+export const AUTOMATION_E2E_MARKER = "__novaadeAutomationE2E";
+export const AUTOMATION_CONTROL_METHOD_MARKER = "armNamedFault";
+/** Literal method/fault names that exist only in the E2E control template. */
+export const AUTOMATION_E2E_ONLY_MARKERS = [
+  AUTOMATION_CONTROL_METHOD_MARKER,
+  "restartBackend",
+  "restartSidecar",
+  "sidecar.crash",
+] as const;
+
+/**
+ * Inspect the automation markers in an app.asar payload. A normal production
+ * artifact must carry the read-only automation adapter and must never carry
+ * the E2E control surface or control method names; the designated E2E artifact
+ * must carry both the shared read-only adapter and the E2E control marker.
+ */
+export function inspectAutomationArtifactMarkers(
+  asarBytes: Buffer,
+  variant: "production" | "e2e" | null,
+  file: string,
+): { surface: SecurityAutomationSurface; findings: SecurityFinding[] } {
+  const surface: SecurityAutomationSurface = {
+    readOnlyAdapterMarker: asarBytes.includes(Buffer.from(AUTOMATION_READ_ONLY_MARKER, "utf8")),
+    e2eControlMarker: asarBytes.includes(Buffer.from(AUTOMATION_E2E_MARKER, "utf8")),
+    e2eFaultMethodMarker: asarBytes.includes(
+      Buffer.from(AUTOMATION_CONTROL_METHOD_MARKER, "utf8"),
+    ),
+  };
+  const findings: SecurityFinding[] = [];
+  if (variant === "production") {
+    if (!surface.readOnlyAdapterMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-readonly-surface-missing",
+      });
+    }
+    if (surface.e2eControlMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-e2e-surface-in-normal-package",
+      });
+    }
+    for (const marker of AUTOMATION_E2E_ONLY_MARKERS) {
+      if (asarBytes.includes(Buffer.from(marker, "utf8"))) {
+        findings.push({
+          profile: "artifact",
+          file,
+          line: 0,
+          kind: "automation-control-method-in-normal-package",
+        });
+      }
+    }
+  } else if (variant === "e2e") {
+    if (!surface.readOnlyAdapterMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-readonly-surface-missing",
+      });
+    }
+    if (!surface.e2eControlMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-e2e-surface-missing",
+      });
+    }
+  }
+  return { surface, findings };
+}
+
 export interface SecurityArtifactScan {
   id: "artifact";
   status: "PASS" | "FAIL" | "NOT_RUN";
@@ -56,6 +143,7 @@ export interface SecurityArtifactScan {
   appAsarEntries: number | null;
   /** Manifest variant: production (normal build) or e2e (designated E2E build). */
   variant: "production" | "e2e" | null;
+  automationSurface: SecurityAutomationSurface | null;
   manifest: { path: string; sha256: string; bytes: number } | null;
   runtimeFiles: {
     sidecar: { path: string; sha256: string; bytes: number } | null;
@@ -117,6 +205,7 @@ const SOURCE_EXTENSIONS = new Set([
 const BUILD_DIRECTORIES = new Map<string, string>([
   ["node_modules", "dependency tree; not project source"],
   ["dist", "generated build output"],
+  ["dist-e2e", "generated E2E build output"],
   ["lib", "generated build output"],
   ["lib-test", "generated test output"],
   ["build", "generated build output"],
@@ -408,6 +497,8 @@ function runtimeProductionProfile(input: {
     // local compiler/bundler and are never packaged. They are still scanned and
     // each process launch is recorded as a classified allowance.
     const isBuildScript = /(?:^|\/)(?:build\.mjs|scripts\/[^/]+\.mjs)$/.test(rel);
+    const isKeytarSecretBoundary =
+      rel === "packages/skeleton-composition/src/secret-boundary.ts";
     for (const hit of scanLines(file, RUNTIME_RULES)) {
       if (isDeclarationComment(hit.text)) {
         allowances.push({
@@ -416,6 +507,17 @@ function runtimeProductionProfile(input: {
           line: hit.line,
           rule: "declaration-comment",
           detail: "comment declares the prohibited mechanism absent; comments never execute",
+        });
+        continue;
+      }
+      if (isKeytarSecretBoundary && hit.kind === "native-addon-marker") {
+        allowances.push({
+          profile: "runtime-production",
+          file: rel,
+          line: hit.line,
+          rule: "os-keychain-boundary",
+          detail:
+            "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch",
         });
         continue;
       }
@@ -498,6 +600,8 @@ function shellProductionProfile(input: {
     const isAppManifest = rel === "apps/ade/package.json";
     const isElectronMain = rel.startsWith("apps/ade/packages/ade-shell/src/electron-main/");
     const isBuildTooling = rel.startsWith("apps/ade/scripts/");
+    const isProviderCredentialService =
+      rel === "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts";
     // Theia regenerates these bundler configs on every build; they are build
     // tooling, not packaged application runtime (`files` excludes them).
     const isGeneratedTheiaBuildConfig =
@@ -546,6 +650,13 @@ function shellProductionProfile(input: {
                 "absolute-only explicit sidecar override; no default endpoint and no bundled fallback",
             };
           case "native-addon-marker":
+            if (isProviderCredentialService) {
+              return {
+                rule: "os-keychain-credential-service",
+                detail:
+                  "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer",
+              };
+            }
             if (
               isElectronBuilder ||
               isPrepareNative ||
@@ -765,6 +876,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     appAsar: null,
     appAsarEntries: null,
     variant: null,
+    automationSurface: null,
     manifest: null,
     runtimeFiles: null,
     productionRuntimeResource: false,
@@ -939,6 +1051,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
   const asarPath = path.join(resources, "app.asar");
   let appAsar: SecurityArtifactScan["appAsar"] = null;
   let appAsarEntries: number | null = null;
+  let automationSurface: SecurityAutomationSurface | null = null;
   let asarReason: string | null = null;
   if (existsSync(asarPath)) {
     const bytes = statSync(asarPath).size;
@@ -989,6 +1102,13 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
         });
       }
     }
+    const automation = inspectAutomationArtifactMarkers(
+      asarBytes,
+      variant,
+      appAsar.path,
+    );
+    automationSurface = automation.surface;
+    findings.push(...automation.findings);
   }
 
   let status: SecurityArtifactScan["status"];
@@ -1013,6 +1133,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     appAsar,
     appAsarEntries,
     variant,
+    automationSurface,
     manifest: manifestScan,
     runtimeFiles: {
       sidecar: sidecarScan,
@@ -1231,8 +1352,8 @@ export function runStaticSecurityChecks(input: {
       requirement:
         "A6 objective 5 — real-provider smoke only with explicit credentials; otherwise NOT_RUN",
       reason: requested
-        ? "NOVAADE_REAL_PROVIDER_SMOKE=1 is set, but no real provider adapter is exported by the composition module; the request was not executed and is NOT_RUN, never PASS"
-        : "no externally supplied real-provider credentials/adapter; deterministic local mock only",
+        ? "LIVE_PROVIDER_SMOKE=NOT_RUN — NOVAADE_REAL_PROVIDER_SMOKE=1 was requested, but no deliberately supplied external-provider credentials/adapter were provided; the request was not executed and is NOT_RUN, never PASS"
+        : "LIVE_PROVIDER_SMOKE=NOT_RUN — no external-provider credentials were supplied; deterministic local mock provider only",
       blocking: false,
       evidence: [],
     }),

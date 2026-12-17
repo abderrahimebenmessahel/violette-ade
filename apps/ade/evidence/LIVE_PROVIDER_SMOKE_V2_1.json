@@ -1,0 +1,189 @@
+{
+  "status": "PASS",
+  "timestamp": "2026-12-17T17:10:01Z",
+  "ciTestedCommit": "7fd29c3132bb43a6ab64d9c521207ed69027a1c2",
+  "normalExecutableSha256": "81c697c0ec518d72dbc496e1be42bde6a9df6dbdffc1920bd951a81d77a1eccf",
+  "providerLabel": "tokenrouterr",
+  "providerModel": "deepseek/deepseek-v4.1-flash-1214-free",
+  "runIds": {
+    "primary": "0ac0bac6-ca36-41a6-b50f-d32f9598546f",
+    "second": "9cdec777-82cb-4b95-9269-037acc8b1207"
+  },
+  "eventTypeCounts": {
+    "primary": {
+      "run.started": 1,
+      "user.message": 1,
+      "command.received": 5,
+      "command.completed": 6,
+      "provider.started": 3,
+      "provider.message_completed": 3,
+      "tool.proposed": 2,
+      "tool.approval_requested": 1,
+      "tool.approved": 2,
+      "tool.started": 2,
+      "tool.finished": 2,
+      "tool.result_projected": 2,
+      "run.completed": 1,
+      "provider.failed": 0,
+      "run.failed": 0
+    },
+    "second": {
+      "run.started": 1,
+      "user.message": 1,
+      "command.received": 6,
+      "command.completed": 7,
+      "provider.started": 2,
+      "provider.message_completed": 2,
+      "tool.proposed": 2,
+      "tool.approval_requested": 2,
+      "tool.approved": 2,
+      "tool.started": 2,
+      "tool.finished": 2,
+      "tool.result_projected": 2,
+      "run.completed": 1,
+      "provider.failed": 0,
+      "run.failed": 0
+    }
+  },
+  "streamObserved": true,
+  "readObserved": true,
+  "approvalObserved": true,
+  "batchObserved": true,
+  "executeCounts": {
+    "primary": {
+      "read": 1,
+      "write": 1,
+      "writeUserApproved": 1,
+      "totalToolExecuteCommands": 2
+    },
+    "second": {
+      "smokeA": 1,
+      "smokeB": 1,
+      "totalToolExecuteCommands": 2
+    }
+  },
+  "runCompletedCounts": {
+    "primary": 1,
+    "second": 1
+  },
+  "finalResponsesMatched": {
+    "primary": true,
+    "second": true
+  },
+  "fileHashes": {
+    "smoke-input.txt": {
+      "sha256": "73514aa8184df16032df52aedf53486ae489e1ec17f29c82c29dd614b5594fbe",
+      "bytes": 15
+    },
+    "smoke-output.txt": {
+      "sha256": "bfe92cd5372dd869a3b4fae1f6dd928401891baa360f3045f74e4fbbc5576849",
+      "bytes": 24,
+      "expectedBytes": 24,
+      "trailingLf": true
+    },
+    "smoke-a.txt": {
+      "sha256": "70e057bd7903d6ac880febd7ca8e53fbce3cc6808bb40927b4e1285f5102b8e8",
+      "bytes": 7,
+      "expectedBytes": 7,
+      "trailingLf": false
+    },
+    "smoke-b.txt": {
+      "sha256": "6f2d7611d6b9f8ce5c042b2af8b180d90119a6c3bad7b7fcf8a5c1917324f18a",
+      "bytes": 6,
+      "expectedBytes": 6,
+      "trailingLf": false
+    }
+  },
+  "specDefect": true,
+  "specDefectCode": "SCENARIO2_EXPECTATION_NOT_DERIVED_FROM_PROMPT",
+  "specDefectLink": "docs/integration/SMOKE_PROTOCOL.md",
+  "specDefectDetails": {
+    "originalScenario2ExpectedBytes": {
+      "smoke-a.txt": 8,
+      "smoke-b.txt": 7
+    },
+    "correctedPromptDerivedExpectedBytes": {
+      "smoke-a.txt": 7,
+      "smoke-b.txt": 6
+    },
+    "promptBytes": 220,
+    "promptSha256": "b500739f34a289f13e76d00cd0730ed9e33e09d6380acce5d9a4658ab5ccd1d7",
+    "durableUserMessageTextHash": "b500739f34a289f13e76d00cd0730ed9e33e09d6380acce5d9a4658ab5ccd1d7",
+    "productResultAccepted": true,
+    "mutationRetried": false,
+    "originalV2Status": "FAIL",
+    "originalV2FailureCode": "SCENARIO2_TRAILING_LF_MISMATCH"
+  },
+  "orderedSeqSummary": [
+    { "seq": 35, "type": "run.started" },
+    { "seq": 41, "type": "tool.proposed", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728", "providerToolCallId": "call_a69646464a8e40c7aa508855", "origin": "provider" },
+    { "seq": 42, "type": "tool.approval_requested", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728" },
+    { "seq": 45, "type": "tool.approved", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728" },
+    { "seq": 48, "type": "tool.started", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728" },
+    { "seq": 49, "type": "tool.finished", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728" },
+    { "seq": 50, "type": "command.completed", "commandType": "command.tool.execute", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728" },
+    { "seq": 51, "type": "tool.result_projected", "tool": "A", "toolCallId": "cd7d6c0e-0a3c-4239-9e2d-6a874d0dd728" },
+    { "seq": 53, "type": "tool.proposed", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f", "providerToolCallId": "call_503f884c6c154b278b57d1fb", "origin": "provider" },
+    { "seq": 54, "type": "tool.approval_requested", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f" },
+    { "seq": 57, "type": "tool.approved", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f" },
+    { "seq": 60, "type": "tool.started", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f" },
+    { "seq": 61, "type": "tool.finished", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f" },
+    { "seq": 62, "type": "command.completed", "commandType": "command.tool.execute", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f" },
+    { "seq": 63, "type": "tool.result_projected", "tool": "B", "toolCallId": "0b5889b1-9fed-417e-a33a-571eab68485f" },
+    { "seq": 65, "type": "provider.message_completed" },
+    { "seq": 66, "type": "run.completed" }
+  ],
+  "distinctProviderToolCallIds": {
+    "A": "call_a69646464a8e40c7aa508855",
+    "B": "call_503f884c6c154b278b57d1fb",
+    "distinct": true,
+    "bothOriginProvider": true
+  },
+  "proposalBAfterExecuteACompleted": true,
+  "executeACompletedSeq": 50,
+  "proposalBSeq": 53,
+  "secondRunCompletedCount": 1,
+  "restartReplayPassed": true,
+  "restartObservations": {
+    "preRestartHeadSeq": 66,
+    "postRestartHeadSeq": 67,
+    "preRestartEventCount": 67,
+    "postRestartEventCount": 68,
+    "preRestartRowSetSha256": "f9ae35ea4c9e63857301aeb3d7389877a388818d4e11930eb1459f9f73f1978b",
+    "postSeqsContiguous": true,
+    "duplicateSeqCount": 0,
+    "gapCount": 0,
+    "preRestartRowsUnchanged": true,
+    "newEvents": [
+      {
+        "seq": 67,
+        "eventId": "262cb77c-452d-4370-8054-f469d5afe59c",
+        "type": "runtime.restarted",
+        "runId": null
+      }
+    ],
+    "noNewRunStarted": true,
+    "postRunCount": 2,
+    "run1Phase": "completed",
+    "run2Phase": "completed",
+    "providerConfiguredAfterRestart": true,
+    "apiKeyFieldPresent": true,
+    "apiKeyFieldType": "password",
+    "apiKeyFieldEmpty": true,
+    "secretVisibleInRenderer": false,
+    "readOnlyAutomationStatusTaskRunEventsAnswered": true,
+    "projectFilesUnchanged": true,
+    "errors": 0
+  },
+  "secretScanPassed": true,
+  "automationProfile": "read-only",
+  "controlMethodInvoked": false,
+  "notRun": [
+    "Mutation retry or corrective rewrite of smoke-a.txt / smoke-b.txt — NOT_RUN (prohibited).",
+    "Model switch — NOT_RUN (prohibited).",
+    "External-provider verification beyond this live smoke — NOT_CLAIMED.",
+    "Signing, installer, auto-update, or public release — NOT_RUN / NOT_CLAIMED.",
+    "E2E package/build flags, automation control methods, computer-use-driven command injection, and keychain/API-key/capability-token access — NOT_USED (prohibited by protocol).",
+    "Power-loss or directory-sync durability — NOT_CLAIMED (product reports directorySync unsupported_platform)."
+  ]
+}

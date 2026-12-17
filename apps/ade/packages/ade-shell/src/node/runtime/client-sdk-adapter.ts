@@ -47,6 +47,9 @@ export interface RuntimeProviderConfig {
   credential?: { kind: "secret-ref"; handle: string };
   maxOutputBytes?: number;
   networkEnabled?: boolean;
+  allowLoopbackHttp?: boolean;
+  allowPrivateNetwork?: boolean;
+  timeoutMs?: number;
 }
 
 export interface RuntimeInitializeResult {

@@ -1,6 +1,7 @@
 import { novaError } from "@novaade/contracts";
-import type { RuntimeComposition, RuntimeHostConfig } from "@novaade/runtime-host";
+import type { RuntimeComposition, RuntimeHostConfig, SecretBoundary } from "@novaade/runtime-host";
 import { buildRuntimeComposition } from "./factories.ts";
+import { createRuntimeSecretBoundary } from "./secret-boundary.ts";
 import { assertProductionStorage } from "./paths.ts";
 
 declare const __NOVAADE_E2E_PROVIDER__: boolean;
@@ -51,5 +52,9 @@ export function createRuntimeComposition(config: RuntimeHostConfig): RuntimeComp
       );
     }
   }
-  return buildRuntimeComposition().composition;
+  const secrets: SecretBoundary | null =
+    config.provider !== null && config.provider.config.transport === "http"
+      ? createRuntimeSecretBoundary()
+      : null;
+  return buildRuntimeComposition({ secrets }).composition;
 }

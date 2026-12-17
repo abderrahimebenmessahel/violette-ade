@@ -37,6 +37,7 @@ const e2eFiles = [
   "browser/e2e-control.ts",
   "browser/e2e-contribution.ts",
   "node/e2e/control.ts",
+  "node/automation/e2e-control.ts",
 ];
 const originals = new Map();
 for (const relative of e2eFiles) {

@@ -215,6 +215,9 @@ function providerValue(
     "credential",
     "maxOutputBytes",
     "networkEnabled",
+    "allowLoopbackHttp",
+    "allowPrivateNetwork",
+    "timeoutMs",
   ]);
   for (const key of Object.keys(record)) {
     if (!allowed.has(key)) {
@@ -233,6 +236,24 @@ function providerValue(
   const networkEnabled = record["networkEnabled"];
   if (networkEnabled !== undefined && typeof networkEnabled !== "boolean") {
     throw invalidParams("provider.networkEnabled must be a boolean");
+  }
+  const allowLoopbackHttp = record["allowLoopbackHttp"];
+  if (allowLoopbackHttp !== undefined && typeof allowLoopbackHttp !== "boolean") {
+    throw invalidParams("provider.allowLoopbackHttp must be a boolean");
+  }
+  const allowPrivateNetwork = record["allowPrivateNetwork"];
+  if (allowPrivateNetwork !== undefined && typeof allowPrivateNetwork !== "boolean") {
+    throw invalidParams("provider.allowPrivateNetwork must be a boolean");
+  }
+  const timeoutMs = record["timeoutMs"];
+  if (
+    timeoutMs !== undefined &&
+    (typeof timeoutMs !== "number" ||
+      !Number.isSafeInteger(timeoutMs) ||
+      timeoutMs < 1 ||
+      timeoutMs > 10 * 60_000)
+  ) {
+    throw invalidParams("provider.timeoutMs must be an integer in [1, 600000]");
   }
   const maxOutputBytes = record["maxOutputBytes"];
   if (
@@ -293,6 +314,9 @@ function providerValue(
 
   return {
     networkEnabled: networkEnabled === true,
+    ...(allowLoopbackHttp === true ? { allowLoopbackHttp: true } : {}),
+    ...(allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {}),
+    ...(typeof timeoutMs === "number" ? { timeoutMs } : {}),
     config: {
       providerId,
       model,

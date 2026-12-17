@@ -50,6 +50,12 @@ export interface HostProviderConfiguration {
    * turned this on and supplied a credential boundary.
    */
   networkEnabled: boolean;
+  /** Explicit exception for an HTTP loopback development provider. */
+  allowLoopbackHttp?: boolean;
+  /** Explicit exception for private/local-network provider endpoints. */
+  allowPrivateNetwork?: boolean;
+  /** Bounds provider headers and stream lifetime in milliseconds. */
+  timeoutMs?: number;
 }
 
 /** Additive initialize diagnostic: whether this runtime has a provider. */

@@ -367,6 +367,10 @@ export class HarnessSystem {
     return this.core.streamFrames();
   }
 
+  providerBatchDiagnostics() {
+    return this.core.providerBatchDiagnostics();
+  }
+
   toolState(toolCallId: string): ToolState | null {
     return this.core.toolState(toolCallId);
   }

@@ -2,7 +2,11 @@ import * as React from "react";
 import { inject, injectable } from "inversify";
 import { ReactWidget } from "@theia/core/lib/browser/widgets/react-widget";
 import type { EventEnvelope } from "../common/contracts";
-import type { CommandOutcome, ReviewDocument } from "../common/rpc";
+import type {
+  CommandOutcome,
+  ProviderSettingsView,
+  ReviewDocument,
+} from "../common/rpc";
 import type {  ApprovalView,
   RunView,
   TaskSnapshot,
@@ -330,6 +334,329 @@ const ToolStatus: React.FC<{
   );
 };
 
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  background: colors.background,
+  color: colors.foreground,
+  border: `1px solid ${colors.border}`,
+  borderRadius: 3,
+  padding: "4px 6px",
+  fontSize: 11,
+  fontFamily: uiFont,
+};
+
+const checkboxRowStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 5,
+  fontSize: 11,
+  color: colors.foreground,
+  marginTop: 3,
+};
+
+const ProviderSettingsPanel: React.FC<{ client: AdeRuntimeClient }> = ({ client }) => {
+  const [open, setOpen] = React.useState(false);
+  const [settings, setSettings] = React.useState<ProviderSettingsView | null>(null);
+  const [label, setLabel] = React.useState("");
+  const [baseUrl, setBaseUrl] = React.useState("");
+  const [model, setModel] = React.useState("");
+  const [apiKey, setApiKey] = React.useState("");
+  const [networkEnabled, setNetworkEnabled] = React.useState(false);
+  const [allowLoopbackHttp, setAllowLoopbackHttp] = React.useState(false);
+  const [allowPrivateNetwork, setAllowPrivateNetwork] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
+
+  const hydrate = React.useCallback((view: ProviderSettingsView): void => {
+    setSettings(view);
+    if (view.provider !== null) {
+      setLabel(view.provider.label);
+      setBaseUrl(view.provider.baseUrl);
+      setModel(view.provider.model);
+      setNetworkEnabled(view.provider.networkEnabled);
+      setAllowLoopbackHttp(view.provider.allowLoopbackHttp);
+      setAllowPrivateNetwork(view.provider.allowPrivateNetwork);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    let alive = true;
+    client
+      .getProviderSettings()
+      .then(view => {
+        if (alive) hydrate(view);
+      })
+      .catch(errorValue => {
+        if (alive) setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [client, hydrate]);
+
+  const save = (): void => {
+    if (busy) return;
+    const submittedKey = apiKey;
+    // Clear the sensitive field immediately after submission; it is never
+    // stored in component history, localStorage, or any renderer persistence.
+    setApiKey("");
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    void (async () => {
+      try {
+        const result = await client.saveProviderSettings({
+          label,
+          baseUrl,
+          model,
+          apiKey: submittedKey.length > 0 ? submittedKey : null,
+          networkEnabled,
+          allowLoopbackHttp,
+          allowPrivateNetwork,
+        });
+        hydrate(result.settings);
+        if (!result.ok) {
+          setError(`${result.error.code}: ${result.error.message}`);
+        } else {
+          setNotice(
+            result.settings.configured
+              ? "Provider settings saved and credential stored in the OS keychain."
+              : "Provider settings saved (network access is disabled).",
+          );
+        }
+      } catch (errorValue) {
+        setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+      } finally {
+        setApiKey("");
+        setBusy(false);
+      }
+    })();
+  };
+
+  const remove = (): void => {
+    if (busy) return;
+    setApiKey("");
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    void (async () => {
+      try {
+        const result = await client.deleteProviderSettings();
+        hydrate(result.settings);
+        if (!result.ok) {
+          setError(`${result.error.code}: ${result.error.message}`);
+        } else {
+          setLabel("");
+          setBaseUrl("");
+          setModel("");
+          setNetworkEnabled(false);
+          setAllowLoopbackHttp(false);
+          setAllowPrivateNetwork(false);
+          setNotice("Provider settings and keychain credential deleted.");
+        }
+      } catch (errorValue) {
+        setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+      } finally {
+        setApiKey("");
+        setBusy(false);
+      }
+    })();
+  };
+
+  const test = (): void => {
+    if (busy) return;
+    setApiKey("");
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    void (async () => {
+      try {
+        const result = await client.testProviderConnection();
+        if (result.ok) {
+          setNotice(
+            `Connection OK (HTTP ${result.status ?? "?"}` +
+              `${result.latencyMs === null ? "" : `, ${result.latencyMs} ms`}).`,
+          );
+        } else {
+          setError(
+            `${result.error?.code ?? "PROVIDER_FAILED"}: ` +
+              `${result.error?.message ?? "connection test failed"}`,
+          );
+        }
+      } catch (errorValue) {
+        setError(errorValue instanceof Error ? errorValue.message : String(errorValue));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+
+  const statusText =
+    settings === null
+      ? "Loading provider configuration…"
+      : settings.configured && settings.provider !== null
+        ? `Configured: ${settings.provider.label} — ${settings.provider.baseUrl} / ${settings.provider.model}`
+        : settings.saved && settings.provider !== null && !settings.provider.networkEnabled
+          ? `Saved (network disabled): ${settings.provider.label} — ${settings.provider.model}`
+          : settings.credentialStatus === "keychain-unavailable"
+            ? "Provider not configured (OS keychain unavailable)"
+            : "Provider not configured";
+
+  return (
+    <div
+      data-testid="provider-settings"
+      style={{
+        margin: "4px 10px 0",
+        border: `1px solid ${colors.border}`,
+        borderRadius: 3,
+        fontSize: 11,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 6px" }}>
+        <button
+          data-testid="provider-settings-toggle"
+          onClick={() => setOpen(value => !value)}
+          style={{
+            background: "transparent",
+            border: "none",
+            color: colors.foreground,
+            cursor: "pointer",
+            fontSize: 11,
+            padding: 0,
+          }}
+        >
+          {open ? "▾" : "▸"} Provider settings
+        </button>
+        <span data-testid="provider-configured-state" style={{ color: colors.muted, flex: 1 }}>
+          {statusText}
+        </span>
+      </div>
+      {open ? (
+        <div style={{ padding: "2px 6px 7px", borderTop: `1px solid ${colors.border}` }}>
+          <div style={{ marginTop: 5 }}>
+            <label>Provider label</label>
+            <input
+              data-testid="provider-label-input"
+              value={label}
+              onChange={event => setLabel(event.target.value)}
+              placeholder="My provider"
+              autoComplete="off"
+              style={inputStyle}
+            />
+          </div>
+          <div style={{ marginTop: 5 }}>
+            <label>OpenAI-compatible base URL</label>
+            <input
+              data-testid="provider-base-url-input"
+              value={baseUrl}
+              onChange={event => setBaseUrl(event.target.value)}
+              placeholder="https://<provider-host>/v1"
+              autoComplete="off"
+              spellCheck={false}
+              style={inputStyle}
+            />
+          </div>
+          <div style={{ marginTop: 5 }}>
+            <label>Model</label>
+            <input
+              data-testid="provider-model-input"
+              value={model}
+              onChange={event => setModel(event.target.value)}
+              placeholder="model-name"
+              autoComplete="off"
+              style={inputStyle}
+            />
+          </div>
+          <div style={{ marginTop: 5 }}>
+            <label>API key</label>
+            <input
+              data-testid="provider-api-key-input"
+              type="password"
+              value={apiKey}
+              onChange={event => setApiKey(event.target.value)}
+              placeholder={
+                settings?.credentialStatus === "configured"
+                  ? "Stored in OS keychain (leave blank to keep)"
+                  : "Stored only in the OS keychain"
+              }
+              autoComplete="off"
+              spellCheck={false}
+              style={inputStyle}
+            />
+          </div>
+          <label style={checkboxRowStyle}>
+            <input
+              data-testid="provider-network-enabled"
+              type="checkbox"
+              checked={networkEnabled}
+              onChange={event => setNetworkEnabled(event.target.checked)}
+            />
+            Enable network access for this provider
+          </label>
+          <label style={checkboxRowStyle}>
+            <input
+              data-testid="provider-allow-loopback-http"
+              type="checkbox"
+              checked={allowLoopbackHttp}
+              onChange={event => setAllowLoopbackHttp(event.target.checked)}
+            />
+            Allow loopback development provider (explicit; also allows http:// loopback)
+          </label>
+          <label style={checkboxRowStyle}>
+            <input
+              data-testid="provider-allow-private-network"
+              type="checkbox"
+              checked={allowPrivateNetwork}
+              onChange={event => setAllowPrivateNetwork(event.target.checked)}
+            />
+            Allow private-network endpoints (explicit exception)
+          </label>
+          <div style={{ fontSize: 10, color: colors.muted, marginTop: 5 }}>
+            HTTPS is required by default. HTTP is allowed only for an explicitly enabled loopback
+            development provider. Link-local and cloud-metadata endpoints are always blocked.
+            Credentials are read from the OS keychain only inside the sidecar; they are never sent
+            to the renderer, stored in project files or preferences, or forwarded across redirects.
+          </div>
+          <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 4 }}>
+            <Button
+              label={busy ? "Working…" : "Save provider"}
+              primary
+              disabled={busy}
+              testId="provider-save-button"
+              onClick={save}
+            />
+            <Button
+              label="Test connection"
+              disabled={busy || settings?.saved !== true}
+              testId="provider-test-button"
+              onClick={test}
+            />
+            <Button
+              label="Delete provider"
+              danger
+              disabled={busy || settings?.saved !== true}
+              testId="provider-delete-button"
+              onClick={remove}
+            />
+          </div>
+          {notice ? (
+            <div data-testid="provider-settings-notice" style={{ color: colors.success, marginTop: 5 }}>
+              {notice}
+            </div>
+          ) : null}
+          {error ? (
+            <div data-testid="provider-settings-error" style={{ color: colors.danger, marginTop: 5 }}>
+              {error}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 interface ShellProps {
   client: AdeRuntimeClient;
   onOpenProject: () => Promise<void>;
@@ -506,6 +833,8 @@ const Shell: React.FC<ShellProps> = ({
           ) : null}
         </div>
       </div>
+
+      <ProviderSettingsPanel client={client} />
 
       {error ? (
         <div

@@ -1,0 +1,182 @@
+{
+  "kind": "offline-packaged-normal-provider",
+  "generatedAt": "2026-12-16T15:57:54.685Z",
+  "liveProviderSmoke": "NOT_RUN",
+  "note": "Offline deterministic local mock provider only; no external provider credentials were supplied or used. This records the local packaged-run evidence; CI produces the authoritative workflow artifacts.",
+  "fullPackagedSmoke": {
+    "scenarios": [
+      "launch",
+      "loop",
+      "loop-cancel",
+      "approval",
+      "sequential",
+      "cancel",
+      "stale",
+      "restart",
+      "sidecar",
+      "race",
+      "replay",
+      "terminal",
+      "normal",
+      "normal-provider"
+    ],
+    "totals": {
+      "checks": 172,
+      "passed": 172,
+      "failed": 0
+    }
+  },
+  "normalProviderScenario": {
+    "totals": {
+      "checks": 36,
+      "passed": 36,
+      "failed": 0
+    },
+    "checks": [
+      {
+        "name": "normal provider flow uses the production package variant",
+        "ok": true
+      },
+      {
+        "name": "normal app starts with no configured provider and no network request",
+        "ok": true
+      },
+      {
+        "name": "normal provider app exposes no E2E control surface",
+        "ok": true
+      },
+      {
+        "name": "sensitive API key field is cleared after submission",
+        "ok": true
+      },
+      {
+        "name": "normal app configures the provider through the settings UI",
+        "ok": true
+      },
+      {
+        "name": "saving settings made no network request",
+        "ok": true
+      },
+      {
+        "name": "provider metadata file exists",
+        "ok": true
+      },
+      {
+        "name": "provider metadata file contains no secret",
+        "ok": true
+      },
+      {
+        "name": "provider metadata uses non-secret identifiers derived from configuration",
+        "ok": true
+      },
+      {
+        "name": "sidecar argv passes explicit provider configuration with a SecretRef only",
+        "ok": true
+      },
+      {
+        "name": "sidecar argv contains no secret",
+        "ok": true
+      },
+      {
+        "name": "backend log contains no secret",
+        "ok": true
+      },
+      {
+        "name": "backend log records a ready runtime",
+        "ok": true
+      },
+      {
+        "name": "explicit connection test succeeds",
+        "ok": true
+      },
+      {
+        "name": "explicit connection test made exactly one request",
+        "ok": true
+      },
+      {
+        "name": "explicit connection test used only the Authorization header for the secret",
+        "ok": true
+      },
+      {
+        "name": "provider response body is not surfaced in the UI",
+        "ok": true
+      },
+      {
+        "name": "provider secret is not present in the rendered UI",
+        "ok": true
+      },
+      {
+        "name": "API key field remains empty after test connection",
+        "ok": true
+      },
+      {
+        "name": "live provider streaming reached the normal UI",
+        "ok": true
+      },
+      {
+        "name": "provider write proposal reached the rendered approval UI",
+        "ok": true
+      },
+      {
+        "name": "read tool completed through the real sidecar before the write proposal",
+        "ok": true
+      },
+      {
+        "name": "approval pause made no mutation before the user decision",
+        "ok": true
+      },
+      {
+        "name": "composer-driven provider loop completed through the actual sidecar",
+        "ok": true
+      },
+      {
+        "name": "approved mutation was applied exactly once through the UI path",
+        "ok": true
+      },
+      {
+        "name": "assistant final message is visible after completion",
+        "ok": true
+      },
+      {
+        "name": "provider secret is absent from the final rendered transcript",
+        "ok": true
+      },
+      {
+        "name": "review control is rendered for the applied mutation",
+        "ok": true
+      },
+      {
+        "name": "review diff opened from the review control",
+        "ok": true
+      },
+      {
+        "name": "Canon records the completed provider run",
+        "ok": true
+      },
+      {
+        "name": "Canon records provider events",
+        "ok": true
+      },
+      {
+        "name": "Canon contains no provider secret",
+        "ok": true
+      },
+      {
+        "name": "lifecycle log contains no secret",
+        "ok": true
+      },
+      {
+        "name": "backend log remains secret-free after the run",
+        "ok": true
+      },
+      {
+        "name": "API key field is empty before the evidence screenshot",
+        "ok": true
+      },
+      {
+        "name": "evidence screenshot does not contain the literal secret",
+        "ok": true
+      }
+    ]
+  }
+}

@@ -46,3 +46,25 @@ The package on this host was built with real Electron-45 native addons from the
 accepted desktop gate's build cache because this host has no Visual Studio/SDK.
 See `../README.md`, `docs/integration/SHELL_INTEGRATION.md` (historical), and
 `docs/integration/PRODUCT_LOOP.md`.
+
+## Real-provider offline evidence
+
+`real-provider-offline.json` records the offline packaged normal-app provider
+flow (`normal-provider` scenario, 36/36 checks, with the full local packaged
+smoke regression run at 172/172 checks across all 14 scenarios).
+`real-provider-ci.json` records the pinned-toolchain standard native CI run
+`49851491943` (commit `d57280e`), including workspace conformance/integration,
+security profiles, packaged scan, 9/9 packaged E2E, 172/172 packaged smoke
+checks, and normal/E2E package hashes. The scenario
+configures an explicit OpenAI-compatible loopback mock provider through the
+normal settings UI, stores the credential through the test-only keychain
+adapter (a temporary file outside the repository, removed after the run),
+verifies no network request on load/save, tests the connection explicitly,
+and runs the real composer → sidecar → provider/tool loop to a reviewed,
+completed mutation. It also checks that the secret never appears in argv,
+Canon, logs, rendered UI, metadata, or the evidence screenshot.
+
+The production code path uses the OS keychain via keytar; the test-only
+keychain adapter is selected only by the packaged test harness. The live
+external-provider smoke remains `LIVE_PROVIDER_SMOKE=NOT_RUN` (no external
+credentials supplied) — see `docs/integration/REAL_PROVIDER.md`.

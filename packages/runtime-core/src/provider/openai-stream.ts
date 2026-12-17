@@ -6,6 +6,7 @@ import {
   type ProviderFrame,
 } from "@novaade/contracts";
 import { SseDecoder } from "./sse.ts";
+import { MAX_PROVIDER_BATCH_TOOL_CALLS } from "./batch.ts";
 
 interface WireToolCall {
   index: number;
@@ -115,60 +116,121 @@ function consumeEvent(state: StreamState, data: string): void {
       }
     }
     state.toolCalls.set(index, existing);
+    if (state.toolCalls.size > MAX_PROVIDER_BATCH_TOOL_CALLS) {
+      // Bound the batch as soon as it exceeds the cap; do not keep collecting
+      // unbounded provider tool-call fragments.
+      state.error = novaError(
+        "PROVIDER_FAILED",
+        "provider tool-call batch exceeded the maximum call count",
+        {
+          details: {
+            reason: "batch_too_large",
+            maxCalls: MAX_PROVIDER_BATCH_TOOL_CALLS,
+            observedCalls: state.toolCalls.size,
+          },
+        },
+      );
+      break;
+    }
   }
 }
 
-function terminalFrame(state: StreamState): ProviderFrame | null {
-  if (state.toolCalls.size > 1) {
-    return {
-      type: "error",
-      error: novaError("PROVIDER_FAILED", "more than one tool call in one turn is unsupported", {
-        details: { reason: "multiple_tool_calls" },
-      }),
-    };
+function terminalFrames(state: StreamState): ProviderFrame[] {
+  const calls = [...state.toolCalls.values()].sort((left, right) => left.index - right.index);
+  if (calls.length > MAX_PROVIDER_BATCH_TOOL_CALLS) {
+    return [
+      {
+        type: "error",
+        error: novaError(
+          "PROVIDER_FAILED",
+          "provider tool-call batch exceeded the maximum call count",
+          {
+            details: {
+              reason: "batch_too_large",
+              maxCalls: MAX_PROVIDER_BATCH_TOOL_CALLS,
+              observedCalls: calls.length,
+            },
+          },
+        ),
+      },
+    ];
   }
-  const call = state.toolCalls.values().next().value as WireToolCall | undefined;
-  if (call !== undefined) {
-    if (call.id === null || call.id.length === 0) {
-      return {
-        type: "error",
-        error: novaError("PROVIDER_FAILED", "provider returned a tool call without an id", {
-          details: { reason: "missing_tool_call_id" },
-        }),
-      };
+  if (calls.length === 0) {
+    if (state.finishReason === "tool_calls" || state.finishReason === "function_call") {
+      return [
+        {
+          type: "error",
+          error: novaError("PROVIDER_FAILED", "provider finished a tool turn without a tool call", {
+            details: { reason: "missing_tool_call" },
+          }),
+        },
+      ];
     }
+    return [{ type: "completed", message: state.accumulated, frameCount: state.frameCount }];
+  }
+
+  const seenIds = new Set<string>();
+  const frames: ProviderFrame[] = [];
+  for (const call of calls) {
+    if (call.id === null || call.id.length === 0) {
+      return [
+        {
+          type: "error",
+          error: novaError("PROVIDER_FAILED", "provider returned a tool call without an id", {
+            details: { reason: "missing_tool_call_id", callIndex: call.index },
+          }),
+        },
+      ];
+    }
+    if (seenIds.has(call.id)) {
+      return [
+        {
+          type: "error",
+          error: novaError("PROVIDER_FAILED", "provider returned duplicate tool call ids", {
+            details: { reason: "duplicate_provider_tool_call_id", callIndex: call.index },
+          }),
+        },
+      ];
+    }
+    seenIds.add(call.id);
     if (call.name === null || call.name.length === 0) {
-      return {
-        type: "error",
-        error: novaError("PROVIDER_FAILED", "provider returned a tool call without a name", {
-          details: { reason: "missing_tool_name", providerToolCallId: call.id },
-        }),
-      };
+      return [
+        {
+          type: "error",
+          error: novaError("PROVIDER_FAILED", "provider returned a tool call without a name", {
+            details: { reason: "missing_tool_name", providerToolCallId: call.id },
+          }),
+        },
+      ];
     }
     if (!isToolName(call.name)) {
-      return {
-        type: "error",
-        error: novaError("TOOL_NOT_ALLOWED", "tool " + call.name + " is not in the tool surface", {
-          details: { providerToolCallId: call.id },
-        }),
-      };
+      return [
+        {
+          type: "error",
+          error: novaError("TOOL_NOT_ALLOWED", "tool " + call.name + " is not in the tool surface", {
+            details: { providerToolCallId: call.id },
+          }),
+        },
+      ];
     }
     let parsedArguments: unknown;
     try {
       parsedArguments = call.arguments.trim().length === 0 ? {} : JSON.parse(call.arguments);
     } catch {
-      return {
-        type: "error",
-        error: novaError("PROVIDER_FAILED", "provider tool arguments are malformed", {
-          details: {
-            reason: "malformed_tool_arguments",
-            providerToolCallId: call.id,
-            toolName: call.name,
-          },
-        }),
-      };
+      return [
+        {
+          type: "error",
+          error: novaError("PROVIDER_FAILED", "provider tool arguments are malformed", {
+            details: {
+              reason: "malformed_tool_arguments",
+              providerToolCallId: call.id,
+              toolName: call.name,
+            },
+          }),
+        },
+      ];
     }
-    return {
+    frames.push({
       type: "tool_call",
       toolCall: {
         providerToolCallId: call.id,
@@ -176,17 +238,9 @@ function terminalFrame(state: StreamState): ProviderFrame | null {
         arguments: parsedArguments,
       },
       frameCount: state.frameCount,
-    };
+    });
   }
-  if (state.finishReason === "tool_calls" || state.finishReason === "function_call") {
-    return {
-      type: "error",
-      error: novaError("PROVIDER_FAILED", "provider finished a tool turn without a tool call", {
-        details: { reason: "missing_tool_call" },
-      }),
-    };
-  }
-  return { type: "completed", message: state.accumulated, frameCount: state.frameCount };
+  return frames;
 }
 
 /**
@@ -246,8 +300,8 @@ export async function* decodeOpenAIStream(
       throw new ProviderAbortError();
     }
     if (typeof error === "object" && error !== null && "code" in error) throw error;
-    throw novaError("PROVIDER_FAILED", "provider stream failed", {
-      details: { reason: "stream_error" },
+    throw novaError("PROVIDER_FAILED", "provider stream disconnected", {
+      details: { reason: "stream_disconnected" },
     });
   }
 
@@ -256,6 +310,5 @@ export async function* decodeOpenAIStream(
     yield { type: "error", error: state.error };
     return;
   }
-  const terminal = terminalFrame(state);
-  if (terminal !== null) yield terminal;
+  for (const terminal of terminalFrames(state)) yield terminal;
 }

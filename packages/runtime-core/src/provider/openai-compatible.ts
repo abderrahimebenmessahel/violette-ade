@@ -12,10 +12,13 @@ import {
   type ToolDefinition,
 } from "@novaade/contracts";
 import { decodeOpenAIStream } from "./openai-stream.ts";
+import { serializeProviderArguments, type RuntimeProviderMessage } from "./batch.ts";
+import { validateProviderEndpoint } from "./endpoint-policy.ts";
 
 export interface HttpResponseLike {
   readonly ok: boolean;
   readonly status: number;
+  readonly redirected?: boolean;
   readonly body: AsyncIterable<Uint8Array> | null;
 }
 
@@ -24,6 +27,7 @@ export interface FetchInitLike {
   headers: Record<string, string>;
   body: string;
   signal: AbortSignal;
+  redirect: "manual";
 }
 
 export type FetchLike = (url: string, init: FetchInitLike) => Promise<HttpResponseLike>;
@@ -41,6 +45,12 @@ export interface OpenAICompatibleOptions {
   maxOutputBytes: number;
   temperature?: number;
   requestPath?: string;
+  /** Explicit exception for an HTTP loopback development provider. */
+  allowLoopbackHttp?: boolean;
+  /** Explicit exception for private/local-network provider endpoints. */
+  allowPrivateNetwork?: boolean;
+  /** Bounds headers and stream lifetime; defaults to 30 seconds. */
+  timeoutMs?: number;
 }
 
 export interface OpenAICompatibleDeps {
@@ -49,6 +59,8 @@ export interface OpenAICompatibleDeps {
 }
 
 const DEFAULT_REQUEST_PATH = "/chat/completions";
+export const DEFAULT_PROVIDER_TIMEOUT_MS = 30_000;
+const MAX_PROVIDER_TIMEOUT_MS = 10 * 60_000;
 
 function validateOptions(options: OpenAICompatibleOptions): URL {
   if (typeof options.providerId !== "string" || options.providerId.length === 0) {
@@ -57,21 +69,18 @@ function validateOptions(options: OpenAICompatibleOptions): URL {
   if (typeof options.model !== "string" || options.model.length === 0) {
     throw novaError("PROVIDER_CONFIG_REQUIRED", "model is required");
   }
-  if (options.networkEnabled !== true) {
-    throw novaError(
-      "PROVIDER_CONFIG_REQUIRED",
-      "the OpenAI-compatible provider requires explicit network enablement",
-    );
+  const endpoint = validateProviderEndpoint({
+    baseUrl: options.baseUrl,
+    networkEnabled: options.networkEnabled,
+    allowLoopbackHttp: options.allowLoopbackHttp === true,
+    allowPrivateNetwork: options.allowPrivateNetwork === true,
+  });
+  if (!endpoint.ok) {
+    throw novaError("PROVIDER_CONFIG_REQUIRED", endpoint.message, {
+      details: { reason: endpoint.reason },
+    });
   }
-  let base: URL;
-  try {
-    base = new URL(options.baseUrl);
-  } catch {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "baseUrl must be an absolute URL");
-  }
-  if (base.protocol !== "http:" && base.protocol !== "https:") {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "baseUrl must use http or https");
-  }
+  const base = endpoint.url;
   const credential = options.credential;
   if (
     typeof credential !== "object" ||
@@ -89,7 +98,50 @@ function validateOptions(options: OpenAICompatibleOptions): URL {
   ) {
     throw novaError("PROVIDER_CONFIG_REQUIRED", "maxOutputBytes must be a positive integer");
   }
+  const timeoutMs = options.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS;
+  if (
+    typeof timeoutMs !== "number" ||
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 1 ||
+    timeoutMs > MAX_PROVIDER_TIMEOUT_MS
+  ) {
+    throw novaError(
+      "PROVIDER_CONFIG_REQUIRED",
+      `timeoutMs must be an integer in [1, ${MAX_PROVIDER_TIMEOUT_MS}]`,
+    );
+  }
   return base;
+}
+
+function statusFailure(status: number): NovaError {
+  if (status >= 300 && status < 400) {
+    return novaError("PROVIDER_FAILED", "provider redirects are not allowed", {
+      details: { reason: "redirect_blocked", status },
+    });
+  }
+  if (status === 401 || status === 403) {
+    return novaError("PROVIDER_FAILED", "provider authentication failed", {
+      details: { reason: "authentication_failed", status },
+    });
+  }
+  if (status === 429) {
+    return novaError("PROVIDER_FAILED", "provider rate limit exceeded", {
+      details: { reason: "rate_limited", status },
+    });
+  }
+  if (status === 408 || status === 504) {
+    return novaError("PROVIDER_FAILED", "provider request timed out", {
+      details: { reason: "timeout", status },
+    });
+  }
+  if (status >= 500) {
+    return novaError("PROVIDER_FAILED", "provider returned a server error", {
+      details: { reason: "provider_unavailable", status },
+    });
+  }
+  return novaError("PROVIDER_FAILED", "provider rejected the request", {
+    details: { reason: "request_rejected", status },
+  });
 }
 
 function toWireMessages(messages: readonly ProviderMessage[]): unknown[] {
@@ -98,6 +150,21 @@ function toWireMessages(messages: readonly ProviderMessage[]): unknown[] {
       role: message.role,
       content: message.content,
     };
+    // Runtime-internal assistant tool-call batch extension: preserve the
+    // complete assistant tool_calls array before its tool results. The HTTP
+    // body is the standard OpenAI-compatible shape; the extension is never
+    // serialized into NOVAADE Canon/RPC/events.
+    const toolCalls = (message as RuntimeProviderMessage).toolCalls;
+    if (message.role === "assistant" && Array.isArray(toolCalls) && toolCalls.length > 0) {
+      wire["tool_calls"] = toolCalls.map((call) => ({
+        id: call.providerToolCallId,
+        type: "function",
+        function: {
+          name: call.toolName,
+          arguments: serializeProviderArguments(call.arguments),
+        },
+      }));
+    }
     if (message.role === "tool") {
       wire["tool_call_id"] = message.providerToolCallId ?? message.toolCallId;
     }
@@ -151,6 +218,7 @@ export class OpenAICompatibleProvider implements ProviderPort {
   private readonly deps: OpenAICompatibleDeps;
   private readonly endpoint: URL;
   private readonly fetchImpl: FetchLike;
+  private readonly timeoutMs: number;
 
   constructor(options: OpenAICompatibleOptions, deps: OpenAICompatibleDeps) {
     const base = validateOptions(options);
@@ -163,6 +231,7 @@ export class OpenAICompatibleProvider implements ProviderPort {
     }
     this.options = options;
     this.deps = deps;
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS;
     this.providerId = options.providerId;
     this.model = options.model;
     this.config = {
@@ -191,15 +260,42 @@ export class OpenAICompatibleProvider implements ProviderPort {
     request: ProviderRequest,
     options: { signal: AbortSignal },
   ): AsyncIterable<ProviderFrame> {
-    const response = await this.openResponse(request, options.signal);
-    const body = response.body;
-    if (body === null) {
-      throw novaError("PROVIDER_FAILED", "provider returned no response body", {
-        details: { reason: "empty_body" },
-      });
+    if (options.signal.aborted) throw new ProviderAbortError();
+    const controller = new AbortController();
+    let timedOut = false;
+    const onAbort = (): void => controller.abort();
+    options.signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.timeoutMs);
+    try {
+      const response = await this.openResponse(request, controller.signal);
+      if (response.redirected === true) {
+        throw novaError("PROVIDER_FAILED", "provider redirects are not allowed", {
+          details: { reason: "redirect_blocked", status: response.status },
+        });
+      }
+      const body = response.body;
+      if (body === null) {
+        throw novaError("PROVIDER_FAILED", "provider returned no response body", {
+          details: { reason: "empty_body" },
+        });
+      }
+      const maxBytes = Math.min(request.maxOutputBytes, this.options.maxOutputBytes);
+      yield* decodeOpenAIStream({ signal: controller.signal, maxBytes, body });
+    } catch (error) {
+      if (timedOut) {
+        throw novaError("PROVIDER_FAILED", "provider request timed out", {
+          details: { reason: "timeout" },
+        });
+      }
+      if (options.signal.aborted || isAbort(error)) throw new ProviderAbortError();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      options.signal.removeEventListener("abort", onAbort);
     }
-    const maxBytes = Math.min(request.maxOutputBytes, this.options.maxOutputBytes);
-    yield* decodeOpenAIStream({ signal: options.signal, maxBytes, body });
   }
 
   private async openResponse(
@@ -211,10 +307,14 @@ export class OpenAICompatibleProvider implements ProviderPort {
     try {
       secret = await this.deps.secrets.resolve(this.options.credential);
     } catch {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved");
+      throw novaError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved", {
+        details: { reason: "credential_unavailable" },
+      });
     }
     if (typeof secret !== "string" || secret.length === 0) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved");
+      throw novaError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved", {
+        details: { reason: "credential_unavailable" },
+      });
     }
     if (signal.aborted) throw new ProviderAbortError();
 
@@ -229,6 +329,8 @@ export class OpenAICompatibleProvider implements ProviderPort {
 
     let response: HttpResponseLike;
     try {
+      // `redirect: "manual"` guarantees that credentials are never forwarded
+      // to a redirect target or another origin.
       response = await this.fetchImpl(this.endpoint.toString(), {
         method: "POST",
         headers: {
@@ -238,18 +340,22 @@ export class OpenAICompatibleProvider implements ProviderPort {
         },
         body: JSON.stringify(body),
         signal,
+        redirect: "manual",
       });
     } catch (error) {
       if (isAbort(error) || signal.aborted) throw new ProviderAbortError();
       throw novaError("PROVIDER_FAILED", "provider request failed", {
-        details: { reason: "transport_error" },
+        details: { reason: "network_error" },
+      });
+    }
+    if (response.redirected === true) {
+      throw novaError("PROVIDER_FAILED", "provider redirects are not allowed", {
+        details: { reason: "redirect_blocked", status: response.status },
       });
     }
     if (!response.ok) {
       // Never read or surface the response body: it can echo credentials.
-      throw novaError("PROVIDER_FAILED", "provider returned a non-success status", {
-        details: { status: response.status },
-      });
+      throw statusFailure(response.status);
     }
     if (response.body === null) {
       throw novaError("PROVIDER_FAILED", "provider returned no response body", {

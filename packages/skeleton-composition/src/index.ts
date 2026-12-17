@@ -19,3 +19,12 @@ export {
   type CompositionPaths,
 } from "./paths.ts";
 export { maybeCrash, type CompositionFaults, type CrashPoint } from "./faults.ts";
+export {
+  PROVIDER_KEYCHAIN_SERVICE,
+  createKeytarSecretSource,
+  createRuntimeSecretBoundary,
+  createTestFileSecretSource,
+  type KeytarLike,
+  type KeytarLoader,
+  type KeytarSecretSourceOptions,
+} from "./secret-boundary.ts";

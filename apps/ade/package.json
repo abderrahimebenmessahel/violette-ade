@@ -64,6 +64,7 @@
     "@theia/workspace": "1.77.1"
   },
   "devDependencies": {
+    "@novaade/automation-api": "file:../../packages/automation-api",
     "@theia/cli": "1.77.1",
     "@types/node": "24.9.0",
     "@types/react": "19.3.3",

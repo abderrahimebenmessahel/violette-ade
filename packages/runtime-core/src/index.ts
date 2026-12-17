@@ -19,6 +19,7 @@ export type {
   CancelResult,
   CompileInput,
   CompleteRunResult,
+  RuntimeTurnResult,
   SummaryResult,
   TaskStartResult,
 } from "./runtime-core.ts";
@@ -45,13 +46,35 @@ export type {
   VerifiedSnapshotSource,
 } from "./types.ts";
 
+export { MAX_PROVIDER_BATCH_TOOL_CALLS } from "./provider/batch.ts";
+export type {
+  ProviderBatchCallDiagnostic,
+  ProviderBatchCallResultStatus,
+  ProviderBatchCallStatus,
+  ProviderBatchDiagnostic,
+  ProviderBatchStatus,
+  ProviderBatchToolCall,
+} from "./provider/batch.ts";
+
 export { ScriptedProvider, createScriptedProvider } from "./provider/scripted.ts";
 export type { ScriptedToolCall, ScriptedTurn } from "./provider/scripted.ts";
 
 export {
   OpenAICompatibleProvider,
   createOpenAICompatibleProvider,
+  DEFAULT_PROVIDER_TIMEOUT_MS,
 } from "./provider/openai-compatible.ts";
+export {
+  classifyProviderHost,
+  isProviderEndpointBlockedReason,
+  validateProviderEndpoint,
+} from "./provider/endpoint-policy.ts";
+export type {
+  ProviderEndpointClassification,
+  ProviderEndpointFailureReason,
+  ProviderEndpointPolicyInput,
+  ProviderEndpointValidation,
+} from "./provider/endpoint-policy.ts";
 export type {
   FetchInitLike,
   FetchLike,

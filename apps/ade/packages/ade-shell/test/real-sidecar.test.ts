@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
+import { createServer } from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import test from "node:test";
@@ -704,3 +705,239 @@ test("real sidecar: denying a provider write never executes or completes the run
     await fixture.cleanup();
   }
 });
+
+test("real sidecar: HTTP provider resolves SecretRef from the test keychain adapter with no secret in argv or Canon", async () => {
+  const secret = ["sk", "real", "sidecar", crypto.randomUUID().replace(/-/g, "")].join("-");
+  const handle = `provider-${crypto.createHash("sha256").update(handleSource()).digest("hex").slice(0, 32)}`;
+  const keychainDir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-keychain-"));
+  const keychainFile = path.join(keychainDir, "keychain.json");
+  fs.writeFileSync(
+    keychainFile,
+    `${JSON.stringify(
+      {
+        version: 1,
+        entries: [
+          { service: "novaade.ade.provider", account: handle, secret },
+        ],
+      },
+      undefined,
+      2,
+    )}\n`,
+    "utf8",
+  );
+  const previousHooks = process.env.NOVAADE_TEST_HOOKS;
+  const previousFile = process.env.NOVAADE_TEST_KEYCHAIN_FILE;
+  process.env.NOVAADE_TEST_HOOKS = "1";
+  process.env.NOVAADE_TEST_KEYCHAIN_FILE = keychainFile;
+
+  const NL = String.fromCharCode(10);
+  const SEP = NL + NL;
+  let requests = 0;
+  const authorizations: string[] = [];
+  const server = createServer((req, res) => {
+    requests += 1;
+    const auth = req.headers.authorization;
+    authorizations.push(typeof auth === "string" ? auth : "");
+    let raw = "";
+    req.setEncoding("utf8");
+    req.on("data", chunk => {
+      raw += chunk;
+    });
+    req.on("end", () => {
+      let body: { messages?: Array<{ role?: string; content?: string }> } = {};
+      try {
+        body = JSON.parse(raw) as typeof body;
+      } catch {
+        // reported by the test assertion below
+      }
+      void body;
+      const send = (payload: unknown): void => {
+        res.write("data: " + JSON.stringify(payload) + SEP);
+      };
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      if (requests === 1) {
+        send({ choices: [{ index: 0, delta: { content: "Reading " } }] });
+        send({
+          choices: [
+            {
+              index: 0,
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "http-read",
+                    function: { name: "read", arguments: JSON.stringify({ path: "review-target.txt" }) },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+        send({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+        res.end();
+        return;
+      }
+      if (requests === 2) {
+        const baseContentHash = crypto
+          .createHash("sha256")
+          .update(Buffer.from("alpha\nbeta\n", "utf8"))
+          .digest("hex");
+        send({ choices: [{ index: 0, delta: { content: "Updating " } }] });
+        send({
+          choices: [
+            {
+              index: 0,
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "http-write",
+                    function: {
+                      name: "write",
+                      arguments: JSON.stringify({
+                        path: "review-target.txt",
+                        content: "alpha\nBETA\ngamma\n",
+                        baseContentHash,
+                      }),
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        });
+        send({ choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+        res.end();
+        return;
+      }
+      send({ choices: [{ index: 0, delta: { content: "Updated " } }] });
+      send({ choices: [{ index: 0, delta: { content: "the review target." } }] });
+      send({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+      res.end();
+    });
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address !== null && typeof address === "object");
+  const provider: RuntimeProviderConfig = {
+    providerId: "openai-compatible",
+    model: "mock-model",
+    transport: "http",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    credential: { kind: "secret-ref", handle },
+    maxOutputBytes: 65_536,
+    networkEnabled: true,
+    allowLoopbackHttp: true,
+    timeoutMs: 15_000,
+  };
+  const fixture = makeFixture({
+    compositionPath,
+    provider,
+    files: { "review-target.txt": "alpha\nbeta\n" },
+  });
+  try {
+    const spec = createSidecarLaunchSpec({
+      sidecarPath,
+      compositionPath,
+      storageRoot: path.join(fixture.dir, "state", "projects", "p"),
+      canonDir: path.join(fixture.dir, "state", "projects", "p", "canon"),
+      blobDir: path.join(fixture.dir, "state", "projects", "p", "blobs"),
+      projectRoot: fixture.project.root,
+      projectId: fixture.project.projectId,
+      taskId: "main",
+      branchId: "main",
+      provider,
+    });
+    const serializedSpec = JSON.stringify({ args: spec.args, env: spec.env });
+    assert.equal(serializedSpec.includes(secret), false, "the secret must not enter argv or env");
+    assert.equal(spec.args.join(" ").includes("secret-ref"), true);
+    assert.equal(spec.args.join(" ").includes(handle), true);
+
+    await fixture.host.start();
+    assert.equal(fixture.host.connectionInfo.status, "ready", fixture.host.connectionInfo.lastError ?? "");
+    assert.equal(fixture.host.connectionInfo.provider.configured, true);
+    assert.equal(fixture.host.connectionInfo.provider.transport, "http");
+    assert.equal(fixture.host.connectionInfo.provider.providerId, "openai-compatible");
+
+    const started = await fixture.host.command(
+      "command.task.start",
+      { objective: "update target", message: "update review-target.txt" },
+      null,
+    );
+    assert.equal(started.ok, true, JSON.stringify(started));
+    const runId = (started as { ok: true; result: { runId: string } }).result.runId;
+    const proposal = await waitFor(async () => {
+      const event = fixture.host
+        .snapshot()
+        .events.find(
+          candidate =>
+            candidate.type === "tool.proposed" &&
+            candidate.runId === runId &&
+            (candidate.payload as { toolName?: string }).toolName === "write",
+        );
+      if (event === undefined) return null;
+      const payload = event.payload as { toolCallId?: unknown; proposalHash?: unknown };
+      if (typeof payload.toolCallId !== "string" || typeof payload.proposalHash !== "string") {
+        return null;
+      }
+      return { toolCallId: payload.toolCallId, proposalHash: payload.proposalHash };
+    }, 20_000);
+    assert.notEqual(proposal, null, "the HTTP provider did not reach a write proposal");
+    if (proposal === null) return;
+
+    const approved = await fixture.host.command(
+      "command.tool.decide",
+      {
+        toolCallId: proposal.toolCallId,
+        proposalHash: proposal.proposalHash,
+        decision: "approve",
+        approvalId: null,
+        reason: null,
+      },
+      runId,
+    );
+    assert.equal(approved.ok, true, JSON.stringify(approved));
+    const executed = await fixture.host.command(
+      "command.tool.execute",
+      { toolCallId: proposal.toolCallId, proposalHash: proposal.proposalHash },
+      runId,
+    );
+    assert.equal(executed.ok, true, JSON.stringify(executed));
+    const completed = await waitFor(async () => {
+      const events = fixture.host.snapshot().events;
+      return events.some(event => event.type === "run.completed" && event.runId === runId)
+        ? events
+        : null;
+    }, 20_000);
+    assert.notEqual(completed, null, "the HTTP-provider run did not complete");
+    assert.equal(
+      fs.readFileSync(path.join(fixture.project.root, "review-target.txt"), "utf8"),
+      "alpha\nBETA\ngamma\n",
+    );
+    assert.equal(requests >= 3, true);
+    assert.equal(
+      authorizations.every(value => value === `Bearer ${secret}`),
+      true,
+      "the secret must only appear in the outbound Authorization header",
+    );
+    const serializedEvents = JSON.stringify(fixture.host.snapshot().events);
+    assert.equal(serializedEvents.includes(secret), false);
+    const canon = fs.readFileSync(fixture.host.canonPath ?? "", "utf8");
+    assert.equal(canon.includes(secret), false, "secret leaked into Canon");
+    assert.equal(JSON.stringify(fixture.host.runtimeInfo()).includes(secret), false);
+    assert.equal(fixture.host.connectionInfo.stderrTail.join("\n").includes(secret), false);
+  } finally {
+    await fixture.cleanup();
+    server.closeAllConnections?.();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    if (previousHooks === undefined) delete process.env.NOVAADE_TEST_HOOKS;
+    else process.env.NOVAADE_TEST_HOOKS = previousHooks;
+    if (previousFile === undefined) delete process.env.NOVAADE_TEST_KEYCHAIN_FILE;
+    else process.env.NOVAADE_TEST_KEYCHAIN_FILE = previousFile;
+    fs.rmSync(keychainDir, { recursive: true, force: true });
+  }
+});
+
+function handleSource(): string {
+  return "openai-compatible\nhttp://127.0.0.1/v1\nmock-model";
+}

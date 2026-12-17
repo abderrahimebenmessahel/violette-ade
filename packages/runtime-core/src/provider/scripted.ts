@@ -22,8 +22,10 @@ export interface ScriptedTurn {
   chunkSize?: number;
   /** Yield a provider error frame instead of a terminal frame. */
   failWith?: ReturnType<typeof novaError>;
-  /** Emit a tool-call frame instead of a completed message. */
+  /** Emit one tool-call frame instead of a completed message. */
   toolCall?: ScriptedToolCall;
+  /** Emit an ordered batch of tool-call frames instead of a completed message. */
+  toolCalls?: readonly ScriptedToolCall[];
   /** Test gate: pause after this many deltas until `releaseGate()`. */
   gateAfterFrame?: number;
 }
@@ -134,13 +136,17 @@ export class ScriptedProvider implements ProviderPort {
       yield { type: "error", error: script.failWith };
       return;
     }
-    if (script.toolCall !== undefined) {
-      const toolCall: ProviderToolCall = {
-        providerToolCallId: script.toolCall.providerToolCallId,
-        toolName: script.toolCall.toolName,
-        arguments: structuredClone(script.toolCall.arguments),
-      };
-      yield { type: "tool_call", toolCall, frameCount: emitted };
+    const scriptedCalls =
+      script.toolCalls ?? (script.toolCall === undefined ? [] : [script.toolCall]);
+    if (scriptedCalls.length > 0) {
+      for (const item of scriptedCalls) {
+        const toolCall: ProviderToolCall = {
+          providerToolCallId: item.providerToolCallId,
+          toolName: item.toolName,
+          arguments: structuredClone(item.arguments),
+        };
+        yield { type: "tool_call", toolCall, frameCount: emitted };
+      }
       return;
     }
     if (text.length === 0) {
