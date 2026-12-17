@@ -218,6 +218,11 @@ export class RealConformanceSystem implements ConformanceSystem {
     return this.core.streamFrames();
   }
 
+  /** Sanitized in-memory provider tool-call batch diagnostics for automation. */
+  providerBatchDiagnostics() {
+    return this.core.providerBatchDiagnostics();
+  }
+
   toolState(toolCallId: string): ToolState | null {
     return this.core.toolState(toolCallId);
   }

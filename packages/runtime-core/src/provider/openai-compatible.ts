@@ -12,6 +12,7 @@ import {
   type ToolDefinition,
 } from "@novaade/contracts";
 import { decodeOpenAIStream } from "./openai-stream.ts";
+import { serializeProviderArguments, type RuntimeProviderMessage } from "./batch.ts";
 import { validateProviderEndpoint } from "./endpoint-policy.ts";
 
 export interface HttpResponseLike {
@@ -149,6 +150,21 @@ function toWireMessages(messages: readonly ProviderMessage[]): unknown[] {
       role: message.role,
       content: message.content,
     };
+    // Runtime-internal assistant tool-call batch extension: preserve the
+    // complete assistant tool_calls array before its tool results. The HTTP
+    // body is the standard OpenAI-compatible shape; the extension is never
+    // serialized into NOVAADE Canon/RPC/events.
+    const toolCalls = (message as RuntimeProviderMessage).toolCalls;
+    if (message.role === "assistant" && Array.isArray(toolCalls) && toolCalls.length > 0) {
+      wire["tool_calls"] = toolCalls.map((call) => ({
+        id: call.providerToolCallId,
+        type: "function",
+        function: {
+          name: call.toolName,
+          arguments: serializeProviderArguments(call.arguments),
+        },
+      }));
+    }
     if (message.role === "tool") {
       wire["tool_call_id"] = message.providerToolCallId ?? message.toolCallId;
     }

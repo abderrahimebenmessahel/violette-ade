@@ -28,6 +28,7 @@ import {
   type ProviderMessage,
   type ProviderPort,
   type ProviderRequest,
+  type ProviderToolCall,
   type ReconcileResult,
   type RunPolicy,
   type RunState,
@@ -39,6 +40,19 @@ import {
   type TurnResult,
 } from "@novaade/contracts";
 import { buildToolResultProjection } from "./provider/tool-result.ts";
+import {
+  MAX_PROVIDER_BATCH_DIAGNOSTICS,
+  MAX_PROVIDER_BATCH_TOOL_CALLS,
+  findConflictingBatchMutations,
+  prepareProviderBatchToolCall,
+  providerBatchDiagnosticFromCalls,
+  serializeProviderArguments,
+  type ProviderBatchCallResultStatus,
+  type ProviderBatchCallStatus,
+  type ProviderBatchDiagnostic,
+  type ProviderBatchToolCall,
+  type RuntimeProviderMessage,
+} from "./provider/batch.ts";
 import {
   createOpenAICompatibleProvider,
   type OpenAICompatibleOptions,
@@ -118,6 +132,7 @@ interface DriverPending {
   toolCallId: string;
   proposalHash: string;
   providerToolCallId: string | null;
+  batchOrder: number | null;
   state: DriverPendingState;
   executed: ToolExecuteResult | null;
   signal: DriverSignal;
@@ -129,6 +144,47 @@ interface RunDriver {
   pending: DriverPending | null;
   stopped: boolean;
   done: Promise<void>;
+}
+
+/** Extended turn result: one provider turn may contain an ordered batch. */
+export interface RuntimeTurnResult extends TurnResult {
+  toolCalls: readonly ProviderBatchToolCall[];
+  requestHash: string;
+}
+
+interface SessionBatchCall {
+  order: number;
+  call: ProviderBatchToolCall;
+  runtimeToolCallId: string | null;
+  proposalHash: string | null;
+  status: ProviderBatchCallStatus;
+  resultStatus: ProviderBatchCallResultStatus | null;
+  toolMessage: RuntimeProviderMessage | null;
+  errorCode: string | null;
+  errorReason: string | null;
+}
+
+interface PendingBatchResume {
+  order: number;
+  executed: ToolExecuteResult;
+  fromDriver: boolean;
+}
+
+interface ActiveProviderBatch {
+  batchId: string;
+  diagnostic: ProviderBatchDiagnostic;
+  assistantText: string;
+  calls: SessionBatchCall[];
+  nextOrder: number;
+  pendingResume: PendingBatchResume | null;
+  awaitingOrder: number | null;
+}
+
+interface AgentLoopSession {
+  conversation: RuntimeProviderMessage[];
+  batch: ActiveProviderBatch | null;
+  toolCallIds: string[];
+  turnsUsed: number;
 }
 
 function createDriverSignal(): DriverSignal {
@@ -170,6 +226,8 @@ export class RuntimeCore {
   private readonly maxContextMessages: number;
   private readonly maxStreamFrames: number;
   private readonly streamFrameLog: StreamFrame[] = [];
+  private readonly batchDiagnostics: ProviderBatchDiagnostic[] = [];
+  private readonly cancellationRequested = new Set<string>();
   private readonly unrecoverable: (error: unknown) => boolean;
 
   private lockDepth = 0;
@@ -389,6 +447,13 @@ export class RuntimeCore {
     const early = this.cached<CancelResult>(commandId);
     if (early !== null) return { ...early, replayed: true };
 
+    const cancelling = this.projection.activeRun();
+    if (cancelling !== null && !isTerminalRunState(cancelling.state)) {
+      // Set the in-memory stop signal before the first await so an in-flight
+      // tool finishing concurrently cannot advance a later batch call or start
+      // another provider turn.
+      this.cancellationRequested.add(cancelling.runId);
+    }
     const wasExecuting = this.executing;
     this.projection.activeRun()?.turn?.controller.abort();
     await this.ensureReady();
@@ -984,26 +1049,32 @@ export class RuntimeCore {
       await this.failDrivenRun(runId, toNovaError(error));
       return;
     }
-    let messages: ProviderMessage[] | null | undefined;
+    const session: AgentLoopSession = {
+      conversation: this.buildMessages(runId),
+      batch: null,
+      toolCallIds: [],
+      turnsUsed: 0,
+    };
     try {
       for (;;) {
         if (driver.stopped) return;
         const record = this.projection.runs.get(runId);
         if (record === undefined || record.state !== "running") return;
         if (this.projection.activeRunIdOrNull() !== runId) return;
-        if (driver.turnsUsed >= this.policy.maxToolIterations) return;
-        const remaining = this.policy.maxToolIterations - driver.turnsUsed;
+        if (session.batch === null && driver.turnsUsed >= this.policy.maxToolIterations) return;
         let result: AgentLoopResult;
         try {
-          result = await this.runAgentLoop(provider, {
-            ...(messages === undefined || messages === null ? {} : { messages }),
-            maxToolIterations: remaining,
-          });
+          result = await this.runAgentLoopWithSession(
+            provider,
+            session,
+            this.policy.maxToolIterations,
+            {},
+          );
         } catch (error) {
           await this.failDrivenRun(runId, toNovaError(error));
           return;
         }
-        driver.turnsUsed += result.iterations;
+        driver.turnsUsed = session.turnsUsed;
         if (result.status === "completed") {
           await this.tryCompleteDrivenRun(runId);
           return;
@@ -1018,6 +1089,7 @@ export class RuntimeCore {
             toolCallId: result.toolCallId,
             proposalHash: result.proposalHash,
             providerToolCallId: tool?.providerToolCallId ?? null,
+            batchOrder: session.batch?.awaitingOrder ?? null,
             state: "awaiting_decision",
             executed: null,
             signal: createDriverSignal(),
@@ -1027,9 +1099,9 @@ export class RuntimeCore {
             pending.state = "cancelled";
             pending.signal.resolve();
           }
-          messages = await this.awaitPendingDriverApproval(driver, pending);
+          const shouldResume = await this.awaitPendingDriverApproval(driver, pending, session);
           driver.pending = null;
-          if (messages === null) return;
+          if (!shouldResume) return;
           continue;
         }
         // cancelled, failed, iteration_limit: the run state machine owns the
@@ -1046,28 +1118,48 @@ export class RuntimeCore {
   private async awaitPendingDriverApproval(
     driver: RunDriver,
     pending: DriverPending,
-  ): Promise<ProviderMessage[] | null> {
+    session: AgentLoopSession,
+  ): Promise<boolean> {
     await pending.signal.promise;
-    if (driver.stopped) return null;
-    if (pending.state !== "executed" || pending.executed === null) return null;
-    const record = this.projection.runs.get(driver.runId);
-    if (record === undefined || record.state !== "running") return null;
-    const executed = pending.executed;
-    if (executed.status === "outcome_unknown" || executed.status === "cancelled") {
-      return null;
+    const batch = session.batch;
+    if (driver.stopped || pending.state === "cancelled") {
+      if (batch !== null) {
+        const current =
+          pending.batchOrder === null ? null : (batch.calls[pending.batchOrder] ?? null);
+        if (current !== null) current.status = "cancelled";
+        for (const call of batch.calls) {
+          if (call.status === "pending") call.status = "not_executed";
+        }
+        batch.diagnostic.status = "cancelled";
+        this.syncBatchDiagnostic(batch);
+        session.batch = null;
+      }
+      return false;
     }
-    // Same bounded, redacted projection producer used by the in-loop path;
-    // the durable `tool.result_projected` row is emitted before the next turn.
-    const projection = await this.projectToolResult(executed, pending.providerToolCallId);
-    const toolMessage: ProviderMessage = {
-      role: "tool",
-      content: projection.content,
-      toolCallId: projection.toolCallId,
-      ...(projection.providerToolCallId === null
-        ? {}
-        : { providerToolCallId: projection.providerToolCallId }),
-    };
-    return [...this.buildMessages(driver.runId), toolMessage];
+    if (pending.state === "denied") {
+      if (batch !== null) {
+        const current =
+          pending.batchOrder === null ? null : (batch.calls[pending.batchOrder] ?? null);
+        if (current !== null) current.status = "denied";
+        for (const call of batch.calls) {
+          if (current === null || call.order > current.order) call.status = "not_executed";
+        }
+        batch.diagnostic.status = "denied";
+        batch.diagnostic.failureCode = null;
+        batch.diagnostic.failureReason = null;
+        this.syncBatchDiagnostic(batch);
+        session.batch = null;
+      }
+      return false;
+    }
+    if (pending.state !== "executed" || pending.executed === null) return false;
+    if (batch === null) return false;
+    const order = pending.batchOrder ?? batch.awaitingOrder ?? batch.nextOrder;
+    batch.awaitingOrder = null;
+    batch.diagnostic.status = "in_progress";
+    this.syncBatchDiagnostic(batch);
+    batch.pendingResume = { order, executed: pending.executed, fromDriver: true };
+    return true;
   }
 
   private async tryCompleteDrivenRun(runId: string): Promise<void> {
@@ -1135,6 +1227,7 @@ export class RuntimeCore {
     for (const driver of this.drivers.values()) {
       const record = this.projection.runs.get(driver.runId);
       if (record === undefined || !isTerminalRunState(record.state)) continue;
+      this.cancellationRequested.delete(driver.runId);
       driver.stopped = true;
       const pending = driver.pending;
       if (pending !== null) {
@@ -1147,10 +1240,12 @@ export class RuntimeCore {
   /**
    * Minimal model-driven loop (CONTRACTS §14).
    *
-   * Each iteration is exactly one provider turn. A returned tool call is
-   * proposed with a fresh runtime `toolCallId` (the provider id is metadata),
-   * policy-approved for `read`, host-approved for `write`/`edit`, executed
-   * through the frozen gateway, and fed back as a bounded redacted projection.
+   * Each iteration is exactly one provider turn. A turn may contain an ordered
+   * batch of tool calls; the batch is proposed one call at a time with a fresh
+   * runtime `toolCallId` per call (the provider id is metadata), policy-approved
+   * for `read`, host-approved for `write`/`edit`, executed through the frozen
+   * gateway, and fed back after the complete batch as ordered bounded/redacted
+   * projections behind the original assistant tool-call message.
    */
   async runAgentLoop(
     provider?: ProviderPort,
@@ -1170,125 +1265,515 @@ export class RuntimeCore {
         active.policy.maxToolIterations,
       ),
     );
-    const conversation: ProviderMessage[] = [
-      ...(options.messages ?? this.buildMessages(active.runId)),
-    ];
-    const toolCallIds: string[] = [];
+    const session: AgentLoopSession = {
+      conversation: [...(options.messages ?? this.buildMessages(active.runId))],
+      batch: null,
+      toolCallIds: [],
+      turnsUsed: 0,
+    };
+    return this.runAgentLoopWithSession(selected, session, maxIterations, options);
+  }
 
-    for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
-      if (this.projection.runState() !== "running") {
+  private async runAgentLoopWithSession(
+    provider: ProviderPort,
+    session: AgentLoopSession,
+    maxIterations: number,
+    options: AgentLoopOptions,
+  ): Promise<AgentLoopResult> {
+    const runId = this.projection.activeRunIdOrNull();
+    if (runId === null) throw novaError("RUN_NOT_FOUND", "no active run");
+    const toolCallIds = (): string[] => [...session.toolCallIds];
+
+    for (;;) {
+      // Resume an externally executed approval exactly once, inside the same
+      // in-memory batch. No provider turn starts while the batch is incomplete.
+      if (session.batch !== null && session.batch.pendingResume !== null) {
+        const batch = session.batch;
+        const resume = batch.pendingResume;
+        if (resume === null) continue;
+        batch.pendingResume = null;
+        const call = batch.calls[resume.order];
+        if (call === undefined) {
+          batch.diagnostic.status = "failed";
+          batch.diagnostic.failureCode = "INTERNAL_ERROR";
+          batch.diagnostic.failureReason = "unknown_batch_resume_order";
+          this.syncBatchDiagnostic(batch);
+          session.batch = null;
+          return {
+            status: "failed",
+            iterations: session.turnsUsed,
+            toolCallIds: toolCallIds(),
+            error: novaError("INTERNAL_ERROR", "batch resume referenced an unknown call order"),
+          };
+        }
+        const stopped = await this.consumeBatchExecution(
+          session,
+          batch,
+          call,
+          resume.executed,
+          resume.fromDriver,
+        );
+        if (stopped !== null) return stopped;
+      }
+
+      if (session.batch !== null) {
+        const batch = session.batch;
+        while (batch.nextOrder < batch.calls.length) {
+          if (this.runStopped(runId)) {
+            this.stopBatch(session, batch, "cancelled");
+            return {
+              status: "cancelled",
+              iterations: session.turnsUsed,
+              toolCallIds: toolCallIds(),
+              stage: "tool",
+            };
+          }
+          const call = batch.calls[batch.nextOrder]!;
+
+          let proposal: ProposalResult;
+          try {
+            proposal = await this.propose({
+              toolName: call.call.toolName,
+              args: call.call.arguments,
+              providerToolCallId: call.call.providerToolCallId,
+            });
+          } catch (error) {
+            const normalized = toNovaError(error);
+            const stopped =
+              normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL";
+            call.status = stopped ? "cancelled" : "failed";
+            call.errorCode = normalized.code;
+            call.errorReason = novaErrorReason(normalized);
+            this.failBatch(session, batch, call.order, normalized);
+            if (stopped) {
+              return {
+                status: "cancelled",
+                iterations: session.turnsUsed,
+                toolCallIds: toolCallIds(),
+                stage: "approval",
+              };
+            }
+            return {
+              status: "failed",
+              iterations: session.turnsUsed,
+              toolCallIds: toolCallIds(),
+              error: normalized,
+            };
+          }
+          call.runtimeToolCallId = proposal.toolCallId;
+          call.proposalHash = proposal.proposalHash;
+          session.toolCallIds.push(proposal.toolCallId);
+
+          if (proposal.state === "awaiting_approval") {
+            let approved = false;
+            if (options.approve !== undefined) {
+              approved = await options.approve({
+                toolCallId: proposal.toolCallId,
+                toolName: proposal.toolName,
+                proposalHash: proposal.proposalHash,
+                targetPath: proposal.targetPath,
+              });
+            }
+            if (!approved) {
+              if (options.approve === undefined) {
+                call.status = "awaiting_approval";
+                batch.awaitingOrder = call.order;
+                batch.diagnostic.status = "awaiting_approval";
+                this.syncBatchDiagnostic(batch);
+                return {
+                  status: "awaiting_approval",
+                  iterations: session.turnsUsed,
+                  toolCallIds: toolCallIds(),
+                  toolCallId: proposal.toolCallId,
+                  toolName: proposal.toolName,
+                  proposalHash: proposal.proposalHash,
+                  state: proposal.state,
+                };
+              }
+              // Host oracle declined: do not execute later calls or fabricate
+              // a tool result for this denied call.
+              call.status = "denied";
+              for (const later of batch.calls) {
+                if (later.order > call.order) later.status = "not_executed";
+              }
+              batch.diagnostic.status = "denied";
+              this.syncBatchDiagnostic(batch);
+              session.batch = null;
+              return {
+                status: "awaiting_approval",
+                iterations: session.turnsUsed,
+                toolCallIds: toolCallIds(),
+                toolCallId: proposal.toolCallId,
+                toolName: proposal.toolName,
+                proposalHash: proposal.proposalHash,
+                state: proposal.state,
+              };
+            }
+            await this.decide({
+              toolCallId: proposal.toolCallId,
+              proposalHash: proposal.proposalHash,
+              decision: "approve",
+              approvalId: this.newId(),
+            });
+            call.status = "approved";
+            this.syncBatchDiagnostic(batch);
+          } else {
+            call.status = "approved";
+            this.syncBatchDiagnostic(batch);
+          }
+
+          call.status = "executing";
+          this.syncBatchDiagnostic(batch);
+          let executed: ToolExecuteResult;
+          try {
+            executed = await this.execute({
+              toolCallId: proposal.toolCallId,
+              proposalHash: proposal.proposalHash,
+            });
+          } catch (error) {
+            const normalized = toNovaError(error);
+            if (normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL") {
+              call.status = "cancelled";
+              call.errorCode = normalized.code;
+              call.errorReason = novaErrorReason(normalized);
+              this.stopBatch(session, batch, "cancelled");
+              return {
+                status: "cancelled",
+                iterations: session.turnsUsed,
+                toolCallIds: toolCallIds(),
+                stage: "tool",
+              };
+            }
+            call.status = "failed";
+            call.errorCode = normalized.code;
+            call.errorReason = novaErrorReason(normalized);
+            this.failBatch(session, batch, call.order, normalized);
+            return {
+              status: "failed",
+              iterations: session.turnsUsed,
+              toolCallIds: toolCallIds(),
+              error: normalized,
+            };
+          }
+
+          const stopped = await this.consumeBatchExecution(
+            session,
+            batch,
+            call,
+            executed,
+            false,
+          );
+          if (stopped !== null) return stopped;
+          batch.awaitingOrder = null;
+        }
+
+        if (session.batch !== batch) continue;
+        if (this.runStopped(runId)) {
+          this.stopBatch(session, batch, "cancelled");
+          return {
+            status: "cancelled",
+            iterations: session.turnsUsed,
+            toolCallIds: toolCallIds(),
+            stage: "tool",
+          };
+        }
+        const missing = batch.calls.find((call) => call.toolMessage === null);
+        if (missing !== undefined) {
+          const error = novaError(
+            "INTERNAL_ERROR",
+            "completed provider batch is missing a tool result",
+          );
+          this.failBatch(session, batch, missing.order, error);
+          return {
+            status: "failed",
+            iterations: session.turnsUsed,
+            toolCallIds: toolCallIds(),
+            error,
+          };
+        }
+        const assistant: RuntimeProviderMessage = {
+          role: "assistant",
+          content: batch.assistantText,
+          toolCalls: batch.calls.map((call) => ({
+            providerToolCallId: call.call.providerToolCallId,
+            toolName: call.call.toolName,
+            arguments: call.call.arguments,
+          })),
+        };
+        session.conversation.push(assistant);
+        for (const call of batch.calls) {
+          if (call.toolMessage !== null) session.conversation.push(call.toolMessage);
+        }
+        batch.diagnostic.status = "completed";
+        batch.diagnostic.failureCode = null;
+        batch.diagnostic.failureReason = null;
+        this.syncBatchDiagnostic(batch);
+        session.batch = null;
+        continue;
+      }
+
+      if (session.turnsUsed >= maxIterations) {
+        return {
+          status: "iteration_limit",
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
+          maxToolIterations: maxIterations,
+        };
+      }
+      if (this.runStopped(runId)) {
         return {
           status: "cancelled",
-          iterations: iteration - 1,
-          toolCallIds,
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
           stage: this.projection.runState() === "cancelling" ? "provider" : "idle",
         };
       }
-      const turn = await this.startTurn(selected, {
-        messages: conversation,
+      const iteration = session.turnsUsed + 1;
+      const turn = await this.startTurn(provider, {
+        messages: session.conversation,
         tools: TOOL_DEFINITIONS,
         iteration,
       });
+      session.turnsUsed = iteration;
       if (turn.aborted) {
-        return { status: "cancelled", iterations: iteration, toolCallIds, stage: "provider" };
+        return {
+          status: "cancelled",
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
+          stage: "provider",
+        };
       }
       if (turn.error !== null) {
-        return { status: "failed", iterations: iteration, toolCallIds, error: turn.error };
+        return {
+          status: "failed",
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
+          error: turn.error,
+        };
       }
-      if (turn.toolCall === null) {
+      if (turn.toolCalls.length === 0) {
         return {
           status: "completed",
-          iterations: iteration,
-          toolCallIds,
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
           message: turn.message ?? "",
         };
       }
 
       // An aborted/cancelled turn must not execute a tool call, even if the
       // provider delivered one in the same turn (AGENT-4).
-      if (this.projection.runState() !== "running") {
-        return { status: "cancelled", iterations: iteration, toolCallIds, stage: "provider" };
+      if (this.runStopped(runId)) {
+        return {
+          status: "cancelled",
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
+          stage: "provider",
+        };
       }
 
-      let proposal: ProposalResult;
-      try {
-        proposal = await this.propose({
-          toolName: turn.toolCall.toolName,
-          args: turn.toolCall.arguments,
-          providerToolCallId: turn.toolCall.providerToolCallId,
-        });
-      } catch (error) {
-        const normalized = toNovaError(error);
-        if (normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL") {
-          return { status: "cancelled", iterations: iteration, toolCallIds, stage: "approval" };
-        }
-        return { status: "failed", iterations: iteration, toolCallIds, error: normalized };
+      const batchId = this.newId();
+      const diagnostic = providerBatchDiagnosticFromCalls({
+        batchId,
+        runId,
+        providerId: provider.providerId,
+        model: provider.model,
+        iteration,
+        requestHash: turn.requestHash,
+        calls: turn.toolCalls,
+      });
+      this.recordBatchDiagnostic(diagnostic);
+      const conflict = findConflictingBatchMutations(turn.toolCalls, this.options.platform);
+      if (conflict !== null) {
+        diagnostic.status = "failed";
+        diagnostic.failureCode = "PROVIDER_FAILED";
+        diagnostic.failureReason = "conflicting_batch_mutations";
+        for (const call of diagnostic.calls) call.status = "not_executed";
+        return {
+          status: "failed",
+          iterations: session.turnsUsed,
+          toolCallIds: toolCallIds(),
+          error: novaError(
+            "PROVIDER_FAILED",
+            "provider tool-call batch contains conflicting mutations for the same target path",
+            {
+              details: {
+                reason: "conflicting_batch_mutations",
+                firstOrder: conflict.firstOrder,
+                secondOrder: conflict.secondOrder,
+              },
+            },
+          ),
+        };
       }
-      toolCallIds.push(proposal.toolCallId);
+      session.batch = {
+        batchId,
+        diagnostic,
+        assistantText: turn.message ?? "",
+        calls: turn.toolCalls.map((call) => ({
+          order: call.order,
+          call,
+          runtimeToolCallId: null,
+          proposalHash: null,
+          status: "pending",
+          resultStatus: null,
+          toolMessage: null,
+          errorCode: null,
+          errorReason: null,
+        })),
+        nextOrder: 0,
+        pendingResume: null,
+        awaitingOrder: null,
+      };
+    }
+  }
 
-      if (proposal.state === "awaiting_approval") {
-        const approved =
-          options.approve === undefined
-            ? false
-            : await options.approve({
-                toolCallId: proposal.toolCallId,
-                toolName: proposal.toolName,
-                proposalHash: proposal.proposalHash,
-                targetPath: proposal.targetPath,
-              });
-        if (!approved) {
-          return {
-            status: "awaiting_approval",
-            iterations: iteration,
-            toolCallIds,
-            toolCallId: proposal.toolCallId,
-            toolName: proposal.toolName,
-            proposalHash: proposal.proposalHash,
-            state: proposal.state,
-          };
-        }
-        await this.decide({
-          toolCallId: proposal.toolCallId,
-          proposalHash: proposal.proposalHash,
-          decision: "approve",
-          approvalId: this.newId(),
-        });
-      }
-
-      let executed: ToolExecuteResult;
-      try {
-        executed = await this.execute({
-          toolCallId: proposal.toolCallId,
-          proposalHash: proposal.proposalHash,
-        });
-      } catch (error) {
-        const normalized = toNovaError(error);
-        if (normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL") {
-          return { status: "cancelled", iterations: iteration, toolCallIds, stage: "tool" };
-        }
-        return { status: "failed", iterations: iteration, toolCallIds, error: normalized };
-      }
-
-      const projection = await this.projectToolResult(
-        executed,
-        turn.toolCall.providerToolCallId,
-      );
-      conversation.push({
+  private async consumeBatchExecution(
+    session: AgentLoopSession,
+    batch: ActiveProviderBatch,
+    call: SessionBatchCall,
+    executed: ToolExecuteResult,
+    fromDriver: boolean,
+  ): Promise<AgentLoopResult | null> {
+    call.status = executed.status;
+    call.resultStatus = executed.status;
+    call.errorCode = executed.error?.code ?? null;
+    call.errorReason = novaErrorReason(executed.error);
+    this.syncBatchDiagnostic(batch);
+    const buildMessage = async (): Promise<void> => {
+      const projection = await this.projectToolResult(executed, call.call.providerToolCallId);
+      call.toolMessage = {
         role: "tool",
         content: projection.content,
         toolCallId: projection.toolCallId,
         ...(projection.providerToolCallId === null
           ? {}
           : { providerToolCallId: projection.providerToolCallId }),
-      });
-    }
-
-    return {
-      status: "iteration_limit",
-      iterations: maxIterations,
-      toolCallIds,
-      maxToolIterations: maxIterations,
+      };
     };
+
+    if (executed.status === "succeeded") {
+      await buildMessage();
+      batch.nextOrder = call.order + 1;
+      this.syncBatchDiagnostic(batch);
+      return null;
+    }
+    if (executed.status === "failed") {
+      if (batch.calls.length === 1) {
+        // Preserve single-call behavior: a definitive failed result is
+        // projected and the loop may continue to the next provider turn.
+        await buildMessage();
+        batch.nextOrder = call.order + 1;
+        this.syncBatchDiagnostic(batch);
+        return null;
+      }
+      await buildMessage();
+      const error =
+        executed.error ??
+        novaError("PROVIDER_FAILED", "tool execution failed in provider batch", {
+          details: { reason: "batch_tool_failed" },
+        });
+      this.failBatch(session, batch, call.order, error);
+      return {
+        status: "failed",
+        iterations: session.turnsUsed,
+        toolCallIds: [...session.toolCallIds],
+        error,
+      };
+    }
+    if (executed.status === "outcome_unknown") {
+      if (!fromDriver) await buildMessage();
+      for (const later of batch.calls) {
+        if (later.order > call.order) later.status = "not_executed";
+      }
+      batch.diagnostic.status = "blocked";
+      batch.diagnostic.failureCode = executed.error?.code ?? null;
+      batch.diagnostic.failureReason = novaErrorReason(executed.error) ?? "outcome_unknown";
+      this.syncBatchDiagnostic(batch);
+      session.batch = null;
+      return {
+        status: "cancelled",
+        iterations: session.turnsUsed,
+        toolCallIds: [...session.toolCallIds],
+        stage: "idle",
+      };
+    }
+    for (const later of batch.calls) {
+      if (later.order > call.order) later.status = "not_executed";
+    }
+    batch.diagnostic.status = "cancelled";
+    batch.diagnostic.failureCode = executed.error?.code ?? null;
+    batch.diagnostic.failureReason = novaErrorReason(executed.error);
+    this.syncBatchDiagnostic(batch);
+    session.batch = null;
+    return {
+      status: "cancelled",
+      iterations: session.turnsUsed,
+      toolCallIds: [...session.toolCallIds],
+      stage: "tool",
+    };
+  }
+
+  private runStopped(runId: string): boolean {
+    const record = this.projection.runs.get(runId);
+    return (
+      record === undefined ||
+      record.state !== "running" ||
+      this.cancellationRequested.has(runId)
+    );
+  }
+
+  private stopBatch(
+    session: AgentLoopSession,
+    batch: ActiveProviderBatch,
+    status: "cancelled" | "blocked" | "denied" | "failed",
+  ): void {
+    for (const call of batch.calls) {
+      if (call.status === "pending") {
+        call.status = "not_executed";
+      } else if (call.status === "awaiting_approval" || call.status === "approved") {
+        call.status = status === "cancelled" ? "cancelled" : "not_executed";
+      }
+    }
+    batch.diagnostic.status = status;
+    this.syncBatchDiagnostic(batch);
+    session.batch = null;
+  }
+
+  private failBatch(
+    session: AgentLoopSession,
+    batch: ActiveProviderBatch,
+    failedOrder: number,
+    error: NovaError,
+  ): void {
+    for (const call of batch.calls) {
+      if (call.order > failedOrder && call.status === "pending") call.status = "not_executed";
+    }
+    batch.diagnostic.status = "failed";
+    batch.diagnostic.failureCode = error.code;
+    batch.diagnostic.failureReason = novaErrorReason(error) ?? "batch_failed";
+    this.syncBatchDiagnostic(batch);
+    session.batch = null;
+  }
+
+  private syncBatchDiagnostic(batch: ActiveProviderBatch): void {
+    batch.diagnostic.calls = batch.calls.map((call) => ({
+      order: call.call.order,
+      providerToolCallId: call.call.providerToolCallId,
+      toolName: call.call.toolName,
+      argumentsHash: call.call.argumentsHash,
+      argumentsBytes: call.call.argumentsBytes,
+      runtimeToolCallId: call.runtimeToolCallId,
+      status: call.status,
+      resultStatus: call.resultStatus,
+      errorCode: call.errorCode,
+      errorReason: call.errorReason,
+    }));
+  }
+
+  private recordBatchDiagnostic(diagnostic: ProviderBatchDiagnostic): void {
+    this.batchDiagnostics.push(diagnostic);
+    const overflow = this.batchDiagnostics.length - MAX_PROVIDER_BATCH_DIAGNOSTICS;
+    if (overflow > 0) this.batchDiagnostics.splice(0, overflow);
   }
 
   /**
@@ -1304,7 +1789,7 @@ export class RuntimeCore {
       tools?: readonly ToolDefinition[];
       iteration?: number;
     } = {},
-  ): Promise<TurnResult> {
+  ): Promise<RuntimeTurnResult> {
     await this.ensureReady();
 
     const plan = await this.withLock(async () => {
@@ -1377,8 +1862,8 @@ export class RuntimeCore {
     const frames: StreamFrame[] = [];
     let frameSeq = 0;
     let accumulated = "";
-    let toolCall: { providerToolCallId: string; toolName: ToolName; arguments: unknown } | null =
-      null;
+    const rawToolCalls: ProviderToolCall[] = [];
+    let toolCalls: ProviderBatchToolCall[] = [];
     let completed: { message: string; frameCount: number } | null = null;
     let failure: NovaError | null = null;
     let aborted = false;
@@ -1421,13 +1906,41 @@ export class RuntimeCore {
             aborted = true;
             break;
           }
-          toolCall = frame.toolCall;
+          const toolCall = frame.toolCall;
           if (!isToolName(toolCall.toolName)) {
             throw novaError(
               "TOOL_NOT_ALLOWED",
               `tool ${String(toolCall.toolName)} is not in the tool surface`,
             );
           }
+          if (
+            typeof toolCall.providerToolCallId !== "string" ||
+            toolCall.providerToolCallId.length === 0
+          ) {
+            failure = novaError("PROVIDER_FAILED", "provider returned a tool call without an id", {
+              details: { reason: "missing_tool_call_id", callIndex: rawToolCalls.length },
+            });
+            break;
+          }
+          rawToolCalls.push(toolCall);
+          if (rawToolCalls.length > MAX_PROVIDER_BATCH_TOOL_CALLS) {
+            failure = novaError(
+              "PROVIDER_FAILED",
+              "provider tool-call batch exceeded the maximum call count",
+              {
+                details: {
+                  reason: "batch_too_large",
+                  maxCalls: MAX_PROVIDER_BATCH_TOOL_CALLS,
+                  observedCalls: rawToolCalls.length,
+                },
+              },
+            );
+            break;
+          }
+          const argumentsBytes = Buffer.byteLength(
+            serializeProviderArguments(toolCall.arguments),
+            "utf8",
+          );
           const streamFrame: StreamFrame = {
             schemaVersion: CONTRACT_VERSION,
             frameId: this.newId(),
@@ -1442,16 +1955,21 @@ export class RuntimeCore {
             payload: {
               providerToolCallId: toolCall.providerToolCallId,
               toolName: toolCall.toolName,
-              argumentsBytes: Buffer.byteLength(
-                JSON.stringify(toolCall.arguments ?? null),
-                "utf8",
-              ),
+              argumentsBytes,
             },
           };
           frameSeq += 1;
           frames.push(streamFrame);
           this.retainStreamFrame(streamFrame);
           turn.framesEmitted = frames.length;
+          continue;
+        }
+        if (rawToolCalls.length > 0) {
+          failure = novaError(
+            "PROVIDER_FAILED",
+            "provider mixed completion and tool-call frames in one turn",
+            { details: { reason: "mixed_terminal_frames" } },
+          );
           break;
         }
         if (frame.message !== accumulated) {
@@ -1466,7 +1984,12 @@ export class RuntimeCore {
       // Cancellation wins over a terminal frame the provider produced after
       // the abort; partial output never becomes a completed message (PROV-2).
       if (controller.signal.aborted && failure === null) aborted = true;
-      if (!aborted && failure === null && completed === null && toolCall === null) {
+      if (
+        !aborted &&
+        failure === null &&
+        completed === null &&
+        rawToolCalls.length === 0
+      ) {
         throw novaError("PROVIDER_FAILED", "provider stream ended without a terminal frame");
       }
     } catch (error) {
@@ -1481,12 +2004,38 @@ export class RuntimeCore {
       }
     }
 
+    if (failure === null && !aborted && rawToolCalls.length > 0) {
+      const seen = new Set<string>();
+      for (let order = 0; order < rawToolCalls.length; order += 1) {
+        const call = rawToolCalls[order]!;
+        if (seen.has(call.providerToolCallId)) {
+          failure = novaError(
+            "PROVIDER_FAILED",
+            "provider returned duplicate tool call ids",
+            { details: { reason: "duplicate_provider_tool_call_id", callOrder: order } },
+          );
+          break;
+        }
+        seen.add(call.providerToolCallId);
+        toolCalls.push(prepareProviderBatchToolCall(call, order));
+      }
+      if (failure !== null) toolCalls = [];
+    }
+
     const outcome = await this.withLock(async () => {
       const record = this.projection.runs.get(runId);
       try {
         if (aborted) {
           await this.finishAbort(turn, runId);
-          return { aborted: true, message: null, toolCall: null, frames, error: null };
+          return {
+            aborted: true,
+            message: null,
+            toolCall: null,
+            toolCalls: [],
+            frames,
+            error: null,
+            requestHash: turn.requestHash,
+          };
         }
         if (failure !== null) {
           if (record !== undefined && !isTerminalRunState(record.state)) {
@@ -1497,16 +2046,40 @@ export class RuntimeCore {
             );
             await this.emit("run.failed", { error: failure }, { runId });
           }
-          return { aborted: false, message: null, toolCall: null, frames, error: failure };
+          return {
+            aborted: false,
+            message: null,
+            toolCall: null,
+            toolCalls: [],
+            frames,
+            error: failure,
+            requestHash: turn.requestHash,
+          };
         }
         if (record === undefined || isTerminalRunState(record.state)) {
-          return { aborted: true, message: null, toolCall: null, frames, error: null };
+          return {
+            aborted: true,
+            message: null,
+            toolCall: null,
+            toolCalls: [],
+            frames,
+            error: null,
+            requestHash: turn.requestHash,
+          };
         }
         if (record.state === "cancelling") {
           await this.finishAbort(turn, runId);
-          return { aborted: true, message: null, toolCall: null, frames, error: null };
+          return {
+            aborted: true,
+            message: null,
+            toolCall: null,
+            toolCalls: [],
+            frames,
+            error: null,
+            requestHash: turn.requestHash,
+          };
         }
-        if (toolCall !== null) {
+        if (toolCalls.length > 0) {
           await this.emit(
             "provider.message_completed",
             {
@@ -1521,27 +2094,35 @@ export class RuntimeCore {
             },
             { runId },
           );
+          const first = toolCalls[0]!;
           return {
             aborted: false,
             message: accumulated.length === 0 ? null : accumulated,
             toolCall: {
-              providerToolCallId: toolCall.providerToolCallId,
-              toolName: toolCall.toolName,
-              arguments: toolCall.arguments,
-              argumentsBytes: Buffer.byteLength(
-                JSON.stringify(toolCall.arguments ?? null),
-                "utf8",
-              ),
+              providerToolCallId: first.providerToolCallId,
+              toolName: first.toolName,
+              arguments: first.arguments,
+              argumentsBytes: first.argumentsBytes,
             },
+            toolCalls,
             frames,
             error: null,
+            requestHash: turn.requestHash,
           };
         }
         if (completed === null) {
           const error = novaError("PROVIDER_FAILED", "provider produced no terminal frame");
           await this.emit("provider.failed", { requestHash: turn.requestHash, error }, { runId });
           await this.emit("run.failed", { error }, { runId });
-          return { aborted: false, message: null, toolCall: null, frames, error };
+          return {
+            aborted: false,
+            message: null,
+            toolCall: null,
+            toolCalls: [],
+            frames,
+            error,
+            requestHash: turn.requestHash,
+          };
         }
         await this.emit(
           "provider.message_completed",
@@ -1561,8 +2142,10 @@ export class RuntimeCore {
           aborted: false,
           message: completed.message,
           toolCall: null,
+          toolCalls: [],
           frames,
           error: null,
+          requestHash: turn.requestHash,
         };
       } finally {
         if (record !== undefined && record.turn === turn) record.turn = null;
@@ -1634,6 +2217,14 @@ export class RuntimeCore {
       if (message.toolCallId !== undefined) normalized["toolCallId"] = message.toolCallId;
       if (message.providerToolCallId !== undefined) {
         normalized["providerToolCallId"] = message.providerToolCallId;
+      }
+      const toolCalls = (message as RuntimeProviderMessage).toolCalls;
+      if (message.role === "assistant" && Array.isArray(toolCalls) && toolCalls.length > 0) {
+        normalized["toolCalls"] = toolCalls.map((call) => ({
+          providerToolCallId: call.providerToolCallId,
+          toolName: call.toolName,
+          arguments: serializeProviderArguments(call.arguments),
+        }));
       }
       return normalized;
     });
@@ -2221,6 +2812,14 @@ export class RuntimeCore {
     return [...this.streamFrameLog];
   }
 
+  /** Sanitized in-memory diagnostics for provider tool-call batches. */
+  providerBatchDiagnostics(): readonly ProviderBatchDiagnostic[] {
+    return this.batchDiagnostics.map((diagnostic) => ({
+      ...diagnostic,
+      calls: diagnostic.calls.map((call) => ({ ...call })),
+    }));
+  }
+
   async events(): Promise<readonly EventEnvelope[]> {
     await this.syncDurable();
     return [...this.projection.events];
@@ -2246,6 +2845,11 @@ function toNovaError(error: unknown): NovaError {
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
   );
+}
+
+function novaErrorReason(error: NovaError | null | undefined): string | null {
+  const reason = error?.details?.["reason"];
+  return typeof reason === "string" ? reason : null;
 }
 
 function terminalStage(record: RunRecord): "provider" | "approval" | "idle" | "tool" {

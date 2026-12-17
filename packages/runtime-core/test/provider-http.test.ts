@@ -8,6 +8,7 @@ import {
   type ProviderRequest,
 } from "@novaade/contracts";
 import {
+  MAX_PROVIDER_BATCH_TOOL_CALLS,
   createOpenAICompatibleProvider,
   type FetchInitLike,
   type FetchLike,
@@ -341,3 +342,133 @@ test("configuration is explicit: network, endpoint, credential", async () => {
 
 
 
+
+
+test("multiple tool calls in one assistant turn become ordered tool_call frames", async () => {
+  await withServer(
+    (_req, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      sse(res, {
+        choices: [
+          {
+            index: 0,
+            delta: {
+              tool_calls: [
+                { index: 1, id: "call_2", function: { name: "read", arguments: JSON.stringify({ path: "b.txt" }) } },
+                { index: 0, id: "call_1", function: { name: "read", arguments: JSON.stringify({ path: "a.txt" }) } },
+              ],
+            },
+          },
+        ],
+      });
+      sse(res, { choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+      res.end();
+    },
+    async (port) => {
+      const frames = await collect(providerFor(port), new AbortController().signal);
+      assert.equal(frames.length, 2);
+      assert.equal(frames[0]?.type, "tool_call");
+      assert.equal(frames[1]?.type, "tool_call");
+      if (frames[0]?.type !== "tool_call" || frames[1]?.type !== "tool_call") return;
+      assert.equal(frames[0].toolCall.providerToolCallId, "call_1");
+      assert.deepEqual(frames[0].toolCall.arguments, { path: "a.txt" });
+      assert.equal(frames[1].toolCall.providerToolCallId, "call_2");
+      assert.deepEqual(frames[1].toolCall.arguments, { path: "b.txt" });
+    },
+  );
+});
+
+test("a batch beyond the maximum becomes one sanitized error frame", async () => {
+  const marker = "RAW_BATCH_ARGUMENT_MARKER";
+  const calls = Array.from({ length: MAX_PROVIDER_BATCH_TOOL_CALLS + 1 }, (_, index) => ({
+    index,
+    id: "call_" + String(index),
+    function: { name: "read", arguments: JSON.stringify({ path: "f" + String(index) + ".txt", marker }) },
+  }));
+  await withServer(
+    (_req, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      sse(res, { choices: [{ index: 0, delta: { tool_calls: calls } }] });
+      sse(res, { choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] });
+      res.end();
+    },
+    async (port) => {
+      const frames = await collect(providerFor(port), new AbortController().signal);
+      assert.equal(frames.length, 1);
+      assert.equal(frames[0]?.type, "error");
+      if (frames[0]?.type !== "error") return;
+      assert.equal(frames[0].error.code, "PROVIDER_FAILED");
+      assert.equal(frames[0].error.details?.reason, "batch_too_large");
+      assert.equal(frames[0].error.details?.maxCalls, MAX_PROVIDER_BATCH_TOOL_CALLS);
+      assert.equal(JSON.stringify(frames[0]).includes(marker), false);
+    },
+  );
+});
+
+test("the OpenAI adapter serializes the assistant tool_calls batch before tool results", async () => {
+  let seenMessages: unknown[] = [];
+  await withServer(
+    (_req, res, raw) => {
+      const body = JSON.parse(raw) as { messages: unknown[] };
+      seenMessages = body.messages;
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      sse(res, delta("ok"));
+      sse(res, { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+      res.end();
+    },
+    async (port) => {
+      const toolMessages = [
+        { role: "tool", content: "alpha\n", toolCallId: "runtime-1", providerToolCallId: "call_1" },
+        { role: "tool", content: "beta\n", toolCallId: "runtime-2", providerToolCallId: "call_2" },
+      ];
+      const extendedRequest = {
+        ...request(),
+        messages: [
+          { role: "user", content: "read both" },
+          {
+            role: "assistant",
+            content: "Reading.",
+            toolCalls: [
+              { providerToolCallId: "call_1", toolName: "read", arguments: { path: "a.txt" } },
+              { providerToolCallId: "call_2", toolName: "read", arguments: { path: "b.txt" } },
+            ],
+          },
+          ...toolMessages,
+        ],
+      } as unknown as ProviderRequest;
+      const frames: ProviderFrame[] = [];
+      for await (const frame of providerFor(port).stream(extendedRequest, {
+        signal: new AbortController().signal,
+      })) {
+        frames.push(frame);
+      }
+      assert.equal(frames.at(-1)?.type, "completed");
+    },
+  );
+  assert.deepEqual(seenMessages[1], {
+    role: "assistant",
+    content: "Reading.",
+    tool_calls: [
+      {
+        id: "call_1",
+        type: "function",
+        function: { name: "read", arguments: JSON.stringify({ path: "a.txt" }) },
+      },
+      {
+        id: "call_2",
+        type: "function",
+        function: { name: "read", arguments: JSON.stringify({ path: "b.txt" }) },
+      },
+    ],
+  });
+  assert.deepEqual(seenMessages[2], {
+    role: "tool",
+    content: "alpha\n",
+    tool_call_id: "call_1",
+  });
+  assert.deepEqual(seenMessages[3], {
+    role: "tool",
+    content: "beta\n",
+    tool_call_id: "call_2",
+  });
+});
