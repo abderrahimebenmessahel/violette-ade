@@ -30,7 +30,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { runPowerShell } from "./powershell.js";
 import type { SkeletonComposition } from "./types.js";
@@ -289,12 +289,33 @@ export class PackagedAppDriver {
     runDir: string;
     controlSurface?: string;
     deterministicProvider?: boolean;
+    /** False launches the normal product path without NOVAADE_E2E gates. */
+    e2e?: boolean;
+    /** Explicit automation launch gate (`NOVAADE_AUTOMATION`). */
+    automation?: "read-only" | "e2e";
+    /** Normal-mode project root restored through last-project.json. */
+    projectRoot?: string;
   }): Promise<PackagedAppDriver> {
+    const e2e = input.e2e !== false;
     const userDataDir = path.join(input.runDir, "user-data");
+    const stateDir = path.join(userDataDir, "novaade");
     const e2eRoot = path.join(input.runDir, "e2e-root");
     await mkdir(userDataDir, { recursive: true });
+    await mkdir(stateDir, { recursive: true });
     await mkdir(e2eRoot, { recursive: true });
-    const deterministicProvider = input.deterministicProvider === true;
+    if (!e2e && input.projectRoot !== undefined) {
+      await mkdir(input.projectRoot, { recursive: true });
+      await writeFile(
+        path.join(stateDir, "last-project.json"),
+        `${JSON.stringify(
+          { root: path.resolve(input.projectRoot), openedAt: new Date().toISOString() },
+          undefined,
+          2,
+        )}\n`,
+        "utf8",
+      );
+    }
+    const deterministicProvider = e2e && input.deterministicProvider === true;
     const { _electron } = (await import("playwright-core")) as unknown as {
       _electron: {
         launch(options: {
@@ -304,21 +325,23 @@ export class PackagedAppDriver {
         }): Promise<ElectronAppLike>;
       };
     };
-    const args = [
-      `--user-data-dir=${userDataDir}`,
-      `--novaade-e2e-root=${e2eRoot}`,
-      "--novaade-e2e=1",
-    ];
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      NOVAADE_E2E: "1",
-      NOVAADE_E2E_ROOT: e2eRoot,
-    };
+    const args = [`--user-data-dir=${userDataDir}`];
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.NOVAADE_E2E;
+    delete env.NOVAADE_E2E_ROOT;
+    delete env.NOVAADE_E2E_PROVIDER;
+    delete env.NOVAADE_AUTOMATION;
+    if (e2e) {
+      args.push(`--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1");
+      env.NOVAADE_E2E = "1";
+      env.NOVAADE_E2E_ROOT = e2eRoot;
+    }
     if (deterministicProvider) {
       args.push("--novaade-e2e-provider=deterministic");
       env.NOVAADE_E2E_PROVIDER = "deterministic";
-    } else {
-      delete env.NOVAADE_E2E_PROVIDER;
+    }
+    if (input.automation !== undefined) {
+      env.NOVAADE_AUTOMATION = input.automation;
     }
     const application = await _electron.launch({
       executablePath: input.executable,
@@ -330,8 +353,11 @@ export class PackagedAppDriver {
     const controlSurface = input.controlSurface ?? "__novaadeE2E";
     // The frontend installs the surface after the backend reports E2E mode.
     // Wait for the documented surface instead of racing startup; a missing
-    // surface remains a real failure for the first control call.
-    await waitForControlSurface(page, controlSurface);
+    // surface remains a real failure for the first control call. Automation
+    // launches do not depend on the window surface.
+    if (e2e && input.automation === undefined) {
+      await waitForControlSurface(page, controlSurface);
+    }
     return new PackagedAppDriver({
       application,
       executable: input.executable,
@@ -344,6 +370,11 @@ export class PackagedAppDriver {
 
   get executablePath(): string {
     return this.executable;
+  }
+
+  /** Electron userData/novaade backend state directory used by the app. */
+  get stateDirectory(): string {
+    return path.join(this.userDataDir, "novaade");
   }
 
   get rootDirectory(): string {

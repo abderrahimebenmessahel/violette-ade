@@ -26,6 +26,7 @@ import type {
   ProviderSettingsView,
   ProviderTestResult,
   ReviewDocument,
+  RuntimeConnectionInfo,
   ShellState,
 } from "../common/rpc";
 import type { EventType, NovaError, StreamFrame } from "../common/contracts";
@@ -53,6 +54,10 @@ export class AdeBackendServer implements BackendApplicationContribution {
   readonly projectStore: ProjectStore;
   readonly providerSettings: ProviderSettingsService;
   protected readonly sessions = new Set<ConnectionSession>();
+  /** Automation diagnostics observers: durable events only, never command/seq writers. */
+  protected readonly eventObservers = new Set<
+    (event: import("../common/contracts").EventEnvelope) => void
+  >();
   protected readonly reviewService: ReviewService;
   protected e2e: E2eControl | null = null;
   protected host: AdeRuntimeHost | null = null;
@@ -448,6 +453,43 @@ export class AdeBackendServer implements BackendApplicationContribution {
     };
   }
 
+  /**
+   * Automation read-only/admin snapshot. It is observation only: it never
+   * creates a command, appends an event, or allocates a seq.
+   */
+  automationSnapshot(): {
+    project: ProjectInfo | null;
+    connection: RuntimeConnectionInfo;
+    backend: BackendInfo;
+    task: TaskSnapshot | null;
+    e2e: E2eInfo;
+  } {
+    return {
+      project: this.project,
+      connection: this.connection,
+      backend: {
+        backendPid: process.pid,
+        backendBootId: this.backendBootId,
+        startedAt: this.startedAt,
+        port: null,
+        appVersion: "0.1.0",
+        electronVersion: process.versions.electron ?? null,
+        nodeVersion: process.versions.node,
+        userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+      },
+      task: this.host?.snapshot() ?? null,
+      e2e: this.e2e?.info() ?? { enabled: false, build: false, root: null },
+    };
+  }
+
+  /** Observe newly committed durable events for automation subscriptions. */
+  onDurableEvent(listener: (event: import("../common/contracts").EventEnvelope) => void): () => void {
+    this.eventObservers.add(listener);
+    return () => {
+      this.eventObservers.delete(listener);
+    };
+  }
+
   async restartRuntime(): Promise<ShellState> {
     return this.serialize(async () => {
       await this.stopHostUnlocked();
@@ -656,6 +698,13 @@ export class AdeBackendServer implements BackendApplicationContribution {
   }
 
   protected broadcastEvent(event: import("../common/contracts").EventEnvelope): void {
+    for (const observer of [...this.eventObservers]) {
+      try {
+        observer(event);
+      } catch {
+        // A broken observer must never affect the product event path.
+      }
+    }
     for (const session of [...this.sessions]) {
       if (!session.wantsTask(event.taskId ?? null)) continue;
       try {

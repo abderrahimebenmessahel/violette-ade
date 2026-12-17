@@ -1,0 +1,171 @@
+/**
+ * Theia backend automation adapter service.
+ *
+ * Automation is disabled by default. A normal build can enable only the
+ * read-only diagnostics profile at launch (`NOVAADE_AUTOMATION=read-only` or
+ * `--novaade-automation=read-only`). E2E control requires BOTH the designated
+ * E2E build (`E2E_BUILD === true`, replaced by `scripts/build-e2e.mjs`) and the
+ * runtime E2E launch gates (`NOVAADE_E2E=1` plus a project root) AND
+ * `NOVAADE_AUTOMATION=e2e`.
+ *
+ * Every product action the adapter exposes calls the existing AdeBackendServer
+ * methods, which drive the real A3 sidecar through the product client. This
+ * module never imports RuntimeCore, never opens a TCP port, never appends an
+ * event, and never allocates a seq.
+ */
+import { inject, injectable } from "inversify";
+import type { BackendApplicationContribution } from "@theia/core/lib/node/backend-application";
+import {
+  AutomationStartupError,
+  createAutomationServer,
+  defaultAutomationStateDir,
+  redactText,
+  type AutomationIpcServer,
+  type AutomationProfile,
+  type AutomationReadBackend,
+} from "@novaade/automation-api/server";
+import type { EventEnvelope } from "../../common/contracts";
+import { E2E_BUILD } from "../../common/e2e-build";
+import { AdeBackendServer } from "../server";
+import { createAutomationE2eControl } from "./e2e-control";
+
+/** Stable marker for normal-build read-only automation artifact checks. */
+export const AUTOMATION_ADAPTER_MARKER = "novaade-automation-adapter-readonly";
+
+export type AutomationLaunchResolution =
+  | { enabled: false }
+  | { enabled: true; profile: AutomationProfile };
+
+export function resolveAutomationLaunch(input: {
+  env: NodeJS.ProcessEnv;
+  argv: readonly string[];
+  e2e: { enabled: boolean; build: boolean };
+}): AutomationLaunchResolution {
+  const requested = readRequestedMode(input.env, input.argv);
+  if (requested === null) return { enabled: false };
+  if (requested === "read-only") return { enabled: true, profile: "read-only" };
+  if (requested === "e2e") {
+    // Build-time and runtime gates are both mandatory. The E2E control module
+    // is also absent in a normal build, so this fails closed twice over.
+    if (!E2E_BUILD || input.e2e.build !== true || input.e2e.enabled !== true) {
+      return { enabled: false };
+    }
+    return { enabled: true, profile: "e2e" };
+  }
+  return { enabled: false };
+}
+
+function readRequestedMode(
+  env: NodeJS.ProcessEnv,
+  argv: readonly string[],
+): string | null {
+  const fromEnv = env["NOVAADE_AUTOMATION"];
+  let raw: string | undefined = typeof fromEnv === "string" ? fromEnv : undefined;
+  if (raw === undefined) {
+    for (const value of argv) {
+      if (value.startsWith("--novaade-automation=")) {
+        raw = value.slice("--novaade-automation=".length);
+        break;
+      }
+    }
+  }
+  if (raw === undefined) {
+    for (let index = 0; index < argv.length; index += 1) {
+      if (argv[index] === "--novaade-automation") {
+        const next = argv[index + 1];
+        if (typeof next === "string" && !next.startsWith("--")) raw = next;
+        break;
+      }
+    }
+  }
+  if (raw === undefined) return null;
+  const normalized = raw.trim().toLowerCase();
+  if (
+    normalized.length === 0 ||
+    normalized === "0" ||
+    normalized === "false" ||
+    normalized === "off" ||
+    normalized === "disabled"
+  ) {
+    return null;
+  }
+  return normalized;
+}
+
+@injectable()
+export class AdeAutomationService implements BackendApplicationContribution {
+  protected automation: AutomationIpcServer | null = null;
+
+  constructor(@inject(AdeBackendServer) protected readonly server: AdeBackendServer) {}
+
+  async onStart(): Promise<void> {
+    try {
+      await this.startAutomation();
+    } catch (error) {
+      this.automation = null;
+      const message = error instanceof Error ? error.message : String(error);
+      this.log(`disabled: ${redactText(message, [], 256)}`);
+    }
+  }
+
+  async onStop(): Promise<void> {
+    const automation = this.automation;
+    this.automation = null;
+    if (automation !== null) {
+      await automation.stop().catch(() => undefined);
+    }
+  }
+
+  protected async startAutomation(): Promise<void> {
+    const e2e = await this.server.getE2eInfo();
+    const launch = resolveAutomationLaunch({
+      env: process.env,
+      argv: process.argv,
+      e2e: { enabled: e2e.enabled, build: e2e.build },
+    });
+    if (!launch.enabled) return;
+
+    const stateDir = defaultAutomationStateDir(process.env);
+    const backend: AutomationReadBackend = {
+      snapshot: () => this.server.automationSnapshot(),
+      providerSettings: () => this.server.providerSettings.getSettings(),
+      getReview: toolCallId => this.server.getReview(toolCallId),
+      onDurableEvent: listener =>
+        this.server.onDurableEvent(event => listener(event as EventEnvelope)),
+    };
+
+    let control = null;
+    if (launch.profile === "e2e") {
+      control = createAutomationE2eControl({
+        server: this.server,
+        readBackend: backend,
+        stateDir,
+      });
+      if (control === null) {
+        throw new AutomationStartupError(
+          "AUTOMATION_DISABLED",
+          "E2E automation control adapter is not present in this build",
+        );
+      }
+    }
+
+    const automation = createAutomationServer({
+      stateDir,
+      profile: launch.profile,
+      build: { e2e: E2E_BUILD },
+      adapter: AUTOMATION_ADAPTER_MARKER,
+      backend,
+      control,
+      log: line => this.log(line),
+    });
+    await automation.start();
+    this.automation = automation;
+    this.log(
+      `enabled profile=${launch.profile} endpoint=${automation.endpoint} pid=${process.pid}`,
+    );
+  }
+
+  protected log(message: string): void {
+    console.info(`[novaade-automation] ${message}`);
+  }
+}

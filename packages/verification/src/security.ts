@@ -46,6 +46,93 @@ export interface SecurityAllowance {
   detail: string;
 }
 
+export interface SecurityAutomationSurface {
+  /** The normal-build read-only automation adapter marker is present. */
+  readOnlyAdapterMarker: boolean;
+  /** The E2E-only automation control marker is present. */
+  e2eControlMarker: boolean;
+  /** The E2E-only fault-control method name is present. */
+  e2eFaultMethodMarker: boolean;
+}
+
+export const AUTOMATION_READ_ONLY_MARKER = "novaade-automation-adapter-readonly";
+export const AUTOMATION_E2E_MARKER = "__novaadeAutomationE2E";
+export const AUTOMATION_CONTROL_METHOD_MARKER = "armNamedFault";
+/** Literal method/fault names that exist only in the E2E control template. */
+export const AUTOMATION_E2E_ONLY_MARKERS = [
+  AUTOMATION_CONTROL_METHOD_MARKER,
+  "restartBackend",
+  "restartSidecar",
+  "sidecar.crash",
+] as const;
+
+/**
+ * Inspect the automation markers in an app.asar payload. A normal production
+ * artifact must carry the read-only automation adapter and must never carry
+ * the E2E control surface or control method names; the designated E2E artifact
+ * must carry both the shared read-only adapter and the E2E control marker.
+ */
+export function inspectAutomationArtifactMarkers(
+  asarBytes: Buffer,
+  variant: "production" | "e2e" | null,
+  file: string,
+): { surface: SecurityAutomationSurface; findings: SecurityFinding[] } {
+  const surface: SecurityAutomationSurface = {
+    readOnlyAdapterMarker: asarBytes.includes(Buffer.from(AUTOMATION_READ_ONLY_MARKER, "utf8")),
+    e2eControlMarker: asarBytes.includes(Buffer.from(AUTOMATION_E2E_MARKER, "utf8")),
+    e2eFaultMethodMarker: asarBytes.includes(
+      Buffer.from(AUTOMATION_CONTROL_METHOD_MARKER, "utf8"),
+    ),
+  };
+  const findings: SecurityFinding[] = [];
+  if (variant === "production") {
+    if (!surface.readOnlyAdapterMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-readonly-surface-missing",
+      });
+    }
+    if (surface.e2eControlMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-e2e-surface-in-normal-package",
+      });
+    }
+    for (const marker of AUTOMATION_E2E_ONLY_MARKERS) {
+      if (asarBytes.includes(Buffer.from(marker, "utf8"))) {
+        findings.push({
+          profile: "artifact",
+          file,
+          line: 0,
+          kind: "automation-control-method-in-normal-package",
+        });
+      }
+    }
+  } else if (variant === "e2e") {
+    if (!surface.readOnlyAdapterMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-readonly-surface-missing",
+      });
+    }
+    if (!surface.e2eControlMarker) {
+      findings.push({
+        profile: "artifact",
+        file,
+        line: 0,
+        kind: "automation-e2e-surface-missing",
+      });
+    }
+  }
+  return { surface, findings };
+}
+
 export interface SecurityArtifactScan {
   id: "artifact";
   status: "PASS" | "FAIL" | "NOT_RUN";
@@ -56,6 +143,7 @@ export interface SecurityArtifactScan {
   appAsarEntries: number | null;
   /** Manifest variant: production (normal build) or e2e (designated E2E build). */
   variant: "production" | "e2e" | null;
+  automationSurface: SecurityAutomationSurface | null;
   manifest: { path: string; sha256: string; bytes: number } | null;
   runtimeFiles: {
     sidecar: { path: string; sha256: string; bytes: number } | null;
@@ -788,6 +876,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     appAsar: null,
     appAsarEntries: null,
     variant: null,
+    automationSurface: null,
     manifest: null,
     runtimeFiles: null,
     productionRuntimeResource: false,
@@ -962,6 +1051,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
   const asarPath = path.join(resources, "app.asar");
   let appAsar: SecurityArtifactScan["appAsar"] = null;
   let appAsarEntries: number | null = null;
+  let automationSurface: SecurityAutomationSurface | null = null;
   let asarReason: string | null = null;
   if (existsSync(asarPath)) {
     const bytes = statSync(asarPath).size;
@@ -1012,6 +1102,13 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
         });
       }
     }
+    const automation = inspectAutomationArtifactMarkers(
+      asarBytes,
+      variant,
+      appAsar.path,
+    );
+    automationSurface = automation.surface;
+    findings.push(...automation.findings);
   }
 
   let status: SecurityArtifactScan["status"];
@@ -1036,6 +1133,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     appAsar,
     appAsarEntries,
     variant,
+    automationSurface,
     manifest: manifestScan,
     runtimeFiles: {
       sidecar: sidecarScan,
