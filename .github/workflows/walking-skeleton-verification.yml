@@ -113,6 +113,12 @@ jobs:
           npm run test:unit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: MCP adapter protocol, sanitization and real-sidecar tests
+        shell: pwsh
+        run: |
+          node --test "tests/dist/unit/mcp-adapter-*.test.js"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Runtime provider and policy tests
         shell: pwsh
         run: |
