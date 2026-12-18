@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import test from "node:test";
 import { NodeGitPort } from "../../src/node/tasks/git-port";
-import { TaskStorageLayout } from "../../src/node/tasks/storage-layout";
+import { TaskStorageLayout, normalizePathForCompare } from "../../src/node/tasks/storage-layout";
 import { TaskHostError } from "../../src/node/tasks/errors";
 import { WorktreeManager } from "../../src/node/tasks/worktree-manager";
 import type { ProjectRecord, TaskRecord } from "../../src/node/tasks/types";
@@ -157,7 +157,11 @@ test("WorktreeManager preflight reports dirty/missing/moved/detached without des
     const moved = await manager.preflight(record, project);
     assert.equal(moved.conditions.includes("worktree_moved"), true);
     assert.equal(moved.unavailable, true);
-    assert.equal(moved.observedWorktreePath?.toLowerCase(), path.resolve(newPath).toLowerCase());
+    assert.equal(
+      normalizePathForCompare(moved.observedWorktreePath ?? ""),
+      normalizePathForCompare(newPath),
+      "observed worktree path matches the moved location (Windows 8.3 short paths normalized)",
+    );
     assert.equal(record.worktreePath, path.join(record.storageDir, "worktree"), "record path unchanged");
   } finally {
     fixture.cleanup();
