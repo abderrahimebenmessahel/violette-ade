@@ -1,10 +1,10 @@
 # Verification run summary
 
-- Run: 2a8ead87-d2fd-401e-b40d-48fa3b7748d4 (mode real; layers integration; git 5769474756a4b3eb01fe7991578efe77b7f115cc)
-- Generated: 2026-12-18T10:15:31.971Z
+- Run: 05bbeea3-5b0e-42b3-9329-f1c236acd113 (mode real; layers integration; git 28b3d932f9fa20aaddd96708143ec6444ecbed9b, dirty)
+- Generated: 2026-12-18T20:11:14.392Z
 - Node/npm: 22.24.0 / 10.9.9
 - Composition: novaade-skeleton-composition (real; target novaade-real-composition; reference fakes: false)
-- Result: 18 PASS, 1 FAIL, 0 NOT_RUN (0 blocking), 0 NOT_APPLICABLE
+- Result: 19 PASS, 0 FAIL, 0 NOT_RUN (0 blocking), 0 NOT_APPLICABLE
 
 | Status | Mode | ID | Owners | Detail |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@
 | PASS | real | REAL:MT-01 | M1, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |
 | PASS | real | REAL:MT-02 | M1, M2, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |
 | PASS | real | REAL:MT-03 | M1, A4, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |
-| FAIL | real | REAL:MT-04 | M1, A2, COORDINATOR | AssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got ["runtime_failed"] |
+| PASS | real | REAL:MT-04 | M1, A2, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |
 | PASS | real | REAL:MT-05 | M1, M2, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |
 | PASS | real | REAL:MT-06 | M1, M2, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |
 | PASS | real | REAL:MT-07 | M1, M2, COORDINATOR | MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery |

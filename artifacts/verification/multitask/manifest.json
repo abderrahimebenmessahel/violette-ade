@@ -1,13 +1,19 @@
 {
   "manifestVersion": "1.0.0",
-  "generatedAt": "2026-12-18T10:23:49.458Z",
-  "generator": "@novaade/verification - M3 multi-task verification",
+  "generatedAt": "2026-12-18T20:15:48.759Z",
+  "generator": "@novaade/verification - multi-task final integration",
   "baseline": "integration/multitask-base ab7f2b7",
-  "branch": "task/mt-verification",
+  "branch": "integration/multitask-final",
   "verifiedProductCommits": {
-    "m1Host": "8532ed8",
+    "baseline": "ab7f2b7144633c68446804c4558be3bf1e72c8b6",
+    "m1Host": "8532ed8ed2d3223b1144d5920b84791e42fc6355",
     "m2Ui": "84696b5",
-    "merge": "fdd595ca9b2edb90ec5c694a123873b49855c1bc"
+    "m3Verification": "51933035e9c6f1c847669e9c83422719aad6b3eb",
+    "f1HostFix": "510c1ee1c950ada2f78132c2aacc423f00eea727",
+    "f2BackendWiring": "5426056e0e05108fd236aa153dc0436b422e7a08",
+    "mergeF1": "55b7b81b372ebc16c43022bb6cd13ee95317a8be",
+    "mergeF2": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "finalIntegrationFix": "86513f88a79085d6a80985d60a1245adfe506524"
   },
   "toolchain": {
     "node": "22.24.0",
@@ -17,8 +23,8 @@
   },
   "summary": {
     "totalEntries": 21,
-    "pass": 17,
-    "fail": 4,
+    "pass": 21,
+    "fail": 0,
     "notRun": 0,
     "notApplicable": 0,
     "statusVocabulary": [
@@ -27,14 +33,93 @@
       "NOT_RUN"
     ],
     "notRunEntries": [],
-    "failedEntries": [
-      "MT-04",
-      "E2E-MT-01",
-      "E2E-MT-02",
-      "E2E-MT-03"
-    ]
+    "failedEntries": []
   },
   "entries": [
+    {
+      "id": "E2E-MT-01",
+      "title": "Packaged multi-task: two tasks, switching/background, same-path edits, approval binding",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 20056,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json",
+        "artifacts/verification/multitask/screenshots/E2E-MT-01-completed.png"
+      ]
+    },
+    {
+      "id": "E2E-MT-02",
+      "title": "Packaged multi-task backend restart: both tasks restore, replay without duplicates, interrupted run fails",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 10246,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json",
+        "artifacts/verification/multitask/screenshots/E2E-MT-02-restored.png"
+      ]
+    },
+    {
+      "id": "E2E-MT-03",
+      "title": "Packaged multi-task merge: fast-forward one task, diverged task requires manual merge",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 19648,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json",
+        "artifacts/verification/multitask/screenshots/E2E-MT-03-diverged.png"
+      ]
+    },
+    {
+      "id": "E2E-MT-04",
+      "title": "Normal package uses the multi-task shell; no test runtime or in-process loop anywhere",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A5",
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 6345,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json"
+      ]
+    },
     {
       "id": "MT-01",
       "title": "Task creation and per-task layout (distinct worktrees, Canon, blobs, branch id = taskId)",
@@ -42,16 +127,13 @@
       "mode": "real",
       "status": "PASS",
       "owners": [
-        "M1"
-      ],
-      "routedOwners": [
         "M1",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 2465,
+      "durationMs": 2568,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -64,17 +146,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 4127,
+      "durationMs": 4301,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -87,17 +165,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "A4"
-      ],
-      "routedOwners": [
-        "M1",
         "A4",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 1892,
+      "durationMs": 1989,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -107,20 +181,16 @@
       "title": "One writer per task: duplicate lease refused, crash/restart leaves a single writer",
       "layer": "integration",
       "mode": "real",
-      "status": "FAIL",
+      "status": "PASS",
       "owners": [
-        "M1",
-        "A2"
-      ],
-      "routedOwners": [
         "M1",
         "A2",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
-      "reason": "AssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got [\"runtime_failed\"]",
-      "detail": "AssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got [\"runtime_failed\"]",
-      "durationMs": 4509,
+      "reason": null,
+      "detail": null,
+      "durationMs": 4814,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -133,17 +203,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 5590,
+      "durationMs": 5542,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -156,17 +222,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 5722,
+      "durationMs": 5642,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -179,17 +241,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 20130,
+      "durationMs": 20273,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -202,17 +260,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "A3"
-      ],
-      "routedOwners": [
-        "M1",
         "A3",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 5190,
+      "durationMs": 5105,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -226,18 +280,13 @@
       "owners": [
         "M1",
         "A3",
-        "A4"
-      ],
-      "routedOwners": [
-        "M1",
-        "A3",
         "A4",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 9523,
+      "durationMs": 9915,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -249,16 +298,13 @@
       "mode": "real",
       "status": "PASS",
       "owners": [
-        "M1"
-      ],
-      "routedOwners": [
         "M1",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "reason": null,
       "detail": null,
-      "durationMs": 25143,
+      "durationMs": 25024,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -271,17 +317,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 14919,
+      "durationMs": 14519,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -294,17 +336,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 7757,
+      "durationMs": 7648,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -317,17 +355,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 6337,
+      "durationMs": 6423,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -340,17 +374,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 7097,
+      "durationMs": 7711,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -363,17 +393,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 64851,
+      "durationMs": 65136,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -386,17 +412,13 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "COORDINATOR"
       ],
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 10004,
+      "durationMs": 10172,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
       ]
@@ -409,10 +431,6 @@
       "status": "PASS",
       "owners": [
         "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
         "M2",
         "M3",
         "COORDINATOR"
@@ -420,110 +438,9 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "reason": null,
       "detail": null,
-      "durationMs": 2350,
+      "durationMs": 2396,
       "evidence": [
         "artifacts/verification/multitask/integration/manifest.json"
-      ]
-    },
-    {
-      "id": "E2E-MT-01",
-      "title": "Packaged multi-task: two tasks, switching/background, same-path edits, approval binding",
-      "layer": "e2e",
-      "mode": "real",
-      "status": "FAIL",
-      "owners": [
-        "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
-        "M2",
-        "M3",
-        "COORDINATOR"
-      ],
-      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "reason": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "detail": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "durationMs": 5038,
-      "evidence": [
-        "artifacts/verification/multitask/packaged/manifest.json",
-        "artifacts/verification/multitask/screenshots/E2E-MT-01-failure.png"
-      ]
-    },
-    {
-      "id": "E2E-MT-02",
-      "title": "Packaged multi-task backend restart: both tasks restore, replay without duplicates, interrupted run fails",
-      "layer": "e2e",
-      "mode": "real",
-      "status": "FAIL",
-      "owners": [
-        "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
-        "M2",
-        "M3",
-        "COORDINATOR"
-      ],
-      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "reason": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "detail": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "durationMs": 3842,
-      "evidence": [
-        "artifacts/verification/multitask/packaged/manifest.json",
-        "artifacts/verification/multitask/screenshots/E2E-MT-02-failure.png"
-      ]
-    },
-    {
-      "id": "E2E-MT-03",
-      "title": "Packaged multi-task merge: fast-forward one task, diverged task requires manual merge",
-      "layer": "e2e",
-      "mode": "real",
-      "status": "FAIL",
-      "owners": [
-        "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "M1",
-        "M2",
-        "M3",
-        "COORDINATOR"
-      ],
-      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "reason": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "detail": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "durationMs": 3871,
-      "evidence": [
-        "artifacts/verification/multitask/packaged/manifest.json",
-        "artifacts/verification/multitask/screenshots/E2E-MT-03-failure.png"
-      ]
-    },
-    {
-      "id": "E2E-MT-04",
-      "title": "Normal package stays single-task and unchanged; no test runtime or in-process loop anywhere",
-      "layer": "e2e",
-      "mode": "real",
-      "status": "PASS",
-      "owners": [
-        "A5",
-        "M1",
-        "M2"
-      ],
-      "routedOwners": [
-        "A5",
-        "M1",
-        "M2",
-        "M3",
-        "COORDINATOR"
-      ],
-      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "reason": null,
-      "detail": null,
-      "durationMs": 4013,
-      "evidence": [
-        "artifacts/verification/multitask/packaged/manifest.json"
       ]
     }
   ],
@@ -536,72 +453,40 @@
   },
   "packagedArtifacts": {
     "e2e": {
-      "executable": "D:/Nova ADE-worktrees/mt-verification/apps/ade/dist-release2-e2e/win-unpacked/Nova ADE.exe",
-      "executableSha256": "c5d0160b53dd3c41759bffc8e6763aceb55b3b0ab40c2c989b4d42b048395edf",
-      "appAsarSha256": "54e29eee71b296c9c7be6f4aa94decb821d1da540a37dc6fe8b7f4393b0fd388",
-      "runtimeManifestSha256": "2b11c9a31ba036fa91d509564878e7a165aa8109ea88e511220453a6568ae15d",
+      "executable": "D:\\Nova ADE\\apps\\ade\\dist-release2-e2e-final\\win-unpacked\\Nova ADE.exe",
+      "executableSha256": "2b4d5adba030b4ca4af4ff56fb82f5159700bf3ad28d1c97c0384d11cfed72b9",
+      "appAsarSha256": "cb39333c242c13865776fbb400113235059dde31d5319640e03a9df445e60358",
+      "runtimeManifestSha256": "3e994d82dd56daba1ab9e2e79fffa7753f6cebb15b61dc290ad67a2f6dbf6b80",
+      "sidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+      "compositionSha256": "e231827d3232868d8ffd42d11bc16526c7152a6f768eb1e5642b578de218f251",
       "variant": "e2e"
     },
     "normal": {
-      "executable": "D:/Nova ADE-worktrees/mt-verification/apps/ade/dist-release2/win-unpacked/Nova ADE.exe",
-      "executableSha256": "aa8d54c8532009cccbe3219db04b99b550b2985d2ddf58d110e1cc1a5092cd88",
-      "appAsarSha256": "3ece62467f2b645dace7c00d843b749550acfa3cc8a09d041eaf7c27168e39fb",
-      "runtimeManifestSha256": "769cf820d7cfef0860a927d0f3e762a27bc2244f230ee326c6c01b1b45dc6f7f",
+      "executable": "D:\\Nova ADE\\apps\\ade\\dist-release2-normal-final\\win-unpacked\\Nova ADE.exe",
+      "executableSha256": "337d179a7dfdd2bcfe0648fdedecd05b04e4ddf06e2a2c5c29b874759bf79133",
+      "appAsarSha256": "c92c446cb065f806cea87af150d33e2bd33b87bb3d1187412348f829c0e74130",
+      "runtimeManifestSha256": "c077c89493d4e33c9265ea4af287d866db0f51716473cc02bff84d432c19e19e",
+      "sidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+      "compositionSha256": "8b7ec46dffcad3eaba34aeb1534c872122feee5cba000a8357471f7d0082ceb5",
       "variant": "production"
     },
-    "note": "Local unsigned builds from the merged verification tree (locally seeded Electron/native addons); CI remains the standard MSVC/Windows SDK from-source toolchain with no prebuilt fallback."
+    "note": "Local unsigned builds from integration/multitask-final (locally seeded Electron/native addons); CI packaged job remains the standard MSVC/Windows SDK from-source toolchain with no prebuilt fallback."
   },
-  "findings": [
-    {
-      "id": "F-1",
-      "title": "Locked Canon lease not surfaced as canon_locked / CANON_LOCKED by the host",
-      "routedTo": [
-        "M1",
-        "A3"
-      ],
-      "affectedEntries": [
-        "MT-04"
-      ],
-      "requirement": "MT-04 second opener fails with CANON_LOCKED; ADR-0004 §4.3 marks the task canon_locked without overriding the lease",
-      "observed": "TaskSupervisor.activate() returns {state:'blocked',conditions:['runtime_failed']} and lastError 'INTERNAL_ERROR: sidecar process exited'; the sidecar stderr carries CANON_LOCKED; lease remains owned by the live external writer.",
-      "reproduction": "Open createTaskRuntimeHost for a task scope (start) then sup.activate(taskId,'focus'); assert conditions includes canon_locked.",
-      "evidence": [
-        "artifacts/verification/multitask/logs/integration.log",
-        "artifacts/verification/multitask/integration/manifest.json"
-      ]
-    },
-    {
-      "id": "F-2",
-      "title": "TaskSupervisor is not wired into AdeBackendServer / multi-task RPC / Automation / E2E hooks",
-      "routedTo": [
-        "M1",
-        "M2"
-      ],
-      "affectedEntries": [
-        "E2E-MT-01",
-        "E2E-MT-02",
-        "E2E-MT-03"
-      ],
-      "requirement": "MULTITASK_INTERFACE §2.2/§2.4/§3/§4; MT_HOST §2.2 M2 wiring required",
-      "observed": "server.ts owns only the legacy single AdeRuntimeHost (task main); automation readTaskSupervisor() returns null; window.__novaadeE2E.mtState() rejects legacy ShellState with 'This backend does not expose the multi-task shell state.'",
-      "reproduction": "Merge task/mt-host and task/mt-ui; build E2E package; run verify --only e2e --mode real --case E2E-MT-01 with NOVAADE_PACKAGED_APP; send packaged app's mtState().",
-      "evidence": [
-        "artifacts/verification/multitask/logs/packaged.log",
-        "artifacts/verification/multitask/packaged/manifest.json",
-        "artifacts/verification/multitask/screenshots/E2E-MT-01-failure.png",
-        "artifacts/verification/multitask/screenshots/E2E-MT-02-failure.png",
-        "artifacts/verification/multitask/screenshots/E2E-MT-03-failure.png"
-      ]
-    }
-  ],
+  "packagedSmoke": {
+    "checks": 172,
+    "passed": 172,
+    "failed": 0,
+    "evidence": "artifacts/verification/multitask/packaged-smoke.json"
+  },
+  "findings": [],
   "logs": [
-    "artifacts/verification/multitask/logs/integration.log",
-    "artifacts/verification/multitask/logs/packaged.log",
-    "artifacts/verification/multitask/logs/wire-neutrality.log"
+    "artifacts/verification/multitask/integration/manifest.json",
+    "artifacts/verification/multitask/packaged/manifest.json",
+    "artifacts/verification/multitask/packaged-smoke.json"
   ],
   "sanitization": {
     "secretsIncluded": false,
     "notes": "Logs contain assertion messages/stack traces only; no capability token, prompt text, tool arguments, file content or other-task payloads. Screenshots show app chrome only."
   },
-  "verificationCommit": "5769474756a4b3eb01fe7991578efe77b7f115cc"
+  "verificationCommit": "86513f88a79085d6a80985d60a1245adfe506524"
 }

@@ -1,6 +1,6 @@
 {
   "manifestVersion": "1.0.0",
-  "generatedAt": "2026-12-18T10:15:31.971Z",
+  "generatedAt": "2026-12-18T20:11:14.392Z",
   "generator": "@novaade/verification 0.1.0",
   "toolchain": {
     "node": "22.24.0",
@@ -9,7 +9,7 @@
     "arch": "x64"
   },
   "workspace": {
-    "root": "D:\\Nova ADE-worktrees\\mt-verification",
+    "root": "D:\\Nova ADE",
     "packages": [
       {
         "name": "@novaade/automation-api",
@@ -94,24 +94,24 @@
     ]
   },
   "run": {
-    "id": "2a8ead87-d2fd-401e-b40d-48fa3b7748d4",
+    "id": "05bbeea3-5b0e-42b3-9329-f1c236acd113",
     "mode": "real",
     "selectedLayers": [
       "integration"
     ],
-    "gitHead": "5769474756a4b3eb01fe7991578efe77b7f115cc",
-    "dirty": false
+    "gitHead": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "dirty": true
   },
   "composition": {
     "mode": "real",
     "name": "novaade-skeleton-composition",
-    "source": "D:\\Nova ADE-worktrees\\mt-verification\\packages\\skeleton-composition\\package.json",
+    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
     "referenceFakes": false,
     "targetName": "novaade-real-composition"
   },
   "summary": {
-    "pass": 18,
-    "fail": 1,
+    "pass": 19,
+    "fail": 0,
     "notRun": 0,
     "notApplicable": 0,
     "blockingNotRun": 0
@@ -148,7 +148,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 2465,
+      "durationMs": 2568,
       "blocking": true,
       "evidence": [
         "MT-01"
@@ -168,7 +168,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 4127,
+      "durationMs": 4301,
       "blocking": true,
       "evidence": [
         "MT-02"
@@ -188,7 +188,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 1892,
+      "durationMs": 1989,
       "blocking": true,
       "evidence": [
         "MT-03"
@@ -199,20 +199,19 @@
       "title": "One writer per task: duplicate lease refused, crash/restart leaves a single writer",
       "layer": "integration",
       "mode": "real",
-      "status": "FAIL",
+      "status": "PASS",
       "owners": [
         "M1",
         "A2",
         "COORDINATOR"
       ],
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
-      "detail": "temp dir: D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\integration\\tmp\\real-MT-04-3b7cdd9a-d6bc-42e6-ad25-1857134dd9fa\nAssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got [\"runtime_failed\"]\n    at Object.run (file:///D:/Nova%20ADE-worktrees/mt-verification/tests/dist/integration/multitask.js:564:24)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
-      "reason": "AssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got [\"runtime_failed\"]",
-      "durationMs": 4509,
+      "detail": null,
+      "reason": null,
+      "durationMs": 4814,
       "blocking": true,
       "evidence": [
-        "MT-04",
-        "temp:D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\integration\\tmp\\real-MT-04-3b7cdd9a-d6bc-42e6-ad25-1857134dd9fa"
+        "MT-04"
       ]
     },
     {
@@ -229,7 +228,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 5590,
+      "durationMs": 5542,
       "blocking": true,
       "evidence": [
         "MT-05"
@@ -249,7 +248,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 5722,
+      "durationMs": 5642,
       "blocking": true,
       "evidence": [
         "MT-06"
@@ -269,7 +268,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 20130,
+      "durationMs": 20273,
       "blocking": true,
       "evidence": [
         "MT-07"
@@ -289,7 +288,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 5190,
+      "durationMs": 5105,
       "blocking": true,
       "evidence": [
         "MT-08"
@@ -310,7 +309,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 9523,
+      "durationMs": 9915,
       "blocking": true,
       "evidence": [
         "MT-09"
@@ -329,7 +328,7 @@
       "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
       "detail": null,
       "reason": null,
-      "durationMs": 25143,
+      "durationMs": 25024,
       "blocking": true,
       "evidence": [
         "MT-10"
@@ -349,7 +348,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 14919,
+      "durationMs": 14519,
       "blocking": true,
       "evidence": [
         "MT-11"
@@ -369,7 +368,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 7757,
+      "durationMs": 7648,
       "blocking": true,
       "evidence": [
         "MT-12"
@@ -389,7 +388,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 6337,
+      "durationMs": 6423,
       "blocking": true,
       "evidence": [
         "MT-13"
@@ -409,7 +408,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 7097,
+      "durationMs": 7711,
       "blocking": true,
       "evidence": [
         "MT-14"
@@ -429,7 +428,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 64851,
+      "durationMs": 65136,
       "blocking": true,
       "evidence": [
         "MT-15"
@@ -449,7 +448,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 10004,
+      "durationMs": 10172,
       "blocking": true,
       "evidence": [
         "MT-16"
@@ -470,7 +469,7 @@
       "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
       "detail": null,
       "reason": null,
-      "durationMs": 2350,
+      "durationMs": 2396,
       "blocking": true,
       "evidence": [
         "MT-17"

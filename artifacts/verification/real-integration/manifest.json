@@ -1,0 +1,456 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-18T19:32:15.865Z",
+  "generator": "@novaade/verification 0.1.0",
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workspace": {
+    "root": "D:\\Nova ADE",
+    "packages": [
+      {
+        "name": "@novaade/automation-api",
+        "version": "0.1.0",
+        "path": "packages/automation-api"
+      },
+      {
+        "name": "@novaade/blob-store",
+        "version": "2.0.0",
+        "path": "packages/blob-store"
+      },
+      {
+        "name": "@novaade/canon",
+        "version": "2.0.0",
+        "path": "packages/canon"
+      },
+      {
+        "name": "@novaade/client-sdk",
+        "version": "0.1.0",
+        "path": "packages/client-sdk"
+      },
+      {
+        "name": "@novaade/compile",
+        "version": "2.0.0",
+        "path": "packages/compile"
+      },
+      {
+        "name": "@novaade/conformance",
+        "version": "2.0.0",
+        "path": "packages/conformance"
+      },
+      {
+        "name": "@novaade/conformance-adversarial",
+        "version": "2.0.0",
+        "path": "packages/conformance-adversarial"
+      },
+      {
+        "name": "@novaade/contracts",
+        "version": "2.0.0",
+        "path": "packages/contracts"
+      },
+      {
+        "name": "@novaade/execution",
+        "version": "0.1.0",
+        "path": "packages/execution"
+      },
+      {
+        "name": "@novaade/mcp-adapter",
+        "version": "0.1.0",
+        "path": "packages/mcp-adapter"
+      },
+      {
+        "name": "@novaade/review",
+        "version": "0.1.0",
+        "path": "packages/review"
+      },
+      {
+        "name": "@novaade/runtime-core",
+        "version": "0.1.0",
+        "path": "packages/runtime-core"
+      },
+      {
+        "name": "@novaade/runtime-host",
+        "version": "0.1.0",
+        "path": "packages/runtime-host"
+      },
+      {
+        "name": "@novaade/skeleton-composition",
+        "version": "0.1.0",
+        "path": "packages/skeleton-composition"
+      },
+      {
+        "name": "@novaade/verification",
+        "version": "0.1.0",
+        "path": "packages/verification"
+      },
+      {
+        "name": "@novaade/verification-tests",
+        "version": "0.1.0",
+        "path": "tests"
+      }
+    ]
+  },
+  "run": {
+    "id": "70f68782-c2c4-4410-b998-9f0623a812b5",
+    "mode": "real",
+    "selectedLayers": [
+      "integration"
+    ],
+    "gitHead": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "dirty": true
+  },
+  "composition": {
+    "mode": "real",
+    "name": "novaade-skeleton-composition",
+    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
+    "referenceFakes": false,
+    "targetName": "novaade-real-composition"
+  },
+  "summary": {
+    "pass": 18,
+    "fail": 0,
+    "notRun": 0,
+    "notApplicable": 0,
+    "blockingNotRun": 0
+  },
+  "entries": [
+    {
+      "id": "TOOLCHAIN",
+      "title": "Exact Node/npm toolchain",
+      "layer": "toolchain",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 1 — Node 22.24.0 / npm 10.9.9",
+      "detail": "node 22.24.0, npm 10.9.9",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "scripts/toolchain.mjs"
+      ]
+    },
+    {
+      "id": "REAL:INT-01",
+      "title": "Model -> read -> tool result -> write proposal -> approval -> diff -> completion",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — model/tool/approval/diff/completion integration",
+      "detail": null,
+      "reason": null,
+      "durationMs": 288,
+      "blocking": true,
+      "evidence": [
+        "INT-01"
+      ]
+    },
+    {
+      "id": "REAL:INT-02",
+      "title": "A second sequential run after a terminal run keeps per-run state and seq continuity",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A3",
+        "A2"
+      ],
+      "requirement": "A6 objective 3 — second sequential run (RUN-3a, TRANS-6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 74,
+      "blocking": true,
+      "evidence": [
+        "INT-02"
+      ]
+    },
+    {
+      "id": "REAL:INT-03",
+      "title": "Two logical clients racing one approval produce exactly one tool.approved",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — concurrent approvals from two clients (CMD-1..3, TOOL-5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 250,
+      "blocking": true,
+      "evidence": [
+        "INT-03"
+      ]
+    },
+    {
+      "id": "REAL:INT-04",
+      "title": "Cancellation racing provider completion yields one terminal run event and no INTERNAL_ERROR",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4",
+        "A3"
+      ],
+      "requirement": "A6 objective 3 — cancellation at provider completion (RUN-5, PROV-2)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 81,
+      "blocking": true,
+      "evidence": [
+        "INT-04"
+      ]
+    },
+    {
+      "id": "REAL:INT-05",
+      "title": "External file modification while awaiting approval yields STALE_BASE and no mutation",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — external modification while awaiting approval (TEX-6, TEX-8)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 104,
+      "blocking": true,
+      "evidence": [
+        "INT-05"
+      ]
+    },
+    {
+      "id": "REAL:INT-06",
+      "title": "Crash before tool.started leaves no side effect and does not retry",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-7, TOOL-8)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 120,
+      "blocking": true,
+      "evidence": [
+        "INT-06"
+      ]
+    },
+    {
+      "id": "REAL:INT-07",
+      "title": "Crash after tool.started before mutation reconciles as not_applied and removes the temp file",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-1, REC-2, REC-8)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 144,
+      "blocking": true,
+      "evidence": [
+        "INT-07"
+      ]
+    },
+    {
+      "id": "REAL:INT-08",
+      "title": "Crash after rename before tool.finished reconciles as applied and never rewrites the file",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-2, REC-9, FS-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 143,
+      "blocking": true,
+      "evidence": [
+        "INT-08"
+      ]
+    },
+    {
+      "id": "REAL:INT-09",
+      "title": "Torn tool.started / tool.finished appends are repaired only by explicit human decision",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2",
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — crash matrix and reconciliation (CANON-9, CANON-10)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 405,
+      "blocking": true,
+      "evidence": [
+        "INT-09"
+      ]
+    },
+    {
+      "id": "REAL:INT-10",
+      "title": "An interrupted reconciliation is re-entered on startup and the run leaves blocked",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — crash matrix and reconciliation (REC-12, REC-13)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 142,
+      "blocking": true,
+      "evidence": [
+        "INT-10"
+      ]
+    },
+    {
+      "id": "REAL:INT-11",
+      "title": "An unresolved outcome blocks mutating work in a later run until an explicit reconciliation",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4",
+        "A2"
+      ],
+      "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (RUN-7, RUN-11, RUN-14, REC-6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 210,
+      "blocking": true,
+      "evidence": [
+        "INT-11"
+      ]
+    },
+    {
+      "id": "REAL:INT-12",
+      "title": "Probe: reconciliation of a terminal run's tool with no active run",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1"
+      ],
+      "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read — REC-14 terminal-run reconciliation (frozen partial row)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 161,
+      "blocking": true,
+      "evidence": [
+        "INT-12"
+      ]
+    },
+    {
+      "id": "REAL:INT-13",
+      "title": "A crashed read becomes tool.aborted and never blocks the run",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read (REC-1, READ-5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 238,
+      "blocking": true,
+      "evidence": [
+        "INT-13"
+      ]
+    },
+    {
+      "id": "REAL:INT-14",
+      "title": "A real paced subscriber overflows the bounded queue, BACKPRESSURE crosses the pipe, and resync replays exactly once",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3",
+        "A6"
+      ],
+      "requirement": "A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-10, RPC-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 25386,
+      "blocking": true,
+      "evidence": [
+        "INT-14"
+      ]
+    },
+    {
+      "id": "REAL:INT-15",
+      "title": "A sidecar restart over the same branch continues seq and never duplicates events",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3",
+        "A2"
+      ],
+      "requirement": "A6 objective 3 / RPC-7 / L3 — real sidecar pipe behavior (TRANS-6, TRANS-9, CANON-6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 366,
+      "blocking": true,
+      "evidence": [
+        "INT-15"
+      ]
+    },
+    {
+      "id": "REAL:INT-16",
+      "title": "A stolen lease fencing token is rejected before the next append",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "A6 objective 2 — close frozen CANON-1c (fencing under a live writer)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 52,
+      "blocking": true,
+      "evidence": [
+        "INT-16"
+      ]
+    },
+    {
+      "id": "TRACEABILITY-REPORT",
+      "title": "Frozen traceability rows and implementation owners",
+      "layer": "build",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 2 — record every partial/uncovered frozen row",
+      "detail": "153 frozen row(s); 10 partial/uncovered recorded; 3 verified by real evidence; 0 failed",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "artifacts/verification/traceability.json"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 # Multi-Task Verification (M3)
 
+> This is the original M3 baseline verification report kept for history. Its
+> routed failures F-1/F-2 are resolved by F1/F2 on `integration/multitask-final`;
+> see [MT_FINAL_VERIFICATION.md](MT_FINAL_VERIFICATION.md) for the merged final
+> results (21/21 MT + E2E-MT PASS).
+
 - **Status:** Verification delivered on `task/mt-verification` (owner: M3). Results are
   mixed: 16 of 17 real-composition cases pass, **MT-04 fails on a host error-mapping
   defect routed to M1**, and the packaged multi-task E2E cases fail because the

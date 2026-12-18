@@ -1,0 +1,1043 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-18T19:31:47.267Z",
+  "generator": "@novaade/verification 0.1.0",
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workspace": {
+    "root": "D:\\Nova ADE",
+    "packages": [
+      {
+        "name": "@novaade/automation-api",
+        "version": "0.1.0",
+        "path": "packages/automation-api"
+      },
+      {
+        "name": "@novaade/blob-store",
+        "version": "2.0.0",
+        "path": "packages/blob-store"
+      },
+      {
+        "name": "@novaade/canon",
+        "version": "2.0.0",
+        "path": "packages/canon"
+      },
+      {
+        "name": "@novaade/client-sdk",
+        "version": "0.1.0",
+        "path": "packages/client-sdk"
+      },
+      {
+        "name": "@novaade/compile",
+        "version": "2.0.0",
+        "path": "packages/compile"
+      },
+      {
+        "name": "@novaade/conformance",
+        "version": "2.0.0",
+        "path": "packages/conformance"
+      },
+      {
+        "name": "@novaade/conformance-adversarial",
+        "version": "2.0.0",
+        "path": "packages/conformance-adversarial"
+      },
+      {
+        "name": "@novaade/contracts",
+        "version": "2.0.0",
+        "path": "packages/contracts"
+      },
+      {
+        "name": "@novaade/execution",
+        "version": "0.1.0",
+        "path": "packages/execution"
+      },
+      {
+        "name": "@novaade/mcp-adapter",
+        "version": "0.1.0",
+        "path": "packages/mcp-adapter"
+      },
+      {
+        "name": "@novaade/review",
+        "version": "0.1.0",
+        "path": "packages/review"
+      },
+      {
+        "name": "@novaade/runtime-core",
+        "version": "0.1.0",
+        "path": "packages/runtime-core"
+      },
+      {
+        "name": "@novaade/runtime-host",
+        "version": "0.1.0",
+        "path": "packages/runtime-host"
+      },
+      {
+        "name": "@novaade/skeleton-composition",
+        "version": "0.1.0",
+        "path": "packages/skeleton-composition"
+      },
+      {
+        "name": "@novaade/verification",
+        "version": "0.1.0",
+        "path": "packages/verification"
+      },
+      {
+        "name": "@novaade/verification-tests",
+        "version": "0.1.0",
+        "path": "tests"
+      }
+    ]
+  },
+  "run": {
+    "id": "bdf75d75-e94f-43e6-849e-4e55657273dd",
+    "mode": "real",
+    "selectedLayers": [
+      "conformance"
+    ],
+    "gitHead": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "dirty": true
+  },
+  "composition": {
+    "mode": "real",
+    "name": "novaade-skeleton-composition",
+    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
+    "referenceFakes": false,
+    "targetName": "novaade-real-composition"
+  },
+  "summary": {
+    "pass": 50,
+    "fail": 0,
+    "notRun": 0,
+    "notApplicable": 0,
+    "blockingNotRun": 0
+  },
+  "entries": [
+    {
+      "id": "TOOLCHAIN",
+      "title": "Exact Node/npm toolchain",
+      "layer": "toolchain",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 1 — Node 22.24.0 / npm 10.9.9",
+      "detail": "node 22.24.0, npm 10.9.9",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "scripts/toolchain.mjs"
+      ]
+    },
+    {
+      "id": "FROZEN-SUITE-MAIN",
+      "title": "Frozen main conformance suite (node --test)",
+      "layer": "conformance-baseline",
+      "mode": "baseline",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — frozen executable evidence set",
+      "detail": "71/71 tests passed (0 fail, 0 skipped)",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "packages/conformance"
+      ]
+    },
+    {
+      "id": "FROZEN-SUITE-ADVERSARIAL",
+      "title": "Frozen adversarial regression suite (node --test)",
+      "layer": "conformance-baseline",
+      "mode": "baseline",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — frozen executable evidence set",
+      "detail": "30/30 tests passed (0 fail, 0 skipped)",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "packages/conformance-adversarial"
+      ]
+    },
+    {
+      "id": "CONF-REAL:duplicate-command-delivery",
+      "title": "Duplicate command delivery is idempotent and performs no second mutation",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A1",
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario duplicate-command-delivery (TEX-2, TEX-3, TOOL-1, TOOL-7, RUN-3, TRANS-9, TOOL-5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 128,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:duplicate-command-delivery"
+      ]
+    },
+    {
+      "id": "CONF-REAL:cancel-before-tool-side-effect",
+      "title": "Cancellation before execution cancels the tool without touching the file",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-before-tool-side-effect (CAN-2, CAN-4, TOOL-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 90,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:cancel-before-tool-side-effect"
+      ]
+    },
+    {
+      "id": "CONF-REAL:external-modification-while-awaiting-approval",
+      "title": "A file changed while approval is pending is rejected as stale with no mutation",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario external-modification-while-awaiting-approval (TEX-6, TEX-8, FS-5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 83,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:external-modification-while-awaiting-approval"
+      ]
+    },
+    {
+      "id": "CONF-REAL:crash-before-tool-started",
+      "title": "A crash before tool.started leaves no side effect, no unknown outcome, and no blind retry",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-before-tool-started (REC-7, TEX-5, FS-3, FS-4)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 116,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:crash-before-tool-started"
+      ]
+    },
+    {
+      "id": "CONF-REAL:crash-after-started-before-mutation",
+      "title": "A crash after tool.started but before mutation reconciles as not_applied by hash evidence",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-after-started-before-mutation (REC-1, REC-2, REC-5, REC-8, RUN-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 130,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:crash-after-started-before-mutation"
+      ]
+    },
+    {
+      "id": "CONF-REAL:crash-after-rename-before-finished",
+      "title": "A crash after the atomic rename reconciles as applied; the file is never rewritten",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario crash-after-rename-before-finished (REC-1, REC-2, REC-9, FS-5, FS-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 139,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:crash-after-rename-before-finished"
+      ]
+    },
+    {
+      "id": "CONF-REAL:unknown-outcome-blocks-mutations",
+      "title": "An ambiguous side effect blocks mutating tools, stays mandatory in Compile, and clears only on user reconciliation",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario unknown-outcome-blocks-mutations (RUN-7, RUN-8, TEX-5, REC-3, REC-4, REC-6, REC-11)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 236,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:unknown-outcome-blocks-mutations"
+      ]
+    },
+    {
+      "id": "CONF-REAL:ambiguous-outcome-requires-user-decision",
+      "title": "Ambiguous hash evidence stays unknown and only an explicit user decision resolves it",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario ambiguous-outcome-requires-user-decision (REC-3, REC-4, REC-6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 140,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:ambiguous-outcome-requires-user-decision"
+      ]
+    },
+    {
+      "id": "CONF-REAL:reconnect-with-gap-and-out-of-order",
+      "title": "Gap detection, duplicate suppression, and ordered consumption across reconnect",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario reconnect-with-gap-and-out-of-order (TRANS-2, TRANS-3, TRANS-4, TRANS-5, TRANS-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 65,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:reconnect-with-gap-and-out-of-order"
+      ]
+    },
+    {
+      "id": "CONF-REAL:restart-seq-continuity-and-replay",
+      "title": "Restart continues durable seq without reuse and replays exactly from the requested position",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario restart-seq-continuity-and-replay (TRANS-3, TRANS-6, TRANS-8, TRANS-9)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 56,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:restart-seq-continuity-and-replay"
+      ]
+    },
+    {
+      "id": "CONF-REAL:cancel-during-provider-streaming",
+      "title": "AbortSignal stops provider streaming promptly with no completion or tool events",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4",
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-during-provider-streaming (CAN-1, CAN-5, PROV-2, PROV-5, TRANS-8)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 59,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:cancel-during-provider-streaming"
+      ]
+    },
+    {
+      "id": "CONF-REAL:provider-explicit-config-and-independence",
+      "title": "Providers require explicit configuration, share no client, and stream deterministically",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A6"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario provider-explicit-config-and-independence (PROV-1, PROV-3, PROV-4, SEC-1)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 50,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:provider-explicit-config-and-independence"
+      ]
+    },
+    {
+      "id": "CONF-REAL:oversized-user-input",
+      "title": "User input is never truncated; an over-budget mandatory packet fails explicitly",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario oversized-user-input (CMP-2, CMP-3)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 62,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:oversized-user-input"
+      ]
+    },
+    {
+      "id": "CONF-REAL:selected-non-renderable-rows",
+      "title": "Every selected row is rendered or explicitly represented as non-rendered",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario selected-non-renderable-rows (CMP-4, CMP-5, CMP-11)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 43,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:selected-non-renderable-rows"
+      ]
+    },
+    {
+      "id": "CONF-REAL:compile-read-only-and-deterministic",
+      "title": "Compile never writes Canon and assembles identical bytes for identical requests",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario compile-read-only-and-deterministic (CMP-1, CMP-2, CMP-3, CMP-6, CMP-9, CANON-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 60,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:compile-read-only-and-deterministic"
+      ]
+    },
+    {
+      "id": "CONF-REAL:malformed-and-truncated-canon-tail",
+      "title": "An incomplete final frame fails closed with a repair-required code; non-tail corruption is fatal",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2",
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario malformed-and-truncated-canon-tail (CANON-2, CANON-3, CANON-10, CMP-7, REC-10)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 107,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:malformed-and-truncated-canon-tail"
+      ]
+    },
+    {
+      "id": "CONF-REAL:tampered-canon-row-hash",
+      "title": "Editing a Canon frame payload breaks verification at that frame",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario tampered-canon-row-hash (CANON-2, CANON-10)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 55,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:tampered-canon-row-hash"
+      ]
+    },
+    {
+      "id": "CONF-REAL:symlink-escape-and-stale-base-rejection",
+      "title": "Symlink/junction escape and traversal are rejected; stale bases never mutate",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario symlink-escape-and-stale-base-rejection (SEC-5, TEX-6, TEX-7, TEX-8)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 149,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:symlink-escape-and-stale-base-rejection"
+      ]
+    },
+    {
+      "id": "CONF-REAL:file-mutation-durability-order",
+      "title": "Pre-image, tool.started, temp fsync, revalidation, rename, directory sync, and tool.finished occur in protocol order",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario file-mutation-durability-order (FS-1, FS-2, FS-3, FS-4, FS-5, FS-6, FS-7, TEX-9, TEX-10, SEC-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 116,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:file-mutation-durability-order"
+      ]
+    },
+    {
+      "id": "CONF-REAL:write-new-file-with-empty-base",
+      "title": "Creating a new file uses the empty-content hash as its base and records a verified post hash",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario write-new-file-with-empty-base (FS-7, TEX-11)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 104,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:write-new-file-with-empty-base"
+      ]
+    },
+    {
+      "id": "CONF-REAL:approval-bound-to-exact-proposal",
+      "title": "An approval under a different proposalHash is rejected; approvals are single-use",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario approval-bound-to-exact-proposal (TOOL-2, TOOL-3, TOOL-4, TOOL-5, TOOL-6, TOOL-7, TEX-1)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 158,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:approval-bound-to-exact-proposal"
+      ]
+    },
+    {
+      "id": "CONF-REAL:cancel-during-tool-execution",
+      "title": "Cancellation during execution waits for the durable step boundary; no partial mutation is left",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-during-tool-execution (CAN-3, CAN-6, TEX-9)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 121,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:cancel-during-tool-execution"
+      ]
+    },
+    {
+      "id": "CONF-REAL:one-writer-canon-lease",
+      "title": "A second writer over the same Canon branch is refused, and restart after release succeeds",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario one-writer-canon-lease (CANON-1)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 57,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:one-writer-canon-lease"
+      ]
+    },
+    {
+      "id": "CONF-REAL:durable-persist-before-publication",
+      "title": "Every event observed by a subscriber is already durable in Canon",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario durable-persist-before-publication (TRANS-1)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 44,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:durable-persist-before-publication"
+      ]
+    },
+    {
+      "id": "CONF-REAL:sequential-runs-per-task",
+      "title": "Sequential runs are keyed by runId; terminal run records are immutable and replay is exact",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario sequential-runs-per-task (RUN-3, RUN-3a, RUN-5, RUN-9, CAN-7, TRANS-6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 123,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:sequential-runs-per-task"
+      ]
+    },
+    {
+      "id": "CONF-REAL:cancel-races-provider-completion",
+      "title": "Cancelling as the provider completes yields exactly one terminal outcome and never INTERNAL_ERROR",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario cancel-races-provider-completion (CAN-1, CAN-7, CAN-8, RUN-5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 58,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:cancel-races-provider-completion"
+      ]
+    },
+    {
+      "id": "CONF-REAL:one-provider-turn-and-one-outstanding-tool",
+      "title": "At most one provider turn and one outstanding tool call exist per run",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "COORDINATOR"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario one-provider-turn-and-one-outstanding-tool (RUN-10, F10, TURN_IN_PROGRESS)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 140,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:one-provider-turn-and-one-outstanding-tool"
+      ]
+    },
+    {
+      "id": "CONF-REAL:unresolved-survives-cancel",
+      "title": "A cancelled run does not clear unresolved mutating outcomes; the next run starts blocked",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario unresolved-survives-cancel (RUN-14, F14, REC-11, RUN-7, REC-6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 259,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:unresolved-survives-cancel"
+      ]
+    },
+    {
+      "id": "CONF-REAL:reconcile-window-is-reentrant",
+      "title": "A blocked run with zero unresolved outcomes is repaired on startup",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario reconcile-window-is-reentrant (REC-6, REC-10, REC-12, REC-13)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 146,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:reconcile-window-is-reentrant"
+      ]
+    },
+    {
+      "id": "CONF-REAL:crashed-read-aborts-and-does-not-block",
+      "title": "A read that crashed mid-execution becomes tool.aborted and never blocks the run",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario crashed-read-aborts-and-does-not-block (REC-1, F9, RUN-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 120,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:crashed-read-aborts-and-does-not-block"
+      ]
+    },
+    {
+      "id": "CONF-REAL:canon-repair-incomplete-final-frame",
+      "title": "Only an incomplete final frame is repairable, with a human decisionId, quarantine, and canon.repaired",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-repair-incomplete-final-frame (CANON-3, CANON-9, CANON-10, F5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 148,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:canon-repair-incomplete-final-frame"
+      ]
+    },
+    {
+      "id": "CONF-REAL:canon-repair-refuses-non-tail-corruption",
+      "title": "Corruption in a complete frame remains fatal even when repair is requested",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-repair-refuses-non-tail-corruption (CANON-3, CANON-9, F5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 48,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:canon-repair-refuses-non-tail-corruption"
+      ]
+    },
+    {
+      "id": "CONF-REAL:torn-tool-started-and-finished-appends",
+      "title": "A crash inside the tool.started or tool.finished append leaves an incomplete frame that repair makes recoverable",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario torn-tool-started-and-finished-appends (CANON-9, CANON-10, F5, REC-1, REC-7, REC-9)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 404,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:torn-tool-started-and-finished-appends"
+      ]
+    },
+    {
+      "id": "CONF-REAL:lease-requires-human-override",
+      "title": "A legacy or ambiguous lease needs an explicit human override and records canon.lease_broken",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario lease-requires-human-override (CANON-1, CANON-1a, CANON-1b, F13)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 67,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:lease-requires-human-override"
+      ]
+    },
+    {
+      "id": "CONF-REAL:transport-backpressure-bounds-subscriber-queues",
+      "title": "A slow subscriber fails with BACKPRESSURE and the last delivered seq, then resynchronizes",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario transport-backpressure-bounds-subscriber-queues (TRANS-10, F15)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 80,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:transport-backpressure-bounds-subscriber-queues"
+      ]
+    },
+    {
+      "id": "CONF-REAL:canon-size-metric-is-not-an-event",
+      "title": "Crossing the size threshold reports a non-Canon warning once and writes no event",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario canon-size-metric-is-not-an-event (CANON-11, F20)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 44,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:canon-size-metric-is-not-an-event"
+      ]
+    },
+    {
+      "id": "CONF-REAL:read-byte-ranges",
+      "title": "Reads are byte-ranged with UTF-8 boundary handling and an explicit truncation summary",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario read-byte-ranges (TOOL-9, READ-1, READ-2, READ-3, F9)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 241,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:read-byte-ranges"
+      ]
+    },
+    {
+      "id": "CONF-REAL:links-resolving-inside-allowed-and-hardlinks-rejected",
+      "title": "Links that resolve inside the project are allowed; escapes and hard-linked targets are rejected",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A6"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario links-resolving-inside-allowed-and-hardlinks-rejected (TEX-7, SEC-5, SEC-9, F11, F16)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 215,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:links-resolving-inside-allowed-and-hardlinks-rejected"
+      ]
+    },
+    {
+      "id": "CONF-REAL:agent-loop-read-write-and-limit",
+      "title": "The model-driven loop receives tool definitions, proposes tools, executes policy/user approvals, and feeds back a bounded projection",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-read-write-and-limit (PROV-6, PROV-7, CAN-5, TOOL-9, AGENT-1, AGENT-2, AGENT-3, AGENT-4, F7, F10)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 112,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:agent-loop-read-write-and-limit"
+      ]
+    },
+    {
+      "id": "CONF-REAL:agent-loop-projection-is-bounded-and-redacted",
+      "title": "The provider receives at most 4 KiB with secret-like material redacted, and Canon records only metadata",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-projection-is-bounded-and-redacted (AGENT-5, SEC-8, PROV-7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 108,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:agent-loop-projection-is-bounded-and-redacted"
+      ]
+    },
+    {
+      "id": "CONF-REAL:agent-loop-write-requires-user-approval",
+      "title": "A mutating tool is executed only after the host oracle approves it; otherwise the loop stops awaiting approval",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-write-requires-user-approval (TOOL-9, AGENT-2, AGENT-3, F6)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 286,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:agent-loop-write-requires-user-approval"
+      ]
+    },
+    {
+      "id": "CONF-REAL:agent-loop-iteration-limit",
+      "title": "The agent loop terminates at the iteration limit without failing the run",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A4",
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario agent-loop-iteration-limit (AGENT-4, RUN-10)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 156,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:agent-loop-iteration-limit"
+      ]
+    },
+    {
+      "id": "CONF-REAL:aborted-turn-never-executes-a-tool-call",
+      "title": "A cancelled provider turn cannot produce a proposal or execute a tool",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario aborted-turn-never-executes-a-tool-call (CAN-5, AGENT-5)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 2071,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:aborted-turn-never-executes-a-tool-call"
+      ]
+    },
+    {
+      "id": "CONF-REAL:compile-attestation-budget-and-purity",
+      "title": "Compile trusts only an attested snapshot, trims the selected header, ignores token caps, and never initializes storage",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A2"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario compile-attestation-budget-and-purity (CMP-1, CMP-2, CMP-3, CMP-7a, CMP-12, CMP-13, F6, F8, F19)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 115,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:compile-attestation-budget-and-purity"
+      ]
+    },
+    {
+      "id": "CONF-REAL:jsonrpc-stdio-process-boundary",
+      "title": "A real child process validates command envelopes, replays and streams events, deduplicates delivery, and restarts",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A3"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario jsonrpc-stdio-process-boundary (RPC-1, RPC-3, RPC-4, RPC-5, RPC-6, TRANS-2, TRANS-6, F7)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 478,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:jsonrpc-stdio-process-boundary"
+      ]
+    },
+    {
+      "id": "CONF-REAL:one-outstanding-tool-per-run",
+      "title": "A second proposal is refused while one tool is awaiting approval, approved, or executing",
+      "layer": "conformance-real",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A1"
+      ],
+      "requirement": "docs/contracts/TRACEABILITY.md — scenario one-outstanding-tool-per-run (RUN-10, F10)",
+      "detail": null,
+      "reason": null,
+      "durationMs": 61,
+      "blocking": false,
+      "evidence": [
+        "frozen scenario:one-outstanding-tool-per-run"
+      ]
+    },
+    {
+      "id": "TRACEABILITY-REPORT",
+      "title": "Frozen traceability rows and implementation owners",
+      "layer": "build",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 2 — record every partial/uncovered frozen row",
+      "detail": "153 frozen row(s); 10 partial/uncovered recorded; 100 verified by real evidence; 0 failed",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "artifacts/verification/traceability.json"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "manifestVersion": "1.0.0",
-  "generatedAt": "2026-12-18T10:21:55.563Z",
+  "generatedAt": "2026-12-18T19:45:20.900Z",
   "generator": "@novaade/verification 0.1.0",
   "toolchain": {
     "node": "22.24.0",
@@ -9,7 +9,7 @@
     "arch": "x64"
   },
   "workspace": {
-    "root": "D:\\Nova ADE-worktrees\\mt-verification",
+    "root": "D:\\Nova ADE",
     "packages": [
       {
         "name": "@novaade/automation-api",
@@ -94,24 +94,24 @@
     ]
   },
   "run": {
-    "id": "a82e5538-bd4b-49af-aa46-565bfbec569f",
+    "id": "bd166d2c-da0a-42f7-9aa2-ab4521966df9",
     "mode": "real",
     "selectedLayers": [
       "e2e"
     ],
-    "gitHead": "5769474756a4b3eb01fe7991578efe77b7f115cc",
-    "dirty": false
+    "gitHead": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "dirty": true
   },
   "composition": {
     "mode": "real",
     "name": "novaade-skeleton-composition",
-    "source": "D:\\Nova ADE-worktrees\\mt-verification\\packages\\skeleton-composition\\package.json",
+    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
     "referenceFakes": false,
     "targetName": "novaade-real-composition"
   },
   "summary": {
-    "pass": 3,
-    "fail": 3,
+    "pass": 6,
+    "fail": 0,
     "notRun": 0,
     "notApplicable": 0,
     "blockingNotRun": 0
@@ -140,7 +140,7 @@
       "title": "Packaged multi-task: two tasks, switching/background, same-path edits, approval binding",
       "layer": "e2e",
       "mode": "real",
-      "status": "FAIL",
+      "status": "PASS",
       "owners": [
         "M1",
         "M2",
@@ -148,13 +148,12 @@
         "COORDINATOR"
       ],
       "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "detail": "temp dir: D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\packaged\\tmp\\real-E2E-MT-01-63054370-4312-4a5e-8290-653c1cc50d84\npage.evaluate: Error: This backend does not expose the multi-task shell state.\n    at r (file:///D:/Nova%20ADE-worktrees/mt-verification/apps/ade/dist-release2-e2e/win-unpacked/resources/app.asar/lib/frontend/bundle.js:2204:221077)\n    at async <anonymous>:388:23\n    at PackagedAppDriver.call (D:\\Nova ADE-worktrees\\mt-verification\\packages\\verification\\dist\\e2e.js:242:21)",
-      "reason": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "durationMs": 5038,
+      "detail": null,
+      "reason": null,
+      "durationMs": 20056,
       "blocking": true,
       "evidence": [
-        "E2E-MT-01",
-        "temp:D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\packaged\\tmp\\real-E2E-MT-01-63054370-4312-4a5e-8290-653c1cc50d84"
+        "E2E-MT-01"
       ]
     },
     {
@@ -162,7 +161,7 @@
       "title": "Packaged multi-task backend restart: both tasks restore, replay without duplicates, interrupted run fails",
       "layer": "e2e",
       "mode": "real",
-      "status": "FAIL",
+      "status": "PASS",
       "owners": [
         "M1",
         "M2",
@@ -170,13 +169,12 @@
         "COORDINATOR"
       ],
       "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "detail": "temp dir: D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\packaged\\tmp\\real-E2E-MT-02-69683d4d-61bb-485e-ba8e-6117d00be926\npage.evaluate: Error: This backend does not expose the multi-task shell state.\n    at r (file:///D:/Nova%20ADE-worktrees/mt-verification/apps/ade/dist-release2-e2e/win-unpacked/resources/app.asar/lib/frontend/bundle.js:2204:221077)\n    at async <anonymous>:388:23\n    at PackagedAppDriver.call (D:\\Nova ADE-worktrees\\mt-verification\\packages\\verification\\dist\\e2e.js:242:21)",
-      "reason": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "durationMs": 3842,
+      "detail": null,
+      "reason": null,
+      "durationMs": 10246,
       "blocking": true,
       "evidence": [
-        "E2E-MT-02",
-        "temp:D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\packaged\\tmp\\real-E2E-MT-02-69683d4d-61bb-485e-ba8e-6117d00be926"
+        "E2E-MT-02"
       ]
     },
     {
@@ -184,7 +182,7 @@
       "title": "Packaged multi-task merge: fast-forward one task, diverged task requires manual merge",
       "layer": "e2e",
       "mode": "real",
-      "status": "FAIL",
+      "status": "PASS",
       "owners": [
         "M1",
         "M2",
@@ -192,18 +190,17 @@
         "COORDINATOR"
       ],
       "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
-      "detail": "temp dir: D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\packaged\\tmp\\real-E2E-MT-03-450de72d-a709-415a-b62d-10fb571db4c2\npage.evaluate: Error: This backend does not expose the multi-task shell state.\n    at r (file:///D:/Nova%20ADE-worktrees/mt-verification/apps/ade/dist-release2-e2e/win-unpacked/resources/app.asar/lib/frontend/bundle.js:2204:221077)\n    at async <anonymous>:388:23\n    at PackagedAppDriver.call (D:\\Nova ADE-worktrees\\mt-verification\\packages\\verification\\dist\\e2e.js:242:21)",
-      "reason": "page.evaluate: Error: This backend does not expose the multi-task shell state.",
-      "durationMs": 3871,
+      "detail": null,
+      "reason": null,
+      "durationMs": 19648,
       "blocking": true,
       "evidence": [
-        "E2E-MT-03",
-        "temp:D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\packaged\\tmp\\real-E2E-MT-03-450de72d-a709-415a-b62d-10fb571db4c2"
+        "E2E-MT-03"
       ]
     },
     {
       "id": "REAL:E2E-MT-04",
-      "title": "Normal package stays single-task and unchanged; no test runtime or in-process loop anywhere",
+      "title": "Normal package uses the multi-task shell; no test runtime or in-process loop anywhere",
       "layer": "e2e",
       "mode": "real",
       "status": "PASS",
@@ -217,7 +214,7 @@
       "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
       "detail": null,
       "reason": null,
-      "durationMs": 4013,
+      "durationMs": 6345,
       "blocking": true,
       "evidence": [
         "E2E-MT-04"

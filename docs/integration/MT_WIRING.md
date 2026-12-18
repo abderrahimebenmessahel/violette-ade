@@ -1,5 +1,12 @@
 # Multi-Task Backend Wiring (F2, task/mt-wiring)
 
+> **Integration status:** F2 is merged into `integration/multitask-final` on top
+> of F1. The two E2E-MT test defects recorded in §5 were fixed by the
+> integration owner (`86513f8`) and all MT/E2E-MT cases now pass locally; see
+> [MT_FINAL_VERIFICATION.md](MT_FINAL_VERIFICATION.md). Also the duplicate
+> `pauseTask` added by F2 was removed at merge reconciliation in favor of F1's
+> idle-only implementation.
+
 - **Status:** Backend wiring delivered on `task/mt-wiring` (owner: F2).
 - **Baseline:** `task/mt-verification` tip `5193303` (contains M1 `8532ed8` and
   M2 `84696b5` merged). F1's error-mapping fix is assumed to merge separately;
