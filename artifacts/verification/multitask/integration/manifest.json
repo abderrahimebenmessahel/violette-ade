@@ -1,0 +1,498 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-18T10:15:31.971Z",
+  "generator": "@novaade/verification 0.1.0",
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workspace": {
+    "root": "D:\\Nova ADE-worktrees\\mt-verification",
+    "packages": [
+      {
+        "name": "@novaade/automation-api",
+        "version": "0.1.0",
+        "path": "packages/automation-api"
+      },
+      {
+        "name": "@novaade/blob-store",
+        "version": "2.0.0",
+        "path": "packages/blob-store"
+      },
+      {
+        "name": "@novaade/canon",
+        "version": "2.0.0",
+        "path": "packages/canon"
+      },
+      {
+        "name": "@novaade/client-sdk",
+        "version": "0.1.0",
+        "path": "packages/client-sdk"
+      },
+      {
+        "name": "@novaade/compile",
+        "version": "2.0.0",
+        "path": "packages/compile"
+      },
+      {
+        "name": "@novaade/conformance",
+        "version": "2.0.0",
+        "path": "packages/conformance"
+      },
+      {
+        "name": "@novaade/conformance-adversarial",
+        "version": "2.0.0",
+        "path": "packages/conformance-adversarial"
+      },
+      {
+        "name": "@novaade/contracts",
+        "version": "2.0.0",
+        "path": "packages/contracts"
+      },
+      {
+        "name": "@novaade/execution",
+        "version": "0.1.0",
+        "path": "packages/execution"
+      },
+      {
+        "name": "@novaade/mcp-adapter",
+        "version": "0.1.0",
+        "path": "packages/mcp-adapter"
+      },
+      {
+        "name": "@novaade/review",
+        "version": "0.1.0",
+        "path": "packages/review"
+      },
+      {
+        "name": "@novaade/runtime-core",
+        "version": "0.1.0",
+        "path": "packages/runtime-core"
+      },
+      {
+        "name": "@novaade/runtime-host",
+        "version": "0.1.0",
+        "path": "packages/runtime-host"
+      },
+      {
+        "name": "@novaade/skeleton-composition",
+        "version": "0.1.0",
+        "path": "packages/skeleton-composition"
+      },
+      {
+        "name": "@novaade/verification",
+        "version": "0.1.0",
+        "path": "packages/verification"
+      },
+      {
+        "name": "@novaade/verification-tests",
+        "version": "0.1.0",
+        "path": "tests"
+      }
+    ]
+  },
+  "run": {
+    "id": "2a8ead87-d2fd-401e-b40d-48fa3b7748d4",
+    "mode": "real",
+    "selectedLayers": [
+      "integration"
+    ],
+    "gitHead": "5769474756a4b3eb01fe7991578efe77b7f115cc",
+    "dirty": false
+  },
+  "composition": {
+    "mode": "real",
+    "name": "novaade-skeleton-composition",
+    "source": "D:\\Nova ADE-worktrees\\mt-verification\\packages\\skeleton-composition\\package.json",
+    "referenceFakes": false,
+    "targetName": "novaade-real-composition"
+  },
+  "summary": {
+    "pass": 18,
+    "fail": 1,
+    "notRun": 0,
+    "notApplicable": 0,
+    "blockingNotRun": 0
+  },
+  "entries": [
+    {
+      "id": "TOOLCHAIN",
+      "title": "Exact Node/npm toolchain",
+      "layer": "toolchain",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 1 — Node 22.24.0 / npm 10.9.9",
+      "detail": "node 22.24.0, npm 10.9.9",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "scripts/toolchain.mjs"
+      ]
+    },
+    {
+      "id": "REAL:MT-01",
+      "title": "Task creation and per-task layout (distinct worktrees, Canon, blobs, branch id = taskId)",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 2465,
+      "blocking": true,
+      "evidence": [
+        "MT-01"
+      ]
+    },
+    {
+      "id": "REAL:MT-02",
+      "title": "Independent branch-local seq and Canon files for concurrent task writes",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 4127,
+      "blocking": true,
+      "evidence": [
+        "MT-02"
+      ]
+    },
+    {
+      "id": "REAL:MT-03",
+      "title": "Agent tool confinement across task worktrees, Canon, blobs and symlink escapes",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A4",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 1892,
+      "blocking": true,
+      "evidence": [
+        "MT-03"
+      ]
+    },
+    {
+      "id": "REAL:MT-04",
+      "title": "One writer per task: duplicate lease refused, crash/restart leaves a single writer",
+      "layer": "integration",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "M1",
+        "A2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": "temp dir: D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\integration\\tmp\\real-MT-04-3b7cdd9a-d6bc-42e6-ad25-1857134dd9fa\nAssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got [\"runtime_failed\"]\n    at Object.run (file:///D:/Nova%20ADE-worktrees/mt-verification/tests/dist/integration/multitask.js:564:24)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+      "reason": "AssertionError [ERR_ASSERTION]: locked Canon lease must surface canon_locked; got [\"runtime_failed\"]",
+      "durationMs": 4509,
+      "blocking": true,
+      "evidence": [
+        "MT-04",
+        "temp:D:\\Nova ADE-worktrees\\mt-verification\\artifacts\\verification\\multitask\\integration\\tmp\\real-MT-04-3b7cdd9a-d6bc-42e6-ad25-1857134dd9fa"
+      ]
+    },
+    {
+      "id": "REAL:MT-05",
+      "title": "Background run continues across task switching with no event loss and intact transcript",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5590,
+      "blocking": true,
+      "evidence": [
+        "MT-05"
+      ]
+    },
+    {
+      "id": "REAL:MT-06",
+      "title": "Approval routing and binding: task A decisions never apply to task B",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5722,
+      "blocking": true,
+      "evidence": [
+        "MT-06"
+      ]
+    },
+    {
+      "id": "REAL:MT-07",
+      "title": "Concurrency bound 2, LRU idle eviction, third start rejected before command, pause/resume",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 20130,
+      "blocking": true,
+      "evidence": [
+        "MT-07"
+      ]
+    },
+    {
+      "id": "REAL:MT-08",
+      "title": "Sidecar crash isolation: A restarts and terminalizes once, B stays continuous",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5190,
+      "blocking": true,
+      "evidence": [
+        "MT-08"
+      ]
+    },
+    {
+      "id": "REAL:MT-09",
+      "title": "App close mid-run: restart terminalizes once, no resume, B intact and mutable",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A3",
+        "A4",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 9523,
+      "blocking": true,
+      "evidence": [
+        "MT-09"
+      ]
+    },
+    {
+      "id": "REAL:MT-10",
+      "title": "Startup restore order: selected, attention, LRU; bound respected; archived never restored",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "detail": null,
+      "reason": null,
+      "durationMs": 25143,
+      "blocking": true,
+      "evidence": [
+        "MT-10"
+      ]
+    },
+    {
+      "id": "REAL:MT-11",
+      "title": "Worktree anomalies are reported without destructive repair",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 14919,
+      "blocking": true,
+      "evidence": [
+        "MT-11"
+      ]
+    },
+    {
+      "id": "REAL:MT-12",
+      "title": "Fast-forward merge succeeds only with exact confirmed heads and clean trees",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 7757,
+      "blocking": true,
+      "evidence": [
+        "MT-12"
+      ]
+    },
+    {
+      "id": "REAL:MT-13",
+      "title": "Divergence yields manual_merge_required and the terminal escape hatch is host/UI-only",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 6337,
+      "blocking": true,
+      "evidence": [
+        "MT-13"
+      ]
+    },
+    {
+      "id": "REAL:MT-14",
+      "title": "Archive keeps files; removal and branch deletion are not offered in v0.3.0",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 7097,
+      "blocking": true,
+      "evidence": [
+        "MT-14"
+      ]
+    },
+    {
+      "id": "REAL:MT-15",
+      "title": "Task limits 20/100, disk/Canon warnings at 2 GiB/64 MiB, sanitized per-task diagnostics",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 64851,
+      "blocking": true,
+      "evidence": [
+        "MT-15"
+      ]
+    },
+    {
+      "id": "REAL:MT-16",
+      "title": "Automation API 1.1 scopes: read-only vs E2E, taskId filtering, no cross-task payloads",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 10004,
+      "blocking": true,
+      "evidence": [
+        "MT-16"
+      ]
+    },
+    {
+      "id": "REAL:MT-17",
+      "title": "Wire-neutrality gate: frozen contracts/catalogs unchanged and Canon verifies",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "detail": null,
+      "reason": null,
+      "durationMs": 2350,
+      "blocking": true,
+      "evidence": [
+        "MT-17"
+      ]
+    },
+    {
+      "id": "TRACEABILITY-REPORT",
+      "title": "Frozen traceability rows and implementation owners",
+      "layer": "build",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 2 — record every partial/uncovered frozen row",
+      "detail": "153 frozen row(s); 10 partial/uncovered recorded; 0 verified by real evidence; 0 failed",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "artifacts/verification/traceability.json"
+      ]
+    }
+  ]
+}
