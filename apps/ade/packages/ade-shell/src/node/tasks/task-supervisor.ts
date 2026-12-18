@@ -951,6 +951,35 @@ export class TaskSupervisor {
     );
   }
 
+  /**
+   * UI idle-task pause: stop the sidecar cleanly (releasing the Canon lease)
+   * while preserving the worktree, Canon, blobs, snapshot and journal. Only
+   * an idle live task may be paused; a non-idle task is refused.
+   */
+  pauseTask(taskId: string): Promise<TaskSummaryView> {
+    return this.serialize(async () => {
+      const record = this.task(taskId);
+      if (record.state === "archived") {
+        throw new TaskHostError("TASK_ARCHIVED", `task '${taskId}' is archived`);
+      }
+      const slot = this.slots.get(taskId);
+      if (slot === undefined || slot.host === null || this.slotStateOf(taskId) !== "live") {
+        throw new TaskHostError(
+          "TASK_STATE_CONFLICT",
+          "task sidecar is not live; there is nothing to pause",
+        );
+      }
+      if (!this.isIdle(taskId)) {
+        throw new TaskHostError(
+          "TASK_STATE_CONFLICT",
+          "only an idle task can be paused; finish or cancel its run first",
+        );
+      }
+      await this.pauseTaskUnlocked(taskId, "user_pause");
+      return this.summaryFor(this.task(taskId));
+    });
+  }
+
   // ------------------------------------------------------------- activation
 
   activate(taskId: string, reason: TaskActivationReason): Promise<TaskActivation> {

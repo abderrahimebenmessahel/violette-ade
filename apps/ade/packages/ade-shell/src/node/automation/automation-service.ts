@@ -119,6 +119,10 @@ export class AdeAutomationService implements BackendApplicationContribution {
   }
 
   protected async startAutomation(): Promise<void> {
+    // The initial project restore must settle before the supervisor is
+    // detected, so Automation 1.1 starts on the task-scoped backend and sees
+    // restored tasks before accepting commands.
+    await this.server.whenReady();
     const e2e = await this.server.getE2eInfo();
     const launch = resolveAutomationLaunch({
       env: process.env,
@@ -142,9 +146,12 @@ export class AdeAutomationService implements BackendApplicationContribution {
         : createTaskAutomationBackend({
             supervisor,
             providerSettings: () => this.server.providerSettings.getSettings(),
-            backendInfo: await this.server.getBackendInfo(),
-            legacyEventFeed: listener =>
-              this.server.onDurableEvent(event => listener(event as EventEnvelope)),
+            // Synchronous backend identity; `getBackendInfo()` awaits the
+            // Theia server address, which only resolves after every
+            // BackendApplicationContribution.onStart has returned.
+            backendInfo: this.server.automationSnapshot().backend,
+            // Supervisor events are authoritative in task mode; the legacy
+            // event feed is not attached to avoid duplicate delivery.
           });
 
     let control = null;

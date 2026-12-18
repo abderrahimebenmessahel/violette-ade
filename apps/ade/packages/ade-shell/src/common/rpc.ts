@@ -312,6 +312,8 @@ export interface E2eModelLoopResult {
 export interface AdeFrontendClient {
   deliverEvent(event: EventEnvelope): void;
   deliverStream(frame: StreamFrame): void;
+  /** Optional multi-task push: sanitized task notification. */
+  deliverTaskNotification?(notification: import("./tasks").TaskNotification): void;
   connectionChanged(info: RuntimeConnectionInfo): void;
   stateChanged(): void;
 }
