@@ -339,10 +339,22 @@ export function createAutomationE2eControl(
     restartBackend: withFaultTrigger(async (_params, context) => {
       const backendPid = process.pid;
       const bootId = deps.server.backendBootId;
+      // Stop the task supervisor/sidecars (and any legacy host) cleanly
+      // before terminating the backend process. On Windows Theia's
+      // synchronous exit-time process-tree cleanup can hang once the backend
+      // has owned sidecar children, so the terminated process bypasses that
+      // exit hook after the response is sent.
+      await deps.server.dispose().catch(() => undefined);
       context.afterRespond(() => {
-        setImmediate(() => {
+        if (process.platform === "win32") {
+          try {
+            process.kill(process.pid, "SIGKILL");
+          } catch {
+            process.exit(1);
+          }
+        } else {
           process.exit(0);
-        });
+        }
       });
       return { scheduled: true, backendPid, bootId };
     }),

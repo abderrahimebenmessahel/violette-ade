@@ -31,6 +31,7 @@ export class MultiTaskUiService {
   protected initPromise: Promise<ShellUiMode> | null = null;
   protected readonly listeners = new Set<() => void>();
   protected observerDisposable: { dispose(): void } | null = null;
+  protected focusDisposer: (() => void) | null = null;
   protected errorInternal: string | null = null;
 
   constructor(
@@ -74,9 +75,11 @@ export class MultiTaskUiService {
     const probe = await this.resolveService();
     if (probe.kind === "multi") {
       this.client.setMultiTaskMode(true);
+      // Notifications are delivered by the backend supervisor as sanitized
+      // TaskNotification values through this client's delivery callback; the
+      // controller still keeps its bounded sanitized notification log.
       const controller = new MultiTaskUiController({
         service: probe.service,
-        onNotify: notification => this.notify(notification),
       });
       this.controllerInternal = controller;
       this.observerDisposable?.dispose();
@@ -87,10 +90,14 @@ export class MultiTaskUiService {
         taskStream: (taskId, frame) => {
           this.controllerInternal?.deliverTaskStream(taskId, frame);
         },
+        taskNotification: notification => {
+          this.notify(notification);
+        },
         stateChanged: () => {
           void this.controllerInternal?.refresh().catch(() => undefined);
         },
       });
+      this.attachFocusReporting();
       await controller.initialize();
       const routeTask = readQuery("novaTask");
       if (
@@ -172,6 +179,28 @@ export class MultiTaskUiService {
     }
   }
 
+  /**
+   * Report window focus to the backend so supervisor notification suppression
+   * applies only while the focused window shows that task.
+   */
+  protected attachFocusReporting(): void {
+    if (this.focusDisposer !== null || typeof window === "undefined") return;
+    const report = (): void => {
+      const focused =
+        typeof document !== "undefined" && typeof document.hasFocus === "function"
+          ? document.hasFocus()
+          : true;
+      this.client.reportWindowFocus(focused);
+    };
+    window.addEventListener("focus", report);
+    window.addEventListener("blur", report);
+    this.focusDisposer = () => {
+      window.removeEventListener("focus", report);
+      window.removeEventListener("blur", report);
+    };
+    report();
+  }
+
   protected emit(): void {
     for (const listener of [...this.listeners]) {
       try {
@@ -185,6 +214,8 @@ export class MultiTaskUiService {
   dispose(): void {
     this.observerDisposable?.dispose();
     this.observerDisposable = null;
+    this.focusDisposer?.();
+    this.focusDisposer = null;
     this.controllerInternal?.dispose();
     this.controllerInternal = null;
     this.listeners.clear();

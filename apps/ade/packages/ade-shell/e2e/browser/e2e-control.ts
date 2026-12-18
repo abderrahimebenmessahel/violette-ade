@@ -164,6 +164,11 @@ export async function installE2EControl(
       while (Date.now() < deadline) {
         try {
           const state = await dependencies.service.getState();
+          if (isMultiTaskShellState(state)) {
+            // Multi-task state is served only after the supervisor restore
+            // settled, so a tasks-shaped response means the backend is ready.
+            return { ready: true };
+          }
           if (
             state.project !== null &&
             state.connection.status === "ready" &&

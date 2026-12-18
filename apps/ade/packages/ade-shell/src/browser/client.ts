@@ -29,6 +29,7 @@ import type {
   ShellState,
 } from "../common/rpc";
 import type { EventEnvelope, StreamFrame } from "../common/contracts";
+import type { TaskNotification } from "../common/tasks";
 import { TaskStore, type TaskSnapshot } from "../common/view-model";
 import { ConnectionTokenRefreshAdapter, type TokenRefreshResult } from "./token-refresh-adapter";
 
@@ -44,6 +45,7 @@ export interface ClientReconnectSummary {
 export interface RuntimeEventObserver {
   taskEvent?(taskId: string | null, event: EventEnvelope): void;
   taskStream?(taskId: string, frame: StreamFrame): void;
+  taskNotification?(notification: TaskNotification): void;
   stateChanged?(): void;
 }
 
@@ -197,6 +199,31 @@ export class AdeRuntimeClient implements AdeFrontendClient {
       } catch {
         // Observer failures never affect event delivery.
       }
+    }
+  }
+
+  protected notifyObserversTaskNotification(notification: TaskNotification): void {
+    for (const observer of [...this.runtimeObservers]) {
+      try {
+        observer.taskNotification?.(notification);
+      } catch {
+        // Observer failures never affect notification delivery.
+      }
+    }
+  }
+
+  /** Backend push: sanitized task notification (same RPC channel as events). */
+  readonly deliverTaskNotification = (notification: TaskNotification): void => {
+    this.notifyObserversTaskNotification(notification);
+  };
+
+  /** Report window focus to the backend supervisor notification suppression. */
+  reportWindowFocus(focused: boolean): void {
+    try {
+      const target = this.service as unknown as { notifyWindowFocus?(value: boolean): void };
+      if (typeof target.notifyWindowFocus === "function") target.notifyWindowFocus(focused);
+    } catch {
+      // Focus reporting is best effort; notifications are never lost.
     }
   }
 
