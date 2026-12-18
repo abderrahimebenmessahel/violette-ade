@@ -32,6 +32,7 @@ on:
   push:
     branches:
       - integration/walking-skeleton-base
+      - integration/multitask-base
       - agent/a6-verification
       - main
   pull_request:
@@ -137,10 +138,20 @@ jobs:
           npm run -w @novaade/runtime-host test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # MT-17 wire-neutrality gate: frozen contracts schemas/catalogs,
+      # conformance packages and docs/contracts must be byte-identical to the
+      # committed baseline. Fails on any change to the frozen wire surface.
+      - name: Wire-neutrality gate (frozen packages and catalogs unchanged)
+        shell: pwsh
+        run: |
+          node scripts/wire-neutrality.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       # Corrected real integration suite: real A3 sidecar over stdio, the
-      # paced-subscriber INT-14, restart/fencing/backpressure, crash/recovery.
+      # paced-subscriber INT-14, restart/fencing/backpressure, crash/recovery,
+      # plus the MT-01..MT-17 multi-task real-composition cases.
       # Fails on any real FAIL; a NOT_RUN carries a stated reason.
-      - name: Real integration (INT-01..INT-16, corrected INT-14)
+      - name: Real integration (INT-01..INT-16, MT-01..MT-17, corrected INT-14)
         shell: pwsh
         run: |
           node packages/verification/dist/cli/verify.js --only integration --mode real --reporter human --out artifacts/verification/real-integration
@@ -170,6 +181,7 @@ jobs:
             artifacts/verification/security.json
             artifacts/verification/performance*.json
             artifacts/verification/real-integration/**
+            artifacts/verification/multitask/**
           if-no-files-found: warn
 
   packaged:
@@ -220,6 +232,12 @@ jobs:
           npm run typecheck
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Wire-neutrality gate (frozen packages and catalogs unchanged)
+        shell: pwsh
+        run: |
+          node scripts/wire-neutrality.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Shell unit and real-sidecar tests
@@ -390,7 +408,22 @@ jobs:
         run: |
           # A missing control surface is a FAIL. A package that still ships the
           # old test runtime under test-resources/test-runtime is a FAIL.
-          node packages/verification/dist/cli/verify.js --only e2e,security --mode real --strict --reporter human --out artifacts/verification/packaged
+          # The multi-task packaged cases run in their own step below so their
+          # evidence gets a dedicated manifest; skip them here.
+          node packages/verification/dist/cli/verify.js --only e2e,security --mode real --strict --reporter human --exclude-case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04 --out artifacts/verification/packaged
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Packaged multi-task E2E (E2E-MT-01..E2E-MT-04)
+        shell: pwsh
+        env:
+          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
+          NOVAADE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
+          NOVAADE_REQUIRE_PACKAGED_APP: '1'
+        run: |
+          # Real designated E2E build + real A1-A4 sidecars with task-scoped
+          # Automation API 1.1 control, plus the normal-package regression and
+          # the no-test-runtime / no-in-process-loop artifact checks.
+          node packages/verification/dist/cli/verify.js --only e2e --mode real --strict --reporter human --case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04 --out artifacts/verification/packaged-multitask
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload packaged evidence tied to commit and artifact hash
@@ -404,6 +437,7 @@ jobs:
             artifacts/verification/packaged/manifest.json
             artifacts/verification/packaged/summary.md
             artifacts/verification/packaged/security.json
+            artifacts/verification/packaged-multitask/**
           if-no-files-found: warn
 
       - name: Upload unsigned normal package

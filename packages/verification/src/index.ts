@@ -12,3 +12,4 @@ export * from "./pipe-client.js";
 export * from "./security.js";
 export * from "./performance.js";
 export * from "./e2e.js";
+export * from "./wire-neutrality.js";

@@ -72,6 +72,8 @@ interface Options {
   keepTemp: boolean;
   scenarioTimeoutMs: number;
   caseTimeoutMs: number;
+  caseFilter: Set<string> | null;
+  excludeCaseFilter: Set<string> | null;
 }
 
 function takeValue(argv: readonly string[], index: number, flag: string): string {
@@ -93,6 +95,8 @@ function parseOptions(argv: readonly string[]): Options {
   let keepTemp = false;
   let scenarioTimeoutMs = 180_000;
   let caseTimeoutMs = 300_000;
+  let caseFilter: Set<string> | null = null;
+  let excludeCaseFilter: Set<string> | null = null;
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -142,6 +146,28 @@ function parseOptions(argv: readonly string[]): Options {
       case "--keep-temp":
         keepTemp = true;
         break;
+      case "--case": {
+        const value = takeValue(argv, index + 1, "--case");
+        const names = value
+          .split(",")
+          .map(token => token.trim())
+          .filter(token => token.length > 0);
+        if (names.length === 0) throw new Error("--case requires at least one case id");
+        caseFilter = new Set([...(caseFilter ?? []), ...names]);
+        index += 1;
+        break;
+      }
+      case "--exclude-case": {
+        const value = takeValue(argv, index + 1, "--exclude-case");
+        const names = value
+          .split(",")
+          .map(token => token.trim())
+          .filter(token => token.length > 0);
+        if (names.length === 0) throw new Error("--exclude-case requires at least one case id");
+        excludeCaseFilter = new Set([...(excludeCaseFilter ?? []), ...names]);
+        index += 1;
+        break;
+      }
       case "--scenario-timeout-ms": {
         const value = Number(takeValue(argv, index + 1, "--scenario-timeout-ms"));
         if (!Number.isFinite(value) || value <= 0) {
@@ -181,6 +207,8 @@ function parseOptions(argv: readonly string[]): Options {
     keepTemp,
     scenarioTimeoutMs,
     caseTimeoutMs,
+    caseFilter,
+    excludeCaseFilter,
   };
 }
 
@@ -196,10 +224,24 @@ function printHelp(): void {
   --ci                                                      JSON reporter
   --reporter human|json
   --keep-temp                                               preserve per-case temp dirs
+  --case <id[,id...]>                                       run only these integration/E2E case ids
+  --exclude-case <id[,id...]>                               skip these integration/E2E case ids
   --scenario-timeout-ms <ms>                                per frozen scenario (default 180000)
   --case-timeout-ms <ms>                                    per integration/E2E case (default 300000)
 `,
   );
+}
+
+function filterCases(
+  cases: VerificationCase[],
+  include: Set<string> | null,
+  exclude: Set<string> | null,
+): VerificationCase[] {
+  return cases.filter(testCase => {
+    if (include !== null && !include.has(testCase.id)) return false;
+    if (exclude !== null && exclude.has(testCase.id)) return false;
+    return true;
+  });
 }
 
 async function loadCases(root: string, layer: "integration" | "e2e"): Promise<VerificationCase[]> {
@@ -377,8 +419,23 @@ async function main(): Promise<void> {
   let integrationCases: VerificationCase[] = [];
   let e2eCases: VerificationCase[] = [];
   try {
-    if (options.only.has("integration")) integrationCases = await loadCases(workspaceRoot, "integration");
-    if (options.only.has("e2e")) e2eCases = await loadCases(workspaceRoot, "e2e");
+    if (options.only.has("integration")) {
+      integrationCases = filterCases(
+        await loadCases(workspaceRoot, "integration"),
+        options.caseFilter,
+        options.excludeCaseFilter,
+      );
+    }
+    if (options.only.has("e2e")) {
+      e2eCases = filterCases(
+        await loadCases(workspaceRoot, "e2e"),
+        options.caseFilter,
+        options.excludeCaseFilter,
+      );
+    }
+    if (options.caseFilter !== null && integrationCases.length === 0 && e2eCases.length === 0) {
+      throw new Error(`--case matched no loaded case: ${[...options.caseFilter].join(",")}`);
+    }
   } catch (error) {
     entries.push(
       makeEntry({

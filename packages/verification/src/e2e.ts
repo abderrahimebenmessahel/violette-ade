@@ -101,6 +101,40 @@ export interface E2EComposerState {
   notConfiguredNotice: string | null;
 }
 
+export interface E2EMultiTaskSummary {
+  record: {
+    taskId: string;
+    title: string;
+    state: "active" | "archived";
+    baseCommit: string;
+    branchName: string;
+    worktreePath: string;
+    canonBranchId: string;
+    storageDir: string;
+    createdAt: string;
+    lastActiveAt: string;
+    archivedAt: string | null;
+  };
+  runtime: { slot: string; sidecarPid: number | null; [key: string]: unknown };
+  conditions: string[];
+  counts: {
+    lastSeq: number;
+    activeRunId: string | null;
+    pendingApprovalCount: number;
+    unresolvedOutcomeCount: number;
+  };
+  metrics?: Record<string, unknown>;
+  merge?: { ready: boolean; reason?: string; [key: string]: unknown };
+  effectiveState?: string;
+  [key: string]: unknown;
+}
+
+export interface E2EMultiTaskShellState {
+  selectedTaskId: string | null;
+  tasks: E2EMultiTaskSummary[];
+  [key: string]: unknown;
+}
+
 export interface E2EControl {
   ready(): Promise<{ ready: boolean }>;
   runtime(): Promise<E2ERuntimeState>;
@@ -130,6 +164,23 @@ export interface E2EControl {
   tools(): Promise<string[]>;
   openTerminal?(): Promise<{ opened: boolean }>;
   terminalRun?(command: string): Promise<{ output: string; exitCode: number }>;
+  /** Multi-task E2E hooks (designated E2E build + multi-task backend wiring). */
+  mtState?(): Promise<E2EMultiTaskShellState>;
+  mtListTasks?(): Promise<E2EMultiTaskSummary[]>;
+  mtCreateTask?(title: string): Promise<E2EMultiTaskSummary>;
+  mtCreateTaskViaUi?(title: string): Promise<{
+    created: boolean;
+    progress: string;
+    taskId?: string;
+    error?: string;
+  }>;
+  mtSelectTaskViaUi?(taskId: string): Promise<{ selected: boolean }>;
+  mtClick?(testId: string): Promise<{ clicked: boolean }>;
+  mtText?(testId: string): string;
+  mtHas?(testId: string): boolean;
+  mtToggleArchived?(): Promise<{ clicked: boolean }>;
+  mtOpenMergeConfirm?(): Promise<{ opened: boolean }>;
+  mtConfirmMerge?(): Promise<{ kind: string }>;
 }
 
 interface PageLike {
@@ -501,6 +552,51 @@ export class PackagedAppDriver {
 
   async terminalRun(command: string): Promise<{ output: string; exitCode: number }> {
     return this.call("terminalRun", command);
+  }
+
+  async mtState(): Promise<E2EMultiTaskShellState> {
+    return this.call<E2EMultiTaskShellState>("mtState");
+  }
+
+  async mtListTasks(): Promise<E2EMultiTaskSummary[]> {
+    return this.call<E2EMultiTaskSummary[]>("mtListTasks");
+  }
+
+  async mtCreateTask(title: string): Promise<E2EMultiTaskSummary> {
+    return this.call<E2EMultiTaskSummary>("mtCreateTask", title);
+  }
+
+  async mtCreateTaskViaUi(title: string): Promise<{
+    created: boolean;
+    progress: string;
+    taskId?: string;
+    error?: string;
+  }> {
+    return this.call("mtCreateTaskViaUi", title);
+  }
+
+  async mtSelectTaskViaUi(taskId: string): Promise<{ selected: boolean }> {
+    return this.call("mtSelectTaskViaUi", taskId);
+  }
+
+  async mtClick(testId: string): Promise<{ clicked: boolean }> {
+    return this.call("mtClick", testId);
+  }
+
+  async mtText(testId: string): Promise<string> {
+    return this.call<string>("mtText", testId);
+  }
+
+  async mtHas(testId: string): Promise<boolean> {
+    return this.call<boolean>("mtHas", testId);
+  }
+
+  async mtOpenMergeConfirm(): Promise<{ opened: boolean }> {
+    return this.call("mtOpenMergeConfirm");
+  }
+
+  async mtConfirmMerge(): Promise<{ kind: string }> {
+    return this.call("mtConfirmMerge");
   }
 
   /** Launch the same packaged executable again; the single-instance lock opens a window. */
