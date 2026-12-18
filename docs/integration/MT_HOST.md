@@ -17,11 +17,11 @@
 | Area | Files |
 |---|---|
 | Task model / errors / lifecycle / notifications / atomic JSON / storage layout / task store / metrics / Git port / worktree manager / supervisor | `apps/ade/packages/ade-shell/src/node/tasks/**` |
-| Per-task runtime host keyed by `taskId`; per-task storage override on `AdeRuntimeHost` | `apps/ade/packages/ade-shell/src/node/runtime/task-host.ts`, `.../runtime/host.ts` |
+| Per-task runtime host keyed by `taskId`; per-task storage override on `AdeRuntimeHost`; typed startup-diagnostic parser | `apps/ade/packages/ade-shell/src/node/runtime/task-host.ts`, `.../runtime/host.ts`, `.../runtime/client-sdk-adapter.ts`, `.../runtime/startup-error.ts` |
 | Task-aware Automation 1.1 adapter + service seam + E2E template `taskId` routing | `apps/ade/packages/ade-shell/src/node/automation/task-automation-backend.ts`, `.../automation-service.ts`, `.../e2e-deps.ts`, `e2e/node/automation/e2e-control.ts` |
 | Automation API protocol 1.1 (additive types, negotiation, task-scoped server core) | `packages/automation-api/**` |
 | Startup interruption terminalization (narrow) | `packages/runtime-core/src/runtime-core.ts`, `.../types.ts`; opt-out wiring in `packages/skeleton-composition/src/{runtime,factories,a6/system}.ts` |
-| Host tests (24 + real-sidecar) | `apps/ade/packages/ade-shell/test/host/**`, `tsconfig.host-test.json` |
+| Host tests (31 + real-sidecar) | `apps/ade/packages/ade-shell/test/host/**`, `tsconfig.host-test.json` |
 
 ## 2. Interfaces exposed to M2 (Theia shell/UI)
 
@@ -55,10 +55,12 @@ Public methods (see `TaskSupervisor`):
 
 - Views: `listTasks()` → `TaskView[]`; `getTask(taskId)`; `listTaskSummaries()` /
   `getTaskSummary(taskId)` → `TaskSummaryView` (adds `metrics`, `unread`, `merge`,
-  computed `effectiveState`, `lastError`); `getTaskSnapshot(taskId)`;
-  `subscribeTask(taskId, afterSeq, handlers)`; `onDurableEvent((event, taskId) => …)`.
+  computed `effectiveState`, structured `lastError: {code, message} | null`);
+  `getTaskSnapshot(taskId)`; `subscribeTask(taskId, afterSeq, handlers)`;
+  `onDurableEvent((event, taskId) => …)`.
 - Lifecycle: `createTask({title})`, `archiveTask(taskId)`, `unarchiveTask(taskId)`,
-  `removeTask(input)` (always refuses in v0.3.0 — use archive).
+  `pauseTask(taskId)` (idle-only; returns `TaskSummaryView`), `removeTask(input)`
+  (always refuses in v0.3.0 — use archive).
 - Runtime: `activate(taskId, reason)` → `live | waiting | blocked`,
   `startRun(taskId, objective, message)`, `cancelRun(taskId, reason)`,
   `decideTool(taskId, {taskId, toolCallId, proposalHash, baseContentHash, decision, reason}, {executeAfterApproval?})`,
@@ -72,13 +74,27 @@ Public methods (see `TaskSupervisor`):
 Error contract: task-level rejections throw `TaskHostError` with internal codes
 `TASK_NOT_FOUND`, `TASK_ARCHIVED`, `TASK_NOT_LIVE`, `TASK_CONCURRENCY_LIMIT`,
 `TASK_LIMIT_REACHED`, `TASK_STATE_CONFLICT`, `TASK_WORKTREE_INVALID`,
-`TASK_UNRESOLVED_OUTCOMES`, `TASK_MERGE_MANUAL_REQUIRED`, `INVALID_PARAMS`.
-Runtime command outcomes still use the existing frozen `NovaError` catalog. M2 should
-map `TaskHostError` to the UI as a local task error (never to a runtime wire code).
+`TASK_UNRESOLVED_OUTCOMES`, `TASK_MERGE_MANUAL_REQUIRED`, `TASK_CANON_LOCKED`,
+`TASK_STARTUP_FAILED`, `INVALID_PARAMS`. `TASK_CANON_LOCKED` and `TASK_STARTUP_FAILED`
+are host-local only (never runtime wire codes) and carry the sanitized sidecar cause in
+`error.causeCode` / `error.cause` (`{code, message}`). Runtime command outcomes still use
+the existing frozen `NovaError` catalog. M2 should map `TaskHostError` to the UI as a
+local task error (never to a runtime wire code).
 `startRun` throws `TASK_CONCURRENCY_LIMIT` before building/sending
 `command.task.start`; focus activation under saturation returns
 `{state:"waiting", reason:"concurrency_limit", queuePosition}` and is queued
-non-durably (FIFO; drained when a slot becomes idle).
+non-durably (FIFO; drained when a slot becomes idle). On a typed startup refusal
+(`CANON_LOCKED`, `PROVIDER_CONFIG_REQUIRED`, …) `startRun` throws the corresponding
+typed `TaskHostError` before any command or run event exists. `pauseTask(taskId)` is
+allowed only for an idle live active task; otherwise it throws `TASK_STATE_CONFLICT`.
+
+**Startup failure state (chosen: `unavailable`).** A sidecar startup refusal is recorded
+as a failed runtime slot with structured `lastError: {code, message}` (sanitized) and no
+`runtime_failed` condition; `computeLifecycleState` therefore projects the task as
+`unavailable`. `CANON_LOCKED` additionally carries the `canon_locked` condition. The host
+never retries a typed startup refusal automatically, never steals the lease, and emits
+no run event. The same propagation applies to other typed startup failures (for example
+`PROVIDER_CONFIG_REQUIRED`) with their sanitized cause code.
 
 ### 2.2 M2 wiring required (not done here; `server.ts`/UI are M2-owned)
 
@@ -116,6 +132,17 @@ and `initializedScope` / `initializeInfo` getters; the supervisor reads back
 `(projectId, taskId, branchId)` after start and fails the task on mismatch. No other
 task path appears in argv/env/events/logs.
 
+Startup-failure capture: when sidecar initialization fails, `AdeRuntimeHost` waits for
+the child exit and the bounded stderr drain, parses the single typed JSON diagnostic
+line A3 writes (`{"error":{"code","message","retryable"}}`), sanitizes its code/message
+(controls/ANSI stripped, secret shapes redacted, message bounded to 512 characters), and
+throws a typed `TaskHostError` (`TASK_CANON_LOCKED` for `CANON_LOCKED`, otherwise
+`TASK_STARTUP_FAILED`, with `causeCode`/`cause` carrying the sanitized sidecar code and
+message). An early exit before the host ever became `ready` is surfaced to the caller
+and never schedules the live-crash restart loop. Arbitrary stderr text is never trusted
+or surfaced; `RuntimeConnectionInfo.lastError` carries only the sanitized
+`CODE: message` pair.
+
 ## 3. Persistence model
 
 Under `<stateDir>/projects/<storageKeyFor(projectId)>/`:
@@ -131,7 +158,9 @@ Under `<stateDir>/projects/<storageKeyFor(projectId)>/`:
 `canonBranchId`, `storageDir`, `state` (`active|archived`), `createdAt`,
 `lastActiveAt`, `archivedAt`. The unread cursor lives in `ui-state.json` (per ADR
 §3.1 layout, non-Canon) and `lastError` lives in `runtime-journal.json` and
-`TaskSummaryView.lastError`; both are exposed through the host interfaces.
+`TaskSummaryView.lastError` as a structured, sanitized `{code, message}` object (or
+`null`); both are exposed through the host interfaces. Legacy string journal entries are
+normalized to the structured shape on load.
 
 Atomicity/corruption recovery: every write is `temp (same dir) → fsync → backup previous
 valid primary to .bak → rename over primary`. Reads validate the primary; a corrupt
@@ -233,19 +262,25 @@ effective (active task): pause(cold)=paused ─activate─▶ starting ─▶ id
 - One sidecar per task; at most `maxLiveSidecars` (default 2, 1..8) live.
 - Activation when bound is full: evicts the least-recently-active **idle** task
   (`lastActiveAt` asc, tie `taskId`), stopping it gracefully and waiting for exit,
-  then starts the target. Idle = no non-terminal run, no pending approval/execution,
-  no in-flight command, no snapshot lag behind a non-terminal journal hint. Running
-  and awaiting-approval tasks are never evicted.
+  then starts the target. Idle = live active task with no active/non-terminal run, no
+  pending approval/execution, no unresolved tool outcome/mutation, no in-flight
+  command, and no snapshot lag behind a non-terminal journal hint. Running,
+  awaiting-approval and unresolved tasks are never evicted. LRU eviction and
+  `pauseTask` share the same `isIdle` predicate.
 - If all slots are non-idle: focus activation waits in a non-durable FIFO queue;
   `startRun` throws `TASK_CONCURRENCY_LIMIT` before constructing/sending
   `command.task.start` (no Canon row, no run). Queue drains when a task becomes idle.
-- Pause stops the sidecar cleanly (bounded shutdown, kill leftover, wait exit),
-  releases the Canon lease, keeps worktree/Canon/blobs/record, retains the last
-  snapshot in memory, and sets slot `cold`. Resume creates a fresh sidecar host
-  (verify scope, Canon replay/verify, resubscribe).
+- Pause (`pauseTask(taskId)` or LRU eviction) is allowed only for an idle task;
+  otherwise it returns `TASK_STATE_CONFLICT` without stopping the sidecar. Pause stops
+  the sidecar cleanly (bounded shutdown, kill leftover, wait exit), releases the Canon
+  lease, keeps worktree/Canon/blobs/record, retains the last snapshot in memory, and
+  sets slot `cold`. Resume creates a fresh sidecar host (verify scope, Canon
+  replay/verify, resubscribe).
 - Crash: `AdeRuntimeHost` bounded restart per task only, one writer at a time
   (previous child exited before replacement); the restarted sidecar's recovery
-  terminalizes the interrupted run (see §7). Other tasks are unaffected.
+  terminalizes the interrupted run (see §7). Other tasks are unaffected. A typed
+  startup refusal (or any early exit before `ready`) is not retried; it fails the task
+  with the typed sanitized error and leaves other tasks/leases alone.
 - Startup restore order (ADR §4.3 / MT-10): selected active valid task first; then
   attention tasks (journal `nonTerminalRun || pendingApproval || unresolved > 0`,
   most recent journal first); then remaining active tasks by `lastActiveAt` desc,
@@ -355,7 +390,9 @@ tests 71/71+30/30 unchanged) and the new interruption tests both pass.
 | Dirty worktree | `worktree_dirty`; work/resume allowed; merge/remove blocked |
 | Diverged task branch | `manual_merge_required`; resume allowed; merge returns `manual_merge_required`; no rebase |
 | Bound full with non-idle tasks | focus waits (queue); `startRun` rejects `TASK_CONCURRENCY_LIMIT` before command/Canon |
-| Canon lease held (`CANON_LOCKED`) | start fails; condition `canon_locked` + `runtime_failed`; task marked failed/unavailable; never overrides live/ambiguous lease |
+| Canon lease held (`CANON_LOCKED`) | hard start refuses before any run; sidecar stderr diagnostic parsed/sanitized; `TaskHostError` `TASK_CANON_LOCKED` with cause `CANON_LOCKED`; condition `canon_locked` (no `runtime_failed`), slot failed, effective state `unavailable`, `lastError {code:"CANON_LOCKED", message}`; no run event, no retry, never overrides live/ambiguous lease |
+| Other typed startup refusal (e.g. `PROVIDER_CONFIG_REQUIRED`) | same propagation: sanitized `lastError {code, message}`, `TASK_STARTUP_FAILED` with cause code, slot failed/unavailable, no `runtime_failed`, no run event, no retry |
+| Pause (`pauseTask`) on non-idle task | `TASK_STATE_CONFLICT`; no sidecar stop, no lease change; idle pause stops cleanly and keeps files |
 | Sidecar crash | bounded restart for that task only; previous child exited first; interrupted run terminalized; other tasks unaffected |
 | App quit mid-run | all sidecars stopped in order; leases released; next startup terminalizes interrupted run as `run.failed` app_closed; no resume |
 | Stale merge confirmation | `confirmation_mismatch` with expected/actual heads; no Git change |
@@ -388,6 +425,14 @@ All tests are inside owned host areas (existing verification tests untouched):
   independent sidecar PIDs/leases, restart of A only (old process dead, B unaffected),
   interrupted run `run.failed` app_closed without resume, app quit `stopAll` releases
   leases/processes, next supervisor restore terminalizes B's interrupted run.
+- `.../startup-errors.test.ts` — typed stderr diagnostic parsing/sanitization,
+  `TASK_CANON_LOCKED`/`TASK_STARTUP_FAILED` mapping with sanitized cause, mock and real
+  sidecar startup refusals (`CANON_LOCKED`, `PROVIDER_CONFIG_REQUIRED`), no
+  `runtime_failed`/run events, no retry loop, lease untouched, crafted diagnostics
+  sanitized and bounded.
+- `.../pause-task.test.ts` — `pauseTask` idle pause allowed; running, awaiting-approval
+  and unresolved tasks refused with `TASK_STATE_CONFLICT` without stopping; LRU
+  eviction uses the same idle predicate and never evicts an unresolved task.
 - `packages/runtime-core/test/interruption.test.ts` — running+open provider turn
   terminalized (`provider.failed` then `run.failed`, INTERNAL_ERROR, app_closed),
   blocked/unresolved retained and reconciliation still available, cancelling path
@@ -400,8 +445,11 @@ Commands/results on this branch (Node 22.24.0 / npm 10.9.9, root workspace insta
 - `npm test -w @novaade/runtime-core` — 44/44 PASS (includes frozen conformance
   scenarios against RuntimeCore; interruption tests 3/3 PASS)
 - `tsc -p apps/ade/packages/ade-shell/tsconfig.host-test.json` and
-  `node --test "apps/ade/packages/ade-shell/lib-test/test/host/*.test.js"` — 25/25 PASS
-  (task-store 5, worktree 5, supervisor 10, automation 4, real sidecar 1)
+  `node --test "apps/ade/packages/ade-shell/lib-test/test/host/*.test.js"` — 32/32 PASS
+  (task-store 5, worktree 5, supervisor 10, automation 4, real sidecar 1, startup
+  errors 5, pause task 2)
+- M3 `MT-04` (task/mt-verification real composition) — PASS with `canon_locked` +
+  `lastError {code:"CANON_LOCKED", ...}`; see verification evidence commit.
 - Full extension typecheck: `tsc -p apps/ade/packages/ade-shell/tsconfig.json --noEmit`
   (using the host's app node_modules) — PASS; E2E control template typechecked against
   the full extension — PASS; `tsc -p apps/ade/packages/ade-shell/tsconfig.test.json
@@ -417,3 +465,6 @@ and multi-task release readiness are out of scope for this host commit.
 None. No frozen contract/schema change was required; `details.reason: "app_closed"` is
 permitted by the open `novaError.details` schema (verified above). No new durable
 command, event type, error code, RPC method, or Canon format change was introduced.
+`TASK_CANON_LOCKED` and `TASK_STARTUP_FAILED` are host-local `TaskHostError` codes only;
+the sanitized cause code (`CANON_LOCKED`, `PROVIDER_CONFIG_REQUIRED`, …) comes from the
+existing frozen error catalog.

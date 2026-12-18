@@ -12,7 +12,17 @@ export {
   GitCommandError,
   isTaskHostError,
   describeHostError,
+  sanitizeErrorCode,
+  sanitizeErrorMessage,
+  taskErrorCodeOf,
+  taskErrorMessageOf,
+  taskErrorSummaryFromUnknown,
+  taskHostErrorFromStartupFailure,
+  startupFailureFromError,
+  formatTaskErrorSummary,
+  taskErrorSummaryFromLegacyString,
   type TaskHostErrorCode,
+  type TaskHostErrorCause,
 } from "./errors";
 export {
   TaskStorageLayout,
@@ -74,3 +84,7 @@ export {
   type TaskRuntimeHostFactory,
 } from "../runtime/task-host";
 export type { RuntimeHostStorageOverride } from "../runtime/host";
+export {
+  parseStartupDiagnostic,
+  type StartupDiagnostic,
+} from "../runtime/startup-error";

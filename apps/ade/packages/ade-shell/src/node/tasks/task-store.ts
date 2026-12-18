@@ -14,7 +14,13 @@
  */
 import { randomUUID } from "node:crypto";
 import * as path from "node:path";
-import { TaskHostError, TaskStoreCorruptionError } from "./errors";
+import {
+  TaskHostError,
+  TaskStoreCorruptionError,
+  sanitizeErrorCode,
+  sanitizeErrorMessage,
+  taskErrorSummaryFromLegacyString,
+} from "./errors";
 import { assertRecordTransition } from "./lifecycle";
 import { isRecord, readJsonWithRecovery, writeJsonAtomic } from "./atomic-json";
 import {
@@ -22,6 +28,7 @@ import {
   TASK_SLUG_PATTERN,
   type ProjectRecord,
   type RuntimeSlotState,
+  type TaskErrorSummary,
   type TaskJournalEntry,
   type TaskJournalFile,
   type TaskRecord,
@@ -620,8 +627,22 @@ function validateJournalEntry(raw: unknown, filePath: string): TaskJournalEntry 
   if (activeRunId !== null && typeof activeRunId !== "string") {
     throw new TaskStoreCorruptionError(filePath, "journal entry has invalid activeRunId");
   }
-  const lastError = raw["lastError"];
-  if (lastError !== null && typeof lastError !== "string") {
+  const lastErrorRaw = raw["lastError"];
+  let lastError: TaskErrorSummary | null = null;
+  if (lastErrorRaw === null) {
+    lastError = null;
+  } else if (typeof lastErrorRaw === "string") {
+    // Legacy M1 journal entries stored a plain string; normalize to the
+    // structured, sanitized summary on load.
+    lastError = taskErrorSummaryFromLegacyString(lastErrorRaw);
+  } else if (isRecord(lastErrorRaw)) {
+    const code = sanitizeErrorCode(lastErrorRaw["code"]);
+    const message = lastErrorRaw["message"];
+    if (code === null || typeof message !== "string") {
+      throw new TaskStoreCorruptionError(filePath, "journal entry has invalid lastError");
+    }
+    lastError = { code, message: sanitizeErrorMessage(message) };
+  } else {
     throw new TaskStoreCorruptionError(filePath, "journal entry has invalid lastError");
   }
   const updatedAt = raw["updatedAt"];
@@ -638,7 +659,7 @@ function validateJournalEntry(raw: unknown, filePath: string): TaskJournalEntry 
     nonTerminalRun: raw["nonTerminalRun"] === true,
     pendingApproval: raw["pendingApproval"] === true,
     lastSlot: slot as RuntimeSlotState,
-    lastError,
+    lastError: lastError === null ? null : { ...lastError },
     updatedAt,
   };
 }

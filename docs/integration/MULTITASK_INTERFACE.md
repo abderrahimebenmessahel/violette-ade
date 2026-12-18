@@ -491,6 +491,8 @@ export interface AdeMultiTaskService {
   selectTask(taskId: TaskId): Promise<MultiTaskShellState>;
   archiveTask(taskId: TaskId): Promise<TaskSummaryView>;
   unarchiveTask(taskId: TaskId): Promise<TaskSummaryView>;
+  /** Pauses an idle task: stops its sidecar, releases the Canon lease, keeps files. */
+  pauseTask(taskId: TaskId): Promise<TaskSummaryView>;
   removeTask(input: RemoveTaskInput): Promise<void>;
 
   /** Subscribes/targets exactly one task's branch-local sequence. */
@@ -526,6 +528,13 @@ UI rules:
   explicit view of a task clears unread only through the displayed sequence.
 - **Concurrency limit:** `startRun` rejection is displayed on the target task; the UI
   must not create a local "pending run" that later sends a command automatically.
+- **Idle pause:** `pauseTask(taskId)` is allowed only for an active, live **idle** task:
+  no active/non-terminal run, no pending approval or execution, no unresolved mutation,
+  and no in-flight command. Otherwise it fails with `TASK_STATE_CONFLICT` without
+  stopping the sidecar. LRU eviction uses the same idle predicate (so a task with an
+  unresolved mutation is never evicted). Pausing stops the sidecar cleanly, releases the
+  Canon lease, keeps the worktree/Canon/blobs/record and retained snapshot, and leaves
+  the effective state `paused`.
 - **Archived tasks:** show archived items separately; starting/approving is disabled.
   Unarchive is allowed only when the worktree/branch preflight passes.
 
