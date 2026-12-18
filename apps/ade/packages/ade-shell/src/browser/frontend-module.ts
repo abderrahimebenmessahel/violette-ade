@@ -6,6 +6,7 @@ import { AdeRuntimeClient } from "./client";
 import { AdeShellWidget } from "./widget";
 import { ConnectionTokenRefreshAdapter } from "./token-refresh-adapter";
 import { E2eContribution } from "./e2e-contribution";
+import { MultiTaskUiService } from "./task-ui-service";
 import {
   TheiaEditorAdapter,
   TheiaProjectDialogAdapter,
@@ -18,6 +19,7 @@ export default new ContainerModule(bind => {
   bind(TheiaEditorAdapter).toSelf().inSingletonScope();
   bind(TheiaTerminalAdapter).toSelf().inSingletonScope();
   bind(AdeRuntimeClient).toSelf().inSingletonScope();
+  bind(MultiTaskUiService).toSelf().inSingletonScope();
   bind(AdeShellWidget).toSelf();
   bind(AdeContribution).toSelf().inSingletonScope();
   bind(FrontendApplicationContribution).toService(AdeContribution);

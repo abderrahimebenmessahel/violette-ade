@@ -27,6 +27,12 @@ import type {
   ReviewDocument,
   ShellState,
 } from "../common/rpc";
+import type {
+  AdeMultiTaskService,
+  MultiTaskShellState,
+  TaskSummaryView,
+} from "../common/tasks";
+import { isMultiTaskShellState } from "../common/task-view-model";
 import type { TheiaEditorAdapter, TheiaTerminalAdapter } from "./theia-adapters";
 
 export interface E2eControlDependencies {
@@ -85,6 +91,23 @@ interface InstalledE2eControl {
     sendEnabled: boolean;
     notConfiguredNotice: string | null;
   }>;
+  /** Multi-task E2E hooks (present only in the designated E2E build). */
+  mtState(): Promise<MultiTaskShellState>;
+  mtListTasks(): Promise<TaskSummaryView[]>;
+  mtCreateTask(title: string): Promise<TaskSummaryView>;
+  mtCreateTaskViaUi(title: string): Promise<{
+    created: boolean;
+    progress: string;
+    taskId?: string;
+    error?: string;
+  }>;
+  mtSelectTaskViaUi(taskId: string): Promise<{ selected: boolean }>;
+  mtClick(testId: string): Promise<{ clicked: boolean }>;
+  mtText(testId: string): string;
+  mtHas(testId: string): boolean;
+  mtToggleArchived(): Promise<{ clicked: boolean }>;
+  mtOpenMergeConfirm(): Promise<{ opened: boolean }>;
+  mtConfirmMerge(): Promise<{ kind: string }>;
 }
 
 const FULL_PROMPT = "Update review-target.txt from its current content";
@@ -112,6 +135,28 @@ export async function installE2EControl(
     }
   }
   if (info === null || !info.enabled) return null;
+
+  const multiService = dependencies.service as unknown as AdeMultiTaskService;
+  const readMultiState = async (): Promise<MultiTaskShellState> => {
+    const state = await multiService.getState();
+    if (!isMultiTaskShellState(state)) {
+      throw new Error("This backend does not expose the multi-task shell state.");
+    }
+    return state;
+  };
+
+  const clickTestId = async (testId: string): Promise<void> => {
+    const button = await waitFor(
+      () => {
+        const candidate = document.querySelector<HTMLButtonElement>(
+          `[data-testid="${testId}"]`,
+        );
+        return candidate !== null && !candidate.disabled ? candidate : null;
+      },
+      15_000,
+    );
+    button.click();
+  };
 
   const surface: InstalledE2eControl = {
     async ready() {
@@ -268,6 +313,112 @@ export async function installE2EControl(
         sendEnabled: send !== null && !send.disabled,
         notConfiguredNotice: notice?.textContent ?? null,
       };
+    },
+
+    async mtState() {
+      return readMultiState();
+    },
+
+    async mtListTasks() {
+      return multiService.listTasks();
+    },
+
+    async mtCreateTask(title: string) {
+      return multiService.createTask({ title });
+    },
+
+    async mtCreateTaskViaUi(title: string) {
+      await clickTestId("new-task-button");
+      const input = await waitFor(
+        () => document.querySelector<HTMLInputElement>('[data-testid="create-title-input"]'),
+        10_000,
+      );
+      setInputValue(input, title);
+      const submit = await waitFor(() => {
+        const button = document.querySelector<HTMLButtonElement>('[data-testid="create-submit"]');
+        return button !== null && !button.disabled ? button : null;
+      }, 10_000);
+      submit.click();
+      const progress = await waitFor(() => {
+        const element = document.querySelector<HTMLElement>('[data-testid="create-progress"]');
+        if (element === null) return null;
+        const kind = element.getAttribute("data-progress") ?? "";
+        if (kind === "ready" || kind === "failed") {
+          return { kind, text: element.textContent ?? "" };
+        }
+        return null;
+      }, 90_000);
+      if (progress.kind === "failed") {
+        return { created: false, progress: progress.kind, error: progress.text };
+      }
+      const state = await readMultiState();
+      const task = state.tasks.find(
+        item => item.record.title === title && item.record.state === "active",
+      );
+      return { created: task !== undefined, progress: progress.kind, taskId: task?.record.taskId };
+    },
+
+    async mtSelectTaskViaUi(taskId: string) {
+      const item = await waitFor(
+        () => {
+          const direct = document.querySelector<HTMLElement>(
+            `[data-testid="task-item-${taskId}"]`,
+          );
+          if (direct !== null) return direct;
+          const toggle = document.querySelector<HTMLButtonElement>(
+            '[data-testid="archived-toggle"]',
+          );
+          if (toggle !== null && toggle.getAttribute("data-expanded") !== "true") {
+            toggle.click();
+          }
+          return null;
+        },
+        15_000,
+      );
+      item.click();
+      await waitFor(() => {
+        const selected = document.querySelector<HTMLElement>(
+          `[data-testid="task-item-${taskId}"]`,
+        );
+        return selected?.getAttribute("data-selected") === "true" ? true : null;
+      }, 20_000);
+      return { selected: true };
+    },
+
+    async mtClick(testId: string) {
+      await clickTestId(testId);
+      return { clicked: true };
+    },
+
+    mtText(testId: string): string {
+      return document.querySelector(`[data-testid="${testId}"]`)?.textContent ?? "";
+    },
+
+    mtHas(testId: string): boolean {
+      return document.querySelector(`[data-testid="${testId}"]`) !== null;
+    },
+
+    async mtToggleArchived() {
+      await clickTestId("archived-toggle");
+      return { clicked: true };
+    },
+
+    async mtOpenMergeConfirm() {
+      await clickTestId("merge-open-confirm");
+      await waitFor(
+        () => document.querySelector('[data-testid="merge-confirm-dialog"]') ?? null,
+        10_000,
+      );
+      return { opened: true };
+    },
+
+    async mtConfirmMerge() {
+      await clickTestId("merge-confirm-submit");
+      const outcome = await waitFor(
+        () => document.querySelector<HTMLElement>('[data-testid="merge-outcome"]'),
+        30_000,
+      );
+      return { kind: outcome.getAttribute("data-kind") ?? "" };
     },
   };
 
@@ -619,6 +770,17 @@ function executeSummary(outcome: CommandOutcome): {
         ? (result["error"] as { code?: string })
         : null,
   };
+}
+
+function setInputValue(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const prototype =
+    input instanceof HTMLInputElement
+      ? HTMLInputElement.prototype
+      : HTMLTextAreaElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+  if (setter !== undefined) setter.call(input, value);
+  else input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function delay(ms: number): Promise<void> {

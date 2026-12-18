@@ -8,6 +8,7 @@ import { FrontendApplication } from "@theia/core/lib/browser/frontend-applicatio
 import { ApplicationShell } from "@theia/core/lib/browser/shell/application-shell";
 import { AdeShellWidget } from "./widget";
 import { AdeRuntimeClient } from "./client";
+import { MultiTaskUiService } from "./task-ui-service";
 
 export const OPEN_SHELL_COMMAND = "novaade:open";
 export const OPEN_TERMINAL_COMMAND = "novaade:terminal";
@@ -19,6 +20,7 @@ export class AdeContribution implements FrontendApplicationContribution, Command
     @inject(AdeShellWidget) protected readonly widget: AdeShellWidget,
     @inject(ApplicationShell) protected readonly shell: ApplicationShell,
     @inject(AdeRuntimeClient) protected readonly client: AdeRuntimeClient,
+    @inject(MultiTaskUiService) protected readonly multiTask: MultiTaskUiService,
   ) {}
 
   registerCommands(commands: CommandRegistry): void {
@@ -52,6 +54,14 @@ export class AdeContribution implements FrontendApplicationContribution, Command
     };
     this.widget.installTestHooks();
     try {
+      // Probe the backend first: a multi-task backend switches the runtime
+      // client into multi-task mode so the legacy single-task projection does
+      // not run against the multi-task state shape.
+      await this.multiTask.initialize();
+    } catch (error) {
+      console.error("[novaade-shell] multi-task probe failed", error);
+    }
+    try {
       await this.client.initialize();
     } catch (error) {
       console.error("[novaade-shell] startup failed", error);
@@ -64,6 +74,7 @@ export class AdeContribution implements FrontendApplicationContribution, Command
   }
 
   onStop(): void {
+    this.multiTask.dispose();
     this.client.dispose();
   }
 
