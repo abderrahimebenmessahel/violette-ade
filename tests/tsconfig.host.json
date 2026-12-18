@@ -42,6 +42,6 @@
     "../apps/ade/packages/ade-shell/src/node/tasks",
     "../apps/ade/packages/ade-shell/src/node/runtime",
     "../apps/ade/packages/ade-shell/src/node/review-service.ts",
-    "../apps/ade/packages/ade-shell/src/node/automation/task-automation-backend.ts"
+    "../apps/ade/packages/ade-shell/src/node/automation/task-*.ts"
   ]
 }

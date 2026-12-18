@@ -795,6 +795,28 @@ export const multitaskFoundationCases: VerificationCase[] = [
         assert.equal(runBStart.ok, true, JSON.stringify(runBStart));
         const runB = String(runBStart.result?.runId ?? "");
         const approvalB = await waitForPendingApproval(sup, idB);
+        // The deterministic provider's read turn is auto-approved; wait for the
+        // write approval request's trailing command.completed row so B's
+        // baseline transcript is quiescent before A runs to completion.
+        const proposalSettledB = await waitFor(() => {
+          const snapshot = sup.getTaskSnapshot(idB);
+          if (snapshot === null) return null;
+          const requested = snapshot.events.find(
+            (event: any) =>
+              event.type === "tool.approval_requested" &&
+              event.payload?.toolCallId === approvalB.toolCallId,
+          );
+          if (requested === undefined) return null;
+          return (
+            snapshot.events.find(
+              (event: any) =>
+                event.type === "command.completed" &&
+                event.payload?.commandType === "command.tool.propose" &&
+                event.seq > requested.seq,
+            ) ?? null
+          );
+        }, 30_000);
+        assert.notEqual(proposalSettledB, null, "B's write proposal command did not complete");
         const snapB1 = snapshotOf(sup, idB);
         assertSeqContiguous(snapB1.events, "B before A completes");
         assertEventsScoped(snapB1.events, idB, "B before A completes");
@@ -822,7 +844,20 @@ export const multitaskFoundationCases: VerificationCase[] = [
         );
         // B's view/seq was unaffected by A's completion.
         const snapB2 = snapshotOf(sup, idB);
-        assert.equal(snapB2.lastSeq, snapB1.lastSeq, "B seq unchanged by A's background events");
+        assert.equal(
+          snapB2.lastSeq,
+          snapB1.lastSeq,
+          `B seq unchanged by A's background events; trailing=${JSON.stringify(
+            snapB2.events.slice(snapB1.events.length).map((event: any) => ({
+              seq: event.seq,
+              type: event.type,
+              runId: event.runId,
+              taskId: event.taskId,
+              commandType: event.payload?.commandType,
+              reason: event.payload?.reason,
+            })),
+          )}`,
+        );
         assert.deepEqual(
           snapB2.events.map((event: any) => event.eventId),
           snapB1.events.map((event: any) => event.eventId),

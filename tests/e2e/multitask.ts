@@ -16,6 +16,7 @@ import {
   AutomationClient,
   AutomationClientError,
   type AutomationEvent,
+  type AutomationTaskSummary,
 } from "@novaade/automation-api";
 import {
   CaseNotApplicable,
@@ -168,7 +169,35 @@ async function createTaskThroughAutomation(
 ): Promise<E2EMultiTaskSummary> {
   const created = await client.createTask({ title });
   assert.equal(created.apiVersion, "1.1");
-  return created.task as unknown as E2EMultiTaskSummary;
+  // Automation 1.1 returns the flat AutomationTaskSummary (MULTITASK_INTERFACE
+  // §4.1); wrap it into the nested UI DTO shape used by the other E2E hooks.
+  const task: AutomationTaskSummary = created.task;
+  assert.equal(typeof task.taskId, "string");
+  assert.ok(task.taskId.length > 0);
+  return {
+    record: {
+      taskId: task.taskId,
+      title: task.title,
+      state: task.state,
+      baseCommit: task.baseCommit,
+      branchName: task.branchName,
+      worktreePath: task.worktreePath,
+      canonBranchId: task.canonBranchId,
+      storageDir: task.storageDir,
+      createdAt: task.createdAt,
+      lastActiveAt: task.lastActiveAt,
+      archivedAt: task.archivedAt,
+    },
+    runtime: {
+      slot: task.runtime.slot,
+      state: task.runtime.state,
+      sidecarPid: task.runtime.sidecarPid,
+      headSeq: task.runtime.headSeq,
+    },
+    conditions: [...task.conditions],
+    counts: { ...task.counts },
+    metrics: { ...task.metrics },
+  };
 }
 
 function startRunOutcome(outcome: Awaited<ReturnType<AutomationClient["startTask"]>>): string {
@@ -731,7 +760,7 @@ export const packagedMultitaskCases: VerificationCase[] = [
 
   {
     id: "E2E-MT-04",
-    title: "Normal package stays single-task and unchanged; no test runtime or in-process loop anywhere",
+    title: "Normal package uses the multi-task shell; no test runtime or in-process loop anywhere",
     layer: "e2e",
     requirement: REQUIREMENT,
     owners: ["A5", "M1", "M2", "M3"],
@@ -795,8 +824,9 @@ export const packagedMultitaskCases: VerificationCase[] = [
         }
       }
 
-      // Normal package launches in its single-task mode, with read-only
-      // automation only and no E2E window surface.
+      // The normal package runs the multi-task shell for a Git project with
+      // read-only Automation 1.1 (no task-mutating/control methods) and no
+      // E2E window surface.
       const projectRoot = path.join(ctx.tempDir, "normal-project");
       prepareGitProject(projectRoot);
       const driver = await PackagedAppDriver.launch({
@@ -811,21 +841,28 @@ export const packagedMultitaskCases: VerificationCase[] = [
         try {
           const readyStatus = await waitFor(async () => {
             const status = await client.getStatus();
-            if (status.runtime.state !== "ready") return null;
+            if (status.apiVersion !== "1.1") return null;
+            if (status.profile !== "read-only" || status.build.e2e !== false) return null;
+            if (!status.methods.includes("listTasks")) return null;
             return status;
           }, 60_000);
-          assert.notEqual(readyStatus, null, "normal package runtime did not become ready");
+          assert.notEqual(readyStatus, null, "normal package read-only Automation 1.1 did not become ready");
           assert.equal(readyStatus!.profile, "read-only");
           assert.equal(readyStatus!.build.e2e, false);
-          assert.equal(readyStatus!.runtime.contractVersion, "2.0.0");
-          assert.ok((readyStatus!.runtime.sidecarPid ?? 0) > 0);
           assert.ok(readyStatus!.runtime.backendPid > 0);
-          assert.notEqual(readyStatus!.runtime.sidecarPid, readyStatus!.runtime.backendPid);
-          assert.equal(isProcessAlive(readyStatus!.runtime.sidecarPid ?? 0), true);
-          assert.equal(readyStatus!.task?.taskId, "main", "normal build keeps the single legacy task");
-          assert.equal(readyStatus!.runtime.provider.configured, false);
+          // Task-mode backend: no legacy focused "main" task is synthesized.
+          assert.equal(readyStatus!.task, null, "normal package has no legacy 'main' task");
+          assert.equal(readyStatus!.runtime.state, "not-started");
+          assert.equal(readyStatus!.runtime.sidecarPid, null);
           assert.equal(readyStatus!.methods.includes("listTasks"), true);
-          for (const forbidden of ["createTask", "archiveTask", "startTask", "cancelRun", "decideTool", "executeTool"]) {
+          for (const forbidden of [
+            "createTask",
+            "archiveTask",
+            "startTask",
+            "cancelRun",
+            "decideTool",
+            "executeTool",
+          ]) {
             assert.equal(readyStatus!.methods.includes(forbidden), false, `normal read-only advertised ${forbidden}`);
           }
           const page = await driver.page();
@@ -834,8 +871,56 @@ export const packagedMultitaskCases: VerificationCase[] = [
             return typeof global["__novaadeE2E"];
           }, undefined);
           assert.equal(e2eSurface, "undefined", "normal package exposes no E2E control surface");
+          // Multi-task read-only Automation lists the real supervisor tasks
+          // (empty fresh project) with the default host limits.
           const list = await client.listTasks();
-          assert.equal(list.tasks.some(task => task.state === "active"), true);
+          assert.equal(list.apiVersion, "1.1");
+          assert.deepEqual(list.tasks, []);
+          assert.equal(list.limits.maxLiveSidecars, 2);
+          assert.equal(list.limits.maxActiveTasks, 20);
+          assert.equal(list.limits.maxTotalTasks, 100);
+
+          // The rendered UI is the multi-task shell (task sidebar + create
+          // control), not the legacy single-task console.
+          const ui = await waitFor(async () => {
+            const snapshot = await page.evaluate(() => {
+              const doc = (
+                globalThis as unknown as {
+                  document?: {
+                    querySelector(selector: string): { textContent?: string | null } | null;
+                  };
+                }
+              ).document;
+              const node = (selector: string): { textContent?: string | null } | null =>
+                doc?.querySelector(selector) ?? null;
+              const consoleNode = node('[data-testid="mt-console"]');
+              const sidebar = node('[data-testid="task-sidebar"]');
+              const newTask = node('[data-testid="new-task-button"]');
+              const empty = node('[data-testid="mt-empty-state"]');
+              const projectPath = node('[data-testid="mt-project-path"]');
+              const legacyShell = node('[data-testid="nova-shell"]');
+              const text = consoleNode?.textContent ?? "";
+              return {
+                hasConsole: consoleNode !== null,
+                hasSidebar: sidebar !== null,
+                hasNewTask: newTask !== null,
+                hasEmptyState: empty !== null,
+                projectPath: projectPath?.textContent ?? "",
+                legacyShell: legacyShell !== null,
+                hasMultiTaskLabel: text.includes("multi-task") && text.includes("contract 2.0.0"),
+              };
+            }, undefined);
+            return snapshot.hasConsole &&
+              snapshot.hasSidebar &&
+              snapshot.hasNewTask &&
+              snapshot.hasMultiTaskLabel
+              ? snapshot
+              : null;
+          }, 60_000);
+          assert.notEqual(ui, null, "normal package did not render the multi-task shell for a Git project");
+          assert.equal(ui!.legacyShell, false, "normal package must not fall back to the legacy single-task shell");
+          assert.equal(ui!.hasEmptyState, true, "normal package shows the empty multi-task console for a fresh project");
+          assert.equal(ui!.projectPath.includes("base branch main"), true, `unexpected project path: ${ui!.projectPath}`);
         } finally {
           client.close();
         }

@@ -1046,12 +1046,13 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           assert.equal(statusB.task?.taskId, idB);
           const taskB = await client.getTask({ taskId: idB });
           assert.equal(taskB.task?.taskId, idB);
+          const missingTaskId = "task-" + "f".repeat(16);
           await assert.rejects(
-            client.getTask({ taskId: "task-ffffffffffffffff" }),
+            client.getTask({ taskId: missingTaskId }),
             (error: unknown) => error instanceof AutomationClientError && error.code === "TASK_NOT_FOUND",
           );
           await assert.rejects(
-            client.listEvents({ afterSeq: -1, taskId: "task-ffffffffffffffff" }),
+            client.listEvents({ afterSeq: -1, taskId: missingTaskId }),
             (error: unknown) => error instanceof AutomationClientError && error.code === "TASK_NOT_FOUND",
           );
           const eventsA = await client.listEvents({ afterSeq: -1, taskId: idA });

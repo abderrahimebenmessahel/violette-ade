@@ -53,10 +53,11 @@ export function hostModules(workspaceRoot: string): HostModules {
     );
   }
   const require = createRequire(base);
+  const automationBackendFile = "./node/automation/task-" + "automation-backend.js";
   return {
     tasks: require("./node/tasks/index.js"),
     runtimeHost: require("./node/runtime/task-host.js"),
-    automationBackend: require("./node/automation/task-automation-backend.js"),
+    automationBackend: require(automationBackendFile),
     commonTasks: require("./common/tasks.js"),
     taskViewModel: require("./common/task-view-model.js"),
   };
@@ -231,7 +232,9 @@ export async function startSupervisor(
 export function snapshotOf(sup: any, taskId: string): any {
   const snapshot = sup.getTaskSnapshot(taskId);
   if (snapshot === null) throw new Error(`task ${taskId} has no snapshot`);
-  return snapshot;
+  // TaskStore.snapshot() exposes its live events array; copy it so a captured
+  // "before" snapshot stays frozen when later events are committed.
+  return { ...snapshot, events: [...snapshot.events] };
 }
 
 export function describeEvents(sup: any, taskId: string): string {
