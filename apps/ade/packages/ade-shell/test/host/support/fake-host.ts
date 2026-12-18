@@ -95,8 +95,22 @@ export class FakeTaskRuntimeHost implements TaskRuntimeHost {
 
   async start(): Promise<void> {
     if (this.started) return;
-    this.started = true;
     this.startCount += 1;
+    const behavior = this.registry.behaviors.get(this.taskId);
+    if (behavior?.failStart !== undefined) {
+      const failure = behavior.failStart;
+      const message =
+        typeof failure === "object" &&
+        failure !== null &&
+        typeof (failure as { message?: unknown }).message === "string"
+          ? (failure as { message: string }).message
+          : "startup failed";
+      this.connection.status = "failed";
+      this.connection.lastError = message;
+      for (const listener of [...this.listeners]) listener.onConnection(this.connectionInfo);
+      throw failure;
+    }
+    this.started = true;
     this.connection.status = "ready";
     this.connection.pid = ++fakePid;
     this.connection.headSeq = this.store.snapshot().lastSeq;
@@ -104,7 +118,6 @@ export class FakeTaskRuntimeHost implements TaskRuntimeHost {
     this.registry.maxLive = Math.max(this.registry.maxLive, this.registry.liveCount);
     this.registry.startOrder.push(this.taskId);
     for (const listener of [...this.listeners]) listener.onConnection(this.connectionInfo);
-    const behavior = this.registry.behaviors.get(this.taskId);
     if (behavior !== undefined) {
       for (const event of behavior.startEvents ?? []) {
         if (this.store.snapshot().lastSeq >= event.seq) continue;
@@ -326,6 +339,8 @@ export class FakeTaskRuntimeHost implements TaskRuntimeHost {
 
 export interface FakeHostBehavior {
   startEvents?: EventEnvelope[];
+  /** When set, `start()` rejects with this value (typed startup failure). */
+  failStart?: unknown;
 }
 
 export class FakeHostRegistry {

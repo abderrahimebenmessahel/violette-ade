@@ -234,6 +234,13 @@ export interface RemoveTaskInput {
   confirmTaskStorageRemoval: true;
 }
 
+export interface TaskErrorSummary {
+  /** Sanitized cause code (for example `CANON_LOCKED`, `PROVIDER_CONFIG_REQUIRED`). */
+  code: string;
+  /** Sanitized single-line message; never raw stderr or file content. */
+  message: string;
+}
+
 export interface TaskSummaryView {
   record: TaskRecord;
   runtime: TaskRuntimeView;
@@ -244,7 +251,8 @@ export interface TaskSummaryView {
   merge: MergeReadiness;
   /** Computed effective lifecycle state (never persisted). */
   effectiveState: TaskLifecycleState;
-  lastError: string | null;
+  /** Structured last error; typed startup refusals carry the sanitized cause code. */
+  lastError: TaskErrorSummary | null;
 }
 
 export interface TaskJournalEntry {
@@ -258,7 +266,8 @@ export interface TaskJournalEntry {
   nonTerminalRun: boolean;
   pendingApproval: boolean;
   lastSlot: RuntimeSlotState;
-  lastError: string | null;
+  /** Structured, sanitized error summary; `null` when no error is recorded. */
+  lastError: TaskErrorSummary | null;
   updatedAt: string;
 }
 

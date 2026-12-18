@@ -51,7 +51,14 @@ import {
   resolveProductionStorage,
   type ProductionStorage,
 } from "./storage";
+import {
+  formatTaskErrorSummary,
+  sanitizeErrorMessage,
+  startupFailureFromError,
+  taskHostErrorFromStartupFailure,
+} from "../tasks/errors";
 import { assertRuntimeStorageOutsideProjectRoot } from "../tasks/storage-layout";
+import { parseStartupDiagnostic } from "./startup-error";
 
 export const TOOL_CATALOG = ["read", "write", "edit"] as const;
 
@@ -327,14 +334,28 @@ export class AdeRuntimeHost {
         lastError: null,
       };
     } catch (error) {
+      client.kill("initialize-failed");
+      await client.waitForExit(5_000);
+      // A3 writes one typed JSON diagnostic line to stderr on startup failure.
+      // Parse and sanitize it instead of losing it behind the generic
+      // client-disconnect error. The typed error carries the sanitized cause
+      // code; no retry is scheduled for a typed startup refusal.
+      const diagnostic = parseStartupDiagnostic(client.stderrTail());
+      if (diagnostic !== null) {
+        this.setConnection({
+          ...this.connection,
+          status: "failed",
+          lastError: `${diagnostic.code}: ${diagnostic.message}`,
+          pid: client.pid,
+        });
+        throw taskHostErrorFromStartupFailure(diagnostic);
+      }
       this.setConnection({
         ...this.connection,
         status: "failed",
-        lastError: describe(error),
+        lastError: sanitizeErrorMessage(describe(error)),
         pid: client.pid,
       });
-      client.kill("initialize-failed");
-      await client.waitForExit(5_000);
       throw error;
     }
 
@@ -477,6 +498,7 @@ export class AdeRuntimeHost {
     exit: { code: number | null; signal: string | null },
   ): void {
     if (this.client !== client) return;
+    const wasReady = this.connection.status === "ready";
     this.client = null;
     this.subscriptionId = null;
     this.attributionFrom = null;
@@ -484,7 +506,7 @@ export class AdeRuntimeHost {
     this.unsubscribeStream = null;
     this.setConnection({
       ...this.connection,
-      status: this.stopping ? "stopped" : "restarting",
+      status: this.stopping ? "stopped" : wasReady ? "restarting" : "failed",
       pid: null,
       lastExit: {
         code: exit.code,
@@ -494,6 +516,10 @@ export class AdeRuntimeHost {
       stderrTail: client.stderrTail(),
     });
     if (this.stopping) return;
+    // An early exit before this process ever became ready is a startup
+    // failure, not a crash of a live writer. `doStart()` surfaces it to the
+    // caller (including any typed stderr diagnostic); never loop a retry here.
+    if (!wasReady) return;
     this.scheduleRestart();
   }
 
@@ -520,10 +546,20 @@ export class AdeRuntimeHost {
     this.restartTimer = setTimeout(() => {
       this.restartTimer = null;
       void this.start().catch(error => {
+        const startup = startupFailureFromError(error);
+        if (startup !== null) {
+          this.setConnection({
+            ...this.connection,
+            status: "failed",
+            lastError: formatTaskErrorSummary(startup),
+            pid: null,
+          });
+          return;
+        }
         this.setConnection({
           ...this.connection,
           status: "restarting",
-          lastError: describe(error),
+          lastError: sanitizeErrorMessage(describe(error)),
         });
         this.scheduleRestart();
       });

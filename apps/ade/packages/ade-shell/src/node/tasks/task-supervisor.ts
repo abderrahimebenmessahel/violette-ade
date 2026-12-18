@@ -46,7 +46,16 @@ import {
   ReviewService,
   RuntimeHostReviewSource,
 } from "../review-service";
-import { TaskHostError, describeHostError, isTaskHostError } from "./errors";
+import {
+  TaskHostError,
+  formatTaskErrorSummary,
+  isTaskHostError,
+  sanitizeErrorMessage,
+  startupFailureFromError,
+  taskErrorMessageOf,
+  taskErrorSummaryFromLegacyString,
+  taskErrorSummaryFromUnknown,
+} from "./errors";
 import { NodeGitPort, type TaskGitPort } from "./git-port";
 import {
   assertSlotTransition,
@@ -72,6 +81,7 @@ import type {
   TaskActivationReason,
   TaskCondition,
   TaskCounts,
+  TaskErrorSummary,
   TaskJournalEntry,
   TaskMetricsView,
   TaskNotification,
@@ -122,8 +132,10 @@ interface TaskSlot {
   state: RuntimeSlotState;
   host: TaskRuntimeHost | null;
   connection: RuntimeConnectionInfo;
-  lastError: string | null;
+  lastError: TaskErrorSummary | null;
   lastErrorCode: string | null;
+  /** True when the current failure is a typed pre-run startup refusal. */
+  startupFailure: boolean;
   startPromise: Promise<void> | null;
   stopPromise: Promise<void> | null;
   lastSnapshot: TaskSnapshot | null;
@@ -165,16 +177,8 @@ function assertPositiveInt(value: number | undefined, fallback: number, name: st
   return resolved;
 }
 
-function codeOf(error: unknown): string | null {
-  if (typeof error === "object" && error !== null) {
-    const code = (error as { code?: unknown }).code;
-    if (typeof code === "string") return code;
-  }
-  if (error instanceof Error) {
-    const match = /^([A-Z][A-Z0-9_]+):/.exec(error.message);
-    if (match !== null) return match[1] ?? null;
-  }
-  return null;
+function copyErrorSummary(error: TaskErrorSummary | null): TaskErrorSummary | null {
+  return error === null ? null : { code: error.code, message: error.message };
 }
 
 export class TaskSupervisor {
@@ -328,7 +332,9 @@ export class TaskSupervisor {
       slot.knownSeq = entry.lastSeq;
       slot.lastAttentionSeq = entry.lastAttentionSeq;
       slot.lastTerminalSeq = entry.lastTerminalSeq;
-      slot.lastError = entry.lastError;
+      slot.lastError = copyErrorSummary(entry.lastError);
+      slot.lastErrorCode = entry.lastError?.code ?? null;
+      slot.startupFailure = entry.lastError?.code === "CANON_LOCKED";
       slot.conditions = [];
     }
     const ui = await this.taskStore.loadUiState();
@@ -373,6 +379,7 @@ export class TaskSupervisor {
         connection: emptyConnection(),
         lastError: null,
         lastErrorCode: null,
+        startupFailure: false,
         startPromise: null,
         stopPromise: null,
         lastSnapshot: null,
@@ -487,7 +494,10 @@ export class TaskSupervisor {
       activeRun: counts.activeRunId !== null,
       unresolved: counts.unresolvedOutcomeCount > 0,
       canonLocked: slot?.lastErrorCode === "CANON_LOCKED",
-      runtimeFailed: this.slotStateOf(record.taskId) === "failed",
+      // A typed startup refusal before any run exists is surfaced through its
+      // typed cause/condition (`canon_locked`, or `lastError`) and the failed
+      // slot, not as a generic `runtime_failed` condition.
+      runtimeFailed: this.slotStateOf(record.taskId) === "failed" && slot?.startupFailure !== true,
     });
   }
 
@@ -575,7 +585,7 @@ export class TaskSupervisor {
       nonTerminalRun: false,
       pendingApproval: false,
       lastSlot: "cold",
-      lastError: slot.lastError,
+      lastError: copyErrorSummary(slot.lastError),
       updatedAt: this.now().toISOString(),
     };
   }
@@ -613,7 +623,7 @@ export class TaskSupervisor {
       nonTerminalRun,
       pendingApproval,
       lastSlot: this.slotStateOf(taskId),
-      lastError: slot.lastError,
+      lastError: copyErrorSummary(slot.lastError),
       updatedAt: this.now().toISOString(),
     };
   }
@@ -755,7 +765,9 @@ export class TaskSupervisor {
       unread: this.unreadStateFor(record),
       merge,
       effectiveState,
-      lastError: slot?.lastError ?? this.journalEntries.get(record.taskId)?.lastError ?? null,
+      lastError: copyErrorSummary(
+        slot?.lastError ?? this.journalEntries.get(record.taskId)?.lastError ?? null,
+      ),
     };
   }
 
@@ -1068,6 +1080,7 @@ export class TaskSupervisor {
     const generation = slot.generation;
     slot.lastError = null;
     slot.lastErrorCode = null;
+    slot.startupFailure = false;
     slot.startPromise = null;
     let paths;
     try {
@@ -1075,8 +1088,12 @@ export class TaskSupervisor {
       this.layout.assertValid(record, this.others(taskId));
     } catch (error) {
       slot.state = "failed";
-      slot.lastError = describeHostError(error);
-      slot.lastErrorCode = "storage_invalid";
+      slot.lastError = {
+        code: "STORAGE_INVALID",
+        message: sanitizeErrorMessage(taskErrorMessageOf(error)),
+      };
+      slot.lastErrorCode = "STORAGE_INVALID";
+      slot.startupFailure = false;
       this.updateJournal(taskId, true);
       return { state: "blocked", conditions: this.conditionsFor(record) };
     }
@@ -1109,9 +1126,7 @@ export class TaskSupervisor {
       };
       host = this.hostFactory(input);
     } catch (error) {
-      slot.state = "failed";
-      slot.lastError = describeHostError(error);
-      slot.lastErrorCode = codeOf(error);
+      this.recordStartFailure(slot, error);
       this.updateJournal(taskId, true);
       return { state: "blocked", conditions: this.conditionsFor(record) };
     }
@@ -1153,6 +1168,7 @@ export class TaskSupervisor {
     slot.connection = host.connectionInfo;
     slot.lastError = null;
     slot.lastErrorCode = null;
+    slot.startupFailure = false;
     await waitForReplay(host);
     record = await this.touchTaskUnlocked(taskId);
     await this.refreshSlotAfterStart(taskId);
@@ -1168,18 +1184,32 @@ export class TaskSupervisor {
     this.updateJournal(taskId, true);
   }
 
+  protected recordStartFailure(slot: TaskSlot, error: unknown): TaskErrorSummary {
+    const startup = startupFailureFromError(error);
+    slot.state = "failed";
+    if (startup !== null) {
+      const summary: TaskErrorSummary = { code: startup.code, message: startup.message };
+      slot.lastError = summary;
+      slot.lastErrorCode = summary.code;
+      slot.startupFailure = true;
+      if (summary.code === "CANON_LOCKED" && !slot.conditions.includes("canon_locked")) {
+        slot.conditions = [...slot.conditions, "canon_locked"];
+      }
+      return summary;
+    }
+    const summary = taskErrorSummaryFromUnknown(error);
+    slot.lastError = summary;
+    slot.lastErrorCode = summary.code;
+    slot.startupFailure = false;
+    return summary;
+  }
+
   protected async failStartUnlocked(
     taskId: string,
     error: unknown,
   ): Promise<TaskActivation> {
     const slot = this.slotFor(taskId);
-    const code = codeOf(error);
-    slot.state = "failed";
-    slot.lastError = describeHostError(error);
-    slot.lastErrorCode = code;
-    if (code === "CANON_LOCKED" && !slot.conditions.includes("canon_locked")) {
-      slot.conditions = [...slot.conditions, "canon_locked"];
-    }
+    const summary = this.recordStartFailure(slot, error);
     const host = slot.host;
     const off = slot.subscriptionOff;
     slot.subscriptionOff = null;
@@ -1193,7 +1223,7 @@ export class TaskSupervisor {
         ...host.connectionInfo,
         status: "failed",
         pid: null,
-        lastError: slot.lastError,
+        lastError: formatTaskErrorSummary(summary),
       };
     }
     if (off !== null) {
@@ -1258,7 +1288,7 @@ export class TaskSupervisor {
         ...infoBefore,
         status: "stopped",
         pid: null,
-        lastError: slot.lastError,
+        lastError: formatTaskErrorSummary(slot.lastError),
       };
       if (off !== null) {
         try {
@@ -1272,13 +1302,44 @@ export class TaskSupervisor {
     }
   }
 
+  /**
+   * Pause one task: allowed only when the task is live and idle (no active or
+   * non-terminal run, no pending approval/execution, no unresolved mutation,
+   * no in-flight command). Otherwise TASK_STATE_CONFLICT without stopping the
+   * sidecar. LRU eviction uses the same `isIdle` predicate.
+   */
+  pauseTask(taskId: string): Promise<TaskSummaryView> {
+    return this.serialize(() => this.pauseTaskPublicUnlocked(taskId));
+  }
+
+  protected async pauseTaskPublicUnlocked(taskId: string): Promise<TaskSummaryView> {
+    const record = this.task(taskId);
+    if (record.state === "archived") {
+      throw new TaskHostError(
+        "TASK_STATE_CONFLICT",
+        `cannot pause archived task '${taskId}'`,
+      );
+    }
+    if (!this.isIdle(taskId)) {
+      throw new TaskHostError(
+        "TASK_STATE_CONFLICT",
+        `task '${taskId}' is not idle; refusing to pause with an active run, pending approval or unresolved mutation`,
+      );
+    }
+    await this.pauseTaskUnlocked(taskId, "pause");
+    const updated = this.tasks.get(taskId) ?? record;
+    return this.summaryFor(updated);
+  }
+
   protected async pauseTaskUnlocked(taskId: string, reason: string): Promise<void> {
     const slot = this.slots.get(taskId);
     if (slot === undefined || slot.host === null) return;
-    if (!this.isIdle(taskId) && reason === "lru_evict") {
+    if ((reason === "lru_evict" || reason === "pause") && !this.isIdle(taskId)) {
       throw new TaskHostError(
         "TASK_STATE_CONFLICT",
-        `refusing to evict non-idle task ${taskId}`,
+        reason === "lru_evict"
+          ? `refusing to evict non-idle task ${taskId}`
+          : `refusing to pause non-idle task ${taskId}`,
       );
     }
     await this.stopSlotUnlocked(taskId, reason);
@@ -1291,13 +1352,21 @@ export class TaskSupervisor {
     if (slot === undefined || slot.host === null || this.slotStateOf(taskId) !== "live") {
       return false;
     }
-    if (slot.inFlightCommands > 0) return false;
+    if (slot.startPromise !== null || slot.inFlightCommands > 0) return false;
     const snapshot = slot.host.snapshot();
     const entry = this.journalEntries.get(taskId);
     if (
       entry !== undefined &&
       snapshot.lastSeq < entry.lastSeq &&
-      (entry.nonTerminalRun || entry.pendingApproval)
+      (entry.nonTerminalRun || entry.pendingApproval || entry.unresolvedOutcomeCount > 0)
+    ) {
+      return false;
+    }
+    const counts = this.countsFor(record);
+    if (
+      counts.activeRunId !== null ||
+      counts.pendingApprovalCount > 0 ||
+      counts.unresolvedOutcomeCount > 0
     ) {
       return false;
     }
@@ -1309,6 +1378,7 @@ export class TaskSupervisor {
       return false;
     }
     if (snapshot.pendingApprovals.length > 0) return false;
+    if (snapshot.unresolvedOutcomes.length > 0) return false;
     for (const tool of Object.values(snapshot.tools)) {
       if (
         tool.phase === "awaiting_approval" ||
@@ -1424,6 +1494,7 @@ export class TaskSupervisor {
       slot.state = "live";
       slot.lastError = null;
       slot.lastErrorCode = null;
+      slot.startupFailure = false;
     } else if (desired === "starting" && slot.state === "live") {
       try {
         assertSlotTransition(slot.state, "starting");
@@ -1440,9 +1511,20 @@ export class TaskSupervisor {
         }
       }
       slot.state = "failed";
-      slot.lastError = info.lastError;
-      slot.lastErrorCode =
-        typeof info.lastError === "string" ? /^([A-Z][A-Z0-9_]+):/.exec(info.lastError)?.[1] ?? null : null;
+      if (typeof info.lastError === "string" && info.lastError.length > 0) {
+        const summary = taskErrorSummaryFromLegacyString(info.lastError);
+        const typed = startupFailureFromError(summary);
+        slot.lastError = summary;
+        slot.lastErrorCode = summary.code;
+        slot.startupFailure = typed !== null;
+        if (
+          typed !== null &&
+          summary.code === "CANON_LOCKED" &&
+          !slot.conditions.includes("canon_locked")
+        ) {
+          slot.conditions = [...slot.conditions, "canon_locked"];
+        }
+      }
       this.updateJournal(taskId, true);
     }
   }
@@ -1470,13 +1552,38 @@ export class TaskSupervisor {
       );
     }
     if (activation.state === "blocked") {
+      const slot = this.slotFor(taskId);
+      const conditionsText = activation.conditions.join(", ") || "runtime unavailable";
+      if (
+        activation.conditions.includes("canon_locked") ||
+        slot.lastError?.code === "CANON_LOCKED"
+      ) {
+        const cause: TaskErrorSummary = slot.lastError ?? {
+          code: "CANON_LOCKED",
+          message: "Canon lease is locked by another writer",
+        };
+        throw new TaskHostError(
+          "TASK_CANON_LOCKED",
+          `CANON_LOCKED: ${cause.message}`,
+          false,
+          { code: "CANON_LOCKED", message: cause.message },
+        );
+      }
+      if (slot.startupFailure && slot.lastError !== null) {
+        throw new TaskHostError(
+          "TASK_STARTUP_FAILED",
+          `${slot.lastError.code}: ${slot.lastError.message}`,
+          false,
+          { code: slot.lastError.code, message: slot.lastError.message },
+        );
+      }
       throw new TaskHostError(
         activation.conditions.some(condition =>
           ["worktree_missing", "worktree_moved", "branch_missing", "branch_mismatch", "storage_invalid"].includes(condition),
         )
           ? "TASK_WORKTREE_INVALID"
           : "TASK_STATE_CONFLICT",
-        `task cannot start a run: ${activation.conditions.join(", ") || "runtime unavailable"}`,
+        `task cannot start a run: ${conditionsText}`,
       );
     }
     const slot = this.slotFor(taskId);
