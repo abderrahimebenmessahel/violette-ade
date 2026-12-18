@@ -27,6 +27,8 @@ import {
 import type { EventEnvelope } from "../../common/contracts";
 import { E2E_BUILD } from "../../common/e2e-build";
 import { AdeBackendServer } from "../server";
+import type { TaskSupervisor } from "../tasks/task-supervisor";
+import { createTaskAutomationBackend } from "./task-automation-backend";
 import { createAutomationE2eControl } from "./e2e-control";
 
 /** Stable marker for normal-build read-only automation artifact checks. */
@@ -126,13 +128,24 @@ export class AdeAutomationService implements BackendApplicationContribution {
     if (!launch.enabled) return;
 
     const stateDir = defaultAutomationStateDir(process.env);
-    const backend: AutomationReadBackend = {
+    const supervisor = readTaskSupervisor(this.server);
+    const legacyBackend: AutomationReadBackend = {
       snapshot: () => this.server.automationSnapshot(),
       providerSettings: () => this.server.providerSettings.getSettings(),
       getReview: toolCallId => this.server.getReview(toolCallId),
       onDurableEvent: listener =>
         this.server.onDurableEvent(event => listener(event as EventEnvelope)),
     };
+    const backend: AutomationReadBackend =
+      supervisor === null
+        ? legacyBackend
+        : createTaskAutomationBackend({
+            supervisor,
+            providerSettings: () => this.server.providerSettings.getSettings(),
+            backendInfo: await this.server.getBackendInfo(),
+            legacyEventFeed: listener =>
+              this.server.onDurableEvent(event => listener(event as EventEnvelope)),
+          });
 
     let control = null;
     if (launch.profile === "e2e") {
@@ -140,6 +153,7 @@ export class AdeAutomationService implements BackendApplicationContribution {
         server: this.server,
         readBackend: backend,
         stateDir,
+        taskSupervisor: supervisor,
       });
       if (control === null) {
         throw new AutomationStartupError(
@@ -168,4 +182,33 @@ export class AdeAutomationService implements BackendApplicationContribution {
   protected log(message: string): void {
     console.info(`[novaade-automation] ${message}`);
   }
+}
+
+/**
+ * M2 exposes the per-project `TaskSupervisor` on `AdeBackendServer` (as a
+ * `taskSupervisor` property or `getTaskSupervisor()` method). Until then the
+ * Automation adapter keeps the legacy single-task backend unchanged.
+ */
+function readTaskSupervisor(server: AdeBackendServer): TaskSupervisor | null {
+  const candidate = server as unknown as {
+    taskSupervisor?: unknown;
+    getTaskSupervisor?: unknown;
+  };
+  if (typeof candidate.getTaskSupervisor === "function") {
+    const value = (candidate.getTaskSupervisor as () => unknown)();
+    if (looksLikeTaskSupervisor(value)) return value;
+  }
+  if (looksLikeTaskSupervisor(candidate.taskSupervisor)) return candidate.taskSupervisor;
+  return null;
+}
+
+function looksLikeTaskSupervisor(value: unknown): value is TaskSupervisor {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate["listTasks"] === "function" &&
+    typeof candidate["activate"] === "function" &&
+    typeof candidate["onDurableEvent"] === "function" &&
+    typeof candidate["createTask"] === "function"
+  );
 }

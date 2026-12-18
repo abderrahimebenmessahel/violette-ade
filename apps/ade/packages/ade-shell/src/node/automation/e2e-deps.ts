@@ -8,11 +8,14 @@ import type {
   AutomationReadBackend,
 } from "@novaade/automation-api/server";
 import type { AdeBackendServer } from "../server";
+import type { TaskSupervisor } from "../tasks/task-supervisor";
 
 export interface AutomationE2eControlDeps {
   server: AdeBackendServer;
   readBackend: AutomationReadBackend;
   stateDir: string;
+  /** Multi-task host supervisor when the backend exposes one. */
+  taskSupervisor?: TaskSupervisor | null;
 }
 
 export type AutomationE2eControlFactory = (

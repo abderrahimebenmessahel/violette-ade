@@ -260,6 +260,10 @@ export async function createRealSystem(
   const { composition, state, streams } = buildRuntimeComposition({
     faults,
     reconcilePolicy: options.reconcilePolicy ?? "hash_if_decisive",
+    // In-process crash-recovery fixture: the frozen scenarios characterize the
+    // tool/receipt recovery state machine and expect a live run to remain
+    // running. App-close interruption is a production sidecar behavior.
+    interruptNonTerminalRunsOnInit: false,
     ...(options.retainFromSeq === undefined ? {} : { retainFromSeq: options.retainFromSeq }),
     ...(options.sizeWarningBytes === undefined
       ? {}

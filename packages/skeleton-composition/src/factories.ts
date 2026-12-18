@@ -23,6 +23,7 @@ export interface FactoryState {
   readonly faults: CompositionFaults | null;
   readonly reconcilePolicy: "hash_if_decisive" | "always_ask";
   readonly sizeWarningBytes: number | undefined;
+  readonly interruptNonTerminalRunsOnInit?: boolean;
   readonly streams: StreamHub;
   blobs: CompositionBlobs | null;
   gateway: RealToolGateway | null;
@@ -33,12 +34,16 @@ export function createFactoryState(options: {
   reconcilePolicy?: "hash_if_decisive" | "always_ask";
   sizeWarningBytes?: number;
   streams?: StreamHub;
+  interruptNonTerminalRunsOnInit?: boolean;
 } = {}): FactoryState {
   return {
     audit: new CompositionAudit(),
     faults: options.faults ?? null,
     reconcilePolicy: options.reconcilePolicy ?? "hash_if_decisive",
     sizeWarningBytes: options.sizeWarningBytes,
+    ...(options.interruptNonTerminalRunsOnInit === undefined
+      ? {}
+      : { interruptNonTerminalRunsOnInit: options.interruptNonTerminalRunsOnInit }),
     streams: options.streams ?? new StreamHub(),
     blobs: null,
     gateway: null,
@@ -109,6 +114,9 @@ export function makeFactories(state: FactoryState): CompositionFactories {
     faults: state.faults,
     reconcilePolicy: state.reconcilePolicy,
     streams: state.streams,
+    ...(state.interruptNonTerminalRunsOnInit === undefined
+      ? {}
+      : { interruptNonTerminalRunsOnInit: state.interruptNonTerminalRunsOnInit }),
   });
 
   return { canon, blobs, compile, tools, runtime };
@@ -121,6 +129,7 @@ export function buildRuntimeComposition(options: {
   sizeWarningBytes?: number;
   retainFromSeq?: number;
   secrets?: SecretBoundary | null;
+  interruptNonTerminalRunsOnInit?: boolean;
 } = {}): { composition: RuntimeComposition; state: FactoryState; streams: StreamHub } {
   const state = createFactoryState(options);
   const hub = state.streams;

@@ -6,7 +6,11 @@
  * harnesses may implement it too, but there is no in-process RuntimeCore
  * shortcut: this module never imports runtime or provider packages.
  */
-import type { AutomationProfile } from "../protocol.ts";
+import type {
+  AutomationProfile,
+  AutomationTaskLimits,
+  AutomationTaskSummary,
+} from "../protocol.ts";
 
 export interface AutomationBackendSnapshot {
   project: unknown;
@@ -18,12 +22,31 @@ export interface AutomationBackendSnapshot {
   providerBatches?: unknown;
 }
 
+/** Task-aware backend seam for Automation API 1.1 (additive, optional). */
+export interface AutomationTaskBackend {
+  listTasks(): Promise<AutomationTaskSummary[]>;
+  limits(): AutomationTaskLimits;
+  createTask?(title: string): Promise<AutomationTaskSummary>;
+  archiveTask?(taskId: string): Promise<AutomationTaskSummary>;
+}
+
 export interface AutomationReadBackend {
-  /** Synchronous snapshot so subscribe/replay and live delivery cannot gap. */
-  snapshot(): AutomationBackendSnapshot;
+  /**
+   * Synchronous snapshot so subscribe/replay and live delivery cannot gap.
+   * `taskId` (1.1) selects a task; omitted means the focused/default task.
+   */
+  snapshot(taskId?: string): AutomationBackendSnapshot;
   providerSettings(): Promise<unknown>;
-  getReview(toolCallId: string): Promise<unknown>;
-  onDurableEvent(listener: (event: unknown) => void): () => void;
+  getReview(toolCallId: string, taskId?: string): Promise<unknown>;
+  /**
+   * Live durable event observer. The optional `taskId` attributes events that
+   * have no durable taskId on the envelope (runtime-scoped rows).
+   */
+  onDurableEvent(
+    listener: (event: unknown, taskId?: string | null) => void,
+  ): () => void;
+  /** Present when the backend hosts task records. */
+  tasks?: AutomationTaskBackend;
 }
 
 export interface AutomationHandlerContext {

@@ -20,6 +20,7 @@ import {
   type AutomationErrorEntry,
   type AutomationEvent,
   type AutomationListEventsResult,
+  type ListTasksResult,
   type AutomationProviderStatusResult,
   type AutomationRecentErrorsResult,
   type AutomationReviewResult,
@@ -58,6 +59,11 @@ import type {
   AutomationBackendSnapshot,
   AutomationReadBackend,
 } from "./backend.ts";
+import {
+  resolveTaskSnapshot,
+  sanitizeTaskLimits,
+  sanitizeTaskSummary,
+} from "./tasks.ts";
 
 export interface ReadOnlyHandlerEnvironment {
   adapter: string;
@@ -69,7 +75,7 @@ export interface ReadOnlyHandlerEnvironment {
   startedAt: string;
   secrets: SecretList;
   backend: AutomationReadBackend;
-  snapshot(): AutomationBackendSnapshot;
+  snapshot(taskId?: string): AutomationBackendSnapshot;
 }
 
 function recordOrEmpty(value: unknown): Record<string, unknown> {
@@ -138,8 +144,7 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
 } {
   return {
     getStatus(params: Record<string, unknown>): AutomationStatusResult {
-      void params;
-      const snapshot = env.snapshot();
+      const { snapshot } = resolveTaskSnapshot(env.backend, params);
       const backend = recordOrEmpty(snapshot.backend);
       const rawTask = isRecord(snapshot.task) ? snapshot.task : null;
       const project = sanitizeProject(snapshot.project, env.secrets);
@@ -196,8 +201,8 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
       };
     },
 
-    getTask(): AutomationTaskResult {
-      const snapshot = env.snapshot();
+    getTask(params: Record<string, unknown>): AutomationTaskResult {
+      const { snapshot } = resolveTaskSnapshot(env.backend, params);
       const rawTask = effectiveTaskRaw(snapshot);
       return {
         apiVersion: AUTOMATION_API_VERSION,
@@ -215,7 +220,7 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
         1,
         AUTOMATION_MAX_EVENT_LIMIT,
       );
-      const snapshot = env.snapshot();
+      const { snapshot } = resolveTaskSnapshot(env.backend, params);
       const project = sanitizeProject(snapshot.project, env.secrets);
       const rawTask = effectiveTaskRaw(snapshot);
       const rawRuns = rawTask === null ? [] : arrayOrEmpty(rawTask["runs"]);
@@ -300,7 +305,7 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
       );
       const runId = optionalString(params, "runId", 256);
       const types = optionalStringArray(params, "types", AUTOMATION_MAX_SUBSCRIPTION_FILTERS);
-      const snapshot = env.snapshot();
+      const { snapshot } = resolveTaskSnapshot(env.backend, params);
       const rawTask = isRecord(snapshot.task) ? snapshot.task : null;
       const rawEvents = rawTask === null ? [] : arrayOrEmpty(rawTask["events"]);
       const project = sanitizeProject(snapshot.project, env.secrets);
@@ -354,7 +359,7 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
         1,
         AUTOMATION_MAX_ERROR_LIMIT,
       );
-      const snapshot = env.snapshot();
+      const { snapshot } = resolveTaskSnapshot(env.backend, params);
       const rawTask = isRecord(snapshot.task) ? snapshot.task : null;
       const rawEvents = rawTask === null ? [] : arrayOrEmpty(rawTask["events"]);
       const allErrors: AutomationErrorEntry[] = sanitizeErrorEntries(rawEvents, env.secrets);
@@ -381,8 +386,8 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
       };
     },
 
-    getRuntimeProcesses(): AutomationRuntimeProcessesResult {
-      const snapshot = env.snapshot();
+    getRuntimeProcesses(params: Record<string, unknown>): AutomationRuntimeProcessesResult {
+      const { snapshot } = resolveTaskSnapshot(env.backend, params);
       const connection = recordOrEmpty(snapshot.connection);
       const backend = recordOrEmpty(snapshot.backend);
       const backendPid = safeNumber(backend["backendPid"]) ?? process.pid;
@@ -418,11 +423,92 @@ export function createReadOnlyHandlers(env: ReadOnlyHandlerEnvironment): {
     async getReview(params: Record<string, unknown>): Promise<AutomationReviewResult> {
       const toolCallId = requireString(params, "toolCallId", 256);
       const includeContent = params["includeContent"] === true;
-      const raw = await env.backend.getReview(toolCallId);
+      const { taskId } = resolveTaskSnapshot(env.backend, params);
+      const raw = await env.backend.getReview(toolCallId, taskId ?? undefined);
       return {
         apiVersion: AUTOMATION_API_VERSION,
         ...sanitizeReviewDocument(raw, includeContent, env.secrets),
         contentLimitBytes: AUTOMATION_MAX_REVIEW_CONTENT_BYTES,
+      };
+    },
+
+    async listTasks(): Promise<ListTasksResult> {
+      const tasks = env.backend.tasks;
+      if (tasks !== undefined) {
+        const rawTasks = await tasks.listTasks();
+        const list = Array.isArray(rawTasks) ? rawTasks : [];
+        return {
+          apiVersion: AUTOMATION_API_VERSION,
+          tasks: list.map(task => sanitizeTaskSummary(task, env.secrets)),
+          limits: sanitizeTaskLimits(tasks.limits()),
+        };
+      }
+      // Legacy single-task backend fallback: synthesize one sanitized summary
+      // from the focused snapshot so 1.1 read-only clients can still inspect it.
+      const snapshot = env.snapshot();
+      const rawTask = isRecord(snapshot.task) ? snapshot.task : null;
+      const project = isRecord(snapshot.project) ? snapshot.project : null;
+      const connection = recordOrEmpty(snapshot.connection);
+      const taskId =
+        rawTask !== null && typeof rawTask["taskId"] === "string"
+          ? rawTask["taskId"]
+          : project !== null && typeof project["taskId"] === "string"
+            ? project["taskId"]
+            : null;
+      if (taskId === null) {
+        return {
+          apiVersion: AUTOMATION_API_VERSION,
+          tasks: [],
+          limits: sanitizeTaskLimits(undefined),
+        };
+      }
+      const status = typeof connection["status"] === "string" ? connection["status"] : "not-started";
+      const summary = sanitizeTaskSummary(
+        {
+          taskId,
+          title: "",
+          state: "active",
+          baseCommit: "",
+          branchName:
+            project !== null && typeof project["branchId"] === "string" ? project["branchId"] : "",
+          worktreePath: project !== null && typeof project["root"] === "string" ? project["root"] : "",
+          canonBranchId:
+            project !== null && typeof project["branchId"] === "string" ? project["branchId"] : taskId,
+          storageDir: "",
+          createdAt: "",
+          lastActiveAt: "",
+          archivedAt: null,
+          runtime: {
+            slot: status === "ready" ? "live" : "cold",
+            state: status,
+            sidecarPid: connection["pid"],
+            headSeq: connection["headSeq"],
+          },
+          counts: {
+            lastSeq: rawTask !== null ? rawTask["lastSeq"] : -1,
+            activeRunId: rawTask !== null ? rawTask["currentRunId"] : null,
+            pendingApprovalCount: rawTask !== null ? arrayOrEmpty(rawTask["pendingApprovals"]).length : 0,
+            unresolvedOutcomeCount:
+              rawTask !== null ? arrayOrEmpty(rawTask["unresolvedOutcomes"]).length : 0,
+          },
+          conditions: [],
+          metrics: {
+            totalBytes: 0,
+            worktreeBytes: 0,
+            canonBytes: 0,
+            blobBytes: 0,
+            partial: true,
+            measuredAt: env.startedAt,
+            canonWarning: false,
+            diskWarning: false,
+          },
+        },
+        env.secrets,
+      );
+      return {
+        apiVersion: AUTOMATION_API_VERSION,
+        tasks: [summary],
+        limits: { maxLiveSidecars: 1, maxActiveTasks: 1, maxTotalTasks: 1 },
       };
     },
   };

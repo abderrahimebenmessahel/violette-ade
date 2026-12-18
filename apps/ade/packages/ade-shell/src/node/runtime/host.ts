@@ -51,12 +51,22 @@ import {
   resolveProductionStorage,
   type ProductionStorage,
 } from "./storage";
+import { assertRuntimeStorageOutsideProjectRoot } from "../tasks/storage-layout";
 
 export const TOOL_CATALOG = ["read", "write", "edit"] as const;
+
+/** Explicit task-scoped storage roots (multi-task per-task layout). */
+export interface RuntimeHostStorageOverride {
+  storageRoot: string;
+  canonDir: string;
+  blobDir: string;
+}
 
 export interface RuntimeHostOptions {
   project: ProjectInfo;
   stateDir?: string;
+  /** Per-task storage roots; when set, storage is not derived from projectId. */
+  storage?: RuntimeHostStorageOverride;
   resourcesPath?: string;
   sidecarPath?: string;
   compositionPath?: string;
@@ -144,11 +154,27 @@ export class AdeRuntimeHost {
     let resources: RuntimeResourcePaths | null = null;
     let pathError: string | null = null;
     try {
-      storage = resolveProductionStorage({
-        stateDir: this.stateDir,
-        projectRoot: options.project.root,
-        projectId: options.project.projectId,
-      });
+      if (options.storage !== undefined) {
+        assertRuntimeStorageOutsideProjectRoot(
+          options.project.root,
+          options.storage.storageRoot,
+          options.storage.canonDir,
+          options.storage.blobDir,
+        );
+        storage = {
+          storageRoot: path.resolve(options.storage.storageRoot),
+          canonDir: path.resolve(options.storage.canonDir),
+          blobDir: path.resolve(options.storage.blobDir),
+          projectRoot: path.resolve(options.project.root),
+          projectId: options.project.projectId,
+        };
+      } else {
+        storage = resolveProductionStorage({
+          stateDir: this.stateDir,
+          projectRoot: options.project.root,
+          projectId: options.project.projectId,
+        });
+      }
       const overrides = readResourceOverrides();
       resources = resolveRuntimeResources({
         resourcesPath:
@@ -167,6 +193,24 @@ export class AdeRuntimeHost {
 
   get connectionInfo(): RuntimeConnectionInfo {
     return { ...this.connection, stderrTail: [...this.connection.stderrTail] };
+  }
+
+  /** Initialized runtime scope read back from the sidecar, or null. */
+  get initializedScope(): {
+    projectId: string;
+    taskId: string;
+    branchId: string;
+  } | null {
+    if (this.initializeResult === null) return null;
+    return {
+      projectId: this.initializeResult.projectId,
+      taskId: this.initializeResult.taskId,
+      branchId: this.initializeResult.branchId,
+    };
+  }
+
+  get initializeInfo(): RuntimeInitializeResult | null {
+    return this.initializeResult === null ? null : { ...this.initializeResult };
   }
 
   get compositionPath(): string | null {
