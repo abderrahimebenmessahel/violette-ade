@@ -17,9 +17,11 @@
     "@novaade/automation-api": "file:../packages/automation-api",
     "@novaade/conformance": "file:../packages/conformance",
     "@novaade/contracts": "file:../packages/contracts",
+    "@novaade/mcp-adapter": "file:../packages/mcp-adapter",
     "@novaade/verification": "file:../packages/verification"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "22.20.8",
     "playwright-core": "1.66.0",
     "typescript": "5.9.3"

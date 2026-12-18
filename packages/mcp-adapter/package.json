@@ -1,0 +1,36 @@
+{
+  "name": "@novaade/mcp-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin MCP stdio adapter over the NOVAADE Automation API: typed read-only diagnostics by default and gated E2E control.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./tools": {
+      "types": "./src/tools.ts",
+      "default": "./dist/tools.js"
+    }
+  },
+  "bin": {
+    "novaade-mcp": "./dist/bin.js"
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@novaade/automation-api": "file:../automation-api"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}
