@@ -1,309 +1,342 @@
-# NOVAADE Release Notes — Real Provider 0.2.0
+# NOVAADE Release Notes — Multi-Task 0.3.0
 
 ## Release identity
 
 | Field | Value |
 |---|---|
-| Release name | **Real Provider 0.2.0** |
-| Release tag | `walking-skeleton-v0.2.0` |
+| Release name | **Multi-Task 0.3.0** |
+| Release tag | `walking-skeleton-v0.3.0` |
 | Repository | `abderrahimebenmessahel/nova-ade-ci` (**private**) |
-| Branch verified by CI | `task/real-provider-enablement` |
-| **Exact CI-tested commit** | `7fd29c3132bb43a6ab64d9c521207ed69027a1c2` |
+| Branch verified by CI | `integration/multitask-final` |
+| **Exact CI-tested commit** | `79e62ad9f8b4e27d27bd12debfdbb34295f3cef0` |
 | Workflow | **Walking skeleton verification** |
-| **Workflow run** | [49999903988](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49999903988), attempt **1**, event `workflow_dispatch` (`run_packaged=true`) |
+| **Workflow run** | [50386157908](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/50386157908), attempt **1**, event `workflow_dispatch` (`strict=true`, `run_packaged=true`) |
 | Run conclusion | **success** (both jobs) |
-| Job 1 | Workspace verification — success (`154123403151`) |
-| Job 2 | Packaged Windows E2E (final integrated app) — success (`154126611934`) |
+| Job 1 | Workspace verification — success (`155451684088`): **156 PASS, 0 FAIL, 22 NOT_RUN (0 blocking), 18 NOT_APPLICABLE**; manifest `gitHead` `79e62ad…`, `dirty=false` |
+| Job 2 | Packaged Windows E2E (final integrated app) — success (`155461677641`): **22 PASS, 0 FAIL, 1 NOT_RUN (0 blocking)**; packaged multi-task E2E manifest **6 PASS, 0 FAIL, 0 NOT_RUN** |
 | Host toolchain | Windows runner, Node `22.24.0`, npm `10.9.9`, MSVC `14.44.35207`, Windows SDK `10.0.26100.0`, Electron `45.4.1` |
-| Evidence / docs tip | `92aefd1519a50b210819688f69a7377637f12ea0` |
-| Integration merge on `main` | `24383e5558865c7eaa64db401bdaaf4e133a3faf` (`--no-ff`, history preserved) |
+| Evidence / docs commit | `4fddc81` (`docs/integration/MT_FINAL_VERIFICATION.md` and evidence refresh); verified branch tip `79e62ad` |
+| Integration merge on `main` | `26c72672ca76da37e94f7e92e41b0ce0bb060a10` (`--no-ff`, history preserved) |
+| Previous stable tag | `walking-skeleton-v0.2.0` at `1d3293f5b37566ff18bd47fa4cd78ef95850b5d8` |
 
-This release integrates `task/real-provider-enablement` into `main` with merge
+This release integrates `integration/multitask-final` into `main` with merge
 history preserved. The product source tree is the tree at the CI-tested commit
-`7fd29c3132bb43a6ab64d9c521207ed69027a1c2`; commits after it on the branch are
-documentation/evidence only (`789227f` adds
-`docs/integration/PROVIDER_ENABLEMENT_CI.md`; `92aefd1` adds
-`docs/integration/SMOKE_PROTOCOL.md` and
-`apps/ade/evidence/LIVE_PROVIDER_SMOKE_V2_1.json`). This release-notes file is a
+`79e62ad9f8b4e27d27bd12debfdbb34295f3cef0`; the commit after it on the branch
+(`4fddc81`) is documentation/evidence only, and the release-notes update is a
 documentation-only addition on `main`.
 
 Contracts remain frozen at `2.0.0` (RPC `2.0`, Canon format `2.0.0`); no frozen
 schema, JSON-RPC method/version, Canon framing, or durable event catalog was
-changed. The shell-only provider settings RPC is internal to the shell adapter;
-contract-parity and "the shell did not add a JSON-RPC method" checks pass.
+changed (see **Wire neutrality** below).
 
-## Product capabilities demonstrated
+The packaged-job `22 PASS / 1 NOT_RUN` result is non-blocking: the single
+`NOT_RUN` is `SEC-REAL-PROVIDER-SMOKE` (no external-provider credentials were
+supplied to CI; see **Accepted non-claims**). The workspace-job `22 NOT_RUN`
+entries are all non-blocking: packaged E2E/E2E-AUTO/E2E-MT cases and
+`E2E-PACKAGED-APP` (no package in that job; exercised in the packaged job), the
+workspace-job artifact profile (same reason), and `SEC-REAL-PROVIDER-SMOKE`.
+Both CI jobs ran the wire-neutrality gate and passed.
 
-### Explicit OS-keychain provider
+## Multi-Task 0.3.0 capabilities
 
-- One explicit OpenAI-compatible provider in the normal app. The API key is
-  stored **only** in the OS keychain via `keytar`
-  (`service: novaade.ade.provider`); non-secret metadata (label, base URL,
-  model, network flags) lives in `userData/novaade/provider-config.json`. Save
-  or update rotates the non-secret credential handle; delete removes both
-  metadata and the keychain secret.
-- The renderer receives only configured/not-configured metadata; the API-key
-  password field clears after submit and the key never enters project files,
-  preferences, Canon, events, logs, argv, or renderer state.
-- The sidecar resolves the existing `SecretRef` handle inside the real
-  composition (`KeytarSecretBoundary`); argv carries only the explicit provider
-  JSON with the secret-ref handle. A test-only file keychain adapter is
-  selected only under `NOVAADE_TEST_HOOKS=1` + `NOVAADE_TEST_KEYCHAIN_FILE`;
-  keytar/credential absence fails closed. No network request occurs until the
-  user clicks **Test connection** or starts a run.
-- Endpoint policy (shared by runtime-core and shell): HTTPS default, `http://`
-  only for explicitly enabled loopback, private/local needs an explicit
-  exception, link-local and cloud-metadata always blocked, `redirect: "manual"`
-  (no credential forwarding), typed `PROVIDER_FAILED` reasons, 30 s timeout, no
-  auto-retry.
-- The normal package still contains no E2E surface, no deterministic provider,
-  no in-process model loop, and no test runtime; the composer is enabled only
-  after the user explicitly saves a provider.
+### Per-task isolation
 
-### Bounded multi-call batches (and live proof)
+- Each task gets its own **Git worktree**, host-generated Git branch
+  (`novaade/<taskId>`), **Canon branch** (`canonBranchId`), **blob store**, task
+  storage directory, and its own out-of-process **sidecar** with task-scoped
+  argv (`--project`, `--task`, `--branch`, `--storage-root`, `--canon-dir`,
+  `--blob-dir`, `--project-root <worktree>`). The host reads back
+  `(projectId, taskId, branchId)` after start and fails the task on mismatch.
+- Task scope is confined: tools, Canon, blobs, events, approvals, review,
+  subscriptions and Automation API reads target one task only and never return
+  another task's paths or payloads.
+- The normal production package uses the multi-task shell for Git-root
+  projects (E2E-MT-04). The legacy single-task runtime remains the fallback for
+  non-Git-root projects and for backends without the tasks shape.
+- `baseCommit` is captured at task creation and frozen for the task's lifetime;
+  worktree creation starts from that commit.
 
-- OpenAI-compatible assistant turns with multiple ordered tool calls are
-  supported with a hard bound of **8 calls per assistant turn**
-  (`MAX_PROVIDER_BATCH_TOOL_CALLS = 8`); exceeding it fails with
-  `PROVIDER_FAILED` reason `batch_too_large` before any tool proposal or
-  filesystem side effect. The existing `maxToolIterations` limit still bounds
-  provider turns.
-- Calls execute strictly sequentially in provider order with at most one
-  outstanding runtime tool; every write/edit gets its own proposal and separate
-  user approval. Same-path mutating calls in one batch fail pre-execution with
-  `conflicting_batch_mutations`. Denial, cancellation, definitive failure, and
-  `outcome_unknown` stop later calls without fabricated results or a next
-  provider request.
-- The next provider request carries the original assistant `tool_calls` message
-  followed by ordered `role: "tool"` results with `tool_call_id` equal to the
-  provider tool-call id. Batch diagnostics are sanitized and in-memory.
-- **Live proof (CI normal package, external provider, real UI):** the second
-  prompt produced a **multi-call batch — two writes in one assistant turn**,
-  serialized with **separate approvals** (one per write) and **one completion**
-  (`provider.started`/`provider.message_completed` count 1 for iteration 1; two
-  ordered `tool.proposed` rows with distinct `providerToolCallId`s and
-  `origin: provider`). The runtime serialized them: write A proposed, approved
-  by the user once, executed once and projected (seqs 41–51) before write B was
-  proposed (seq 53), approved once, executed once and projected (seqs 53–63);
-  one `provider.message_completed` and exactly one `run.completed` (seq 66);
-  final message exactly `BATCH_SMOKE_OK`. No `conflicting_batch_mutations`
-  occurred. See `apps/ade/evidence/LIVE_PROVIDER_SMOKE_V2_1.json` and
-  `docs/integration/PROVIDER_TOOL_BATCHES.md`.
+### Background execution and UI
 
-### Versioned Automation API with read-only / E2E separation
+- Switching task selection never stops, cancels, or pauses the previous task.
+  Every task keeps its own event stream/journal.
+- Notifications are limited to `approval_requested`, `run_blocked`,
+  `run_interrupted`, and `run_finished`, carrying only
+  `{taskId, sanitized/truncated title, kind, at}`; they are suppressed when the
+  focused task is the notifying task and the window is focused.
+- Unread state is backend-global per task (`ui-state.json`); `markTaskViewed`
+  clears it in all windows, and later attention events mark it unread again.
+- The multi-task shell provides the task sidebar (active and archived
+  sections, state badges, background-running indicator, unread dot, counters),
+  task creation dialog with the exact base commit, task header with
+  pause/resume/archive/merge actions and anomaly panels, merge panels and
+  confirmation, and task-scoped approval and unresolved-outcome cards.
+- The manual escape hatch is the existing Theia terminal opened at the task
+  worktree (`openTerminalInWorktree`, UI-only). No external OS-terminal launch
+  path was added; the terminal remains unavailable to agent tools and
+  Automation API clients.
 
-- `@novaade/automation-api` (protocol `1.0`) provides the canonical local
-  programmatic surface: typed client, `novaade-automation` CLI, sanitizers, and
-  `@novaade/automation-api/server` core. Transport is a state-derived local
-  named pipe (Unix socket fallback) with a capability token read only from a
-  protected token file; there is no TCP listener and the CLI has no `--token`.
-- Automation is **disabled by default**. `NOVAADE_AUTOMATION=read-only` (or
-  `--novaade-automation=read-only`) in a normal build exposes only sanitized
-  read-only diagnostics (status, provider, task, run, events, review,
-  processes, errors, subscriptions). The `e2e` control profile requires the
-  designated E2E build (`E2E_BUILD === true`) **and** runtime
-  `NOVAADE_E2E=1` + root **and** `NOVAADE_AUTOMATION=e2e`; the normal stub
-  returns `null` and has no control method names or fault adapter.
-- The API never imports `RuntimeCore`, never hosts an in-process runtime, never
-  writes Canon or allocates `seq`, and never adds provider-turn or
-  run-completion RPCs; every product action goes through the existing Theia
-  backend → client SDK → real out-of-process sidecar.
-- `@novaade/automation-api` is a build-time **devDependency** of `apps/ade` and
-  is not shipped in the normal `app.asar`. Artifact marker inspection confirms
-  the normal package carries only the read-only marker and none of
-  `__novaadeAutomationE2E`, `armNamedFault`, `restartBackend`,
-  `restartSidecar`, or `sidecar.crash`; the designated E2E package carries both
-  surfaces. Packaged cases `E2E-AUTO-01..05` and `E2E-AUTO-ARTIFACT` verify the
-  separation end to end.
+### LRU and concurrency bound
 
-### Verification-spec erratum (recorded as such, not a product failure)
+- One sidecar per task; at most `maxLiveSidecars` live (default **2**, range
+  `1..8`). Task limits are **20 active / 100 total**, checked before any Git
+  mutation. Soft metrics warnings: 2 GiB task disk and 64 MiB Canon; no
+  automatic deletion or GC.
+- When the live bound is full, activation evicts the **least-recently-active
+  idle** task (stopping it cleanly and waiting for exit) before starting the
+  target. Idle means no active/non-terminal run, no pending approval or
+  execution, no unresolved tool outcome, no in-flight command, and no snapshot
+  lag. Running, awaiting-approval, and unresolved tasks are never evicted;
+  `pauseTask` is idle-only and shares the same predicate.
+- If all slots are non-idle, focus activation waits in a non-durable FIFO queue
+  and `startRun` rejects with `TASK_CONCURRENCY_LIMIT` **before** constructing
+  or sending `command.task.start` (no Canon row, no run). The queue drains when
+  a task becomes idle.
+- Startup restore order: selected active valid task first, then attention
+  tasks (non-terminal run / pending approval / unresolved outcome, most recent
+  journal first), then remaining active tasks by `lastActiveAt` desc,
+  `createdAt` desc, `taskId`. At most `maxLiveSidecars` restore live; archived
+  tasks never restore; excess attention hints run one-at-a-time recovery.
 
-- During live-provider smoke v2, scenario 2 was initially marked FAIL because
-  the verification expectation required a trailing LF on `smoke-a.txt` and
-  `smoke-b.txt` (8/7 bytes), but the prompt actually submitted asked only for
-  `ALPHA-1` and `BETA-1` and did not request a trailing newline.
-- The primary prompt explicitly requested a new line containing `WRITE_OK` and
-  produced exactly 24 bytes ending in LF (`NOVA-LIVE-9247\nWRITE_OK\n`),
-  proving the write tool preserves requested trailing newlines.
-- **Erratum:** scenario-2 prompt-derived expected bytes were corrected from
-  8/7 to **7/6** (`ALPHA-1`, `BETA-1`, no trailing LF); the product result was
-  accepted; **no mutation was retried**, no file was rewritten, no model was
-  switched, and no product assertion was weakened. The original v2 FAIL
-  evidence remains preserved; amended acceptance was completed in a separate
-  documented task (v2.1) on the same package/user-data/project. Rules and the
-  erratum entry are in `docs/integration/SMOKE_PROTOCOL.md`.
+### Interrupted-run terminalization (existing events only)
 
-## Test totals
+- On sidecar/runtime-core `init()` recovery, after the existing
+  tool/receipt/evidence/cancellation recovery steps, any run still `running` or
+  `blocked` is terminalized:
+  - if the last durable provider event is `provider.started` (open turn), emit
+    the existing `provider.failed` with `INTERNAL_ERROR` and
+    `details.reason: "app_closed"`;
+  - then emit the existing `run.failed` with `INTERNAL_ERROR`,
+    `retryable: false`, `details: { reason: "app_closed" }`.
+- No new event type or error code is added; the frozen schema validates
+  `details.reason` unchanged (`novaError.details` is an open object; no
+  `CONTRACT_ISSUE`, no schema change). Task-scoped unresolved outcomes remain
+  and still block mutations in that task; canonical encodings stay valid; a run
+  is never resumed (`command.task.start` is never invoked, no provider driver is
+  recreated).
+- App quit `stopAll()` stops every live sidecar in deterministic order, awaits
+  exit/lease release, and flushes the journal; the next startup terminalizes an
+  interrupted run the same way, with no orphan writer or lease.
 
-### Offline local verification (pinned Node `22.24.0` / npm `10.9.9`, clean `7fd29c3`)
+### Archive, retention, and deletion
 
-| Check | Result |
-|---|---|
-| Root clean install (`npm run clean:install`), typecheck, build | PASS (15 workspaces) |
-| Root unit suite (`npm run test:unit`) | **41/41 PASS** |
-| Frozen contract main suite | **71/71 PASS** |
-| Frozen contract adversarial suite | **30/30 PASS** |
-| Baseline conformance (`CONF-BASE`) | **46/46 PASS** |
-| Real conformance (`CONF-REAL`, real composition) | **46/46 PASS** |
-| Real integration (`REAL:INT-01..INT-16`) | **16/16 PASS** (corrected INT-14 included) |
-| Runtime-core provider/policy tests | **41/41 PASS** |
-| Runtime-host suite | 38 tests: **37 pass**, 1 Electron-env skip, 0 fail |
-| Skeleton-composition suite | 31 tests: **30 pass**, 1 Electron-env skip, 0 fail; **13/13 provider-batch cases PASS** |
-| Client SDK suite | **9/9 PASS** |
-| `apps/ade test:unit` | **38/38 PASS** |
-| Static security profiles | runtime-production PASS (101 files), shell-production PASS, secret hygiene PASS |
-| Full local verification matrix | **139 PASS, 0 FAIL, 2 NOT_RUN (0 blocking), 1 NOT_APPLICABLE** |
-| Traceability derivation | 153 frozen rows; 10 partial/uncovered recorded; **103 verified by real evidence**; 0 failed |
-| Local unsigned packaged smoke | **172/172 checks** across 14 scenarios incl. `normal` 9/9 and `normal-provider` 36/36 |
-| Local packaged E2E + artifact profiles | E2E 15/15 real PASS; normal and E2E artifact profiles PASS |
+- **Archive keeps all files.** Archiving stops the task's sidecar, sets
+  `state: "archived"` / `archivedAt`, and preserves the worktree, Git branch,
+  Canon, blobs, and task record. Unarchive remains available subject to the
+  existing worktree/branch preflight.
+- **There is no task deletion or Git branch deletion in v0.3.0.** `removeTask`
+  always refuses with `TASK_STATE_CONFLICT`; no branch-deletion API or UI is
+  exposed (including the optional merged-branch safe-delete path from the
+  interface design). Destructive retention policy is deferred beyond v0.3.0.
 
-### Standard-native CI gate — run `49999903988`, attempt 1 (both jobs success)
+### Merge safety (no auto-merge)
 
-- **Workspace verification (job `154123403151`):**
-  - Totals: **139 PASS, 0 FAIL, 18 NOT_RUN (0 blocking), 1 NOT_APPLICABLE**;
-    manifest `gitHead=7fd29c3…`, `dirty=false`.
-  - Frozen suites **71/71 + 30/30**; root unit/automation self-tests **41/41**;
-    runtime-core **41/41**; skeleton-composition **30 pass / 1 Electron skip**
-    (all 13 batch cases pass, including multi-call cases); runtime-host
-    **37 pass / 1 Electron skip**.
-  - Baseline and real conformance **46/46 each**; real integration **16/16**,
-    including corrected INT-14 (BACKPRESSURE, resync, 0 gaps/dups,
-    `osPipePauseCount` 0, `osWriteBackpressure` `NOT_CLAIMED`).
-  - Security profiles: runtime-production **PASS** (101 files, 32 exclusions,
-    18 allowances, 0 findings); shell-production **PASS** (48 files, 3
-    exclusions, 135 allowances, 0 findings); secret hygiene **PASS** (38 files).
-  - Traceability **PASS**: 153 rows, 10 partial/uncovered recorded, 103
-    verified, 0 failed.
-  - The 18 workspace-job `NOT_RUN` entries are non-blocking: the packaged E2E
-    cases and `E2E-PACKAGED-APP` (no package in that job; exercised in the
-    packaged job), the workspace-job artifact profile (same reason), and
-    `SEC-REAL-PROVIDER-SMOKE`.
-- **Packaged Windows E2E (job `154126611934`):**
-  - Standard MSVC `14.44.35207` / Windows SDK `10.0.26100.0`; `prepare:native`
-    rebuilt `drivelist`, `native-keymap`, `@theia/ffmpeg`, and `keytar` from
-    source (`rebuilt dependencies successfully`); no prebuilt fallback, shim,
-    or gate variable (`verify:no-gate-hacks` OK with all prebuilt/gate
-    variables empty).
-  - Both unsigned packages built from the same commit and hash-bound
-    (`signed: false`, `builtFromSource: true`, `prebuiltFallback: false`).
-  - `apps/ade test:unit` ran in CI and passed **38/38** (0 fail, 0 skipped).
-  - Packaged smoke regression **172/172 checks** across all 14 scenarios including
-    `normal` 9/9 and `normal-provider` 36/36.
-  - Packaged verification **22 PASS, 0 FAIL, 1 NOT_RUN (0 blocking)**:
-    `E2E-01..09` (9), `E2E-AUTO-01..05` (5), `E2E-AUTO-ARTIFACT` (1); security
-    runtime-production 101 files / 0 findings, shell-production 54 files / 142
-    classified allowances / 0 findings, secret hygiene 37 files; artifact
-    profile **PASS** for the E2E package (variant `e2e`, 12,314 `app.asar`
-    entries inspected, manifest hash-bound, no test runtime); traceability
-    report PASS.
-  - `SEC-REAL-PROVIDER-SMOKE` remains `NOT_RUN` in CI (`LIVE_PROVIDER_SMOKE=NOT_RUN`,
-    no external credentials supplied to CI); live verification is recorded
-    separately below.
+- Leaving a task targets the **current HEAD of the project branch**, resolved
+  at merge time (not the frozen `baseCommit`). The only merge operation is
+  **fast-forward-only** (`git merge --ff-only`) against **exact confirmed
+  heads** (`expectedBaseHead` / `expectedTaskHead`); a stale confirmation
+  returns `confirmation_mismatch` without any Git change.
+- On divergence (or any non-fast-forward condition), the result is
+  `manual_merge_required`: **no merge commit, no conflict auto-resolution, no
+  rebase**. The human resolves it manually, including via the existing Theia
+  terminal opened at the task worktree.
+- The project branch is fixed at project open; there is no per-task base-branch
+  selection or base-branch change workflow in v0.3.0.
 
-### Live-provider smoke v2.1 (external provider, CI normal package)
+## Automation API 1.1 (internal, additive)
 
-- **Evidence:** `apps/ade/evidence/LIVE_PROVIDER_SMOKE_V2_1.json` — status
-  **PASS**; SHA-256
-  `7c13f1e283ec61af4b87d52e1997fcd814f5c45dc30437bec84565bd5f7f3cc5`.
-- **Package identity:** normal unsigned CI package from run `49999903988`
-  at `7fd29c3`; `Nova ADE.exe` SHA-256
-  `81c697c0ec518d72dbc496e1be42bde6a9df6dbdffc1920bd951a81d77a1eccf`
-  (matches CI `packaged-artifact.json`); production variant; no E2E surface or
-  test runtime; real packaged sidecar; Automation API profile `read-only`
-  (`controlMethodInvoked: false`); credentials entered by the human only in the
-  application UI and stored in the OS keychain.
-- **Primary scenario:** real provider streaming observed in the renderer;
-  `read` proposal and bounded 15/15-byte projection; `write` proposal with
-  proposal/base hashes; exactly one rendered approval request approved once
-  through the UI; write executed exactly once; `run.completed` exactly once;
-  `provider.failed`/`run.failed` zero; final assistant message exactly
-  `LIVE_SMOKE_OK`; `smoke-output.txt` exactly 24 bytes
-  (`NOVA-LIVE-9247\nWRITE_OK\n`, SHA-256 `bfe92cd5…76849`); input unchanged;
-  A4 review opened with exact empty-before and two-line-after content.
-- **Second scenario (batch-oriented):** multi-call batch as described above;
-  each write had its own approval request and one execute; `smoke-a.txt`
-  exactly 7 bytes `ALPHA-1` and `smoke-b.txt` exactly 6 bytes `BETA-1`
-  (corrected prompt-derived expectation); one `run.completed`; final message
-  exactly `BATCH_SMOKE_OK`; no same-path conflict.
-- **Restart and persistence:** same user-data directory and read-only
-  automation flag; provider remained configured; API-key field empty (password
-  type, no secret visible in renderer); both run transcripts replayed with
-  contiguous seqs `0..67`, zero duplicates/gaps, all 67 pre-restart rows
-  unchanged (same ids/hashes); only a `runtime.restarted` row added at seq 67;
-  no new run started automatically; read-only automation status/task/run/events
-  answered; project files unchanged; secret scan clean across logs, Canon,
-  blobs, provider-config, argv, renderer text, and evidence.
+- `@novaade/automation-api` protocol **1.1** is an **internal** local IPC API
+  (not the runtime wire contract). A 1.1 server accepts both `1.0` and `1.1`
+  requests, negotiates per connection, and echoes the negotiated version.
+  1.0 requests without task scoping target the focused task and keep their old
+  behavior; new 1.1 clients pass `taskId` explicitly.
+- Additive 1.1 surface: `taskId` scope parameters on reads/commands,
+  `listTasks` (with limits `maxLiveSidecars` / `maxActiveTasks` /
+  `maxTotalTasks`), `AutomationTaskSummary`, task-scoped `subscribe`
+  notifications, and E2E-profile-only `createTask` / `archiveTask`.
+  Task-scoped durable events keep their existing envelope shape; runtime-scoped
+  events (`taskId: null`) delivered on a task subscription are attributed to
+  the subscribed task without changing the event object. Task creation and
+  archival emit no new durable event type.
+- The API remains a local pipe/socket with a capability token, disabled by
+  default: `read-only` diagnostics in a normal build only when explicitly
+  enabled at launch; the `e2e` control profile exists only in the designated E2E
+  build with build-time and runtime gating. It never imports `RuntimeCore`,
+  never hosts an in-process runtime, never allocates a durable `seq`, never
+  writes or edits Canon, and adds no provider-turn or run-completion RPC.
+
+## MCP adapter (developer surface)
+
+- `@novaade/mcp-adapter` (`novaade-mcp`, MCP over stdio) is a thin developer
+  interop layer over the canonical Automation API. It adds no second control
+  path and no wire change; every tool call travels through the same
+  `AutomationClient` → local pipe/socket → Theia backend automation adapter →
+  real out-of-process sidecar path as the CLI and programmatic client.
+- Default profile exposes **9 read-only tools**; `--profile e2e` additionally
+  exposes **6 gated control tools** (only effective when the connected app also
+  reports the `e2e` automation profile). No token flag/env is accepted; the
+  canonical client reads the capability token file itself.
+- It is a **developer/automation surface, not shipped in the desktop
+  application**: it is not part of the Nova ADE package (the normal `app.asar`
+  carries no MCP adapter). See `docs/integration/MCP_ADAPTER.md`.
+
+## Verification-test corrections (test-only; not product weakening)
+
+Two packaged multi-task E2E test defects identified during wiring verification
+were corrected on the integration branch (`86513f8`); they are test-only
+corrections and did **not** weaken product assertions:
+
+- **E2E-MT-02 — flat summary shape:** Automation API 1.1
+  `AutomationTaskSummary` is flat, while the rest of the E2E case consumes the
+  nested UI DTO shape. `createTaskThroughAutomation` now wraps the flat summary
+  into the nested shape; the test's product assertions are unchanged.
+- **E2E-MT-04 — normal-package expectation:** the case was rewritten for the
+  v0.3.0 requirement that the **normal** package uses multi-task. It asserts
+  read-only task-mode Automation 1.1 (`listTasks` with default 2/20/100 limits
+  and no legacy `main` task), the rendered multi-task shell (`mt-console`,
+  `task-sidebar`, `new-task-button`, empty state, `base branch main`), no legacy
+  `nova-shell`, no E2E control surface, and the existing artifact scans (no test
+  runtime / in-process model loop markers, variant separation, automation
+  surface markers). This replaces the stale v0.2.0 single-task expectation.
+
+Other integration/harness adjustments recorded alongside them (also not product
+weakening): MT-05/MT-08 snapshot events are copied so captured "before"
+baselines are frozen and the deterministic provider's write-proposal completion
+is awaited; the secret-hygiene scanner skips generated `tests/host-build`; the
+in-process provider-batch crash fixture opts out of app-close run interruption
+(`interruptNonTerminalRunsOnInit: false`) to preserve frozen recovery
+expectations while production sidecars keep the new default; and `79e62ad`
+normalizes Windows 8.3 short paths in the worktree-move test assertion (the
+production comparison already canonicalizes paths). The duplicate `pauseTask`
+left by the F1/F2 merge was removed in favor of F1's idle-only implementation
+(`86513f8`).
+
+## Wire neutrality
+
+- Frozen boundary unchanged: **runtime wire contract `2.0.0`**, **RPC `2.0`**,
+  **Canon format `2.0.0`**.
+- **96 frozen files** under `packages/contracts`, `packages/conformance`,
+  `packages/conformance-adversarial`, and `docs/contracts` are byte-identical to
+  `tests/fixtures/wire-neutrality-baseline.json`.
+- `node scripts/wire-neutrality.mjs` → `PASS wire-neutrality: 96 frozen file(s)
+  unchanged`; the gate runs in both CI jobs, and MT-17 additionally asserts the
+  frozen version constants, command/event/RPC/tool catalogs, real Canon scan
+  validity, frozen envelope key set, and absence of Automation-only codes in
+  Canon.
+- Multi-task error codes (`TASK_NOT_FOUND`, `TASK_ARCHIVED`, `TASK_NOT_LIVE`,
+  `TASK_CONCURRENCY_LIMIT`, `TASK_LIMIT_REACHED`, `TASK_STATE_CONFLICT`,
+  `TASK_WORKTREE_INVALID`, `TASK_UNRESOLVED_OUTCOMES`,
+  `TASK_MERGE_MANUAL_REQUIRED`, plus host-local `TASK_CANON_LOCKED` and
+  `TASK_STARTUP_FAILED`) are host/UI/Automation-local and never appear as
+  runtime wire `NovaError` codes. Runtime command failures keep the existing
+  frozen error catalog. The Terminal is UI-only and not exposed to
+  automation/agent tools.
 
 ## CI package content hashes (from `packaged-artifact.json`)
 
+Both artifacts are unsigned, built from source on the standard toolchain, with
+no prebuilt fallback (`signed: false`, `builtFromSource: true`,
+`prebuiltFallback: false`). `packaged-artifact.json` binds both to commit
+`79e62ad9f8b4e27d27bd12debfdbb34295f3cef0` and ref
+`refs/heads/integration/multitask-final` in run `50386157908` (attempt 1).
+
 | Item | Normal (`production`) | Designated E2E (`e2e`) |
 |---|---|---|
-| `Nova ADE.exe` SHA-256 | `81c697c0ec518d72dbc496e1be42bde6a9df6dbdffc1920bd951a81d77a1eccf` | `f6456a24339ed93c2cf36fdd25844e67f3ba254a6493c428195f016bb801f7a9` |
+| `Nova ADE.exe` SHA-256 | `f07750a37f501ca6636156e875dddcd11312fa02c343bc8b9c182b506845a22a` | `83ac1bfb9da66b13b3a30fe29f5965b556e0b3c9ad96cc37de2ab308423a433e` |
 | Executable bytes | 249,978,368 | 249,978,368 |
-| `resources/app.asar` SHA-256 | `814db689754e30a0f2c19f4ab964c36234600c3c8f749dc70eb98c45bff25ed1` | `6eaaee90801b859a70bc6281a5fae0cefea3e754f53e2fe05dbf214eb1e73c90` |
-| `app.asar` bytes | 156,357,620 | 156,375,255 |
-| `resources/runtime/manifest.json` SHA-256 | `09650ad92655470a0183005cfc7209bb8c13dc09e75ba1fcba63a61d108f515a` | `2545e91240ab687b73c1e25e749cdf51f9ebda56acba3804203ef923f865411a` |
+| `resources/app.asar` SHA-256 | `9e2a5d3158ab7ef023b5bcfa3b8f3d659217a484c7c2248e95d27bf6dc16de9b` | `b663058f6f897f2da8bd89780e0d03d576212d8b23ddc03af17891369f9a04b6` |
+| `app.asar` bytes | 156,582,289 | 156,604,796 |
+| `resources/runtime/manifest.json` SHA-256 | `0d95e7d6fab2d8d1c88535296a437d0df554aa67e74cfb097d055bb464313475` | `2226b00c60541446551952a127302f8c0492476e6217d01fba3b6339386ce201` |
 | Staged sidecar SHA-256 | `3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7` | `3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7` |
-| Staged composition SHA-256 | `7330dd0bb079a54d648fa9d90696eb82e460a4089e64fa4ae2481fdc11aa1250` | `3b89f4608f90efe6be0bed170eff748eddea03d69332ee8fc6f545fbaf62cc9c` |
+| Staged composition SHA-256 | `8b7ec46dffcad3eaba34aeb1534c872122feee5cba000a8357471f7d0082ceb5` | `e231827d3232868d8ffd42d11bc16526c7152a6f768eb1e5642b578de218f251` |
 | Variant | `production` | `e2e` |
-| Signed / built from source / prebuilt fallback | `false` / `true` / `false` | `false` / `true` / `false` |
 
-Private workflow artifacts (7-day package retention, private run only):
+Private workflow artifacts from run `50386157908`:
 
 | Artifact | ID | Size |
 |---|---|---|
-| `nova-ade-normal-unsigned-package` | `17092142849` | 216,031,100 B |
-| `nova-ade-e2e-unsigned-package` | `17092321137` | 216,037,993 B |
-| `walking-skeleton-verification` (workspace evidence) | `17092020247` | 174,829 B |
-| `packaged-e2e-evidence` | `17091457970` | 15,289 B |
+| `nova-ade-normal-unsigned-package` | `17269031337` | 216,086,053 B |
+| `nova-ade-e2e-unsigned-package` | `17267084580` | 216,092,222 B |
+| `walking-skeleton-verification` (workspace evidence) | `17265934070` | 366,492 B |
+| `packaged-e2e-evidence` | `17268985589` | 111,230 B |
 
-The normal package archive downloaded for the live smoke was verified as
-216,031,100 bytes, zip SHA-256
-`2a81e91c322aad944b36e0c7fe0c7f0b3a3dbc983ecbab3244527a434b4fa4b8`;
-its extracted `Nova ADE.exe` matched the CI normal hash above. The normal
-package hashes were also re-verified against the extracted manifest before the
-live smoke (runtime manifest SHA-256
-`09650ad92655470a0183005cfc7209bb8c13dc09e75ba1fcba63a61d108f515a`,
-`app.asar` SHA-256
-`814db689754e30a0f2c19f4ab964c36234600c3c8f749dc70eb98c45bff25ed1`).
+### Verification totals recorded for this release
+
+- Local gates (Node `22.24.0` / npm `10.9.9`, Windows x64): workspace
+  typecheck/build PASS (16 workspaces); root unit **53/53**; frozen conformance
+  **71/71 + 30/30**; real conformance **50 PASS** (46 real scenarios + 2
+  baseline + 2 static); real integration **18 PASS** (INT-01..INT-16 + 2
+  static, corrected INT-14 included); multi-task real integration **19 PASS**
+  (MT-01..MT-17 + 2 static, **17/17 MT**); wire-neutrality **PASS (96 frozen
+  files)**; shell unit/host **115/115**; packaged smoke **172/172** checks
+  across 14 scenarios; packaged E2E-MT **4/4 PASS** (+2 static); security
+  **6 PASS, 0 FAIL, 2 NOT_RUN (0 blocking)**; runtime-core **44/44**;
+  skeleton-composition **30 pass / 1 Electron-env skip**; runtime-host **37
+  pass / 1 Electron-env skip**; E2E template typecheck PASS.
+- CI workspace job (`155451684088`): 156 PASS, 0 FAIL, 22 NOT_RUN (0 blocking),
+  18 NOT_APPLICABLE; frozen suites 71/71 + 30/30; all real conformance,
+  integration, security, performance, traceability and wire-neutrality gates
+  green.
+- CI packaged job (`155461677641`): standard MSVC `14.44.35207` / Windows SDK
+  `10.0.26100.0`; prebuilt-fallback guard empty and native addons rebuilt from
+  source; normal and E2E unsigned packages built from the same commit and
+  hash-bound; packaged verification 22 PASS, 0 FAIL, 1 NOT_RUN (0 blocking);
+  packaged multi-task E2E `E2E-MT-01..E2E-MT-04` **6 PASS, 0 FAIL, 0 NOT_RUN**.
 
 ## Accepted non-claims
 
 This release does **not** claim any of the following:
 
-- **No MCP yet.** The Automation API is the canonical local surface and is
-  MCP-agnostic; no MCP server is implemented or shipped.
+- **No task deletion or Git branch deletion.** Archive preserves the worktree,
+  branch, Canon, blobs and task record; `removeTask` always refuses; no
+  branch-deletion API or UI exists in v0.3.0.
+- **No auto-merge.** Merges are fast-forward-only with exact-head confirmation;
+  divergence returns `manual_merge_required` with no merge commit, rebase, or
+  conflict auto-resolution.
+- **No Browser preview.**
 - **No signing, installer, or auto-update.** Artifacts are unsigned unpacked
   Windows packages kept as private CI artifacts; no signing, installer,
   auto-update, public release, or public artifacts are produced.
-- **No power-loss durability claim.** Windows directory durability is reported
-  honestly as `unsupported_platform`; no power-loss guarantee is claimed.
-- **No multi-task/worktrees orchestration.** One project, one task, sequential
-  runs; no multi-task orchestration or git worktree feature is claimed.
-- **No Browser preview.**
-- **No agent bash.** The agent tool surface is exactly `read`, `write`, and
-  `edit`; the user terminal is separate and not connected to agent execution.
-- **No external-provider verification beyond this smoke.** The only
-  external-provider evidence is the single live smoke on the CI normal package
-  above; `SEC-REAL-PROVIDER-SMOKE` remains `NOT_RUN` in CI and no broader
-  provider/matrix compatibility claim is made.
+- **No power-loss durability claim.** Windows directory durability remains
+  reported honestly as `unsupported_platform`; no power-loss guarantee is
+  claimed.
+- **No external-provider re-run in this milestone.** The external-provider
+  path was not re-executed for v0.3.0; `SEC-REAL-PROVIDER-SMOKE` remains
+  `NOT_RUN` in CI (non-blocking, no credentials supplied). The **v0.2.0
+  live-provider evidence stands** (smoke v2.1 PASS, recorded at
+  `walking-skeleton-v0.2.0`), and no broader provider/matrix compatibility
+  claim is made.
 
 ## Evidence locations
 
 - Private workflow run and artifacts:
-  <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49999903988>
-- Consolidated local/CI verification and hashes:
-  `docs/integration/PROVIDER_ENABLEMENT_CI.md`
-- Live-provider smoke protocol and erratum:
-  `docs/integration/SMOKE_PROTOCOL.md`
-- Sanitized live-provider evidence:
-  `apps/ade/evidence/LIVE_PROVIDER_SMOKE_V2_1.json`
-  (SHA-256 `7c13f1e283ec61af4b87d52e1997fcd814f5c45dc30437bec84565bd5f7f3cc5`)
-- Real provider design and offline/CI evidence:
-  `docs/integration/REAL_PROVIDER.md`,
-  `apps/ade/evidence/real-provider-offline.json`,
-  `apps/ade/evidence/real-provider-ci.json`
-- Provider tool-call batches: `docs/integration/PROVIDER_TOOL_BATCHES.md`
-- Automation API: `docs/integration/AUTOMATION_API.md`
-- Earlier baseline release notes and capabilities:
-  `walking-skeleton-v0.1.0` at `26a725305874734c047814d5bd5ff18aa32ceee8`.
+  <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/50386157908>
+- Final integration verification and release-gate checklist:
+  `docs/integration/MT_FINAL_VERIFICATION.md`
+- Design and binding decisions:
+  `docs/adr/ADR-0004-task-isolation-and-worktrees.md`,
+  `docs/integration/MULTITASK_INTERFACE.md`,
+  `docs/integration/MULTITASK_DECISIONS.md`
+- Host, UI, wiring and verification records:
+  `docs/integration/MT_HOST.md`, `docs/integration/MT_UI.md`,
+  `docs/integration/MT_WIRING.md`,
+  `docs/integration/MT_VERIFICATION.md` (historical M3 route report; its
+  F-1/F-2 findings are resolved by F1/F2 and the final integration)
+- Automation API and MCP adapter:
+  `docs/integration/AUTOMATION_API.md`, `docs/integration/MCP_ADAPTER.md`
+- Machine-readable evidence:
+  `artifacts/verification/multitask/manifest.json` (21/21 PASS),
+  `artifacts/verification/multitask/integration/manifest.json` (19 PASS,
+  0 FAIL, 0 NOT_RUN),
+  `artifacts/verification/multitask/packaged/manifest.json` (6 PASS, 0 FAIL,
+  0 NOT_RUN), `artifacts/verification/multitask/packaged-smoke.json` (172/172),
+  `artifacts/verification/real-conformance/`,
+  `artifacts/verification/real-integration/`,
+  `artifacts/verification/security-final/`
+- Packaged hashes: CI `packaged-artifact.json` (uploaded in
+  `packaged-e2e-evidence`) and the table above
+- Earlier release notes and capabilities:
+  `walking-skeleton-v0.2.0` at
+  `1d3293f5b37566ff18bd47fa4cd78ef95850b5d8` (Real Provider 0.2.0; live-provider
+  smoke v2.1 evidence `apps/ade/evidence/LIVE_PROVIDER_SMOKE_V2_1.json` in that
+  tree)
