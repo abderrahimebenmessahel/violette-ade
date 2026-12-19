@@ -1,0 +1,1674 @@
+{
+  "generatedAt": "2026-12-18T19:45:20.797Z",
+  "contractVersion": "2.0.0",
+  "rows": [
+    {
+      "id": "ENV-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "ENV-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMD-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMD-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMD-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-3a",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-11",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-13",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RUN-14",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-11",
+      "frozenStatus": "uncovered",
+      "frozenDetail": "uncovered — no mutation path to test",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TOOL-12",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-11",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TEX-12",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered (limited where nlink is unavailable)",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "READ-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "READ-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "READ-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "READ-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "READ-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered (claim limited by §18.4)",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered (claim limited by §18.1)",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "FS-9",
+      "frozenStatus": "uncovered",
+      "frozenDetail": "uncovered — documented limit (§18.5)",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1",
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-11",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-12",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-13",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-14",
+      "frozenStatus": "partial",
+      "frozenDetail": "partial",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "REC-15",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A1"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-1a",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered (creation identity is null on Windows/macOS by design)",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-1b",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-1c",
+      "frozenStatus": "partial",
+      "frozenDetail": "partial",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-5",
+      "frozenStatus": "partial",
+      "frozenDetail": "partial — same in-memory boundary; `fsync` is called, its physical effect is not observed",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-11",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-12",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered (measurement only; no target)",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CANON-13",
+      "frozenStatus": "uncovered",
+      "frozenDetail": "uncovered — stated behavior, not exercised",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-1",
+      "frozenStatus": "partial",
+      "frozenDetail": "partial — the in-memory transport cannot observe an OS fsync; the audit asserts the call order, not its effect",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-11",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "TRANS-12",
+      "frozenStatus": "uncovered",
+      "frozenDetail": "uncovered — documented limit (§18.5)",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-7a",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered (attestor is tested; a caller can still lie about `verified`)",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-9",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-10",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-11",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-12",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-13",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "CMP-14",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A2"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered for the fakes; a hidden client in a real adapter is not detectable by this test",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "PROV-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "AGENT-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "AGENT-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "AGENT-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "AGENT-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "AGENT-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "AGENT-6",
+      "frozenStatus": "uncovered",
+      "frozenDetail": "uncovered — documented limit (§18.13)",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A6"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A6"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered at fixture level; the scanner is heuristic (§18.17)",
+      "owners": [
+        "A6"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A6"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-7",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A4"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "SEC-9",
+      "frozenStatus": "not-applicable",
+      "frozenDetail": "n/a — documented limitation",
+      "owners": [
+        "A6"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-1",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-2",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-3",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-4",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-5",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-6",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-7",
+      "frozenStatus": "partial",
+      "frozenDetail": "partial",
+      "owners": [
+        "A3",
+        "A6"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    },
+    {
+      "id": "RPC-8",
+      "frozenStatus": "covered",
+      "frozenDetail": "covered",
+      "owners": [
+        "A3"
+      ],
+      "realStatus": "not_verified",
+      "realEvidence": []
+    }
+  ],
+  "partialOrUncovered": [
+    {
+      "id": "TOOL-11",
+      "status": "uncovered",
+      "owners": [
+        "A1"
+      ],
+      "detail": "uncovered — no mutation path to test"
+    },
+    {
+      "id": "FS-9",
+      "status": "uncovered",
+      "owners": [
+        "A4"
+      ],
+      "detail": "uncovered — documented limit (§18.5)"
+    },
+    {
+      "id": "REC-14",
+      "status": "partial",
+      "owners": [
+        "A1"
+      ],
+      "detail": "partial"
+    },
+    {
+      "id": "CANON-1c",
+      "status": "partial",
+      "owners": [
+        "A2"
+      ],
+      "detail": "partial"
+    },
+    {
+      "id": "CANON-5",
+      "status": "partial",
+      "owners": [
+        "A2"
+      ],
+      "detail": "partial — same in-memory boundary; `fsync` is called, its physical effect is not observed"
+    },
+    {
+      "id": "CANON-13",
+      "status": "uncovered",
+      "owners": [
+        "A2"
+      ],
+      "detail": "uncovered — stated behavior, not exercised"
+    },
+    {
+      "id": "TRANS-1",
+      "status": "partial",
+      "owners": [
+        "A3"
+      ],
+      "detail": "partial — the in-memory transport cannot observe an OS fsync; the audit asserts the call order, not its effect"
+    },
+    {
+      "id": "TRANS-12",
+      "status": "uncovered",
+      "owners": [
+        "A3"
+      ],
+      "detail": "uncovered — documented limit (§18.5)"
+    },
+    {
+      "id": "AGENT-6",
+      "status": "uncovered",
+      "owners": [
+        "A4"
+      ],
+      "detail": "uncovered — documented limit (§18.13)"
+    },
+    {
+      "id": "RPC-7",
+      "status": "partial",
+      "owners": [
+        "A3",
+        "A6"
+      ],
+      "detail": "partial"
+    }
+  ],
+  "limitations": [
+    {
+      "id": "L1",
+      "notClaimed": "**Lease identity is exact.**",
+      "established": "Lease ownership is **best-effort**: the record carries owner id, PID, process-creation identity and boot identity **where the platform exposes them**, plus a fencing token. When identity is unavailable or ambiguous, the runtime fails closed and requires a **human override**, recording `canon.lease_broken`. A demonstrably live lease is never overridden.",
+      "owners": [
+        "A2"
+      ]
+    },
+    {
+      "id": "L2",
+      "notClaimed": "**Repair is crash-atomic.**",
+      "established": "Only an incomplete final frame is repairable, with a human `decisionId`; the original file is quarantined and `canon.repaired` is appended. The window between truncation and the durable repair record is documented, not eliminated, and **remains subject to implementation-level testing under A2/A6** (real process kill, real filesystem).",
+      "owners": [
+        "A2",
+        "A6"
+      ]
+    },
+    {
+      "id": "L3",
+      "notClaimed": "**RPC backpressure works end-to-end.**",
+      "established": "Subscriber queues are bounded and overflow fails with `BACKPRESSURE` plus the last delivered seq; resync uses `subscribe(afterSeq)`. This is proven **at the transport**, not across the child-process pipe. Backpressure **must be proven end-to-end by A3/A6** before it is claimed.",
+      "owners": [
+        "A3",
+        "A6"
+      ]
+    },
+    {
+      "id": "L4",
+      "notClaimed": "**Physical multi-connection stdio is supported.**",
+      "established": "A real child-process JSON-RPC stdio harness proves **logical** sessions: `initialize`, `command`, `subscribe`, `unsubscribe`, `ping`, `shutdown`, duplicate delivery absorption, and restart over the same branch with seq continuity. **Logical stdio sessions are sufficient for the skeleton; physical multi-connection stdio is not required.** If the product later needs two OS clients, the lease and dedupe story must be re-tested.",
+      "owners": [
+        "A6"
+      ]
+    },
+    {
+      "id": "L5",
+      "notClaimed": "**Windows power-loss durability.**",
+      "established": "The contract records `unsupported_platform` for directory durability on Windows and orders mutation and persistent writes. **Windows power-loss durability is not claimed**: a rename that survives process restart is not a rename that survives power loss.",
+      "owners": [
+        "A3"
+      ]
+    },
+    {
+      "id": "L6",
+      "notClaimed": "**Performance is characterized.**",
+      "established": "Compile has a bytes-only hard budget with advisory tokens. Startup verification is O(branch) and the reference reports a scalar cost for a test-sized branch only; no large-branch fixture exists. **Performance remains to be measured by A6.**",
+      "owners": [
+        "A6"
+      ]
+    }
+  ]
+}

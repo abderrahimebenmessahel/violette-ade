@@ -1308,7 +1308,7 @@ export function runStaticSecurityChecks(input: {
     path.join(input.workspaceRoot, "artifacts", "verification"),
   ];
   const secretFiles = secretRoots.flatMap((root) =>
-    walkAllFiles(root, new Set(["node_modules", "dist", ".git", "tmp"])),
+    walkAllFiles(root, new Set(["node_modules", "dist", "host-build", ".git", "tmp"])),
   );
   const secretFindings: string[] = [];
   for (const file of secretFiles) {

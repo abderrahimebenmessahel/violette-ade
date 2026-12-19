@@ -1,0 +1,492 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-18T20:15:48.759Z",
+  "generator": "@novaade/verification - multi-task final integration",
+  "baseline": "integration/multitask-base ab7f2b7",
+  "branch": "integration/multitask-final",
+  "verifiedProductCommits": {
+    "baseline": "ab7f2b7144633c68446804c4558be3bf1e72c8b6",
+    "m1Host": "8532ed8ed2d3223b1144d5920b84791e42fc6355",
+    "m2Ui": "84696b5",
+    "m3Verification": "51933035e9c6f1c847669e9c83422719aad6b3eb",
+    "f1HostFix": "510c1ee1c950ada2f78132c2aacc423f00eea727",
+    "f2BackendWiring": "5426056e0e05108fd236aa153dc0436b422e7a08",
+    "mergeF1": "55b7b81b372ebc16c43022bb6cd13ee95317a8be",
+    "mergeF2": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "finalIntegrationFix": "86513f88a79085d6a80985d60a1245adfe506524"
+  },
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "summary": {
+    "totalEntries": 21,
+    "pass": 21,
+    "fail": 0,
+    "notRun": 0,
+    "notApplicable": 0,
+    "statusVocabulary": [
+      "PASS",
+      "FAIL",
+      "NOT_RUN"
+    ],
+    "notRunEntries": [],
+    "failedEntries": []
+  },
+  "entries": [
+    {
+      "id": "E2E-MT-01",
+      "title": "Packaged multi-task: two tasks, switching/background, same-path edits, approval binding",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 20056,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json",
+        "artifacts/verification/multitask/screenshots/E2E-MT-01-completed.png"
+      ]
+    },
+    {
+      "id": "E2E-MT-02",
+      "title": "Packaged multi-task backend restart: both tasks restore, replay without duplicates, interrupted run fails",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 10246,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json",
+        "artifacts/verification/multitask/screenshots/E2E-MT-02-restored.png"
+      ]
+    },
+    {
+      "id": "E2E-MT-03",
+      "title": "Packaged multi-task merge: fast-forward one task, diverged task requires manual merge",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 19648,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json",
+        "artifacts/verification/multitask/screenshots/E2E-MT-03-diverged.png"
+      ]
+    },
+    {
+      "id": "E2E-MT-04",
+      "title": "Normal package uses the multi-task shell; no test runtime or in-process loop anywhere",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A5",
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "reason": null,
+      "detail": null,
+      "durationMs": 6345,
+      "evidence": [
+        "artifacts/verification/multitask/packaged/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-01",
+      "title": "Task creation and per-task layout (distinct worktrees, Canon, blobs, branch id = taskId)",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 2568,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-02",
+      "title": "Independent branch-local seq and Canon files for concurrent task writes",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 4301,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-03",
+      "title": "Agent tool confinement across task worktrees, Canon, blobs and symlink escapes",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A4",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 1989,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-04",
+      "title": "One writer per task: duplicate lease refused, crash/restart leaves a single writer",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 4814,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-05",
+      "title": "Background run continues across task switching with no event loss and intact transcript",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 5542,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-06",
+      "title": "Approval routing and binding: task A decisions never apply to task B",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 5642,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-07",
+      "title": "Concurrency bound 2, LRU idle eviction, third start rejected before command, pause/resume",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 20273,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-08",
+      "title": "Sidecar crash isolation: A restarts and terminalizes once, B stays continuous",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 5105,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-09",
+      "title": "App close mid-run: restart terminalizes once, no resume, B intact and mutable",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "A3",
+        "A4",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 9915,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-10",
+      "title": "Startup restore order: selected, attention, LRU; bound respected; archived never restored",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-01..MT-10 — multi-task isolation, sequencing, supervision and recovery",
+      "reason": null,
+      "detail": null,
+      "durationMs": 25024,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-11",
+      "title": "Worktree anomalies are reported without destructive repair",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 14519,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-12",
+      "title": "Fast-forward merge succeeds only with exact confirmed heads and clean trees",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 7648,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-13",
+      "title": "Divergence yields manual_merge_required and the terminal escape hatch is host/UI-only",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 6423,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-14",
+      "title": "Archive keeps files; removal and branch deletion are not offered in v0.3.0",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 7711,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-15",
+      "title": "Task limits 20/100, disk/Canon warnings at 2 GiB/64 MiB, sanitized per-task diagnostics",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 65136,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-16",
+      "title": "Automation API 1.1 scopes: read-only vs E2E, taskId filtering, no cross-task payloads",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 10172,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    },
+    {
+      "id": "MT-17",
+      "title": "Wire-neutrality gate: frozen contracts/catalogs unchanged and Canon verifies",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT-11..MT-17 — anomalies, merge, retention policy, limits, Automation 1.1, wire neutrality",
+      "reason": null,
+      "detail": null,
+      "durationMs": 2396,
+      "evidence": [
+        "artifacts/verification/multitask/integration/manifest.json"
+      ]
+    }
+  ],
+  "wireNeutrality": {
+    "ok": true,
+    "checkedFiles": 96,
+    "differences": [],
+    "baseline": "tests/fixtures/wire-neutrality-baseline.json",
+    "log": "artifacts/verification/multitask/logs/wire-neutrality.log"
+  },
+  "packagedArtifacts": {
+    "e2e": {
+      "executable": "D:\\Nova ADE\\apps\\ade\\dist-release2-e2e-final\\win-unpacked\\Nova ADE.exe",
+      "executableSha256": "2b4d5adba030b4ca4af4ff56fb82f5159700bf3ad28d1c97c0384d11cfed72b9",
+      "appAsarSha256": "cb39333c242c13865776fbb400113235059dde31d5319640e03a9df445e60358",
+      "runtimeManifestSha256": "3e994d82dd56daba1ab9e2e79fffa7753f6cebb15b61dc290ad67a2f6dbf6b80",
+      "sidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+      "compositionSha256": "e231827d3232868d8ffd42d11bc16526c7152a6f768eb1e5642b578de218f251",
+      "variant": "e2e"
+    },
+    "normal": {
+      "executable": "D:\\Nova ADE\\apps\\ade\\dist-release2-normal-final\\win-unpacked\\Nova ADE.exe",
+      "executableSha256": "337d179a7dfdd2bcfe0648fdedecd05b04e4ddf06e2a2c5c29b874759bf79133",
+      "appAsarSha256": "c92c446cb065f806cea87af150d33e2bd33b87bb3d1187412348f829c0e74130",
+      "runtimeManifestSha256": "c077c89493d4e33c9265ea4af287d866db0f51716473cc02bff84d432c19e19e",
+      "sidecarSha256": "3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7",
+      "compositionSha256": "8b7ec46dffcad3eaba34aeb1534c872122feee5cba000a8357471f7d0082ceb5",
+      "variant": "production"
+    },
+    "note": "Local unsigned builds from integration/multitask-final (locally seeded Electron/native addons); CI packaged job remains the standard MSVC/Windows SDK from-source toolchain with no prebuilt fallback."
+  },
+  "packagedSmoke": {
+    "checks": 172,
+    "passed": 172,
+    "failed": 0,
+    "evidence": "artifacts/verification/multitask/packaged-smoke.json"
+  },
+  "findings": [],
+  "logs": [
+    "artifacts/verification/multitask/integration/manifest.json",
+    "artifacts/verification/multitask/packaged/manifest.json",
+    "artifacts/verification/multitask/packaged-smoke.json"
+  ],
+  "sanitization": {
+    "secretsIncluded": false,
+    "notes": "Logs contain assertion messages/stack traces only; no capability token, prompt text, tool arguments, file content or other-task payloads. Screenshots show app chrome only."
+  },
+  "verificationCommit": "86513f88a79085d6a80985d60a1245adfe506524"
+}

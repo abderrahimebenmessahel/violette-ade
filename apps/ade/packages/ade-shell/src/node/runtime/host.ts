@@ -51,12 +51,29 @@ import {
   resolveProductionStorage,
   type ProductionStorage,
 } from "./storage";
+import {
+  formatTaskErrorSummary,
+  sanitizeErrorMessage,
+  startupFailureFromError,
+  taskHostErrorFromStartupFailure,
+} from "../tasks/errors";
+import { assertRuntimeStorageOutsideProjectRoot } from "../tasks/storage-layout";
+import { parseStartupDiagnostic } from "./startup-error";
 
 export const TOOL_CATALOG = ["read", "write", "edit"] as const;
+
+/** Explicit task-scoped storage roots (multi-task per-task layout). */
+export interface RuntimeHostStorageOverride {
+  storageRoot: string;
+  canonDir: string;
+  blobDir: string;
+}
 
 export interface RuntimeHostOptions {
   project: ProjectInfo;
   stateDir?: string;
+  /** Per-task storage roots; when set, storage is not derived from projectId. */
+  storage?: RuntimeHostStorageOverride;
   resourcesPath?: string;
   sidecarPath?: string;
   compositionPath?: string;
@@ -144,11 +161,27 @@ export class AdeRuntimeHost {
     let resources: RuntimeResourcePaths | null = null;
     let pathError: string | null = null;
     try {
-      storage = resolveProductionStorage({
-        stateDir: this.stateDir,
-        projectRoot: options.project.root,
-        projectId: options.project.projectId,
-      });
+      if (options.storage !== undefined) {
+        assertRuntimeStorageOutsideProjectRoot(
+          options.project.root,
+          options.storage.storageRoot,
+          options.storage.canonDir,
+          options.storage.blobDir,
+        );
+        storage = {
+          storageRoot: path.resolve(options.storage.storageRoot),
+          canonDir: path.resolve(options.storage.canonDir),
+          blobDir: path.resolve(options.storage.blobDir),
+          projectRoot: path.resolve(options.project.root),
+          projectId: options.project.projectId,
+        };
+      } else {
+        storage = resolveProductionStorage({
+          stateDir: this.stateDir,
+          projectRoot: options.project.root,
+          projectId: options.project.projectId,
+        });
+      }
       const overrides = readResourceOverrides();
       resources = resolveRuntimeResources({
         resourcesPath:
@@ -167,6 +200,24 @@ export class AdeRuntimeHost {
 
   get connectionInfo(): RuntimeConnectionInfo {
     return { ...this.connection, stderrTail: [...this.connection.stderrTail] };
+  }
+
+  /** Initialized runtime scope read back from the sidecar, or null. */
+  get initializedScope(): {
+    projectId: string;
+    taskId: string;
+    branchId: string;
+  } | null {
+    if (this.initializeResult === null) return null;
+    return {
+      projectId: this.initializeResult.projectId,
+      taskId: this.initializeResult.taskId,
+      branchId: this.initializeResult.branchId,
+    };
+  }
+
+  get initializeInfo(): RuntimeInitializeResult | null {
+    return this.initializeResult === null ? null : { ...this.initializeResult };
   }
 
   get compositionPath(): string | null {
@@ -283,14 +334,28 @@ export class AdeRuntimeHost {
         lastError: null,
       };
     } catch (error) {
+      client.kill("initialize-failed");
+      await client.waitForExit(5_000);
+      // A3 writes one typed JSON diagnostic line to stderr on startup failure.
+      // Parse and sanitize it instead of losing it behind the generic
+      // client-disconnect error. The typed error carries the sanitized cause
+      // code; no retry is scheduled for a typed startup refusal.
+      const diagnostic = parseStartupDiagnostic(client.stderrTail());
+      if (diagnostic !== null) {
+        this.setConnection({
+          ...this.connection,
+          status: "failed",
+          lastError: `${diagnostic.code}: ${diagnostic.message}`,
+          pid: client.pid,
+        });
+        throw taskHostErrorFromStartupFailure(diagnostic);
+      }
       this.setConnection({
         ...this.connection,
         status: "failed",
-        lastError: describe(error),
+        lastError: sanitizeErrorMessage(describe(error)),
         pid: client.pid,
       });
-      client.kill("initialize-failed");
-      await client.waitForExit(5_000);
       throw error;
     }
 
@@ -433,6 +498,7 @@ export class AdeRuntimeHost {
     exit: { code: number | null; signal: string | null },
   ): void {
     if (this.client !== client) return;
+    const wasReady = this.connection.status === "ready";
     this.client = null;
     this.subscriptionId = null;
     this.attributionFrom = null;
@@ -440,7 +506,7 @@ export class AdeRuntimeHost {
     this.unsubscribeStream = null;
     this.setConnection({
       ...this.connection,
-      status: this.stopping ? "stopped" : "restarting",
+      status: this.stopping ? "stopped" : wasReady ? "restarting" : "failed",
       pid: null,
       lastExit: {
         code: exit.code,
@@ -450,6 +516,10 @@ export class AdeRuntimeHost {
       stderrTail: client.stderrTail(),
     });
     if (this.stopping) return;
+    // An early exit before this process ever became ready is a startup
+    // failure, not a crash of a live writer. `doStart()` surfaces it to the
+    // caller (including any typed stderr diagnostic); never loop a retry here.
+    if (!wasReady) return;
     this.scheduleRestart();
   }
 
@@ -476,10 +546,20 @@ export class AdeRuntimeHost {
     this.restartTimer = setTimeout(() => {
       this.restartTimer = null;
       void this.start().catch(error => {
+        const startup = startupFailureFromError(error);
+        if (startup !== null) {
+          this.setConnection({
+            ...this.connection,
+            status: "failed",
+            lastError: formatTaskErrorSummary(startup),
+            pid: null,
+          });
+          return;
+        }
         this.setConnection({
           ...this.connection,
           status: "restarting",
-          lastError: describe(error),
+          lastError: sanitizeErrorMessage(describe(error)),
         });
         this.scheduleRestart();
       });

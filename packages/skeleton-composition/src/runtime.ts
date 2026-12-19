@@ -28,6 +28,12 @@ export interface RuntimeFactoryOptions {
   faults: CompositionFaults | null;
   reconcilePolicy: "hash_if_decisive" | "always_ask";
   streams?: { publish(frame: StreamFrame): void } | null;
+  /**
+   * ADR-0004 startup interruption. Production sidecars leave this enabled
+   * (default); in-process crash-recovery fixtures disable it to preserve the
+   * frozen tool-level recovery scenarios.
+   */
+  interruptNonTerminalRunsOnInit?: boolean;
 }
 
 /**
@@ -76,7 +82,12 @@ export function createRuntimeFactory(options: RuntimeFactoryOptions) {
           ? {}
           : { streams: options.streams }),
         ...(providerFactory === undefined ? {} : { providerFactory }),
-        recovery: { reconcilePolicy: options.reconcilePolicy },
+        recovery: {
+          reconcilePolicy: options.reconcilePolicy,
+          ...(options.interruptNonTerminalRunsOnInit === undefined
+            ? {}
+            : { interruptNonTerminalRunsOnInit: options.interruptNonTerminalRunsOnInit }),
+        },
         ...(options.faults === null
           ? {}
           : {

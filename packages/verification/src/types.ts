@@ -16,7 +16,17 @@ export type VerificationStatus = "PASS" | "FAIL" | "NOT_RUN" | "NOT_APPLICABLE";
 
 export type VerificationMode = "baseline" | "real" | "static";
 
-export type ImplementationOwner = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "COORDINATOR";
+export type ImplementationOwner =
+  | "A1"
+  | "A2"
+  | "A3"
+  | "A4"
+  | "A5"
+  | "A6"
+  | "M1"
+  | "M2"
+  | "M3"
+  | "COORDINATOR";
 
 export type VerificationLayer =
   | "toolchain"

@@ -54,6 +54,8 @@ export interface HarnessOptions {
   maxQueuedEvents?: number;
   provider?: HostProviderConfiguration;
   providerFactory?: HostProviderFactory;
+  /** Opt in to ADR-0004 app-close run interruption (default false here). */
+  interruptNonTerminalRunsOnInit?: boolean;
 }
 
 /**
@@ -231,7 +233,10 @@ export class HarnessSystem {
         cleanupTemp: (targetPath: string, toolCallId: string) =>
           mutator.cleanupTemp(targetPath, toolCallId),
       },
-      recovery: { reconcilePolicy: options.reconcilePolicy ?? "hash_if_decisive" },
+      recovery: {
+        reconcilePolicy: options.reconcilePolicy ?? "hash_if_decisive",
+        interruptNonTerminalRunsOnInit: options.interruptNonTerminalRunsOnInit ?? false,
+      },
       isUnrecoverable: (error: unknown) => error instanceof SimulatedCrash,
     };
     const core = createRuntimeCore(coreOptions);

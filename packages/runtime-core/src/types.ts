@@ -150,6 +150,14 @@ export interface RuntimeCoreOptions {
   };
   recovery?: {
     reconcilePolicy?: RecoveryReconcilePolicy;
+    /**
+     * Multi-task startup rule (ADR-0004 §4.3): a non-terminal run recovered at
+     * init is terminalized with the existing `run.failed` event and
+     * `INTERNAL_ERROR` (`details.reason: "app_closed"`); it is never resumed.
+     * Defaults to true. In-process crash-recovery fixtures opt out to preserve
+     * their pre-interruption recovery characterization.
+     */
+    interruptNonTerminalRunsOnInit?: boolean;
   };
   /** Conversation history bound for provider turns (default 20). */
   maxContextMessages?: number;

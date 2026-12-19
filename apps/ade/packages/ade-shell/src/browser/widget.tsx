@@ -14,6 +14,8 @@ import type {  ApprovalView,
   UnresolvedOutcomeView,
 } from "../common/view-model";
 import { AdeRuntimeClient } from "./client";
+import { MultiTaskShell } from "./multi-task-shell";
+import { MultiTaskUiService } from "./task-ui-service";
 import {
   TheiaEditorAdapter,
   TheiaProjectDialogAdapter,
@@ -1375,18 +1377,30 @@ export class AdeShellWidget extends ReactWidget {
     @inject(TheiaProjectDialogAdapter) protected readonly projectDialog: TheiaProjectDialogAdapter,
     @inject(TheiaEditorAdapter) protected readonly editor: TheiaEditorAdapter,
     @inject(TheiaTerminalAdapter) protected readonly terminal: TheiaTerminalAdapter,
+    @inject(MultiTaskUiService) protected readonly multiTask: MultiTaskUiService,
   ) {
     super();
     this.id = AdeShellWidget.ID;
     this.title.label = "Nova ADE";
-    this.title.caption = "NOVAADE walking skeleton: one project, one task, sequential runs";
+    this.title.caption = "NOVAADE: isolated tasks, background runs, approvals, and fast-forward merges";
     this.title.iconClass = "codicon codicon-comment-discussion";
     this.title.closable = false;
     this.addClass("novaade-shell-widget");
     this.toDispose.push(this.client.onDidChange(() => this.update()));
+    this.toDispose.push(this.multiTask.onChange(() => this.update()));
   }
 
   protected render(): React.ReactNode {
+    if (this.multiTask.mode === "multi" && this.multiTask.controller !== null) {
+      return (
+        <MultiTaskShell
+          service={this.multiTask}
+          terminal={this.terminal}
+          editor={this.editor}
+          onOpenProject={() => this.openProject()}
+        />
+      );
+    }
     return (
       <Shell
         client={this.client}
@@ -1402,6 +1416,9 @@ export class AdeShellWidget extends ReactWidget {
     const root = await this.projectDialog.chooseProjectFolder();
     if (root === null) return;
     await this.client.openProject(root);
+    if (this.multiTask.mode === "multi") {
+      await this.multiTask.refresh().catch(() => undefined);
+    }
   }
 
   async openTerminal(): Promise<void> {

@@ -11,9 +11,13 @@ import {
   AUTHENTICATE_METHOD,
   AUTOMATION_API_VERSION,
   AUTOMATION_MAX_FRAME_BYTES,
+  AUTOMATION_SUPPORTED_API_VERSIONS,
   isAutomationError,
   isRecord,
+  type ArchiveTaskParams,
+  type ArchiveTaskResult,
   type ArmNamedFaultParams,
+  type AutomationApiVersion,
   type AutomationControlOutcome,
   type AutomationError,
   type AutomationEvent,
@@ -23,7 +27,8 @@ import {
   type AutomationRecentErrorsResult,
   type AutomationRequest,
   type AutomationResponse,
-  type AutomationReviewResult,  type AutomationRunResult,
+  type AutomationReviewResult,
+  type AutomationRunResult,
   type AutomationRuntimeProcessesResult,
   type AutomationServerMessage,
   type AutomationStatusResult,
@@ -31,13 +36,20 @@ import {
   type AutomationTaskResult,
   type AutomationUnsubscribeResult,
   type CancelRunParams,
+  type CreateTaskParams,
+  type CreateTaskResult,
   type DecideToolParams,
   type ExecuteToolParams,
   type GetRecentErrorsParams,
   type GetReviewParams,
   type GetRunParams,
+  type GetRuntimeProcessesParams,
+  type GetStatusParams,
+  type GetTaskParams,
   type ListEventsParams,
+  type ListTasksResult,
   type ReconcileToolParams,
+  type RestartSidecarParams,
   type StartTaskParams,
   type SubscribeParams,
   type WaitForEventOptions,
@@ -70,6 +82,11 @@ export interface AutomationClientOptions {
   token?: string;
   connectTimeoutMs?: number;
   requestTimeoutMs?: number;
+  /**
+   * Preferred protocol version. Defaults to 1.1 with automatic fallback to
+   * 1.0 when a server rejects 1.1. Pass an explicit version to pin it.
+   */
+  apiVersion?: AutomationApiVersion;
 }
 
 interface PendingRequest {
@@ -95,6 +112,7 @@ const MAX_BUFFERED_SUBSCRIPTION_EVENTS = 2_048;
 export interface AutomationSubscribeOptions {
   runId?: string;
   types?: string[];
+  taskId?: string;
 }
 
 export interface AutomationWaitForEventOptions extends WaitForEventOptions {
@@ -297,6 +315,8 @@ export class AutomationClient {
   hello: AutomationHello;
   profile: AutomationHello["profile"];
   methods: readonly string[];
+  /** Protocol version negotiated for this connection. */
+  readonly apiVersion: AutomationApiVersion;
   private readonly socket: net.Socket;
   private readonly pending = new Map<string, PendingRequest>();
   private readonly subscriptions = new Map<string, AutomationSubscription>();
@@ -311,12 +331,14 @@ export class AutomationClient {
     socket: net.Socket,
     hello: AutomationHello,
     requestTimeoutMs: number,
+    apiVersion: AutomationApiVersion = AUTOMATION_API_VERSION,
   ) {
     this.socket = socket;
     this.hello = hello;
     this.profile = hello.profile;
     this.methods = [...hello.methods];
     this.requestTimeoutMs = requestTimeoutMs;
+    this.apiVersion = apiVersion;
     socket.on("data", chunk => this.onData(chunk));
     socket.on("error", () => this.onConnectionClosed("automation IPC connection error"));
     socket.on("close", () => this.onConnectionClosed("automation IPC connection closed"));
@@ -353,38 +375,65 @@ export class AutomationClient {
       token = read.token;
     }
     const connectTimeoutMs = options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS;
-    const socket = await connectLocal(paths.endpoint, connectTimeoutMs);
     const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
-    const client = new AutomationClient(
-      socket,
-      {
-        apiVersion: AUTOMATION_API_VERSION,
-        transport: "named-pipe",
-        adapter: "",
-        profile: "read-only",
-        build: { e2e: false },
-        methods: [],
-        server: { pid: 0, bootId: null, startedAt: "" },
-      },
-      requestTimeoutMs,
-    );
-    try {
-      const hello = await client.authenticate(token);
-      client.hello = hello;
-      client.profile = hello.profile;
-      client.methods = [...hello.methods];
-      return client;
-    } catch (error) {
-      client.close();
-      throw error;
+    // Additive version negotiation: try the preferred/latest version first,
+    // then fall back to 1.0 when the server rejects the request version.
+    const versions: AutomationApiVersion[] =
+      options.apiVersion !== undefined
+        ? [options.apiVersion]
+        : ["1.1", "1.0"];
+    let lastError: unknown = null;
+    for (let index = 0; index < versions.length; index += 1) {
+      const version = versions[index]!;
+      const socket = await connectLocal(paths.endpoint, connectTimeoutMs);
+      const client = new AutomationClient(
+        socket,
+        {
+          apiVersion: version,
+          supportedVersions: [...AUTOMATION_SUPPORTED_API_VERSIONS],
+          transport: "named-pipe",
+          adapter: "",
+          profile: "read-only",
+          build: { e2e: false },
+          methods: [],
+          server: { pid: 0, bootId: null, startedAt: "" },
+        },
+        requestTimeoutMs,
+        version,
+      );
+      try {
+        const hello = await client.authenticate(token);
+        client.hello = hello;
+        client.profile = hello.profile;
+        client.methods = [...hello.methods];
+        return client;
+      } catch (error) {
+        client.close();
+        lastError = error;
+        if (
+          error instanceof AutomationClientError &&
+          error.code === "API_VERSION_UNSUPPORTED" &&
+          index < versions.length - 1
+        ) {
+          continue;
+        }
+        throw error;
+      }
     }
+    throw lastError instanceof Error
+      ? lastError
+      : new AutomationClientError({
+          code: "API_VERSION_UNSUPPORTED",
+          message: "automation server does not support a compatible API version",
+          retryable: false,
+        });
   }
 
   private async authenticate(token: string): Promise<AutomationHello> {
     const result = await this.call<AutomationHello>(AUTHENTICATE_METHOD, { token });
     if (
       !isRecord(result) ||
-      result["apiVersion"] !== AUTOMATION_API_VERSION ||
+      result["apiVersion"] !== this.apiVersion ||
       (result["profile"] !== "read-only" && result["profile"] !== "e2e") ||
       !Array.isArray(result["methods"])
     ) {
@@ -412,7 +461,7 @@ export class AutomationClient {
     const id = `req-${this.nextRequestId}`;
     this.nextRequestId += 1;
     const request: AutomationRequest = {
-      v: AUTOMATION_API_VERSION,
+      v: this.apiVersion,
       id,
       method,
       params: params ?? {},
@@ -452,16 +501,32 @@ export class AutomationClient {
     return promise;
   }
 
-  getStatus(): Promise<AutomationStatusResult> {
-    return this.call<AutomationStatusResult>("getStatus");
+  getStatus(params: GetStatusParams = {}): Promise<AutomationStatusResult> {
+    return this.call<AutomationStatusResult>("getStatus", { ...params });
+  }
+
+  listTasks(): Promise<ListTasksResult> {
+    return this.call<ListTasksResult>("listTasks", {});
+  }
+
+  createTask(params: CreateTaskParams | string): Promise<CreateTaskResult> {
+    const body: CreateTaskParams =
+      typeof params === "string" ? { title: params } : { ...params };
+    return this.call<CreateTaskResult>("createTask", { ...body });
+  }
+
+  archiveTask(taskIdOrParams: string | ArchiveTaskParams): Promise<ArchiveTaskResult> {
+    const body: ArchiveTaskParams =
+      typeof taskIdOrParams === "string" ? { taskId: taskIdOrParams } : { ...taskIdOrParams };
+    return this.call<ArchiveTaskResult>("archiveTask", { ...body });
   }
 
   getProviderStatus(): Promise<AutomationProviderStatusResult> {
     return this.call<AutomationProviderStatusResult>("getProviderStatus");
   }
 
-  getTask(): Promise<AutomationTaskResult> {
-    return this.call<AutomationTaskResult>("getTask");
+  getTask(params: GetTaskParams = {}): Promise<AutomationTaskResult> {
+    return this.call<AutomationTaskResult>("getTask", { ...params });
   }
 
   getRun(
@@ -499,6 +564,7 @@ export class AutomationClient {
             afterSeq,
             ...(options.runId === undefined ? {} : { runId: options.runId }),
             ...(options.types === undefined ? {} : { types: options.types }),
+            ...(options.taskId === undefined ? {} : { taskId: options.taskId }),
           }
         : { ...afterSeq };
     const result = await this.call<AutomationSubscribeResult>("subscribe", params);
@@ -543,7 +609,7 @@ export class AutomationClient {
 
   getReview(
     toolCallIdOrParams: string | GetReviewParams,
-    options: { includeContent?: boolean } = {},
+    options: { includeContent?: boolean; taskId?: string } = {},
   ): Promise<AutomationReviewResult> {
     const params: Record<string, unknown> =
       typeof toolCallIdOrParams === "string"
@@ -552,8 +618,10 @@ export class AutomationClient {
     return this.call<AutomationReviewResult>("getReview", params);
   }
 
-  getRuntimeProcesses(): Promise<AutomationRuntimeProcessesResult> {
-    return this.call<AutomationRuntimeProcessesResult>("getRuntimeProcesses");
+  getRuntimeProcesses(
+    params: GetRuntimeProcessesParams = {},
+  ): Promise<AutomationRuntimeProcessesResult> {
+    return this.call<AutomationRuntimeProcessesResult>("getRuntimeProcesses", { ...params });
   }
 
   getRecentErrors(
@@ -578,12 +646,16 @@ export class AutomationClient {
     if (options.signal !== undefined && options.signal.aborted) throw abortedError();
     let afterSeq = options.afterSeq;
     if (afterSeq === undefined) {
-      const status = await this.getStatus();
+      const status = await this.getStatus(
+        options.taskId === undefined ? {} : { taskId: options.taskId },
+      );
       afterSeq = status.task?.lastSeq ?? -1;
     }
-    const subscription = await this.subscribe(afterSeq, {
+    const subscription = await this.subscribe({
+      afterSeq,
       ...(options.runId === undefined ? {} : { runId: options.runId }),
       ...(options.types === undefined ? {} : { types: options.types }),
+      ...(options.taskId === undefined ? {} : { taskId: options.taskId }),
     });
     try {
       return await subscription.waitFor(options.predicate, {
@@ -621,8 +693,8 @@ export class AutomationClient {
     return this.call<Record<string, unknown>>("restartBackend", {});
   }
 
-  restartSidecar(): Promise<Record<string, unknown>> {
-    return this.call<Record<string, unknown>>("restartSidecar", {});
+  restartSidecar(params: RestartSidecarParams = {}): Promise<Record<string, unknown>> {
+    return this.call<Record<string, unknown>>("restartSidecar", { ...params });
   }
 
   armNamedFault(params: ArmNamedFaultParams): Promise<Record<string, unknown>> {
@@ -673,7 +745,13 @@ export class AutomationClient {
       return;
     }
     if (!isRecord(parsed)) return;
-    if (parsed["v"] !== AUTOMATION_API_VERSION) return;
+    const version = parsed["v"];
+    if (
+      typeof version !== "string" ||
+      !(AUTOMATION_SUPPORTED_API_VERSIONS as readonly string[]).includes(version)
+    ) {
+      return;
+    }
     const record = parsed;
     if (
       record["type"] === "event" &&

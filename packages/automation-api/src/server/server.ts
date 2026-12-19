@@ -16,12 +16,15 @@ import * as net from "node:net";
 import {
   AUTHENTICATE_METHOD,
   AUTOMATION_API_VERSION,
+  AUTOMATION_API_VERSION_1_1,
+  AUTOMATION_SUPPORTED_API_VERSIONS,
   AUTOMATION_MAX_FRAME_BYTES,
   AUTOMATION_MAX_SUBSCRIBER_BACKLOG_BYTES,
   AUTOMATION_TRANSPORT_KIND,
   READ_ONLY_METHODS,
   automationError,
   isRecord,
+  type AutomationApiVersion,
   type AutomationEndpointRecord,
   type AutomationError,
   type AutomationEvent,
@@ -53,6 +56,11 @@ import {
   optionalString,
   optionalStringArray,
 } from "./read-only.ts";
+import {
+  optionalTaskId,
+  sanitizeTaskSummary,
+  snapshotTaskId,
+} from "./tasks.ts";
 
 export class AutomationStartupError extends Error {
   constructor(
@@ -81,6 +89,8 @@ interface ConnectionState {
   closed: boolean;
   buffer: Buffer;
   subscriptions: Set<string>;
+  /** Negotiated protocol version for this connection. */
+  version: AutomationApiVersion;
 }
 
 interface SubscriptionState {
@@ -89,6 +99,9 @@ interface SubscriptionState {
   runId: string | null;
   types: string[] | null;
   lastSentSeq: number;
+  version: AutomationApiVersion;
+  /** Exactly one task per subscription; branch-local seq only. */
+  targetTaskId: string | null;
 }
 
 function timingSafeTokenEquals(expected: string, provided: string): boolean {
@@ -149,7 +162,15 @@ export class AutomationIpcServer {
         : null;
     const controlMethods =
       this.activeControl === null ? [] : Object.keys(this.activeControl.methods);
-    this.methods = [...READ_ONLY_METHODS, ...controlMethods];
+    const taskMethods: string[] = [];
+    if (
+      options.profile === "e2e" &&
+      options.backend.tasks !== undefined
+    ) {
+      if (options.backend.tasks.createTask !== undefined) taskMethods.push("createTask");
+      if (options.backend.tasks.archiveTask !== undefined) taskMethods.push("archiveTask");
+    }
+    this.methods = [...READ_ONLY_METHODS, ...taskMethods, ...controlMethods];
     const snapshot = options.backend.snapshot();
     if (isRecord(snapshot)) {
       const backend = isRecord(snapshot.backend) ? snapshot.backend : null;
@@ -167,7 +188,7 @@ export class AutomationIpcServer {
       startedAt: this.startedAt,
       secrets: [this.token],
       backend: options.backend,
-      snapshot: () => options.backend.snapshot(),
+      snapshot: (taskId?: string) => options.backend.snapshot(taskId),
     });
   }
 
@@ -194,8 +215,8 @@ export class AutomationIpcServer {
 
   async start(): Promise<void> {
     if (this.running) return;
-    this.unsubscribeEvents = this.options.backend.onDurableEvent(event =>
-      this.onDurableEvent(event),
+    this.unsubscribeEvents = this.options.backend.onDurableEvent((event, taskId) =>
+      this.onDurableEvent(event, taskId),
     );
     const server = net.createServer(socket => this.onConnection(socket));
     this.server = server;
@@ -300,6 +321,7 @@ export class AutomationIpcServer {
       closed: false,
       buffer: Buffer.alloc(0),
       subscriptions: new Set(),
+      version: AUTOMATION_API_VERSION,
     };
     this.connections.set(socket, state);
     socket.on("data", chunk => this.onData(state, chunk));
@@ -357,21 +379,26 @@ export class AutomationIpcServer {
       this.closeSocket(state);
       return;
     }
-    const version = parsed["v"];
+    const versionValue = parsed["v"];
     const idValue = parsed["id"];
     const id = typeof idValue === "string" && idValue.length > 0 && idValue.length <= 128 ? idValue : null;
-    if (version !== AUTOMATION_API_VERSION) {
+    if (
+      typeof versionValue !== "string" ||
+      !(AUTOMATION_SUPPORTED_API_VERSIONS as readonly string[]).includes(versionValue)
+    ) {
       this.sendError(
         state,
         id,
         automationError(
           "API_VERSION_UNSUPPORTED",
-          `automation API version must be '${AUTOMATION_API_VERSION}'`,
+          `automation API version must be one of '${AUTOMATION_SUPPORTED_API_VERSIONS.join("', '")}'`,
         ),
       );
       this.closeSocket(state);
       return;
     }
+    const version = versionValue as AutomationApiVersion;
+    state.version = version;
     if (id === null) {
       this.sendError(state, null, automationError("MESSAGE_INVALID", "automation request id is required"));
       this.closeSocket(state);
@@ -388,7 +415,7 @@ export class AutomationIpcServer {
       return;
     }
     const request: AutomationRequest = {
-      v: AUTOMATION_API_VERSION,
+      v: version,
       id,
       method,
       params: isRecord(paramsRaw) ? paramsRaw : {},
@@ -427,7 +454,8 @@ export class AutomationIpcServer {
     }
     state.authenticated = true;
     const hello: AutomationHello = {
-      apiVersion: AUTOMATION_API_VERSION,
+      apiVersion: state.version,
+      supportedVersions: [...AUTOMATION_SUPPORTED_API_VERSIONS],
       transport: AUTOMATION_TRANSPORT_KIND,
       adapter: this.options.adapter,
       profile: this.options.profile,
@@ -449,6 +477,10 @@ export class AutomationIpcServer {
     }
     if (request.method === "unsubscribe") {
       this.handleUnsubscribe(state, request);
+      return;
+    }
+    if (request.method === "createTask" || request.method === "archiveTask") {
+      this.handleTaskMutation(state, request);
       return;
     }
     const handler = this.readOnlyHandlers[request.method];
@@ -544,17 +576,39 @@ export class AutomationIpcServer {
     let afterSeq: number;
     let runId: string | null;
     let types: string[] | null;
+    let requestedTaskId: string | null;
     try {
       const params = request.params ?? {};
       afterSeq = optionalInteger(params, "afterSeq", -1, -1, Number.MAX_SAFE_INTEGER);
       runId = optionalString(params, "runId", 256);
       types = optionalStringArray(params, "types", 64);
+      requestedTaskId = optionalTaskId(params, "taskId");
     } catch (error) {
       this.sendError(state, request.id, this.toWireError(error));
       return;
     }
-    const snapshot = this.options.backend.snapshot();
+    let snapshot: ReturnType<typeof this.options.backend.snapshot>;
+    try {
+      snapshot = this.options.backend.snapshot(requestedTaskId ?? undefined);
+      if (requestedTaskId !== null) {
+        const actual = snapshotTaskId(snapshot);
+        if (actual !== null && actual !== requestedTaskId) {
+          throw automationError("TASK_NOT_FOUND", "The requested task was not found.");
+        }
+      }
+    } catch (error) {
+      this.sendError(state, request.id, this.toWireError(error));
+      return;
+    }
     const rawTask = isRecord(snapshot) && isRecord(snapshot.task) ? snapshot.task : null;
+    const rawProject = isRecord(snapshot) && isRecord(snapshot.project) ? snapshot.project : null;
+    const targetTaskId =
+      requestedTaskId ??
+      (rawTask !== null && typeof rawTask["taskId"] === "string"
+        ? rawTask["taskId"]
+        : rawProject !== null && typeof rawProject["taskId"] === "string"
+          ? rawProject["taskId"]
+          : null);
     const rawEvents = rawTask !== null && Array.isArray(rawTask["events"]) ? rawTask["events"] : [];
     let latestSeq: number | null = null;
     const replay: AutomationEvent[] = [];
@@ -579,10 +633,12 @@ export class AutomationIpcServer {
       runId,
       types,
       lastSentSeq: Math.max(afterSeq, latestSeq ?? -1),
+      version: state.version,
+      targetTaskId,
     };
     this.subscriptions.set(subscriptionId, subscription);
     state.subscriptions.add(subscriptionId);
-    const project = isRecord(snapshot) && isRecord(snapshot.project) ? snapshot.project : null;
+    const project = rawProject;
     const result: AutomationSubscribeResult = {
       subscriptionId,
       afterSeq,
@@ -591,12 +647,7 @@ export class AutomationIpcServer {
         project !== null && typeof project["projectId"] === "string"
           ? project["projectId"]
           : null,
-      taskId:
-        rawTask !== null && typeof rawTask["taskId"] === "string"
-          ? rawTask["taskId"]
-          : project !== null && typeof project["taskId"] === "string"
-            ? project["taskId"]
-            : null,
+      taskId: targetTaskId,
     };
     this.sendResult(state, request.id, result);
     for (const event of replay) {
@@ -622,15 +673,31 @@ export class AutomationIpcServer {
     this.sendResult(state, request.id, result);
   }
 
-  protected onDurableEvent(raw: unknown): void {
+  protected onDurableEvent(raw: unknown, sourceTaskId?: string | null): void {
     if (this.subscriptions.size === 0) return;
     if (!isRecord(raw)) return;
     const seq = raw["seq"];
     if (typeof seq !== "number" || !Number.isFinite(seq)) return;
     const rawRunId = typeof raw["runId"] === "string" ? raw["runId"] : null;
     const rawType = typeof raw["type"] === "string" ? raw["type"] : "";
+    const attributedTaskId =
+      typeof sourceTaskId === "string" && sourceTaskId.length > 0
+        ? sourceTaskId
+        : typeof raw["taskId"] === "string"
+          ? raw["taskId"]
+          : null;
+    const multiTask = this.options.backend.tasks !== undefined;
     let event: AutomationEvent | null = null;
     for (const subscription of [...this.subscriptions.values()]) {
+      if (subscription.targetTaskId !== null) {
+        if (attributedTaskId !== null) {
+          if (attributedTaskId !== subscription.targetTaskId) continue;
+        } else if (multiTask) {
+          // A multi-task backend attributes runtime-scoped rows to their task;
+          // an unattributed row is never delivered to a task subscription.
+          continue;
+        }
+      }
       if (seq <= subscription.lastSentSeq) continue;
       subscription.lastSentSeq = seq;
       if (subscription.runId !== null && rawRunId !== subscription.runId) continue;
@@ -670,21 +737,36 @@ export class AutomationIpcServer {
       this.writeRaw(state, jsonLine(message));
       return;
     }
-    const message: AutomationServerMessage = {
-      v: AUTOMATION_API_VERSION,
-      type: "event",
-      subscriptionId: subscription.id,
-      event,
-    };
+    const message: AutomationServerMessage =
+      subscription.version === "1.1"
+        ? {
+            v: AUTOMATION_API_VERSION_1_1,
+            type: "event",
+            subscriptionId: subscription.id,
+            taskId: subscription.targetTaskId ?? "",
+            event,
+          }
+        : {
+            v: subscription.version,
+            type: "event",
+            subscriptionId: subscription.id,
+            event,
+          };
     this.writeRaw(state, jsonLine(message));
   }
 
   protected sendResult(state: ConnectionState, id: string, result: unknown): void {
+    // Echo the negotiated version in both the envelope and a result apiVersion
+    // field so a 1.0 client keeps its exact-version checks working.
+    let payload = result;
+    if (isRecord(payload) && typeof payload["apiVersion"] === "string") {
+      payload = { ...payload, apiVersion: state.version };
+    }
     const response: AutomationResponse = {
-      v: AUTOMATION_API_VERSION,
+      v: state.version,
       id,
       ok: true,
-      result,
+      result: payload,
     };
     this.writeRaw(state, jsonLine(response));
   }
@@ -695,12 +777,89 @@ export class AutomationIpcServer {
     error: AutomationError,
   ): void {
     const response: AutomationResponse = {
-      v: AUTOMATION_API_VERSION,
+      v: state.version,
       id,
       ok: false,
       error,
     };
     this.writeRaw(state, jsonLine(response));
+  }
+
+  /**
+   * `createTask` / `archiveTask` are E2E-only Automation 1.1 methods. They
+   * mutate the local task registry/worktree or stop a sidecar, never write
+   * Canon, and are absent from the read-only profile.
+   */
+  protected handleTaskMutation(state: ConnectionState, request: AutomationRequest): void {
+    if (this.options.profile !== "e2e") {
+      this.sendError(
+        state,
+        request.id,
+        automationError(
+          "METHOD_FORBIDDEN",
+          "method is not available in the read-only diagnostics profile",
+        ),
+      );
+      return;
+    }
+    const tasks = this.options.backend.tasks;
+    if (tasks === undefined) {
+      this.sendError(state, request.id, automationError("METHOD_NOT_FOUND", "automation method was not found"));
+      return;
+    }
+    if (request.method === "createTask") {
+      if (tasks.createTask === undefined) {
+        this.sendError(state, request.id, automationError("METHOD_NOT_FOUND", "automation method was not found"));
+        return;
+      }
+      const rawTitle = (request.params ?? {})["title"];
+      if (typeof rawTitle !== "string" || rawTitle.trim().length === 0 || rawTitle.length > 512) {
+        this.sendError(
+          state,
+          request.id,
+          automationError("INVALID_PARAMS", "Parameter 'title' is required."),
+        );
+        return;
+      }
+      this.invokeHandler(
+        state,
+        request,
+        async () => {
+          const task = await tasks.createTask!(rawTitle);
+          return {
+            apiVersion: AUTOMATION_API_VERSION_1_1,
+            task: sanitizeTaskSummary(task, [this.token]),
+          };
+        },
+        null,
+      );
+      return;
+    }
+    const taskId = (request.params ?? {})["taskId"];
+    if (typeof taskId !== "string" || taskId.length === 0 || taskId.length > 128) {
+      this.sendError(
+        state,
+        request.id,
+        automationError("INVALID_PARAMS", "Parameter 'taskId' is required."),
+      );
+      return;
+    }
+    if (tasks.archiveTask === undefined) {
+      this.sendError(state, request.id, automationError("METHOD_NOT_FOUND", "automation method was not found"));
+      return;
+    }
+    this.invokeHandler(
+      state,
+      request,
+      async () => {
+        const task = await tasks.archiveTask!(taskId);
+        return {
+          apiVersion: AUTOMATION_API_VERSION_1_1,
+          task: sanitizeTaskSummary(task, [this.token]),
+        };
+      },
+      null,
+    );
   }
 
   protected writeRaw(state: ConnectionState, line: string): void {

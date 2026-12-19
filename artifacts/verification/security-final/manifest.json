@@ -1,0 +1,268 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-18T20:21:44.970Z",
+  "generator": "@novaade/verification 0.1.0",
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workspace": {
+    "root": "D:\\Nova ADE",
+    "packages": [
+      {
+        "name": "@novaade/automation-api",
+        "version": "0.1.0",
+        "path": "packages/automation-api"
+      },
+      {
+        "name": "@novaade/blob-store",
+        "version": "2.0.0",
+        "path": "packages/blob-store"
+      },
+      {
+        "name": "@novaade/canon",
+        "version": "2.0.0",
+        "path": "packages/canon"
+      },
+      {
+        "name": "@novaade/client-sdk",
+        "version": "0.1.0",
+        "path": "packages/client-sdk"
+      },
+      {
+        "name": "@novaade/compile",
+        "version": "2.0.0",
+        "path": "packages/compile"
+      },
+      {
+        "name": "@novaade/conformance",
+        "version": "2.0.0",
+        "path": "packages/conformance"
+      },
+      {
+        "name": "@novaade/conformance-adversarial",
+        "version": "2.0.0",
+        "path": "packages/conformance-adversarial"
+      },
+      {
+        "name": "@novaade/contracts",
+        "version": "2.0.0",
+        "path": "packages/contracts"
+      },
+      {
+        "name": "@novaade/execution",
+        "version": "0.1.0",
+        "path": "packages/execution"
+      },
+      {
+        "name": "@novaade/mcp-adapter",
+        "version": "0.1.0",
+        "path": "packages/mcp-adapter"
+      },
+      {
+        "name": "@novaade/review",
+        "version": "0.1.0",
+        "path": "packages/review"
+      },
+      {
+        "name": "@novaade/runtime-core",
+        "version": "0.1.0",
+        "path": "packages/runtime-core"
+      },
+      {
+        "name": "@novaade/runtime-host",
+        "version": "0.1.0",
+        "path": "packages/runtime-host"
+      },
+      {
+        "name": "@novaade/skeleton-composition",
+        "version": "0.1.0",
+        "path": "packages/skeleton-composition"
+      },
+      {
+        "name": "@novaade/verification",
+        "version": "0.1.0",
+        "path": "packages/verification"
+      },
+      {
+        "name": "@novaade/verification-tests",
+        "version": "0.1.0",
+        "path": "tests"
+      }
+    ]
+  },
+  "run": {
+    "id": "a94786d9-a12c-4dc4-a2b2-65d42ed6c6e4",
+    "mode": "auto",
+    "selectedLayers": [
+      "security"
+    ],
+    "gitHead": "86513f88a79085d6a80985d60a1245adfe506524",
+    "dirty": true
+  },
+  "composition": {
+    "mode": "real",
+    "name": "novaade-skeleton-composition",
+    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
+    "referenceFakes": false,
+    "targetName": "novaade-real-composition"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "notRun": 2,
+    "notApplicable": 0,
+    "blockingNotRun": 0
+  },
+  "entries": [
+    {
+      "id": "TOOLCHAIN",
+      "title": "Exact Node/npm toolchain",
+      "layer": "toolchain",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 1 — Node 22.24.0 / npm 10.9.9",
+      "detail": "node 22.24.0, npm 10.9.9",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "scripts/toolchain.mjs"
+      ]
+    },
+    {
+      "id": "SEC-TOOLCHAIN",
+      "title": "Exact Node/npm toolchain",
+      "layer": "toolchain",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 1 — pin Node 22.24.0 and npm 10.9.9",
+      "detail": "node 22.24.0, npm 10.9.9",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "scripts/toolchain.mjs"
+      ]
+    },
+    {
+      "id": "SEC-PROFILE:runtime-production",
+      "title": "Runtime production profile (nine runtime packages)",
+      "layer": "security",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "SEC-1, SEC-2, SEC-4, PROV-4 — no undeclared endpoint, credential env, shell launch, vendor import, shim, or reference fake in runtime production",
+      "detail": "scanned 101 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 32 documented exclusion(s); 0 findings",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "packages/verification/src/security.ts",
+        "artifacts/verification/security.json"
+      ]
+    },
+    {
+      "id": "SEC-PROFILE:shell-production",
+      "title": "Shell production profile (apps/ade: Theia/Electron, runtime, E2E surfaces)",
+      "layer": "security",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A5",
+        "A6"
+      ],
+      "requirement": "SEC-1/SEC-2 — classify Theia/loopback, explicit provider networking, renderer access, runtime resources, E2E-only surfaces, and native addon provenance without a blanket allowlist",
+      "detail": "scanned 79 file(s) under apps/ade; 145 classified allowance(s) by explicit rule; 16 documented exclusion(s); 0 findings",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "packages/verification/src/security.ts",
+        "artifacts/verification/security.json"
+      ]
+    },
+    {
+      "id": "SEC-PROFILE:artifact",
+      "title": "Packaged artifact profile",
+      "layer": "security",
+      "mode": "static",
+      "status": "NOT_RUN",
+      "owners": [
+        "A5",
+        "A6"
+      ],
+      "requirement": "A6 objective 6 / SEC-8 — inspect the packaged artifact, hash-bind the actual staged runtime files, and reject the old test runtime or in-process model loop in the normal production package",
+      "detail": null,
+      "reason": "4 packaged executables found; set NOVAADE_PACKAGED_APP to scan one",
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "artifacts/verification/security.json"
+      ]
+    },
+    {
+      "id": "SEC-SECRET-HYGIENE",
+      "title": "No credential-shaped strings in committed fixtures, scripts, workflows, or evidence",
+      "layer": "security",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "SEC-4 — credentials never enter events, Canon, logs, or snapshots",
+      "detail": "scanned 75 file(s)",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "@novaade/conformance findSecretLikeStrings"
+      ]
+    },
+    {
+      "id": "SEC-REAL-PROVIDER-SMOKE",
+      "title": "Optional real-provider smoke with externally supplied credentials",
+      "layer": "security",
+      "mode": "real",
+      "status": "NOT_RUN",
+      "owners": [
+        "A4",
+        "A6"
+      ],
+      "requirement": "A6 objective 5 — real-provider smoke only with explicit credentials; otherwise NOT_RUN",
+      "detail": null,
+      "reason": "LIVE_PROVIDER_SMOKE=NOT_RUN — no external-provider credentials were supplied; deterministic local mock provider only",
+      "durationMs": null,
+      "blocking": false,
+      "evidence": []
+    },
+    {
+      "id": "TRACEABILITY-REPORT",
+      "title": "Frozen traceability rows and implementation owners",
+      "layer": "build",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 2 — record every partial/uncovered frozen row",
+      "detail": "153 frozen row(s); 10 partial/uncovered recorded; 0 verified by real evidence; 0 failed",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "artifacts/verification/traceability.json"
+      ]
+    }
+  ]
+}

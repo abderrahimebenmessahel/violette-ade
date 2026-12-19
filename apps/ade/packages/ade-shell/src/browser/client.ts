@@ -29,6 +29,7 @@ import type {
   ShellState,
 } from "../common/rpc";
 import type { EventEnvelope, StreamFrame } from "../common/contracts";
+import type { TaskNotification } from "../common/tasks";
 import { TaskStore, type TaskSnapshot } from "../common/view-model";
 import { ConnectionTokenRefreshAdapter, type TokenRefreshResult } from "./token-refresh-adapter";
 
@@ -40,6 +41,14 @@ export interface ClientReconnectSummary {
   duplicatesIgnored: number;
 }
 
+/** Observer surface used by the multi-task UI (browser-only, additive). */
+export interface RuntimeEventObserver {
+  taskEvent?(taskId: string | null, event: EventEnvelope): void;
+  taskStream?(taskId: string, frame: StreamFrame): void;
+  taskNotification?(notification: TaskNotification): void;
+  stateChanged?(): void;
+}
+
 @injectable()
 export class AdeRuntimeClient implements AdeFrontendClient {
   protected readonly changeEmitter = new Emitter<void>();
@@ -48,6 +57,9 @@ export class AdeRuntimeClient implements AdeFrontendClient {
   protected readonly service: RpcProxy<AdeBackendService>;
   protected readonly socketSource: WebSocketConnectionSource;
   protected readonly tokenRefresh: ConnectionTokenRefreshAdapter;
+  protected readonly runtimeObservers = new Set<RuntimeEventObserver>();
+  protected multiTaskActive = false;
+  protected multiTaskProbePending = true;
   protected storeInternal: TaskStore | null = null;
   protected stateInternal: ShellState | null = null;
   protected initialized = false;
@@ -91,11 +103,17 @@ export class AdeRuntimeClient implements AdeFrontendClient {
       this.socketClosed = false;
       this.onlineInternal = true;
       this.stopTransportRecovery();
-      if (!this.initialized) {
-        void this.initialize().catch(error => {
-          this.lastErrorInternal = `Initialization failed: ${errorMessage(error)}`;
-          this.fireChange();
-        });
+      if (this.multiTaskActive) {
+        this.notifyObserversStateChanged();
+      } else if (!this.initialized) {
+        // Wait for the multi-task probe before running the legacy single-task
+        // initializer; onStart calls initialize() after the probe completes.
+        if (!this.multiTaskProbePending) {
+          void this.initialize().catch(error => {
+            this.lastErrorInternal = `Initialization failed: ${errorMessage(error)}`;
+            this.fireChange();
+          });
+        }
       } else if (reconnected) {
         void this.resyncAll();
       }
@@ -117,6 +135,108 @@ export class AdeRuntimeClient implements AdeFrontendClient {
    */
   get backend(): RpcProxy<AdeBackendService> {
     return this.service;
+  }
+
+  /**
+   * Switch the client into multi-task mode. The legacy single-task projection
+   * stops receiving/applying events (the multi-task controller observes them
+   * instead); transport and token-refresh behavior is unchanged.
+   */
+  setMultiTaskMode(active: boolean): void {
+    if (this.multiTaskActive === active) return;
+    this.multiTaskActive = active;
+    if (active) {
+      this.storeInternal = null;
+      this.stateInternal = null;
+      this.pendingEvents.length = 0;
+      this.pendingStreams.length = 0;
+      this.lastErrorInternal = null;
+    }
+  }
+
+  get isMultiTaskMode(): boolean {
+    return this.multiTaskActive;
+  }
+
+  /** Called once the multi-task probe decides which UI mode this window uses. */
+  markMultiTaskProbeComplete(): void {
+    this.multiTaskProbePending = false;
+  }
+
+  addTaskEventObserver(observer: RuntimeEventObserver): { dispose(): void } {
+    this.runtimeObservers.add(observer);
+    return {
+      dispose: () => {
+        this.runtimeObservers.delete(observer);
+      },
+    };
+  }
+
+  protected notifyObserversStateChanged(): void {
+    for (const observer of [...this.runtimeObservers]) {
+      try {
+        observer.stateChanged?.();
+      } catch {
+        // Observer failures never affect the transport.
+      }
+    }
+  }
+
+  protected notifyObserversTaskEvent(taskId: string | null, event: EventEnvelope): void {
+    for (const observer of [...this.runtimeObservers]) {
+      try {
+        observer.taskEvent?.(taskId, event);
+      } catch {
+        // Observer failures never affect event delivery.
+      }
+    }
+  }
+
+  protected notifyObserversTaskStream(taskId: string, frame: StreamFrame): void {
+    for (const observer of [...this.runtimeObservers]) {
+      try {
+        observer.taskStream?.(taskId, frame);
+      } catch {
+        // Observer failures never affect event delivery.
+      }
+    }
+  }
+
+  protected notifyObserversTaskNotification(notification: TaskNotification): void {
+    for (const observer of [...this.runtimeObservers]) {
+      try {
+        observer.taskNotification?.(notification);
+      } catch {
+        // Observer failures never affect notification delivery.
+      }
+    }
+  }
+
+  /** Backend push: sanitized task notification (same RPC channel as events). */
+  readonly deliverTaskNotification = (notification: TaskNotification): void => {
+    this.notifyObserversTaskNotification(notification);
+  };
+
+  /** Report window focus to the backend supervisor notification suppression. */
+  reportWindowFocus(focused: boolean): void {
+    try {
+      const target = this.service as unknown as { notifyWindowFocus?(value: boolean): void };
+      if (typeof target.notifyWindowFocus === "function") target.notifyWindowFocus(focused);
+    } catch {
+      // Focus reporting is best effort; notifications are never lost.
+    }
+  }
+
+  /**
+   * Optional backend push entry point carrying an explicit subscription task
+   * id (needed only when a runtime-scoped event has `event.taskId === null`).
+   * Existing backends keep calling `deliverEvent`.
+   */
+  deliverTaskEvent(taskId: string | null, event: EventEnvelope): void {
+    this.notifyObserversTaskEvent(taskId, event);
+    if (this.multiTaskActive) return;
+    this.applyLegacyEvent(event);
+    this.fireChange();
   }
 
   get project(): ProjectInfo | null {
@@ -162,6 +282,12 @@ export class AdeRuntimeClient implements AdeFrontendClient {
   }
 
   protected async doInitialize(): Promise<void> {
+    if (this.multiTaskActive) {
+      this.initialized = true;
+      this.onlineInternal = !this.socketClosed;
+      this.fireChange();
+      return;
+    }
     try {
       const state = await this.service.getState(this.routeTaskId ?? undefined);
       this.applyShellState(state);
@@ -220,17 +346,25 @@ export class AdeRuntimeClient implements AdeFrontendClient {
 
   /** Backend push: durable event. */
   readonly deliverEvent = (event: EventEnvelope): void => {
+    this.notifyObserversTaskEvent(event.taskId, event);
+    if (this.multiTaskActive) return;
+    this.applyLegacyEvent(event);
+    this.fireChange();
+  };
+
+  protected applyLegacyEvent(event: EventEnvelope): void {
     if (this.storeInternal === null) {
       if (this.pendingEvents.length < 2000) this.pendingEvents.push(event);
       else this.lastErrorInternal = "Event backlog overflowed before the project store was ready.";
       return;
     }
     this.applyEvent(event);
-    this.fireChange();
-  };
+  }
 
   /** Backend push: ephemeral stream frame. */
   readonly deliverStream = (frame: StreamFrame): void => {
+    this.notifyObserversTaskStream(frame.taskId, frame);
+    if (this.multiTaskActive) return;
     if (this.storeInternal === null) {
       if (this.pendingStreams.length < 500) this.pendingStreams.push(frame);
       else this.lastErrorInternal = "Stream backlog overflowed before the project store was ready.";
@@ -246,10 +380,13 @@ export class AdeRuntimeClient implements AdeFrontendClient {
   };
 
   readonly stateChanged = (): void => {
+    this.notifyObserversStateChanged();
+    if (this.multiTaskActive) return;
     void this.refreshShellState();
   };
 
   async refreshShellState(): Promise<void> {
+    if (this.multiTaskActive) return;
     try {
       const previous = this.stateInternal?.project ?? null;
       const state = await this.service.getState(this.routeTaskId ?? undefined);
@@ -308,6 +445,11 @@ export class AdeRuntimeClient implements AdeFrontendClient {
   async openProject(root: string): Promise<void> {
     try {
       const state = await this.service.openProject(root);
+      if (this.multiTaskActive) {
+        this.lastErrorInternal = null;
+        this.notifyObserversStateChanged();
+        return;
+      }
       this.storeInternal = null;
       this.applyShellState(state);
       if (state.project !== null) {

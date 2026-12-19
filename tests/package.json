@@ -10,18 +10,26 @@
     "npm": "10.9.9"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../scripts/build-host-for-tests.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@novaade/automation-api": "file:../packages/automation-api",
     "@novaade/conformance": "file:../packages/conformance",
     "@novaade/contracts": "file:../packages/contracts",
-    "@novaade/verification": "file:../packages/verification"
+    "@novaade/mcp-adapter": "file:../packages/mcp-adapter",
+    "@novaade/verification": "file:../packages/verification",
+    "@novaade/canon": "file:../packages/canon"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/node": "22.20.8",
     "playwright-core": "1.66.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@novaade/client-sdk": "file:../packages/client-sdk",
+    "@novaade/execution": "file:../packages/execution",
+    "@novaade/review": "file:../packages/review",
+    "@novaade/runtime-host": "file:../packages/runtime-host",
+    "@novaade/skeleton-composition": "file:../packages/skeleton-composition"
   }
 }

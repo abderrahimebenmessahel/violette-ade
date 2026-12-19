@@ -2,6 +2,8 @@ import type { VerificationCase } from "@novaade/verification";
 import { canonFencingCases } from "./canon-fencing.js";
 import { crashCases } from "./crash.js";
 import { flowCases } from "./flows.js";
+import { multitaskDeliveryCases } from "./multitask-delivery.js";
+import { multitaskFoundationCases } from "./multitask.js";
 import { pipeCases } from "./pipe.js";
 import { recoveryCases } from "./recovery.js";
 
@@ -12,4 +14,6 @@ export const cases: VerificationCase[] = [
   ...recoveryCases,
   ...pipeCases,
   ...canonFencingCases,
+  ...multitaskFoundationCases,
+  ...multitaskDeliveryCases,
 ];

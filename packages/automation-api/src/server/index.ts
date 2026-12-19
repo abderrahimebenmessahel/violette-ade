@@ -12,7 +12,16 @@ export type {
   AutomationHandlerContext,
   AutomationReadBackend,
   AutomationServerOptions,
+  AutomationTaskBackend,
 } from "./backend.ts";
+export {
+  optionalTaskId,
+  resolveTaskSnapshot,
+  sanitizeTaskLimits,
+  sanitizeTaskSummary,
+  sanitizeTaskTitle,
+  snapshotTaskId,
+} from "./tasks.ts";
 export {
   createReadOnlyHandlers,
   optionalInteger,

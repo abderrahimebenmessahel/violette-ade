@@ -1,0 +1,242 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-18T19:45:20.900Z",
+  "generator": "@novaade/verification 0.1.0",
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workspace": {
+    "root": "D:\\Nova ADE",
+    "packages": [
+      {
+        "name": "@novaade/automation-api",
+        "version": "0.1.0",
+        "path": "packages/automation-api"
+      },
+      {
+        "name": "@novaade/blob-store",
+        "version": "2.0.0",
+        "path": "packages/blob-store"
+      },
+      {
+        "name": "@novaade/canon",
+        "version": "2.0.0",
+        "path": "packages/canon"
+      },
+      {
+        "name": "@novaade/client-sdk",
+        "version": "0.1.0",
+        "path": "packages/client-sdk"
+      },
+      {
+        "name": "@novaade/compile",
+        "version": "2.0.0",
+        "path": "packages/compile"
+      },
+      {
+        "name": "@novaade/conformance",
+        "version": "2.0.0",
+        "path": "packages/conformance"
+      },
+      {
+        "name": "@novaade/conformance-adversarial",
+        "version": "2.0.0",
+        "path": "packages/conformance-adversarial"
+      },
+      {
+        "name": "@novaade/contracts",
+        "version": "2.0.0",
+        "path": "packages/contracts"
+      },
+      {
+        "name": "@novaade/execution",
+        "version": "0.1.0",
+        "path": "packages/execution"
+      },
+      {
+        "name": "@novaade/mcp-adapter",
+        "version": "0.1.0",
+        "path": "packages/mcp-adapter"
+      },
+      {
+        "name": "@novaade/review",
+        "version": "0.1.0",
+        "path": "packages/review"
+      },
+      {
+        "name": "@novaade/runtime-core",
+        "version": "0.1.0",
+        "path": "packages/runtime-core"
+      },
+      {
+        "name": "@novaade/runtime-host",
+        "version": "0.1.0",
+        "path": "packages/runtime-host"
+      },
+      {
+        "name": "@novaade/skeleton-composition",
+        "version": "0.1.0",
+        "path": "packages/skeleton-composition"
+      },
+      {
+        "name": "@novaade/verification",
+        "version": "0.1.0",
+        "path": "packages/verification"
+      },
+      {
+        "name": "@novaade/verification-tests",
+        "version": "0.1.0",
+        "path": "tests"
+      }
+    ]
+  },
+  "run": {
+    "id": "bd166d2c-da0a-42f7-9aa2-ab4521966df9",
+    "mode": "real",
+    "selectedLayers": [
+      "e2e"
+    ],
+    "gitHead": "28b3d932f9fa20aaddd96708143ec6444ecbed9b",
+    "dirty": true
+  },
+  "composition": {
+    "mode": "real",
+    "name": "novaade-skeleton-composition",
+    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
+    "referenceFakes": false,
+    "targetName": "novaade-real-composition"
+  },
+  "summary": {
+    "pass": 6,
+    "fail": 0,
+    "notRun": 0,
+    "notApplicable": 0,
+    "blockingNotRun": 0
+  },
+  "entries": [
+    {
+      "id": "TOOLCHAIN",
+      "title": "Exact Node/npm toolchain",
+      "layer": "toolchain",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 1 — Node 22.24.0 / npm 10.9.9",
+      "detail": "node 22.24.0, npm 10.9.9",
+      "reason": null,
+      "durationMs": null,
+      "blocking": true,
+      "evidence": [
+        "scripts/toolchain.mjs"
+      ]
+    },
+    {
+      "id": "REAL:E2E-MT-01",
+      "title": "Packaged multi-task: two tasks, switching/background, same-path edits, approval binding",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "detail": null,
+      "reason": null,
+      "durationMs": 20056,
+      "blocking": true,
+      "evidence": [
+        "E2E-MT-01"
+      ]
+    },
+    {
+      "id": "REAL:E2E-MT-02",
+      "title": "Packaged multi-task backend restart: both tasks restore, replay without duplicates, interrupted run fails",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "detail": null,
+      "reason": null,
+      "durationMs": 10246,
+      "blocking": true,
+      "evidence": [
+        "E2E-MT-02"
+      ]
+    },
+    {
+      "id": "REAL:E2E-MT-03",
+      "title": "Packaged multi-task merge: fast-forward one task, diverged task requires manual merge",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "detail": null,
+      "reason": null,
+      "durationMs": 19648,
+      "blocking": true,
+      "evidence": [
+        "E2E-MT-03"
+      ]
+    },
+    {
+      "id": "REAL:E2E-MT-04",
+      "title": "Normal package uses the multi-task shell; no test runtime or in-process loop anywhere",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "A5",
+        "M1",
+        "M2",
+        "M3",
+        "COORDINATOR"
+      ],
+      "requirement": "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation",
+      "detail": null,
+      "reason": null,
+      "durationMs": 6345,
+      "blocking": true,
+      "evidence": [
+        "E2E-MT-04"
+      ]
+    },
+    {
+      "id": "TRACEABILITY-REPORT",
+      "title": "Frozen traceability rows and implementation owners",
+      "layer": "build",
+      "mode": "static",
+      "status": "PASS",
+      "owners": [
+        "A6"
+      ],
+      "requirement": "A6 objective 2 — record every partial/uncovered frozen row",
+      "detail": "153 frozen row(s); 10 partial/uncovered recorded; 0 verified by real evidence; 0 failed",
+      "reason": null,
+      "durationMs": null,
+      "blocking": false,
+      "evidence": [
+        "artifacts/verification/traceability.json"
+      ]
+    }
+  ]
+}

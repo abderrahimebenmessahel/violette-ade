@@ -1,5 +1,5 @@
 /**
- * NOVAADE Automation API protocol 1.0.
+ * NOVAADE Automation API protocol 1.1 (additive over 1.0).
  *
  * This module is the single canonical definition of the automation wire
  * contract, the stable error shape, and the sanitized response schemas. The
@@ -11,7 +11,12 @@
  * are observations of the real product backend and its real A3 sidecar.
  */
 
-export const AUTOMATION_API_VERSION = "1.0" as const;
+export const AUTOMATION_API_VERSION_1_0 = "1.0" as const;
+export const AUTOMATION_API_VERSION_1_1 = "1.1" as const;
+/** Latest/current automation protocol version. */
+export const AUTOMATION_API_VERSION = AUTOMATION_API_VERSION_1_1;
+export const AUTOMATION_SUPPORTED_API_VERSIONS = ["1.0", "1.1"] as const;
+export type AutomationApiVersion = (typeof AUTOMATION_SUPPORTED_API_VERSIONS)[number];
 export const AUTOMATION_PROTOCOL_NAME = "novaade-automation" as const;
 export const AUTOMATION_TRANSPORT_KIND = "named-pipe" as const;
 
@@ -44,6 +49,7 @@ export type AutomationProfile = (typeof AUTOMATION_PROFILES)[number];
  * additionally addressable.
  */
 export const READ_ONLY_METHODS = [
+  "listTasks",
   "getStatus",
   "getProviderStatus",
   "getTask",
@@ -88,7 +94,28 @@ export type AutomationErrorCode =
   | "APPROVAL_MISMATCH"
   | "TOOL_ALREADY_FINISHED"
   | "RUN_ALREADY_ACTIVE"
-  | "RUN_TERMINAL";
+  | "RUN_TERMINAL"
+  | "TASK_NOT_FOUND"
+  | "TASK_ARCHIVED"
+  | "TASK_NOT_LIVE"
+  | "TASK_CONCURRENCY_LIMIT"
+  | "TASK_LIMIT_REACHED"
+  | "TASK_STATE_CONFLICT"
+  | "TASK_WORKTREE_INVALID"
+  | "TASK_UNRESOLVED_OUTCOMES"
+  | "TASK_MERGE_MANUAL_REQUIRED";
+
+/** Internal Automation task error codes; never runtime wire codes. */
+export type AutomationTaskErrorCode =
+  | "TASK_NOT_FOUND"
+  | "TASK_ARCHIVED"
+  | "TASK_NOT_LIVE"
+  | "TASK_CONCURRENCY_LIMIT"
+  | "TASK_LIMIT_REACHED"
+  | "TASK_STATE_CONFLICT"
+  | "TASK_WORKTREE_INVALID"
+  | "TASK_UNRESOLVED_OUTCOMES"
+  | "TASK_MERGE_MANUAL_REQUIRED";
 
 /** Stable error shape. Messages are always sanitized before crossing the pipe. */
 export interface AutomationError {
@@ -100,21 +127,21 @@ export interface AutomationError {
 // ---------------------------------------------------------------- transport
 
 export interface AutomationRequest {
-  v: typeof AUTOMATION_API_VERSION;
+  v: AutomationApiVersion;
   id: string;
   method: string;
   params?: Record<string, unknown>;
 }
 
 export interface AutomationSuccessResponse {
-  v: typeof AUTOMATION_API_VERSION;
+  v: AutomationApiVersion;
   id: string;
   ok: true;
   result: unknown;
 }
 
 export interface AutomationErrorResponse {
-  v: typeof AUTOMATION_API_VERSION;
+  v: AutomationApiVersion;
   id: string | null;
   ok: false;
   error: AutomationError;
@@ -123,14 +150,24 @@ export interface AutomationErrorResponse {
 export type AutomationResponse = AutomationSuccessResponse | AutomationErrorResponse;
 
 export interface AutomationEventNotification {
-  v: typeof AUTOMATION_API_VERSION;
+  v: AutomationApiVersion;
   type: "event";
   subscriptionId: string;
   event: AutomationEvent;
 }
 
+/** Notification envelope for a task-scoped 1.1 subscription. */
+export interface AutomationTaskEventNotification {
+  v: typeof AUTOMATION_API_VERSION_1_1;
+  type: "event";
+  subscriptionId: string;
+  /** Subscription target; event.taskId is null only for runtime-scoped events. */
+  taskId: TaskId;
+  event: AutomationEvent;
+}
+
 export interface AutomationSubscriptionErrorNotification {
-  v: typeof AUTOMATION_API_VERSION;
+  v: AutomationApiVersion;
   type: "subscription.error";
   subscriptionId: string;
   error: AutomationError;
@@ -139,10 +176,13 @@ export interface AutomationSubscriptionErrorNotification {
 export type AutomationServerMessage =
   | AutomationResponse
   | AutomationEventNotification
+  | AutomationTaskEventNotification
   | AutomationSubscriptionErrorNotification;
 
 export interface AutomationHello {
-  apiVersion: typeof AUTOMATION_API_VERSION;
+  apiVersion: AutomationApiVersion;
+  /** Versions the server accepts (additive negotiation). */
+  supportedVersions?: AutomationApiVersion[];
   transport: typeof AUTOMATION_TRANSPORT_KIND;
   /** Stable build-surface marker used by artifact inspection. */
   adapter: string;
@@ -157,7 +197,7 @@ export interface AutomationHello {
 }
 
 export interface AutomationEndpointRecord {
-  apiVersion: typeof AUTOMATION_API_VERSION;
+  apiVersion: AutomationApiVersion;
   transport: typeof AUTOMATION_TRANSPORT_KIND;
   endpoint: string;
   stateDir: string;
@@ -166,6 +206,98 @@ export interface AutomationEndpointRecord {
   adapter: string;
   pid: number;
   startedAt: string;
+}
+
+// ------------------------------------------------------- task model (1.1)
+
+export type TaskId = string;
+export type CanonBranchId = string;
+export type GitBranchName = string;
+export type TaskState = "active" | "archived";
+export type RuntimeSlotState = "cold" | "starting" | "live" | "stopping" | "failed";
+export type TaskCondition =
+  | "worktree_missing"
+  | "worktree_moved"
+  | "worktree_dirty"
+  | "branch_missing"
+  | "branch_mismatch"
+  | "storage_invalid"
+  | "canon_locked"
+  | "runtime_failed"
+  | "active_run"
+  | "unresolved_outcomes"
+  | "manual_merge_required";
+
+export interface TaskScopeParams {
+  taskId?: TaskId;
+}
+
+export interface AutomationTaskSummary {
+  taskId: TaskId;
+  /** Sanitized/truncated task title only. */
+  title: string;
+  state: TaskState;
+  baseCommit: string;
+  branchName: GitBranchName;
+  worktreePath: string;
+  canonBranchId: CanonBranchId;
+  storageDir: string;
+  createdAt: string;
+  lastActiveAt: string;
+  archivedAt: string | null;
+  runtime: {
+    slot: RuntimeSlotState;
+    state: string;
+    sidecarPid: number | null;
+    headSeq: number | null;
+  };
+  counts: {
+    lastSeq: number;
+    activeRunId: string | null;
+    pendingApprovalCount: number;
+    unresolvedOutcomeCount: number;
+  };
+  conditions: TaskCondition[];
+  metrics: {
+    totalBytes: number;
+    worktreeBytes: number;
+    canonBytes: number;
+    blobBytes: number;
+    partial: boolean;
+    measuredAt: string;
+    canonWarning: boolean;
+    diskWarning: boolean;
+  };
+}
+
+export interface AutomationTaskLimits {
+  maxLiveSidecars: number;
+  maxActiveTasks: number;
+  maxTotalTasks: number;
+}
+
+export interface ListTasksResult {
+  apiVersion: typeof AUTOMATION_API_VERSION_1_1;
+  tasks: AutomationTaskSummary[];
+  limits: AutomationTaskLimits;
+}
+
+export interface CreateTaskParams {
+  title: string;
+}
+
+export interface CreateTaskResult {
+  apiVersion: typeof AUTOMATION_API_VERSION_1_1;
+  task: AutomationTaskSummary;
+}
+
+export interface ArchiveTaskParams {
+  taskId: TaskId;
+}
+
+export interface ArchiveTaskResult {
+  apiVersion: typeof AUTOMATION_API_VERSION_1_1;
+  task: AutomationTaskSummary;
 }
 
 // ---------------------------------------------------------- sanitized views
@@ -575,9 +707,22 @@ export interface AutomationControlOutcome {
 
 // ------------------------------------------------------------ method params
 
+export interface GetStatusParams {
+  taskId?: TaskId;
+}
+
+export interface GetTaskParams {
+  taskId?: TaskId;
+}
+
+export interface GetRuntimeProcessesParams {
+  taskId?: TaskId;
+}
+
 export interface GetRunParams {
   runId: string;
   eventLimit?: number;
+  taskId?: TaskId;
 }
 
 export interface ListEventsParams {
@@ -585,12 +730,14 @@ export interface ListEventsParams {
   limit?: number;
   runId?: string;
   types?: string[];
+  taskId?: TaskId;
 }
 
 export interface SubscribeParams {
   afterSeq?: number;
   runId?: string;
   types?: string[];
+  taskId?: TaskId;
 }
 
 export interface UnsubscribeParams {
@@ -600,19 +747,23 @@ export interface UnsubscribeParams {
 export interface GetReviewParams {
   toolCallId: string;
   includeContent?: boolean;
+  taskId?: TaskId;
 }
 
 export interface GetRecentErrorsParams {
   limit?: number;
+  taskId?: TaskId;
 }
 
 export interface StartTaskParams {
   objective?: string;
   message: string;
+  taskId?: TaskId;
 }
 
 export interface CancelRunParams {
   reason?: string | null;
+  taskId?: TaskId;
 }
 
 export interface DecideToolParams {
@@ -620,11 +771,13 @@ export interface DecideToolParams {
   proposalHash: string;
   decision: "approve" | "deny";
   reason?: string | null;
+  taskId?: TaskId;
 }
 
 export interface ExecuteToolParams {
   toolCallId: string;
   proposalHash: string;
+  taskId?: TaskId;
 }
 
 export interface ReconcileToolParams {
@@ -632,11 +785,17 @@ export interface ReconcileToolParams {
   resolution: "applied" | "not_applied";
   decisionId: string;
   note?: string | null;
+  taskId?: TaskId;
+}
+
+export interface RestartSidecarParams {
+  taskId?: TaskId;
 }
 
 export interface ArmNamedFaultParams {
   name: string;
   trigger?: "after-response" | "next-command";
+  taskId?: TaskId;
 }
 
 export interface WaitForEventOptions {
@@ -645,6 +804,7 @@ export interface WaitForEventOptions {
   signal?: AbortSignal;
   runId?: string;
   types?: string[];
+  taskId?: TaskId;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

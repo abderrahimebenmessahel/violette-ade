@@ -2374,9 +2374,58 @@ export class RuntimeCore {
       );
     }
 
+    // 4b. App-close interruption (ADR-0004 §4.3): a run that is still
+    //     non-terminal after tool/receipt/evidence/cancellation recovery is
+    //     terminalized with the existing run.failed event. If a durable
+    //     provider.started has no terminal provider event, provider.failed is
+    //     appended first, matching failed-turn ordering. Task-scoped
+    //     unresolved outcomes are retained and the run is never resumed.
+    if (this.options.recovery?.interruptNonTerminalRunsOnInit ?? true) {
+      const current = this.projection.activeRun();
+      if (current !== null && (current.state === "running" || current.state === "blocked")) {
+        const error = novaError(
+          "INTERNAL_ERROR",
+          "The run was interrupted because the application closed; it was not resumed.",
+          { retryable: false, details: { reason: "app_closed" } },
+        );
+        const openTurn = this.openDurableProviderTurn(current.runId);
+        if (openTurn !== null) {
+          await this.emit(
+            "provider.failed",
+            { requestHash: openTurn.requestHash, error },
+            { runId: current.runId },
+          );
+        }
+        await this.emit("run.failed", { error }, { runId: current.runId });
+      }
+    }
+
     // 5. Re-entrant repair: a blocked run with zero unresolved outcomes must
     //    not stay blocked (REC-12).
     await this.afterSync();
+  }
+
+  /**
+   * The durable provider turn left open for a run, if any: the last provider
+   * lifecycle row is provider.started (no message_completed/aborted/failed).
+   */
+  private openDurableProviderTurn(runId: string): { requestHash: string } | null {
+    for (let index = this.projection.events.length - 1; index >= 0; index -= 1) {
+      const event = this.projection.events[index];
+      if (event === undefined || event.runId !== runId) continue;
+      if (
+        event.type !== "provider.started" &&
+        event.type !== "provider.message_completed" &&
+        event.type !== "provider.aborted" &&
+        event.type !== "provider.failed"
+      ) {
+        continue;
+      }
+      if (event.type !== "provider.started") return null;
+      const requestHash = event.payload.requestHash;
+      return { requestHash };
+    }
+    return null;
   }
 
   private async buildEvidence(

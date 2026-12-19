@@ -1,0 +1,47 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "rootDir": "../apps/ade/packages/ade-shell/src",
+    "outDir": "./host-build",
+    "baseUrl": "../apps/ade/packages/ade-shell",
+    "paths": {
+      "@novaade/automation-api": ["../../../../packages/automation-api/dist/index.d.ts"],
+      "@novaade/automation-api/protocol": ["../../../../packages/automation-api/dist/protocol.d.ts"],
+      "@novaade/automation-api/server": ["../../../../packages/automation-api/dist/server/index.d.ts"],
+      "@novaade/client-sdk": ["../../../../packages/client-sdk/dist/index.d.ts"],
+      "@novaade/execution": ["../../../../packages/execution/dist/src/index.d.ts"],
+      "@novaade/review": ["../../../../packages/review/dist/src/index.d.ts"]
+    },
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": true,
+    "composite": false,
+    "isolatedModules": false,
+    "verbatimModuleSyntax": false,
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": false,
+    "noFallthroughCasesInSwitch": false,
+    "useUnknownInCatchVariables": true,
+    "types": ["node"]
+  },
+  "include": [
+    "../apps/ade/packages/ade-shell/src/common/contracts.ts",
+    "../apps/ade/packages/ade-shell/src/common/rpc.ts",
+    "../apps/ade/packages/ade-shell/src/common/view-model.ts",
+    "../apps/ade/packages/ade-shell/src/common/tasks.ts",
+    "../apps/ade/packages/ade-shell/src/common/task-view-model.ts",
+    "../apps/ade/packages/ade-shell/src/node/tasks",
+    "../apps/ade/packages/ade-shell/src/node/runtime",
+    "../apps/ade/packages/ade-shell/src/node/review-service.ts",
+    "../apps/ade/packages/ade-shell/src/node/automation/task-*.ts"
+  ]
+}

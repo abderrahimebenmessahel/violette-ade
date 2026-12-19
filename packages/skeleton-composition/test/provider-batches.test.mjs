@@ -159,6 +159,10 @@ async function openRuntime(ws, port, options = {}) {
     ...(options.reconcilePolicy === undefined
       ? {}
       : { reconcilePolicy: options.reconcilePolicy }),
+    // In-process crash-recovery fixture (matches createRealSystem): keep the
+    // frozen tool/receipt recovery state machine instead of production
+    // app-close run interruption on reopen.
+    interruptNonTerminalRunsOnInit: false,
     secrets: {
       resolve: async (ref) => {
         if (ref.handle !== HANDLE) throw new Error("unexpected credential handle");

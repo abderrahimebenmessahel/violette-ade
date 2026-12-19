@@ -218,6 +218,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
     (exit: { code: number | null; signal: string | null }) => void
   >();
   protected readonly stderrLines: string[] = [];
+  protected readonly stderrClosed: Promise<void>;
   protected stderrResidual = "";
   protected exitedInternal = false;
   protected killed = false;
@@ -240,6 +241,19 @@ class StdioRuntimeClient implements RuntimeClientSdk {
       throw new Error("runtime sidecar was not spawned with stdio pipes");
     }
     this.client = SidecarClient.attach(this.createIo());
+    // Resolve after the stderr pipe has drained so a startup diagnostic written
+    // immediately before exit is captured even if 'exit' fires first.
+    this.stderrClosed = new Promise<void>(resolve => {
+      let settled = false;
+      const done = (): void => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      this.child.stderr?.once("end", done);
+      this.child.stderr?.once("close", done);
+      this.child.stderr?.once("error", done);
+    });
     // The SDK installs the permanent stdout reader in its constructor. Nothing
     // in this file, and nothing in the host, pauses that stream.
     this.child.stderr?.on("data", (chunk: Buffer) => this.onStderr(chunk));
@@ -357,20 +371,32 @@ class StdioRuntimeClient implements RuntimeClientSdk {
     return () => this.exitListeners.delete(listener);
   }
 
-  waitForExit(timeoutMs: number): Promise<boolean> {
-    if (this.exitedInternal) return Promise.resolve(true);
-    return new Promise<boolean>(resolve => {
-      const timer = setTimeout(() => {
-        this.exitListeners.delete(onExit);
-        resolve(false);
-      }, Math.max(0, timeoutMs));
-      timer.unref?.();
-      const onExit = (): void => {
-        clearTimeout(timer);
-        resolve(true);
-      };
-      this.exitListeners.add(onExit);
-    });
+  async waitForExit(timeoutMs: number): Promise<boolean> {
+    const exited = await (this.exitedInternal
+      ? Promise.resolve(true)
+      : new Promise<boolean>(resolve => {
+          const timer = setTimeout(() => {
+            this.exitListeners.delete(onExit);
+            resolve(false);
+          }, Math.max(0, timeoutMs));
+          timer.unref?.();
+          const onExit = (): void => {
+            clearTimeout(timer);
+            resolve(true);
+          };
+          this.exitListeners.add(onExit);
+        }));
+    if (!exited) return false;
+    // The process is gone; give the stderr pipe a bounded window to deliver
+    // the final diagnostic line before callers inspect `stderrTail()`.
+    await Promise.race([
+      this.stderrClosed,
+      new Promise<void>(resolve => {
+        const timer = setTimeout(resolve, 500);
+        timer.unref?.();
+      }),
+    ]);
+    return true;
   }
 
   stderrTail(): string[] {

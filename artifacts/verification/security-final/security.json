@@ -1,0 +1,1451 @@
+{
+  "generatedAt": "2026-12-18T20:21:44.826Z",
+  "profiles": [
+    {
+      "id": "runtime-production",
+      "title": "Runtime production profile (nine runtime packages)",
+      "status": "PASS",
+      "roots": [
+        "packages/runtime-core",
+        "packages/canon",
+        "packages/compile",
+        "packages/blob-store",
+        "packages/runtime-host",
+        "packages/client-sdk",
+        "packages/execution",
+        "packages/review",
+        "packages/skeleton-composition"
+      ],
+      "filesScanned": 101,
+      "exclusions": [
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-core/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-core/node_modules",
+          "reason": "dependency tree; not project source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-core/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-core/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/canon/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/canon/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/canon/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/compile/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/compile/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/compile/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/blob-store/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/blob-store/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/blob-store/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-host/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-host/node_modules",
+          "reason": "dependency tree; not project source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-host/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/runtime-host/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/client-sdk/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/client-sdk/node_modules",
+          "reason": "dependency tree; not project source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/client-sdk/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/client-sdk/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/execution/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/execution/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/execution/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/review/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/review/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/review/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/skeleton-composition/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/skeleton-composition/dist-e2e",
+          "reason": "generated E2E build output"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/skeleton-composition/node_modules",
+          "reason": "dependency tree; not project source"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/skeleton-composition/src/a6",
+          "reason": "A6 conformance adapter (separate package export; not reachable from the runtime entry)"
+        },
+        {
+          "profile": "runtime-production",
+          "path": "packages/skeleton-composition/test",
+          "reason": "package test directory; not production source"
+        }
+      ],
+      "allowances": [
+        {
+          "profile": "runtime-production",
+          "file": "packages/client-sdk/scripts/build.mjs",
+          "line": 8,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/client-sdk/scripts/build.mjs",
+          "line": 26,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/runtime-core/build.mjs",
+          "line": 9,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/runtime-core/build.mjs",
+          "line": 32,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/runtime-host/scripts/build.mjs",
+          "line": 11,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/runtime-host/scripts/build.mjs",
+          "line": 29,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/build.mjs",
+          "line": 18,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/build.mjs",
+          "line": 30,
+          "rule": "build-tooling-process-launch",
+          "detail": "package build script invokes the local compiler/bundler; not part of the packaged runtime"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 6,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 66,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 68,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 76,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 77,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 109,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 113,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 115,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 126,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        },
+        {
+          "profile": "runtime-production",
+          "file": "packages/skeleton-composition/src/secret-boundary.ts",
+          "line": 131,
+          "rule": "os-keychain-boundary",
+          "detail": "application-composition KeytarSecretBoundary resolves an explicit SecretRef inside the sidecar; keytar is loaded lazily from the packaged app resources and is never read from env/argv; no network or process launch"
+        }
+      ],
+      "findings": []
+    },
+    {
+      "id": "shell-production",
+      "title": "Shell production profile (apps/ade: Theia/Electron, runtime, E2E surfaces)",
+      "status": "PASS",
+      "roots": [
+        "apps/ade"
+      ],
+      "filesScanned": 79,
+      "exclusions": [
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-local-e2e/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-local-normal/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-release-normal/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-release2",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-release2-e2e-final/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/dist-release2-normal-final/win-unpacked",
+          "reason": "packaging output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/evidence",
+          "reason": "committed packaged-run evidence (images and json)"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/lib",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/node_modules",
+          "reason": "dependency tree; not project source"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/package-lock.json",
+          "reason": "generated dependency lockfile (registry URLs are dependency metadata, not production source)"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/packages/ade-shell/lib",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/packages/ade-shell/lib-test",
+          "reason": "generated test output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/packages/ade-shell/test",
+          "reason": "package test directory; not production source"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/resources/runtime/runtime-host/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/resources/runtime/skeleton-composition/dist",
+          "reason": "generated build output"
+        },
+        {
+          "profile": "shell-production",
+          "path": "apps/ade/src-gen",
+          "reason": "generated source"
+        }
+      ],
+      "allowances": [
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 23,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 24,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 25,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 26,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 37,
+          "rule": "no-prebuilt-policy",
+          "detail": "explicit no-rebuild/no-prebuilt packaging policy; native modules are prepared before packaging"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 38,
+          "rule": "no-prebuilt-policy",
+          "detail": "explicit no-rebuild/no-prebuilt packaging policy; native modules are prepared before packaging"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/electron-builder.yml",
+          "line": 39,
+          "rule": "no-prebuilt-policy",
+          "detail": "explicit no-rebuild/no-prebuilt packaging policy; native modules are prepared before packaging"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.browser.mjs",
+          "line": 7,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.electron.mjs",
+          "line": 5,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.node.mjs",
+          "line": 5,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.node.mjs",
+          "line": 42,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.node.mjs",
+          "line": 55,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.node.mjs",
+          "line": 56,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/gen-esbuild.node.mjs",
+          "line": 57,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/package.json",
+          "line": 57,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/package.json",
+          "line": 81,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/package.json",
+          "line": 83,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/browser/e2e-contribution.ts",
+          "line": 8,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/browser/e2e-control.ts",
+          "line": 6,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/browser/e2e-control.ts",
+          "line": 18,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/common/e2e-build.ts",
+          "line": 10,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/node/automation/e2e-control.ts",
+          "line": 7,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/node/e2e/control.ts",
+          "line": 6,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/node/e2e/control.ts",
+          "line": 57,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/node/e2e/control.ts",
+          "line": 152,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/node/e2e/control.ts",
+          "line": 183,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/e2e/node/e2e/control.ts",
+          "line": 184,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+          "line": 10,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+          "line": 11,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+          "line": 15,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/client.ts",
+          "line": 16,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+          "line": 5,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+          "line": 6,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+          "line": 7,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/contribution.ts",
+          "line": 8,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/frontend-module.ts",
+          "line": 2,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/frontend-module.ts",
+          "line": 3,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/frontend-module.ts",
+          "line": 28,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/task-ui-service.ts",
+          "line": 12,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 9,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 10,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 11,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 12,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 15,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 16,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/theia-adapters.ts",
+          "line": 17,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/browser/widget.tsx",
+          "line": 3,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/electron-main-module.ts",
+          "line": 2,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 20,
+          "rule": "electron-host",
+          "detail": "Electron main-process host import"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 21,
+          "rule": "explicit-process-launch",
+          "detail": "fixed taskkill argv for Windows backend tree shutdown; no shell and no user-controlled command"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 27,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 28,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 29,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 59,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 254,
+          "rule": "explicit-process-launch",
+          "detail": "fixed taskkill argv for Windows backend tree shutdown; no shell and no user-controlled command"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 316,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/electron-main/supervised-application.ts",
+          "line": 338,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/automation/automation-service.ts",
+          "line": 8,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/automation/automation-service.ts",
+          "line": 17,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/backend-module.ts",
+          "line": 2,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/backend-module.ts",
+          "line": 3,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/backend-module.ts",
+          "line": 4,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 9,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 10,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 131,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 135,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 136,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 141,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 143,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 146,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 147,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 164,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 166,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 167,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 187,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 189,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 190,
+          "rule": "os-keychain-credential-service",
+          "detail": "backend credential service stores provider secrets only through the existing keytar OS-keychain dependency; no secret is persisted, logged, or returned to the renderer"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/provider/provider-service.ts",
+          "line": 301,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/client-sdk-adapter.ts",
+          "line": 7,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/client-sdk-adapter.ts",
+          "line": 23,
+          "rule": "explicit-process-launch",
+          "detail": "explicit process launch; the same file pins shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/client-sdk-adapter.ts",
+          "line": 233,
+          "rule": "explicit-process-launch",
+          "detail": "explicit process launch; the same file pins shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/client-sdk-adapter.ts",
+          "line": 344,
+          "rule": "explicit-process-launch",
+          "detail": "explicit process launch; the same file pins shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/resources.ts",
+          "line": 13,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/resources.ts",
+          "line": 71,
+          "rule": "explicit-sidecar-override",
+          "detail": "absolute-only explicit sidecar override; no default endpoint and no bundled fallback"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/runtime/resources.ts",
+          "line": 132,
+          "rule": "explicit-sidecar-override",
+          "detail": "absolute-only explicit sidecar override; no default endpoint and no bundled fallback"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/server.ts",
+          "line": 13,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/server.ts",
+          "line": 14,
+          "rule": "theia-framework",
+          "detail": "Theia backend/renderer framework import (shell host)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/server.ts",
+          "line": 693,
+          "rule": "e2e-control-surface",
+          "detail": "E2E-only switch; the normal production package has no E2E control surface (see artifact profile)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/tasks/git-port.ts",
+          "line": 9,
+          "rule": "explicit-process-launch",
+          "detail": "explicit process launch; the same file pins shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/packages/ade-shell/src/node/tasks/git-port.ts",
+          "line": 118,
+          "rule": "explicit-process-launch",
+          "detail": "explicit process launch; the same file pins shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-e2e.mjs",
+          "line": 11,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-e2e.mjs",
+          "line": 13,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-e2e.mjs",
+          "line": 53,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-prod.mjs",
+          "line": 10,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-prod.mjs",
+          "line": 28,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-target.mjs",
+          "line": 6,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/build-target.mjs",
+          "line": 22,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/check-prerequisites.mjs",
+          "line": 10,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/check-prerequisites.mjs",
+          "line": 77,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/package-metrics.mjs",
+          "line": 27,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/package-metrics.mjs",
+          "line": 28,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/package-metrics.mjs",
+          "line": 29,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/package-metrics.mjs",
+          "line": 30,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 7,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 13,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 24,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 815,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 830,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1130,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1131,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1133,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1134,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1137,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1139,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1179,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/packaged-smoke.mjs",
+          "line": 1343,
+          "rule": "e2e-harness",
+          "detail": "packaged E2E driver; explicit E2E-only switches; the normal production package has no E2E surface"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 5,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 5,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 8,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 9,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 10,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 16,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 18,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 23,
+          "rule": "explicit-process-launch",
+          "detail": "standard node-gyp/npm rebuild invocation with shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 30,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 31,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 32,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 33,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 38,
+          "rule": "explicit-process-launch",
+          "detail": "standard node-gyp/npm rebuild invocation with shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 67,
+          "rule": "explicit-process-launch",
+          "detail": "standard node-gyp/npm rebuild invocation with shell: false"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 72,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 73,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 74,
+          "rule": "native-addon-declaration",
+          "detail": "declared Theia native dependency; rebuilt from source via node-gyp (no shim/prebuilt fallback)"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/prepare-native.mjs",
+          "line": 77,
+          "rule": "native-toolchain-download",
+          "detail": "explicit Electron headers URL used by the standard native rebuild; build time, not runtime egress"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 5,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 6,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 6,
+          "rule": "declaration-comment",
+          "detail": "comment declares the prohibited mechanism absent; comments never execute"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 19,
+          "rule": "gate-guard-marker-table",
+          "detail": "the guard script contains the marker strings it rejects; it is never packaged or executed by the app"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 20,
+          "rule": "gate-guard-marker-table",
+          "detail": "the guard script contains the marker strings it rejects; it is never packaged or executed by the app"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 21,
+          "rule": "gate-guard-marker-table",
+          "detail": "the guard script contains the marker strings it rejects; it is never packaged or executed by the app"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 48,
+          "rule": "gate-guard-marker-table",
+          "detail": "the guard script contains the marker strings it rejects; it is never packaged or executed by the app"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 49,
+          "rule": "gate-guard-marker-table",
+          "detail": "the guard script contains the marker strings it rejects; it is never packaged or executed by the app"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-no-gate-hacks.mjs",
+          "line": 51,
+          "rule": "gate-guard-marker-table",
+          "detail": "the guard script contains the marker strings it rejects; it is never packaged or executed by the app"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-unsigned.mjs",
+          "line": 11,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        },
+        {
+          "profile": "shell-production",
+          "file": "apps/ade/scripts/verify-unsigned.mjs",
+          "line": 68,
+          "rule": "explicit-process-launch",
+          "detail": "build/prerequisite tooling; not part of the packaged application runtime"
+        }
+      ],
+      "findings": []
+    },
+    {
+      "id": "artifact",
+      "title": "Packaged artifact profile",
+      "status": "NOT_RUN",
+      "roots": [],
+      "filesScanned": 0,
+      "exclusions": [],
+      "allowances": [],
+      "findings": [],
+      "artifact": {
+        "id": "artifact",
+        "status": "NOT_RUN",
+        "executable": null,
+        "executableSha256": null,
+        "resourcesRoot": null,
+        "appAsar": null,
+        "appAsarEntries": null,
+        "variant": null,
+        "automationSurface": null,
+        "manifest": null,
+        "runtimeFiles": null,
+        "productionRuntimeResource": false,
+        "testRuntimeInPackage": false,
+        "findings": [],
+        "reason": "4 packaged executables found; set NOVAADE_PACKAGED_APP to scan one"
+      },
+      "reason": "4 packaged executables found; set NOVAADE_PACKAGED_APP to scan one"
+    }
+  ],
+  "findings": []
+}

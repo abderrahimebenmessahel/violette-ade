@@ -102,6 +102,22 @@ export class TheiaTerminalAdapter {
   }
 
   /**
+   * Open the existing Theia terminal with its working directory set to a task
+   * worktree (MULTITASK_DECISIONS §1: the escape hatch is the Theia terminal).
+   * This is a UI-only operation; the terminal is never exposed to agent tools
+   * or automation control.
+   */
+  async openTerminalAt(cwd: string, title = "NOVAADE Task Terminal"): Promise<void> {
+    const terminal = await this.terminals.newTerminal({
+      title,
+      cwd: URI.fromFilePath(cwd),
+      destroyTermOnClose: true,
+    });
+    await terminal.start();
+    await this.terminals.open(terminal);
+  }
+
+  /**
    * E2E-only: run one command in a dedicated user terminal and read its output.
    *
    * The shell is pinned (`cmd.exe` on Windows, `/bin/bash` elsewhere) so the
