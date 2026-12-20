@@ -476,7 +476,19 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = props => {
   };
 
   return (
-    <div data-testid="preview-panel" data-task-id={view.taskId} style={{ padding: "0 10px 10px" }}>
+    <div
+      data-testid="preview-panel"
+      data-task-id={view.taskId}
+      style={{
+        padding: "0 10px 10px",
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        minHeight: 0,
+        boxSizing: "border-box",
+        overflowY: "auto",
+      }}
+    >
       <form
         data-testid="preview-toolbar"
         onSubmit={submit}
@@ -705,7 +717,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = props => {
         data-testid="preview-surface-container"
         style={{
           position: "relative",
-          minHeight: 220,
+          minHeight: 120,
           flex: 1,
           border: `1px solid ${colors.border}`,
           borderRadius: 3,

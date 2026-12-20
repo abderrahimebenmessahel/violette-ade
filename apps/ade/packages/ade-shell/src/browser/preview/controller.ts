@@ -547,6 +547,25 @@ export class PreviewUiController {
   }
 
   async reload(taskId: string): Promise<boolean> {
+    const state = this.selectedState(taskId);
+    if (state !== null) {
+      const current = state.state;
+      const blocked = current.blocked;
+      if (
+        current.status === "blocked" &&
+        blocked !== null &&
+        blocked.reason === "external_https_requires_opt_in" &&
+        blocked.origin !== null &&
+        blocked.attemptedUrl.length > 0 &&
+        current.externalAllowedOrigins.includes(blocked.origin)
+      ) {
+        // Explicit user reload after opting in: re-attempt the sanitized
+        // blocked URL (allow itself never auto-navigates).
+        return this.runStateAction(taskId, bridge =>
+          bridge.navigate(taskId, blocked.attemptedUrl),
+        );
+      }
+    }
     return this.runStateAction(taskId, bridge => bridge.reload(taskId));
   }
 

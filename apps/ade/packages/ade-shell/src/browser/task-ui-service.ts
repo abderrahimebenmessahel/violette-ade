@@ -8,10 +8,12 @@
  * is still the single-task walking skeleton, the existing legacy console is
  * kept unchanged.
  */
-import { inject, injectable } from "inversify";
+import { inject, injectable, optional } from "inversify";
 import { MessageService } from "@theia/core/lib/common/message-service";
 import { AdeRuntimeClient } from "./client";
 import { MultiTaskUiController } from "./task-ui-controller";
+import { PreviewBridgeProvider } from "./preview/theia-bridge";
+import { resolvePreviewBridge, type PreviewService } from "./preview/types";
 import type {
   AdeMultiTaskService,
   TaskNotification,
@@ -33,10 +35,14 @@ export class MultiTaskUiService {
   protected observerDisposable: { dispose(): void } | null = null;
   protected focusDisposer: (() => void) | null = null;
   protected errorInternal: string | null = null;
+  protected previewBridgeCache: PreviewService | null | undefined = undefined;
 
   constructor(
     @inject(AdeRuntimeClient) protected readonly client: AdeRuntimeClient,
     @inject(MessageService) protected readonly messages: MessageService,
+    @optional()
+    @inject(PreviewBridgeProvider)
+    protected readonly previewBridgeProvider?: PreviewBridgeProvider,
   ) {}
 
   get mode(): ShellUiMode {
@@ -45,6 +51,20 @@ export class MultiTaskUiService {
 
   get controller(): MultiTaskUiController | null {
     return this.controllerInternal;
+  }
+
+  /**
+   * PreviewService for this window: existing preload global, else the
+   * renderer-side Theia Electron IPC adapter (Electron apps), else null.
+   */
+  get previewBridge(): PreviewService | null {
+    if (this.previewBridgeCache === undefined) {
+      this.previewBridgeCache =
+        this.previewBridgeProvider !== undefined
+          ? this.previewBridgeProvider.createBridge()
+          : resolvePreviewBridge();
+    }
+    return this.previewBridgeCache;
   }
 
   get error(): string | null {
@@ -212,6 +232,18 @@ export class MultiTaskUiService {
   }
 
   dispose(): void {
+    const bridge = this.previewBridgeCache;
+    if (bridge !== null && bridge !== undefined) {
+      const disposable = bridge as { dispose?: unknown };
+      if (typeof disposable.dispose === "function") {
+        try {
+          (disposable.dispose as () => void).call(bridge);
+        } catch {
+          // Bridge disposal is best-effort.
+        }
+      }
+    }
+    this.previewBridgeCache = undefined;
     this.observerDisposable?.dispose();
     this.observerDisposable = null;
     this.focusDisposer?.();

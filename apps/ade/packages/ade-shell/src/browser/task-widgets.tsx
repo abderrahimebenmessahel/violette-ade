@@ -8,6 +8,10 @@
  */
 import * as React from "react";
 import { PreviewTabs } from "./preview/preview-widgets";
+import {
+  parseContextAttachments,
+  type ContextAttachment,
+} from "../common/preview-attachment";
 import type { EventEnvelope } from "../common/contracts";
 import type {
   CreateTaskProgress,
@@ -1015,6 +1019,151 @@ export const MultiTaskUnresolvedCard: React.FC<UnresolvedCardProps> = ({
 // Task events (task-scoped only)
 // ---------------------------------------------------------------------------
 
+export interface PreviewContextChipProps {
+  attachment: ContextAttachment;
+}
+
+/**
+ * Transcript provenance chip for one validated context attachment. Shows only
+ * allowlisted locator metadata/hashes/sizes; the optional page excerpt itself
+ * is never rendered, only its presence/absence badge.
+ */
+export const PreviewContextChip: React.FC<PreviewContextChipProps> = ({ attachment }) => {
+  const excerptPresent = attachment.excerpt !== undefined;
+  const truncated =
+    attachment.truncated.accessibleName ||
+    attachment.truncated.visibleText ||
+    attachment.truncated.snippet;
+  return (
+    <div
+      data-testid={`preview-context-chip-${attachment.attachmentId}`}
+      data-attachment-id={attachment.attachmentId}
+      data-task-id={attachment.taskId}
+      data-kind={attachment.kind}
+      data-metadata-only={String(!excerptPresent)}
+      style={{
+        border: `1px solid ${colors.border}`,
+        borderRadius: 3,
+        padding: 4,
+        margin: "3px 0",
+        background: colors.panel,
+      }}
+    >
+      <div
+        style={{
+          fontSize: 10,
+          color: colors.foreground,
+          fontFamily: monoFont,
+          wordBreak: "break-all",
+        }}
+      >
+        <span data-testid="preview-context-chip-selector">{attachment.selector}</span>
+        {" · "}
+        <span data-testid="preview-context-chip-url">{attachment.url}</span>
+      </div>
+      <div style={{ fontSize: 9, color: colors.muted }}>
+        <span data-testid="preview-context-chip-strategy">
+          {attachment.selectorStrategy}
+        </span>
+        {" · "}
+        <span data-testid="preview-context-chip-tag-role">
+          {attachment.tag}/role={attachment.role === null ? "none" : attachment.role}
+        </span>
+        {" · "}
+        <span data-testid="preview-context-chip-captured-at">
+          {attachment.capturedAt}
+        </span>
+      </div>
+      <div data-testid="preview-context-chip-sizes" style={{ fontSize: 9, color: colors.muted }}>
+        sizes: accessible name {attachment.sizes.accessibleNameBytes} B · visible text{" "}
+        {attachment.sizes.visibleTextBytes} B · snippet {attachment.sizes.snippetBytes} B
+      </div>
+      <div
+        data-testid="preview-context-chip-hashes"
+        style={{ fontSize: 9, color: colors.muted, fontFamily: monoFont, wordBreak: "break-all" }}
+      >
+        <div>accessibleNameSha256: {attachment.hashes.accessibleNameSha256}</div>
+        <div>visibleTextSha256: {attachment.hashes.visibleTextSha256}</div>
+        <div>snippetSha256: {attachment.hashes.snippetSha256}</div>
+      </div>
+      <div style={{ fontSize: 9, marginTop: 2 }}>
+        {excerptPresent ? (
+          <span
+            data-testid="preview-context-chip-excerpt"
+            data-excerpt="true"
+            style={{ color: colors.success }}
+          >
+            excerpt attached
+          </span>
+        ) : (
+          <span
+            data-testid="preview-context-chip-metadata-only"
+            data-excerpt="false"
+            style={{ color: colors.muted }}
+          >
+            metadata only — excerpt not attached
+          </span>
+        )}
+        {truncated ? (
+          <span
+            data-testid="preview-context-chip-truncated"
+            style={{ color: colors.warning, marginLeft: 6 }}
+          >
+            truncated
+          </span>
+        ) : null}
+        {attachment.redacted ? (
+          <span
+            data-testid="preview-context-chip-redacted"
+            style={{ color: colors.warning, marginLeft: 6 }}
+          >
+            redacted
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+export interface PreviewUserMessageProps {
+  text: string;
+  /** Envelope taskId; null means no block can be trusted provenance. */
+  taskId: string | null;
+}
+
+/**
+ * A user.message transcript row: valid context blocks are extracted into
+ * metadata chips only when `attachment.taskId === taskId`; malformed/tampered
+ * or task-mismatched blocks remain in the plain user text and are never
+ * rendered as provenance. A validated block is rendered once (chip only).
+ */
+export const PreviewUserMessage: React.FC<PreviewUserMessageProps> = ({ text, taskId }) => {
+  const parsed = parseContextAttachments(text, { expectedTaskId: taskId });
+  return (
+    <div data-testid="mt-user-message-content">
+      {parsed.userText.length > 0 ? (
+        <div
+          data-testid="mt-user-message-text"
+          style={{ color: colors.foreground, fontSize: 11, whiteSpace: "pre-wrap" }}
+        >
+          {parsed.userText}
+        </div>
+      ) : null}
+      {parsed.attachments.length > 0 ? (
+        <div
+          data-testid="preview-context-chips"
+          data-count={String(parsed.attachments.length)}
+          style={{ marginTop: 4 }}
+        >
+          {parsed.attachments.map(attachment => (
+            <PreviewContextChip key={attachment.attachmentId} attachment={attachment} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 export const TaskEvents: React.FC<{ events: readonly EventEnvelope[] }> = ({ events }) => (
   <div data-testid="mt-transcript">
     {events.map(event => (
@@ -1028,7 +1177,7 @@ export const TaskEvents: React.FC<{ events: readonly EventEnvelope[] }> = ({ eve
           #{event.seq} {event.type}
         </span>
         {event.type === "user.message" ? (
-          <div style={{ color: colors.foreground, fontSize: 11, whiteSpace: "pre-wrap" }}>{event.payload.text}</div>
+          <PreviewUserMessage text={event.payload.text} taskId={event.taskId} />
         ) : null}
         {event.type === "provider.message_completed" ? (
           <div style={{ color: colors.foreground, fontSize: 11, whiteSpace: "pre-wrap" }}>{event.payload.text}</div>
@@ -1184,18 +1333,30 @@ export interface TaskDetailProps {
 export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
   const { detail, busy } = props;
   const taskId = detail.task.record.taskId;
+  const browserTab = props.preview?.activeTab === "browser";
   return (
-    <div data-testid="task-detail" data-task-id={taskId} style={{ padding: "6px 10px 10px" }}>
-      <TaskHeader
-        header={detail.header}
-        onPause={() => props.onPause(taskId)}
-        onResume={() => props.onResume(taskId)}
-        onArchive={() => props.onArchive(taskId)}
-        onUnarchive={() => props.onUnarchive(taskId)}
-        onMerge={() => props.onMergeOpen(taskId)}
-        onOpenTerminal={() => props.onOpenTerminal(taskId)}
-        onCopyPath={() => props.onCopyPath(detail.header.worktreePath)}
-      />
+    <div
+      data-testid="task-detail"
+      data-task-id={taskId}
+      style={{
+        padding: "6px 10px 10px",
+        ...(browserTab
+          ? { display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }
+          : {}),
+      }}
+    >
+      {!browserTab ? (
+        <TaskHeader
+          header={detail.header}
+          onPause={() => props.onPause(taskId)}
+          onResume={() => props.onResume(taskId)}
+          onArchive={() => props.onArchive(taskId)}
+          onUnarchive={() => props.onUnarchive(taskId)}
+          onMerge={() => props.onMergeOpen(taskId)}
+          onOpenTerminal={() => props.onOpenTerminal(taskId)}
+          onCopyPath={() => props.onCopyPath(detail.header.worktreePath)}
+        />
+      ) : null}
       {detail.actionError ? (
         <div
           data-testid="mt-task-error"
@@ -1237,7 +1398,12 @@ export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
         />
       ) : null}
       {props.preview && props.preview.activeTab === "browser" ? (
-        <div data-testid="preview-tab-panel">{props.preview.panel}</div>
+        <div
+          data-testid="preview-tab-panel"
+          style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}
+        >
+          {props.preview.panel}
+        </div>
       ) : (
         <>
           <MergePanel
@@ -1504,7 +1670,13 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
         </div>
       ) : null}
       {view.selected !== null ? (
-        <div style={{ flex: 1, overflowY: "auto" }}>
+        <div
+          style={
+            props.preview?.activeTab === "browser"
+              ? { flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }
+              : { flex: 1, overflowY: "auto" }
+          }
+        >
           <TaskDetail
             detail={view.selected}
             busy={props.busy}

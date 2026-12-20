@@ -349,7 +349,15 @@ export function buildPreviewPanelView(
     canGo: canBase,
     canBack: canBase && historyIndex > 0,
     canForward: canBase && historyIndex >= 0 && historyIndex < history.length - 1,
-    canReload: canBase && (url !== null || status === "stopped"),
+    canReload:
+      canBase &&
+      (url !== null ||
+        status === "stopped" ||
+        (status === "blocked" &&
+          blocked !== null &&
+          blocked.reason === "external_https_requires_opt_in" &&
+          blocked.origin !== null &&
+          (state?.externalAllowedOrigins ?? []).includes(blocked.origin))),
     canStop: canBase && (status === "loading" || status === "ready"),
     pickerActive,
     canTogglePicker,

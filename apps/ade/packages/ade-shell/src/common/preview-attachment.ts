@@ -1222,6 +1222,15 @@ export interface ParsedContextAttachments {
   invalidBlocks: readonly { index: number; reason: string }[];
 }
 
+export interface ParseContextAttachmentsOptions {
+  /**
+   * When present (including null), every block must carry this exact taskId.
+   * Mismatched blocks stay in `userText` and are reported in `invalidBlocks`
+   * with reason `task_mismatch`; they are never interpreted as provenance.
+   */
+  expectedTaskId?: TaskId | null;
+}
+
 function validateParsedBlockLine(line: string): { ok: true; attachment: ContextAttachment } | { ok: false; reason: string } {
   let parsed: unknown;
   try {
@@ -1256,9 +1265,16 @@ function validateParsedBlockLine(line: string): { ok: true; attachment: ContextA
 /**
  * Recognize only exact header/trailer blocks with valid attachment objects.
  * Invalid or malformed blocks stay in `userText` and are reported without raw
- * content in `invalidBlocks`.
+ * content in `invalidBlocks`. When `options.expectedTaskId` is supplied
+ * (transcript/review display), blocks whose `attachment.taskId` differs from
+ * the envelope's taskId are treated the same way (plain text, never chips).
  */
-export function parseContextAttachments(text: string): ParsedContextAttachments {
+export function parseContextAttachments(
+  text: string,
+  options?: ParseContextAttachmentsOptions,
+): ParsedContextAttachments {
+  const checkTask = options !== undefined && "expectedTaskId" in options;
+  const expectedTaskId = options?.expectedTaskId ?? null;
   if (typeof text !== "string") {
     return { userText: "", attachments: [], invalidBlocks: [] };
   }
@@ -1294,6 +1310,17 @@ export function parseContextAttachments(text: string): ParsedContextAttachments 
     const result = validateParsedBlockLine(jsonLine);
     if (!result.ok) {
       invalidBlocks.push({ index, reason: result.reason });
+      output.push(line, jsonLine, trailerLine);
+      i += 3;
+      continue;
+    }
+    if (
+      checkTask &&
+      (expectedTaskId === null || result.attachment.taskId !== expectedTaskId)
+    ) {
+      // A valid block for another task (or an unowned event) is untrusted
+      // plain text for this transcript row; it is not provenance.
+      invalidBlocks.push({ index, reason: "task_mismatch" });
       output.push(line, jsonLine, trailerLine);
       i += 3;
       continue;

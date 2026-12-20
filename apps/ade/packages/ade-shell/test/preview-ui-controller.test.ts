@@ -758,3 +758,49 @@ test("bridge failures for surface show and picker are reported without throwing"
   assert.match(ui.error ?? "", /not ready/i);
   controller.dispose();
 });
+
+test("explicit reload after external opt-in re-attempts the blocked URL without auto-navigation", async () => {
+  const { bridge, controller } = setup();
+  bridge.setState(
+    "task-a",
+    makePreviewState("task-a", {
+      status: "blocked",
+      url: null,
+      blocked: {
+        reason: "external_https_requires_opt_in",
+        origin: "https://example.com",
+        attemptedUrl: "https://example.com/path",
+        at: FIXED_NOW,
+      },
+    }),
+  );
+  controller.setSelectedTask("task-a");
+  await flush();
+  assert.equal(viewOf(controller, "task-a").canReload, false);
+
+  assert.equal(await controller.allowExternalOrigin("task-a", "https://example.com"), true);
+  assert.equal(bridge.callsOf("navigate").length, 0, "allow never navigates or retries");
+  // The real manager keeps the blocked state and records the opt-in; mirror
+  // that state shape here (the test fake clears the blocked notice on allow).
+  bridge.setState(
+    "task-a",
+    makePreviewState("task-a", {
+      status: "blocked",
+      url: null,
+      externalAllowedOrigins: ["https://example.com"],
+      blocked: {
+        reason: "external_https_requires_opt_in",
+        origin: "https://example.com",
+        attemptedUrl: "https://example.com/path",
+        at: FIXED_NOW,
+      },
+    }),
+  );
+  bridge.emitState("task-a");
+  assert.equal(viewOf(controller, "task-a").canReload, true);
+
+  assert.equal(await controller.reload("task-a"), true);
+  assert.deepEqual(bridge.callsOf("navigate")[0]?.args, ["https://example.com/path"]);
+  assert.equal(bridge.callsOf("reload").length, 0);
+  controller.dispose();
+});

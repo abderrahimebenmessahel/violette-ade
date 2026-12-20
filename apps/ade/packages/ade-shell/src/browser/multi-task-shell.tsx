@@ -16,7 +16,6 @@ import {
   PreviewUiController,
   type PreviewComposeResult,
 } from "./preview/controller";
-import { resolvePreviewBridge } from "./preview/types";
 import {
   buildComposerStagingView,
   buildPreviewPanelView,
@@ -56,7 +55,7 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
   // preload bridge's task-scoped events and owns all preview UI state.
   const previewRef = React.useRef<PreviewUiController | null>(null);
   if (previewRef.current === null) {
-    previewRef.current = new PreviewUiController({ bridge: resolvePreviewBridge() });
+    previewRef.current = new PreviewUiController({ bridge: service.previewBridge });
   }
   const preview = previewRef.current;
 
@@ -200,7 +199,12 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
     );
     previewIntegration = {
       activeTab,
-      onSelectTab: tab => setActiveTabFor(taskId, tab),
+      onSelectTab: tab => {
+        // Switching to the Browser tab closes any open create-task dialog so
+        // the preview surface is not pushed below the fold by the dialog.
+        if (tab === "browser") setDialogOpen(false);
+        setActiveTabFor(taskId, tab);
+      },
       panel: previewPanel,
       renderComposerStaging: composerTaskId => {
         if (composerTaskId !== taskId) return null;
