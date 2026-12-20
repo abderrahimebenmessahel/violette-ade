@@ -96,6 +96,7 @@ export interface PreviewContentViewLike {
 }
 
 export interface PreviewWindowLike {
+  readonly id?: number | string;
   readonly contentView: PreviewContentViewLike;
   getContentBounds(): PreviewRect;
   isDestroyed?(): boolean;
@@ -109,4 +110,10 @@ export interface PreviewElectronPort {
   nowIso(): string;
   newId(): string;
   extraSecrets?(): readonly string[];
+  /**
+   * Resolve the validated app window that owns an IPC sender. Must reject
+   * preview WebContentsViews (child views) and non-main frames; returns null
+   * when the sender is not a trusted application window main frame.
+   */
+  resolveWindowForSender?(sender: unknown, senderFrame?: unknown): PreviewWindowLike | null;
 }

@@ -1,7 +1,8 @@
 # Preview Core (B1) — Electron-Main Browser Preview
 
-- **Owner:** B1 (`task/pv-core`)
-- **Baseline:** `integration/preview-base` (`b2dbd65`)
+- **Owner:** B1 (`task/pv-core`; verification fixes on `task/pv-fix-core`)
+- **Baseline:** `integration/preview-base` (`b2dbd65`); fixes branched from
+  `task/pv-verification` (`4218abc`)
 - **Binding design:** [ADR-0005](../adr/ADR-0005-browser-preview-and-element-context.md),
   [PREVIEW_INTERFACE](PREVIEW_INTERFACE.md),
   [PREVIEW_DECISIONS](PREVIEW_DECISIONS.md). Where they conflict,
@@ -9,8 +10,8 @@
 - **Scope:** Electron-main preview core only: `WebContentsView` and session
   lifecycle, navigation policy, per-task non-Canon state, isolated-world
   element picker, redaction/bounding, and the typed Electron IPC surface.
-  `common/preview.ts` holds the shared preview types and the PREVIEW_INTERFACE
-  context helpers.
+  `common/preview.ts` holds the shared preview types and re-exports the
+  canonical context helpers from `common/preview-attachment.ts`.
 - **Non-goals (not added):** screenshots/capture, dev-server spawning, OS
   terminal launch, renderer widgets (B2), verification harness (B3), runtime
   wire/schema changes. No release-readiness claim.
@@ -24,7 +25,7 @@ internal only.
 
 | Path | Responsibility |
 |---|---|
-| `src/common/preview.ts` | Shared types, constants, `PREVIEW_IPC_PATH`, `PreviewIpcService`/`PreviewIpcClient`, pure URL/state shapes, `ElementSelection`/`ContextAttachment` helpers |
+| `src/common/preview.ts` | Shared types, constants, `PREVIEW_IPC_PATH`, `PreviewIpcService`/`PreviewIpcClient`, pure URL/state shapes; re-exports the canonical `ElementSelection`/`ContextAttachment` helpers from `common/preview-attachment.ts` (no duplicate implementation) |
 | `src/electron-main/preview/url-policy.ts` | `DefaultPreviewUrlPolicy`: loopback/external-https/blocked navigation rules, sanitization, external-origin parsing, port normalization |
 | `src/electron-main/preview/partition.ts` | Per-project/per-task in-memory partition name (`novaade-preview-<sha256(projectId NUL taskId)[:32]>`) and assertion |
 | `src/electron-main/preview/redaction.ts` | Control/bidi stripping, whitespace normalization, secret-pattern redaction, UTF-8 code-point truncation, SHA-256 |
@@ -36,7 +37,8 @@ internal only.
 | `src/electron-main/preview/preview-manager.ts` | Core lifecycle, navigation/permission/popup/download policy, history/device state, picker management |
 | `src/electron-main/preview/preview-ipc.ts` | Typed IPC facade + project/state-dir resolution + lazy manager/live-token redaction |
 | `src/electron-main/electron-main-module.ts` | Binds `PreviewIpcServer` and registers the `ElectronConnectionHandler` for `PREVIEW_IPC_PATH` |
-| `test/preview/**` | 30 unit tests (policy, sessions, navigation, permission/popup/download denial, opt-in, lifecycle/task switch, picker bounds) |
+| `test/preview/**` | 35 B1 unit tests (policy, sessions, navigation, permission/popup/download denial, opt-in, lifecycle/task switch, picker bounds, blank-surface emulation deferral, exact device viewports, state events, per-window view ownership) |
+| `test/preview/real-electron-fixes-probe.cjs` | Real Electron 45 B1 regression probe (`blank-surface`, device preset CSS viewports, state events, sender validation) |
 
 ## 2. IPC surface
 
@@ -72,8 +74,8 @@ called `pickStart`.
 
 | Method | Semantics |
 |---|---|
-| `create(taskId, input?)` | Ensures a `WebContentsView` for `taskId` (destroying any other task's live view first), attaches it hidden, restores the task's persisted URL (loopback) or navigates `input` (`{url}` or `{port}`). Returns `PreviewTaskState`. |
-| `setBounds(taskId, rect)` | Validates finite, non-negative position and positive size; clamps to the host window content bounds; applies bounds and device emulation. `PREVIEW_SURFACE_INVALID` on invalid/zero-area bounds. |
+| `create(taskId, input?)` | Ensures a `WebContentsView` for `taskId` in the target window (a task switch in that window destroys only that window's previous view), attaches it hidden, restores the task's persisted URL (loopback) or navigates `input` (`{url}` or `{port}`). Returns `PreviewTaskState`. |
+| `setBounds(taskId, rect)` | Validates finite, non-negative position and positive size; clamps to the target window content bounds; applies bounds and device emulation only if the view already has a loaded document. `PREVIEW_SURFACE_INVALID` on invalid/zero-area bounds. |
 | `show(taskId)` | Ensures the view exists/attached/visible; restores a blank/stopped task's saved URL. |
 | `hide(taskId)` | Hides and detaches the view without destroying it or its state; cancels an active picker. |
 | `destroy(taskId)` | Destroys the task's view, clears its in-memory session partition (`clearStorageData`, `clearCache`, `closeAllConnections`), revokes session opt-ins, and persists the sanitized state. |
@@ -82,7 +84,7 @@ called `pickStart`.
 | `stop(taskId)` | Stops loading, unloads to internal `about:blank` (allowed only while `status === "stopped"`), keeps the last URL, returns `status: "stopped"`. |
 | `back(taskId)` / `forward(taskId)` | Moves within the bounded history (max 50) through the same URL policy. |
 | `openExternal(taskId)` | User-triggered app-chrome action; validates the sanitized current URL with the exact same scheme/opt-in policy before `shell.openExternal`. Never available to page content. |
-| `setDevice(taskId, device)` | Fixed preset `desktop` (1280×800) / `tablet` (768×1024) / `mobile` (390×844); persists device and applies device emulation to the view. |
+| `setDevice(taskId, device)` | Fixed preset `desktop` (1280×800) / `tablet` (768×1024) / `mobile` (390×844); persists device and applies device emulation to loaded views (deferred until `did-finish-load` for blank views). |
 | `pickStart(taskId)` | User-initiated picker start in isolated world `1001`; requires a visible, `ready` view; one picker per task (`PREVIEW_PICKER_ACTIVE`). Result arrives via `onPickResult`. |
 | `pickCancel(taskId)` | Cancels the active picker with reason `"user"` and injects the isolated-world cancel hook. |
 | `onPickResult(event)` | Renderer client-target notification: `{ taskId, result: PreviewPickResult }` (`selected` with bounded `ElementSelection`, or `cancelled` with reason `user`/`navigation`/`task_changed`/`stopped`/`blocked`/`error`). |
@@ -220,16 +222,35 @@ webPreferences: {
 
 ## 4. Per-task lifecycle and state persistence
 
-- One live `WebContentsView` at a time (owned by Electron main). `create(taskB)`
-  destroys task A's view (cancel picker → detach → stop/close webContents →
-  persist A) **before** creating task B's view. Task A's in-memory partition and
-  opt-ins remain for the app session; switching back creates a fresh view and
-  restores A's URL/history/device.
-- `create/show/hide/destroy` and `setBounds` are keyed by `taskId`; `show`/
-  `hide` attach/detach + `setVisible`; `hide` keeps the view/webContents alive.
-- Device presets are fixed: Desktop 1280×800, Tablet 768×1024, Mobile
-  390×844. `enableDeviceEmulation` is used with the preset `viewSize` and a
-  fit scale computed from the panel bounds. No custom viewport or rotation.
+- Live views are keyed by `(windowId, taskId)` and each application window
+  owns at most one live preview view, for the task shown in that window's
+  Browser tab. Opening or showing task B in window 2 never destroys task A's
+  live view in window 1; a task switch in one window destroys only that
+  window's previous view (cancel picker → detach → stop/close webContents →
+  persist that task's state). Task state (URL, history, device, session
+  partition) stays shared per task. `releaseTask`/`destroy` disposes every view
+  for that task across all windows and clears its partition once.
+- `create/show/hide/destroy`, `setBounds`, navigation/picker operations are
+  keyed by `taskId` with an optional target window; `show`/`hide` attach/detach
+  + `setVisible`; `hide` keeps the view/webContents alive. When no explicit
+  window is supplied (direct calls, legacy Theia RPC connection), the focused
+  host window is used for surface operations and an existing live view's window
+  is preferred for task operations.
+- Device presets are fixed: Desktop 1280×800, Tablet 768×1024, Mobile 390×844.
+  `enableDeviceEmulation` is **never** called before the view has a loaded
+  document (Electron 45.4.1 terminates the process if it runs before the first
+  load); the selected preset is applied on `did-finish-load` and re-applied when
+  the document is replaced (`did-navigate`). Destroyed webContents are guarded.
+  Emulation uses desktop-style view metrics (`screenPosition: "desktop"`) with
+  the exact preset `viewSize` for every preset and a fit scale computed from the
+  panel bounds, so the CSS viewport equals the preset exactly (1280×800 /
+  768×1024 / 390×844). Chromium's mobile layout-viewport fallback (980px) is
+  not used; mobile layout-viewport emulation is not performed.
+- Navigation status transitions (`loading`, `ready`, `error`, `blocked`,
+  `stopped`) emit a `state` `PreviewEvent` with the updated `PreviewTaskState`
+  so the trusted UI leaves `loading` and enables the picker when the page is
+  ready. `blocked` still emits `navigation-blocked` (and
+  `external-opt-in-required` when relevant) before the state event.
 - Persisted non-Canon UI state:
   - Path: `<stateDir>/projects/<storageKey(projectId)>/preview-state.json`
     (`<stateDir>` = `NOVAADE_STATE_DIR`, else `<userData>/novaade`).
@@ -262,13 +283,20 @@ webPreferences: {
    `PreviewIpcClient.onPickResult({taskId, result})`; `onEvent` is not exposed
    over IPC (blocked/opt-in information is carried in returned
    `PreviewTaskState`s and `onEvent` remains available on the manager).
-2. **Window binding.** Theia's `ElectronConnectionHandler` does not give the
-   target factory the IPC sender's window id. The manager binds the single live
-   view to the focused `BrowserWindow` (falling back to the first live window)
-   and supports one live view per app process, satisfying the required
-   "task switch destroys old view" behavior. Full per-window simultaneous views
-   (multi-window preview) are not implemented in B1; the host window can be
-   supplied through the port in integration work.
+2. **Window binding.** Live views are owned per `(windowId, taskId)`; each app
+   window has at most one live preview view (for the task in that window's
+   Browser tab). `PreviewManager` methods take an optional target window;
+   `PreviewIpcServer.connect(client, { sender, senderFrame })` (and
+   `connectFromSender`) resolves that window from the validated IPC sender via
+   `ElectronPreviewPort.resolveWindowForSender`, rejecting preview
+   `WebContentsView`s, non-main frames, destroyed senders, and senders not owned
+   by the app window's own renderer. `PreviewIpcServer` also supports a
+   `resolveSenderWindow` seam for tests. The legacy Theia
+   `ElectronConnectionHandler` binding still calls `connect(client)` without a
+   sender (theia's `RpcConnectionHandler` does not expose the channel/sender), so
+   that path falls back to the focused host window until a sender-aware preload
+   bridge is wired; the per-window implementation itself is complete and
+   independently verified.
 3. **Task gate.** `PreviewTaskGate` is supported and injectable on
    `PreviewManager`, but the Electron-main wiring currently uses the default
    gate (task-id slug grammar accepted; `taskExists`/`isActive` true). Electron
@@ -293,15 +321,13 @@ webPreferences: {
 7. **Picker redaction extras.** `outerHTMLSnippet` page sanitization
    also emits `omitted-content` and `password-value` redaction kinds in
    addition to `comment`, `value-attribute`, `textarea-value`, `hidden-field`.
-8. **Context helpers.** `common/preview.ts` includes `createContextAttachment`,
-   `serializeContextAttachment`, `parseContextAttachments`,
-   `composeRunMessage`, and `ElementSelection`/`ContextAttachment` types per
-   PREVIEW_INTERFACE §7 (metadata+hash block, canonical JSON, `<`/`>`/`&`
-   escaping, fixed delimiters, 4 KiB block / 4 attachments / 240 KiB message
-   caps). `PREVIEW_DECISIONS §1`'s optional redacted excerpt transmission is a
-   composer-side concern: the picker returns the bounded/redacted
-   `localOnly` excerpt fields on `ElementSelection`; B1 does not add excerpt
-   fields to `ContextAttachment` or change the block schema.
+8. **Context helpers.** `common/preview.ts` re-exports the canonical
+   `createContextAttachment`, `serializeContextAttachment`,
+   `parseContextAttachments`, `composeRunMessage`, header/trailer/notice
+   constants, and `ElementSelection`/`ContextAttachment` types from
+   `common/preview-attachment.ts` (the single implementation, including
+   PREVIEW_DECISIONS §1's bounded/redacted excerpt and metadata-only mode).
+   This module keeps no second metadata-only implementation.
 9. **Opt-in event wording.** External HTTPS opt-in is exposed through
    `setExternalOptIn(taskId, origin, boolean)`; the manager's `PreviewEvent`
    stream includes `external-opt-in-required` and `navigation-blocked`, while
@@ -320,16 +346,31 @@ npx tsc -p packages/ade-shell/tsconfig.test.json
 node --test packages/ade-shell/lib-test/test/preview/url-policy.test.js \
   packages/ade-shell/lib-test/test/preview/state-store.test.js \
   packages/ade-shell/lib-test/test/preview/selection.test.js \
-  packages/ade-shell/lib-test/test/preview/preview-manager.test.js
+  packages/ade-shell/lib-test/test/preview/preview-manager.test.js \
+  packages/ade-shell/lib-test/test/preview/preview-fixes.test.js
 ```
 
-Result at implementation time: **30/30 preview tests pass**; `tsc -p
+Real Electron 45 regression probe (after `node scripts/build-host-for-tests.mjs`):
+
+```bash
+apps/ade/node_modules/electron/dist/electron.exe \
+  apps/ade/packages/ade-shell/test/preview/real-electron-fixes-probe.cjs \
+  .tmp/probe-fixes.json
+```
+
+Result at fix time: **35/35 B1 preview tests pass**; `tsc -p
 packages/ade-shell/tsconfig.json --noEmit` and `tsconfig.test.json --noEmit`
-pass; representative existing unit suites (task-view-model, view-model,
-contract-parity) 33/33 pass. The manager tests use a deterministic fake Electron
-port (`test/preview/fake-electron.ts`) that models Electron 45 views, sessions,
-permission/popup/download handlers, isolated-world execution, and window
-attachment; they are not an Electron-binary or packaged E2E run.
+pass. Real Electron 45.4.1 probe passed: blank-surface `showSurface` returns
+without crash (`emulationCalls: 0`); responsive-fixture viewports are exactly
+Desktop 1280×800, Tablet 768×1024, Mobile 390×844; navigation emitted state
+events `loading` → `ready` → `blocked` → `stopped`; adapter sender validation
+accepted the app window main frame and refused the preview view, null sender.
+The B3 verification cases PV-FUN-01, PV-FUN-02, PV-FUN-04, PV-FUN-06 pass in
+real mode (PV-FUN-05 still routes to B2's transcript rendering). The manager
+tests use a deterministic fake Electron port (`test/preview/fake-electron.ts`)
+that models Electron 45 views, sessions, permission/popup/download handlers,
+isolated-world execution, window attachment, and multiple windows; the real
+probe covers Electron-binary behavior, not packaged E2E.
 
 Coverage map to required cases:
 
@@ -350,6 +391,17 @@ Coverage map to required cases:
   contains no external origin/URL.
 - Task switch destroys view: old view removed/closed before new view creation;
   state/URL/history/device restored; persisted restore across restart.
+- Blank-surface/emulation: `showSurface` on a blank task records bounds without
+  calling `enableDeviceEmulation`; the preset is applied on `did-finish-load`
+  and on document replacement; destroyed views are guarded.
+- Device presets: desktop-style view metrics yield exact 1280×800 / 768×1024 /
+  390×844 CSS viewports (no 980px mobile layout fallback).
+- State events: navigation transitions emit `state` events for loading, ready,
+  error, blocked, and stopped.
+- Per-window ownership: two windows keep simultaneous live views for different
+  tasks; a task switch destroys only that window's previous view; explicit
+  window scoping and sender validation; `releaseTask` disposes all views for a
+  task across windows and clears its partition once.
 - Picker bounded fields: isolated world 1001, closed-shadow script, no
   injection before user `pickStart`, requires visible/ready, bounded
   UTF-8/char fields, clamped geometry, redaction of secrets + live extra

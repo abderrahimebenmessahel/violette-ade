@@ -45,6 +45,59 @@ export class ElectronPreviewPort implements PreviewElectronPort {
     return null;
   }
 
+  resolveWindowForSender(sender: unknown, senderFrame?: unknown): PreviewWindowLike | null {
+    if (sender === null || typeof sender !== "object") return null;
+    const webContents = sender as Electron.WebContents;
+    try {
+      if (typeof webContents.isDestroyed === "function" && webContents.isDestroyed()) {
+        return null;
+      }
+      if (
+        typeof webContents.getType === "function" &&
+        webContents.getType() !== "window"
+      ) {
+        return null;
+      }
+      // event.senderFrame must be the main frame when supplied.
+      if (senderFrame !== undefined && senderFrame !== null) {
+        const mainFrame = webContents.mainFrame;
+        if (senderFrame !== mainFrame) {
+          const expected = mainFrame as unknown as {
+            processId?: number;
+            routingId?: number;
+          };
+          const actual = senderFrame as {
+            processId?: number;
+            routingId?: number;
+          };
+          const sameFrame =
+            typeof expected?.processId === "number" &&
+            typeof expected?.routingId === "number" &&
+            expected.processId === actual?.processId &&
+            expected.routingId === actual?.routingId;
+          if (!sameFrame) return null;
+        }
+      }
+      const window = BrowserWindow.fromWebContents(webContents);
+      if (window === null || window.isDestroyed()) return null;
+      // Only the app window's own trusted main renderer may call the preview
+      // service. Preview WebContentsViews (attached child views) are refused
+      // even if they somehow reached IPC (they have no preload).
+      const ownContents = window.webContents;
+      if (
+        ownContents !== webContents &&
+        (ownContents === null ||
+          ownContents === undefined ||
+          ownContents.id !== webContents.id)
+      ) {
+        return null;
+      }
+      return window as unknown as PreviewWindowLike;
+    } catch {
+      return null;
+    }
+  }
+
   async openExternal(url: string): Promise<void> {
     await shell.openExternal(url);
   }

@@ -20,6 +20,7 @@ import {
   FakeElectronPort,
   FakeSession,
   FakeView,
+  FakeWindow,
   rawSelection,
 } from "./fake-electron";
 
@@ -449,12 +450,18 @@ test("bounds are validated/clamped, device presets emulate viewports, and show/h
     assert.equal(view.visible, true);
     assert.equal(port.hostWindow!.contentView.children.includes(view), true);
 
+    // Device emulation is never enabled before the view has a loaded document.
+    assert.equal(view.webContents.emulationCalls.length, 0);
+
+    // Mark the view as having a loaded document, then change presets.
+    view.webContents.emit("did-finish-load");
+
     let state = await manager.setDevice(TASK_A, "mobile");
     assert.equal(state.device, "mobile");
     const emulation = view.webContents.emulationCalls[view.webContents.emulationCalls.length - 1];
     assert.deepEqual(emulation.viewSize, { width: 390, height: 844 });
     assert.deepEqual(emulation.screenSize, { width: 390, height: 844 });
-    assert.equal(emulation.screenPosition, "mobile");
+    assert.equal(emulation.screenPosition, "desktop");
 
     await rejectsWithCode(manager.setDevice(TASK_A, "watch" as never), "PREVIEW_SURFACE_INVALID");
 

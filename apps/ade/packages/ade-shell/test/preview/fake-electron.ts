@@ -243,6 +243,8 @@ export class FakeElectronPort implements PreviewElectronPort {
   readonly sessionLookups: string[] = [];
   readonly defaultSession = new FakeSession("default");
   readonly hostWindow: FakeWindow | null;
+  readonly windows: FakeWindow[];
+  protected focusedWindowIndex = 0;
   readonly openExternalUrls: string[] = [];
   readonly events: string[] = [];
   readonly createdWebPreferences: PreviewWebPreferencesOptions[] = [];
@@ -251,9 +253,22 @@ export class FakeElectronPort implements PreviewElectronPort {
   protected clock = Date.parse("2026-12-20T00:00:00.000Z");
   protected idCounter = 0;
 
-  constructor(options: { hostWindow?: FakeWindow | null; secrets?: string[] } = {}) {
-    this.hostWindow = options.hostWindow === undefined ? new FakeWindow() : options.hostWindow;
+  constructor(options: { hostWindow?: FakeWindow | null; windows?: FakeWindow[]; secrets?: string[] } = {}) {
+    if (options.windows !== undefined) {
+      this.windows = options.windows;
+      this.hostWindow = options.windows[0] ?? null;
+    } else {
+      this.hostWindow = options.hostWindow === undefined ? new FakeWindow() : options.hostWindow;
+      this.windows = this.hostWindow === null ? [] : [this.hostWindow];
+    }
     this.secrets = options.secrets ?? [];
+  }
+
+  focusWindow(index: number): void {
+    if (index < 0 || index >= this.windows.length) {
+      throw new Error("window index out of range");
+    }
+    this.focusedWindowIndex = index;
   }
 
   createView(options: { webPreferences: PreviewWebPreferencesOptions }): PreviewViewLike {
@@ -279,8 +294,9 @@ export class FakeElectronPort implements PreviewElectronPort {
   }
 
   resolveHostWindow(): PreviewWindowLike | null {
-    if (this.hostWindow === null || this.hostWindow.isDestroyed()) return null;
-    return this.hostWindow;
+    const focused = this.windows[this.focusedWindowIndex];
+    if (focused !== undefined && !focused.isDestroyed()) return focused;
+    return this.windows.find(window => !window.isDestroyed()) ?? null;
   }
 
   async openExternal(url: string): Promise<void> {
