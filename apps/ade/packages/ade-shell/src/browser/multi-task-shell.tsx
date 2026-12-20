@@ -1,7 +1,8 @@
 /**
  * Theia-wired multi-task shell: subscribes to the controller, builds the pure
  * view models, and connects UI actions to the controller, Theia terminal and
- * review adapters.
+ * review adapters. The task-scoped Browser tab and composer attachment
+ * staging are hosted here over the dedicated preview preload bridge.
  */
 import * as React from "react";
 import type { ApprovalCardView } from "../common/task-view-model";
@@ -9,8 +10,22 @@ import {
   buildCreateTaskDialogView,
   buildTaskConsoleView,
 } from "../common/task-view-model";
-import { TaskConsoleComponent } from "./task-widgets";
+import { TaskConsoleComponent, type PreviewConsoleIntegration } from "./task-widgets";
 import type { MultiTaskUiService } from "./task-ui-service";
+import {
+  PreviewUiController,
+  type PreviewComposeResult,
+} from "./preview/controller";
+import { resolvePreviewBridge } from "./preview/types";
+import {
+  buildComposerStagingView,
+  buildPreviewPanelView,
+} from "./preview/view-model";
+import {
+  PreviewComposerStaging,
+  PreviewPanel,
+} from "./preview/preview-widgets";
+import { PreviewSurfaceHost } from "./preview/surface";
 import type {
   TheiaEditorAdapter,
   TheiaTerminalAdapter,
@@ -34,17 +49,44 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
   const [createTitle, setCreateTitle] = React.useState("");
   const [archivedExpanded, setArchivedExpanded] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [tabByTask, setTabByTask] = React.useState<Record<string, "task" | "browser">>({});
   const controller = service.controller;
+
+  // One preview controller per mounted shell/window; it listens to the app
+  // preload bridge's task-scoped events and owns all preview UI state.
+  const previewRef = React.useRef<PreviewUiController | null>(null);
+  if (previewRef.current === null) {
+    previewRef.current = new PreviewUiController({ bridge: resolvePreviewBridge() });
+  }
+  const preview = previewRef.current;
+
+  const selectedTaskId =
+    controller !== null && controller.mode === "multi" ? controller.selectedTaskId : null;
+  const selectedTaskSummary =
+    controller?.state?.tasks.find(task => task.record.taskId === selectedTaskId) ?? null;
+  const selectedArchived = selectedTaskSummary?.record.state === "archived";
 
   React.useEffect(() => {
     const bump = (): void => forceUpdate(value => value + 1);
     const serviceSub = service.onChange(bump);
     const controllerSub = controller?.onChange(bump);
+    const previewSub = preview.onChange(bump);
     return () => {
       serviceSub.dispose();
       controllerSub?.dispose();
+      previewSub.dispose();
     };
-  }, [service, controller]);
+  }, [service, controller, preview]);
+
+  React.useEffect(() => {
+    preview.setSelectedTask(selectedTaskId);
+  }, [preview, selectedTaskId]);
+
+  React.useEffect(() => {
+    if (selectedTaskId !== null) {
+      preview.setTaskArchived(selectedTaskId, selectedArchived);
+    }
+  }, [preview, selectedTaskId, selectedArchived]);
 
   React.useEffect(() => {
     if (controller === null) return undefined;
@@ -83,6 +125,117 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
     progress: controller.createProgress,
     busy: controller.createBusy || busy,
   });
+
+  const activeTab: "task" | "browser" = selectedTaskId
+    ? (tabByTask[selectedTaskId] ?? "task")
+    : "task";
+  const setActiveTabFor = (taskId: string, tab: "task" | "browser"): void => {
+    setTabByTask(previous => ({ ...previous, [taskId]: tab }));
+  };
+
+  let previewIntegration: PreviewConsoleIntegration | undefined;
+  if (selectedTaskId !== null) {
+    const taskId = selectedTaskId;
+    const panelView = buildPreviewPanelView(
+      taskId,
+      preview.getTaskUiState(taskId),
+      {
+        bridgeAvailable: preview.bridgeAvailable,
+        maxAttachments: preview.maxAttachments,
+      },
+    );
+    const previewPanel = (
+      <PreviewPanel
+        key={taskId}
+        view={panelView}
+        surface={
+          <PreviewSurfaceHost
+            controller={preview}
+            taskId={taskId}
+            visible={activeTab === "browser"}
+          />
+        }
+        onGo={input => {
+          void preview.openInput(taskId, input);
+        }}
+        onReload={() => {
+          void preview.reload(taskId);
+        }}
+        onStop={() => {
+          void preview.stop(taskId);
+        }}
+        onBack={() => {
+          void preview.back(taskId);
+        }}
+        onForward={() => {
+          void preview.forward(taskId);
+        }}
+        onDevice={device => {
+          void preview.setDevice(taskId, device);
+        }}
+        onTogglePicker={() => {
+          void preview.togglePicker(taskId);
+        }}
+        onOpenExternal={() => {
+          void preview.openExternal(taskId);
+        }}
+        onAllowOrigin={origin => {
+          void preview.allowExternalOrigin(taskId, origin);
+        }}
+        onCancelOptIn={() => preview.dismissOptIn(taskId)}
+        onRevokeOrigin={origin => {
+          void preview.revokeExternalOrigin(taskId, origin);
+        }}
+        onSetSelectionMetadataOnly={metadataOnly =>
+          preview.setSelectionMetadataOnly(taskId, metadataOnly)
+        }
+        onAddToMessage={() => {
+          preview.addSelectionToMessage(taskId);
+        }}
+        onDismissSelection={() => preview.dismissSelection(taskId)}
+        onDismissError={() => preview.clearError(taskId)}
+        onDismissStagingError={() => preview.clearError(taskId)}
+        onOpenTaskTab={() => setActiveTabFor(taskId, "task")}
+      />
+    );
+    previewIntegration = {
+      activeTab,
+      onSelectTab: tab => setActiveTabFor(taskId, tab),
+      panel: previewPanel,
+      renderComposerStaging: composerTaskId => {
+        if (composerTaskId !== taskId) return null;
+        const stagingView = buildComposerStagingView(
+          composerTaskId,
+          preview.getTaskUiState(composerTaskId),
+          { maxAttachments: preview.maxAttachments },
+        );
+        return (
+          <PreviewComposerStaging
+            view={stagingView}
+            onRemove={attachmentId =>
+              preview.removeChip(composerTaskId, attachmentId)
+            }
+            onSetMetadataOnly={(attachmentId, metadataOnly) =>
+              preview.setChipMetadataOnly(composerTaskId, attachmentId, metadataOnly)
+            }
+            onDismissError={() => preview.clearError(composerTaskId)}
+          />
+        );
+      },
+      composeMessage: (composerTaskId, userText) => {
+        const result: PreviewComposeResult = preview.composeForSend(
+          composerTaskId,
+          userText,
+        );
+        if (!result.ok) return { ok: false, error: result.error };
+        return {
+          ok: true,
+          message: result.composed.message,
+          objective: result.composed.objective,
+        };
+      },
+    };
+  }
 
   const run = async (operation: () => Promise<unknown>): Promise<void> => {
     setBusy(true);
@@ -190,11 +343,12 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
           }
         })();
       }}
-      onStartRun={(taskId, message) => {
-        void run(() => controller.startRun(taskId, message, message));
+      onStartRun={(taskId, message, objective) => {
+        void run(() => controller.startRun(taskId, objective ?? message, message));
       }}
       onDismissActionError={taskId => controller.clearTaskError(taskId)}
       onDismissError={() => controller.clearError()}
+      preview={previewIntegration}
     />
   );
 };
