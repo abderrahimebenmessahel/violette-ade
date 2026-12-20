@@ -64,8 +64,8 @@ export const ADAPTER_HELP = [
 
 export const ADAPTER_VERSION = {
   name: "novaade-mcp",
-  version: "0.1.0",
-  automationApiVersion: "1.0",
+  version: "0.2.0",
+  automationApiVersion: "1.1",
 } as const;
 
 interface RawArgs {

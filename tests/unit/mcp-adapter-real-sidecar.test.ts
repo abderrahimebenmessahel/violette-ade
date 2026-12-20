@@ -50,7 +50,7 @@ test(
         adapterArgs({ profile: "e2e", stateDir }),
       );
       const listed = await adapter.client.listTools();
-      assert.equal(listed.tools.length, 15, "9 read-only + 6 gated control tools");
+      assert.equal(listed.tools.length, 16, "10 read-only + 6 gated control tools");
       assert.equal(listed.tools.some(tool => tool.name === "novaade_start_task"), true);
       assert.equal(listed.tools.some(tool => tool.name === "novaade_restart_sidecar"), true);
       assert.equal(listed.tools.some(tool => tool.name === "novaade_restart_backend"), false);
@@ -106,6 +106,7 @@ test(
       const startedResult = await adapter.client.callTool({
         name: "novaade_start_task",
         arguments: {
+          taskId: "main",
           message: "Update review-target.txt from its current content",
           objective: "mcp adapter real sidecar flow",
         },
@@ -172,6 +173,7 @@ test(
       const decidedResult = await adapter.client.callTool({
         name: "novaade_decide_tool",
         arguments: {
+          taskId: "main",
           toolCallId: safeToolCallId,
           proposalHash: safeProposalHash,
           decision: "approve",
@@ -195,6 +197,7 @@ test(
       const executedResult = await adapter.client.callTool({
         name: "novaade_execute_tool",
         arguments: {
+          taskId: "main",
           toolCallId: safeToolCallId,
           proposalHash: safeProposalHash,
         },

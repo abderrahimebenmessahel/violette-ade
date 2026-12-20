@@ -32,7 +32,7 @@ import { findTool, toolsForProfile, type ToolDefinition } from "./tools.ts";
 import { ToolValidationError, validateToolArguments } from "./validate.ts";
 
 export const MCP_SERVER_NAME = "novaade-mcp";
-export const MCP_SERVER_VERSION = "0.1.0";
+export const MCP_SERVER_VERSION = "0.2.0";
 export const DEFAULT_CONNECT_TIMEOUT_MS = 5_000;
 export const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
 export const LIST_PROBE_TIMEOUT_MS = 1_500;
@@ -132,11 +132,13 @@ export function createNovaAdeMcpServer(options: McpAdapterOptions): Server {
     {
       capabilities: { tools: {} },
       instructions:
-        "NOVAADE Automation API adapter. Read-only diagnostics by default. " +
-        "Control tools are exposed only when both this adapter is launched with " +
-        "--profile e2e and the connected Nova ADE app reports the E2E automation " +
-        "profile. Results are sanitized by the Automation API; failures are typed " +
-        "{ error: { code, message, retryable } } tool results.",
+        "NOVAADE Automation API 1.1 adapter with task-scoped tools. Read-only diagnostics " +
+        "by default, including novaade_list_tasks. Task-scoped read tools accept an " +
+        "optional taskId that defaults to the focused/default task reported by getStatus; " +
+        "control tools require an explicit taskId. Control tools are exposed only when " +
+        "both this adapter is launched with --profile e2e and the connected Nova ADE app " +
+        "reports the E2E automation profile. Results are sanitized by the Automation API; " +
+        "failures are typed { error: { code, message, retryable } } tool results.",
     },
   );
 

@@ -40,7 +40,7 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
     adapter = await connectMcpAdapter(adapterArgs({ stateDir }));
     const serverInfo = adapter.client.getServerVersion();
     assert.equal(serverInfo?.name, "novaade-mcp");
-    assert.equal(serverInfo?.version, "0.1.0");
+    assert.equal(serverInfo?.version, "0.2.0");
     const capabilities = adapter.client.getServerCapabilities();
     assert.ok(capabilities !== undefined && capabilities.tools !== undefined);
 
@@ -62,7 +62,20 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
     assert.ok(events !== undefined);
     assert.equal(events.inputSchema.type, "object");
     const eventProps = events.inputSchema.properties as Record<string, unknown>;
-    assert.ok("afterSeq" in eventProps && "limit" in eventProps && "types" in eventProps);
+    assert.ok(
+      "taskId" in eventProps &&
+        "afterSeq" in eventProps &&
+        "limit" in eventProps &&
+        "types" in eventProps,
+    );
+    const listTasks = listed.tools.find(tool => tool.name === "novaade_list_tasks");
+    assert.ok(listTasks !== undefined);
+    assert.equal(listTasks.annotations?.readOnlyHint, true);
+    assert.deepEqual(listTasks.inputSchema, {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    });
     const review = listed.tools.find(tool => tool.name === "novaade_review");
     assert.ok(review !== undefined);
     assert.deepEqual(review.inputSchema.required, ["toolCallId"]);
@@ -174,7 +187,7 @@ test("control tools require both adapter --profile e2e and an E2E automation ser
     );
     const refusedLocal = await adapter.client.callTool({
       name: "novaade_start_task",
-      arguments: { message: "should be refused" },
+      arguments: { taskId: "main", message: "should be refused" },
     });
     assert.equal(refusedLocal.isError, true);
     const localError = toolError(refusedLocal);
@@ -194,7 +207,11 @@ test("control tools require both adapter --profile e2e and an E2E automation ser
     assert.deepEqual(names.slice(READ_ONLY_TOOL_NAMES.length), [...CONTROL_TOOL_NAMES]);
     const started = await adapter.client.callTool({
       name: "novaade_start_task",
-      arguments: { message: "start the deterministic flow", objective: "mcp control" },
+      arguments: {
+        taskId: "main",
+        message: "start the deterministic flow",
+        objective: "mcp control",
+      },
     });
     assert.notEqual(started.isError, true);
     const outcome = toolStructured<Record<string, unknown>>(started);
@@ -221,7 +238,7 @@ test("control tools require both adapter --profile e2e and an E2E automation ser
     );
     const refusedByServer = await adapter.client.callTool({
       name: "novaade_start_task",
-      arguments: { message: "server should reject" },
+      arguments: { taskId: "main", message: "server should reject" },
     });
     assert.equal(refusedByServer.isError, true);
     assert.deepEqual(toolError(refusedByServer), {
@@ -292,8 +309,19 @@ test("tools/call validates arguments, returns typed errors, and rejects unknown 
       { name: "novaade_wait_event", args: { timeoutMs: -1 }, expectMessage: /timeoutMs/ },
       {
         name: "novaade_start_task",
-        args: { message: "x" },
+        args: { taskId: "main", message: "x" },
         expectMessage: undefined,
+      },
+      { name: "novaade_task", args: { taskId: "" }, expectMessage: /taskId/ },
+      {
+        name: "novaade_events",
+        args: { taskId: "x".repeat(129) },
+        expectMessage: /taskId/,
+      },
+      {
+        name: "novaade_events",
+        args: { taskId: "main", unexpected: true },
+        expectMessage: /Unknown argument/,
       },
     ];
     for (const invalid of invalidCases) {
