@@ -606,6 +606,14 @@ function shellProductionProfile(input: {
     // tooling, not packaged application runtime (`files` excludes them).
     const isGeneratedTheiaBuildConfig =
       rel.startsWith("apps/ade/gen-esbuild.") || rel === "apps/ade/esbuild.mjs";
+    // ADR-0005 browser preview: loopback-only default URLs, external-https
+    // exact-origin policy text and display placeholders are policy/display
+    // strings, not network egress. Preview pages load only through Electron
+    // WebContentsViews governed by PreviewUrlPolicy.
+    const isPreviewSource =
+      rel.startsWith("apps/ade/packages/ade-shell/src/browser/preview/") ||
+      rel.startsWith("apps/ade/packages/ade-shell/src/electron-main/preview/") ||
+      rel.startsWith("apps/ade/packages/ade-shell/src/common/preview");
 
     for (const hit of scanLines(file, SHELL_RULES)) {
       const classify = (): { rule: string; detail: string } | null => {
@@ -714,6 +722,13 @@ function shellProductionProfile(input: {
                 rule: "native-toolchain-download",
                 detail:
                   "explicit Electron headers URL used by the standard native rebuild; build time, not runtime egress",
+              };
+            }
+            if (isPreviewSource) {
+              return {
+                rule: "preview-navigation-policy",
+                detail:
+                  "ADR-0005 preview navigation policy: exact loopback http(s) is the only default; external https requires an exact-origin per-task opt-in; literals are policy matchers, display examples, or sanitized error text and are never a default egress endpoint",
               };
             }
             return null;

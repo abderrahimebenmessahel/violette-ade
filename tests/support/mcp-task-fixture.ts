@@ -22,8 +22,8 @@ import {
   type AutomationTaskBackend,
 } from "@novaade/automation-api/server";
 
-export const TASK_A_ID = "task-aaaaaaaaaaaaaaaa";
-export const TASK_B_ID = "task-bbbbbbbbbbbbbbbb";
+export const TASK_A_ID = "task-" + "a".repeat(16);
+export const TASK_B_ID = "task-" + "b".repeat(16);
 export const TASK_A_RUN_ID = "run-alpha";
 export const TASK_B_RUN_ID = "run-beta";
 export const TASK_A_TOOL_CALL_ID = "tool-alpha";

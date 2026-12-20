@@ -193,6 +193,7 @@ interface ElectronAppLike {
   firstWindow(): Promise<PageLike>;
   windows(): PageLike[];
   waitForEvent(event: "window", options?: { timeout?: number }): Promise<PageLike>;
+  evaluate?<T, A>(fn: (electron: any, arg: A) => T | Promise<T>, arg: A): Promise<T>;
   close(): Promise<void>;
   process(): { pid?: number };
 }
@@ -462,6 +463,23 @@ export class PackagedAppDriver {
 
   windowCount(): number {
     return this.application.windows().length;
+  }
+
+  /**
+   * Evaluate a function in the packaged application's Electron main process
+   * (Playwright ElectronApplication.evaluate). Test-only driver capability:
+   * used to inspect WebContentsViews and their isolated pages without adding
+   * product hooks.
+   */
+  async evaluateMain<T, A = undefined>(
+    fn: (electron: any, arg: A) => T | Promise<T>,
+    arg?: A,
+  ): Promise<T> {
+    const application = this.application as ElectronAppLike;
+    if (typeof application.evaluate !== "function") {
+      throw new Error("packaged application driver does not support main-process evaluation");
+    }
+    return application.evaluate(fn, arg as A);
   }
 
   async call<T>(method: keyof E2EControl, ...args: unknown[]): Promise<T> {

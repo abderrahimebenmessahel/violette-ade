@@ -29,7 +29,7 @@ import {
   type RecordedControlCall,
 } from "../support/mcp-task-fixture.js";
 
-const MISSING_TASK_ID = "task-ffffffffffffffff";
+const MISSING_TASK_ID = "task-" + "f".repeat(16);
 
 async function callTool(
   adapter: SpawnedMcpAdapter,

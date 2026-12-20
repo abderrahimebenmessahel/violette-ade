@@ -26,6 +26,9 @@ export type ImplementationOwner =
   | "M1"
   | "M2"
   | "M3"
+  | "B1"
+  | "B2"
+  | "B3"
   | "COORDINATOR";
 
 export type VerificationLayer =

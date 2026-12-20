@@ -1,0 +1,684 @@
+{
+  "manifestVersion": "1.0.0",
+  "generatedAt": "2026-12-20T09:18:57.520Z",
+  "generator": "@novaade/verification preview evidence (B3)",
+  "toolchain": {
+    "node": "22.24.0",
+    "npm": "10.9.9",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workspace": {
+    "root": "D:\\Nova ADE-worktrees\\pv-verification",
+    "packages": [
+      {
+        "name": "@novaade/automation-api",
+        "version": "0.1.0",
+        "path": "packages/automation-api"
+      },
+      {
+        "name": "@novaade/blob-store",
+        "version": "2.0.0",
+        "path": "packages/blob-store"
+      },
+      {
+        "name": "@novaade/canon",
+        "version": "2.0.0",
+        "path": "packages/canon"
+      },
+      {
+        "name": "@novaade/client-sdk",
+        "version": "0.1.0",
+        "path": "packages/client-sdk"
+      },
+      {
+        "name": "@novaade/compile",
+        "version": "2.0.0",
+        "path": "packages/compile"
+      },
+      {
+        "name": "@novaade/conformance",
+        "version": "2.0.0",
+        "path": "packages/conformance"
+      },
+      {
+        "name": "@novaade/conformance-adversarial",
+        "version": "2.0.0",
+        "path": "packages/conformance-adversarial"
+      },
+      {
+        "name": "@novaade/contracts",
+        "version": "2.0.0",
+        "path": "packages/contracts"
+      },
+      {
+        "name": "@novaade/execution",
+        "version": "0.1.0",
+        "path": "packages/execution"
+      },
+      {
+        "name": "@novaade/mcp-adapter",
+        "version": "0.2.0",
+        "path": "packages/mcp-adapter"
+      },
+      {
+        "name": "@novaade/review",
+        "version": "0.1.0",
+        "path": "packages/review"
+      },
+      {
+        "name": "@novaade/runtime-core",
+        "version": "0.1.0",
+        "path": "packages/runtime-core"
+      },
+      {
+        "name": "@novaade/runtime-host",
+        "version": "0.1.0",
+        "path": "packages/runtime-host"
+      },
+      {
+        "name": "@novaade/skeleton-composition",
+        "version": "0.1.0",
+        "path": "packages/skeleton-composition"
+      },
+      {
+        "name": "@novaade/verification",
+        "version": "0.1.0",
+        "path": "packages/verification"
+      },
+      {
+        "name": "@novaade/verification-tests",
+        "version": "0.1.0",
+        "path": "tests"
+      }
+    ]
+  },
+  "run": {
+    "id": "47574471-75cc-4e07-ac9a-607c87436c20",
+    "mode": "real",
+    "selectedLayers": [
+      "integration",
+      "e2e"
+    ],
+    "gitHead": "da57bcd4eff6997da9800606398464c514626688",
+    "dirty": true
+  },
+  "composition": {
+    "mode": "real",
+    "name": "novaade-skeleton-composition",
+    "source": "D:\\Nova ADE-worktrees\\pv-verification\\packages\\skeleton-composition\\package.json",
+    "referenceFakes": false,
+    "targetName": "novaade-real-composition"
+  },
+  "summary": {
+    "pass": 17,
+    "fail": 10,
+    "notRun": 0,
+    "notApplicable": 0,
+    "blockingNotRun": 0
+  },
+  "entries": [
+    {
+      "id": "REAL:PV-SEC-01",
+      "title": "Preview WebContentsView webPreferences and per-task non-persistent session partition",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5895,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-01",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-02",
+      "title": "Navigation policy matrix, redirects, popups and downloads are blocked before load",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5911,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-02",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-03",
+      "title": "Every permission request and check is denied; no OS prompt or grant",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5048,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-03",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-04",
+      "title": "Preview page has no Node, Electron, preload or app bridge; file fetch fails",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 4900,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-04",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-05",
+      "title": "No cookie/storage sharing between tasks or with the app session; release clears partition",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 774,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-05",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-06",
+      "title": "Picker uses isolated world 1001 and closed shadow overlay despite page tampering",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 498,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-06",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-07",
+      "title": "Delimiter-injection text stays inside one escaped context block",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 8,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-07",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-08",
+      "title": "Secret-like page values are redacted before hashing/display/state; caps and UTF-8 safety hold",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 26,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-08",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-09",
+      "title": "No screenshot/capture API, background upload, auto-attach or automatic run",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 36,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-09",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-SEC-10",
+      "title": "External HTTPS opt-in is exact-origin, per-task, session-only and non-persistent",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 27,
+      "blocking": true,
+      "evidence": [
+        "PV-SEC-10",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-01",
+      "title": "Local URL/port preview, reload, stop, back/forward, bounded history, no dev-server spawn",
+      "layer": "integration",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": "B1: PreviewManager.applyDeviceEmulation invokes webContents.enableDeviceEmulation before any page load; showSurface on a blank task crashes Electron 45.4.1 (code 4294930435). Navigation/port/reload/stop/back-forward/history-bound/no-spawn assertions passed before this check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1: showSurface on a blank task crashes Electron 45.4.1 because applyDeviceEmulation calls webContents.enableDeviceEmulation before any page load: preview Electron probe blank-surface produced no result (code=4294930435 timedOut=false)",
+      "durationMs": 961,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-01",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-02",
+      "title": "Fixed device presets change viewport and are reported/clamped in selections",
+      "layer": "integration",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": "B1: tablet/mobile emulation produces a 980px CSS layout viewport instead of the 768x1024 / 390x844 presets; only the desktop preset reports the exact CSS viewport. Device emulation calls and selection geometry assertions otherwise exercised.",
+      "reason": "AssertionError [ERR_ASSERTION]: tablet viewport width",
+      "durationMs": 936,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-02",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-03",
+      "title": "Picker selector priority, uniqueness, shadow host path and iframe element",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 778,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-03",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-04",
+      "title": "Selection card shows the redacted bounded excerpt locally; no upload on pick; cancel clears",
+      "layer": "integration",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": "B1: PreviewManager emits no state event when navigation reaches ready; the UI controller stays in loading and the picker toggle never enables. Selection-card view-model assertions and local pick/no-upload/cancel assertions passed before the live state-delivery check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1: PreviewManager emits no state event when a navigation reaches ready, so the UI controller stays in loading and the picker never enables",
+      "durationMs": 56,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-04",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-05",
+      "title": "Two selections compose into the existing message; real sidecar/Canon/provider receive it; transcript chips",
+      "layer": "integration",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": "B2: TaskEvents renders the raw user.message block text instead of parsing preview context blocks into metadata chips and validating taskId. The two-selection compose, real sidecar, deterministic HTTP provider quote, user.message textHash/bytes and Canon assertions all passed before this transcript check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B2: TaskEvents transcript does not parse preview context blocks into metadata chips or validate taskId; it renders the raw block text as user text",
+      "durationMs": 1421,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-05",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-06",
+      "title": "Per-task URL/history/device/chip restoration, view destruction, restart and multi-window isolation",
+      "layer": "integration",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": "B1: creating/showing task B in window 2 destroys task A's live WebContentsView; two windows cannot display different tasks simultaneously. Per-task state, view destruction on switch, controller chips, state-file sanitization and restart restore assertions passed before this multi-window check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1: two windows cannot show tasks A and B simultaneously; creating task B in window 2 destroys task A's live view",
+      "durationMs": 78,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-06",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-07",
+      "title": "Open-in-external-browser accepts only validated sanitized http(s) URLs",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 3,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-07",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-08",
+      "title": "Active run disables Send without queueing; preview/picker/staging stay usable; one explicit send after terminal",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 4100,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-08",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-09",
+      "title": "Archive/release stops preview, clears partition and opt-ins; unarchive restores state; no screenshot API",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 42,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-09",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-FUN-10",
+      "title": "Composer caps: block <= 4 KiB, <= 4 attachments, message <= 240 KiB; local refusal before startRun",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 40,
+      "blocking": true,
+      "evidence": [
+        "PV-FUN-10",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-WN-01",
+      "title": "Frozen wire surface unchanged (96 files), contract 2.0.0 / RPC 2.0 / catalogs closed",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B3",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 16,
+      "blocking": true,
+      "evidence": [
+        "PV-WN-01",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:PV-WN-02",
+      "title": "command.task.start stays {objective,message}; user.message stays {text,textHash,bytes}; context only in message text",
+      "layer": "integration",
+      "mode": "real",
+      "status": "PASS",
+      "owners": [
+        "B3",
+        "B1",
+        "B2",
+        "COORDINATOR"
+      ],
+      "requirement": "ADR-0005 §7 — preview security, functional, package-neutral E2E and wire-neutrality verification",
+      "detail": null,
+      "reason": null,
+      "durationMs": 5,
+      "blocking": true,
+      "evidence": [
+        "PV-WN-02",
+        "logs/integration.log"
+      ]
+    },
+    {
+      "id": "REAL:E2E-PV-01",
+      "title": "Packaged preview element context flows through composer, real sidecar and deterministic provider",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "B3",
+        "COORDINATOR"
+      ],
+      "requirement": "E2E-PV-01..E2E-PV-05 — packaged preview E2E (designated E2E build, real sidecars, normal package)",
+      "detail": "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService. Artifact marker scans (E2E-PV-04) passed before this check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService",
+      "durationMs": 12315,
+      "blocking": true,
+      "evidence": [
+        "E2E-PV-01",
+        "logs/packaged-e2e.log"
+      ]
+    },
+    {
+      "id": "REAL:E2E-PV-02",
+      "title": "Packaged per-task preview state, view destruction, reload, restart and two windows",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "B3",
+        "COORDINATOR"
+      ],
+      "requirement": "E2E-PV-01..E2E-PV-05 — packaged preview E2E (designated E2E build, real sidecars, normal package)",
+      "detail": "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService. Artifact marker scans (E2E-PV-04) passed before this check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService",
+      "durationMs": 11896,
+      "blocking": true,
+      "evidence": [
+        "E2E-PV-02",
+        "logs/packaged-e2e.log"
+      ]
+    },
+    {
+      "id": "REAL:E2E-PV-03",
+      "title": "Packaged navigation negatives and task/session-scoped external HTTPS opt-in",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "B3",
+        "COORDINATOR"
+      ],
+      "requirement": "E2E-PV-01..E2E-PV-05 — packaged preview E2E (designated E2E build, real sidecars, normal package)",
+      "detail": "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService. Artifact marker scans (E2E-PV-04) passed before this check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService",
+      "durationMs": 7239,
+      "blocking": true,
+      "evidence": [
+        "E2E-PV-03",
+        "logs/packaged-e2e.log"
+      ]
+    },
+    {
+      "id": "REAL:E2E-PV-04",
+      "title": "Normal package has no E2E preview hooks and its preview panel works without E2E control methods",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "B3",
+        "COORDINATOR"
+      ],
+      "requirement": "E2E-PV-01..E2E-PV-05 — packaged preview E2E (designated E2E build, real sidecars, normal package)",
+      "detail": "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService. Artifact marker scans (E2E-PV-04) passed before this check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService",
+      "durationMs": 7778,
+      "blocking": true,
+      "evidence": [
+        "E2E-PV-04",
+        "logs/packaged-e2e.log"
+      ]
+    },
+    {
+      "id": "REAL:E2E-PV-05",
+      "title": "Packaged active run: B preview activity, disabled Send, one explicit send after terminal",
+      "layer": "e2e",
+      "mode": "real",
+      "status": "FAIL",
+      "owners": [
+        "B1",
+        "B2",
+        "B3",
+        "COORDINATOR"
+      ],
+      "requirement": "E2E-PV-01..E2E-PV-05 — packaged preview E2E (designated E2E build, real sidecars, normal package)",
+      "detail": "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService. Artifact marker scans (E2E-PV-04) passed before this check.",
+      "reason": "AssertionError [ERR_ASSERTION]: B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService",
+      "durationMs": 12558,
+      "blocking": true,
+      "evidence": [
+        "E2E-PV-05",
+        "logs/packaged-e2e.log"
+      ]
+    }
+  ]
+}
