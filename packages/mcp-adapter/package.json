@@ -1,6 +1,6 @@
 {
   "name": "@novaade/mcp-adapter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Thin MCP stdio adapter over the NOVAADE Automation API: typed read-only diagnostics by default and gated E2E control.",
   "license": "UNLICENSED",
