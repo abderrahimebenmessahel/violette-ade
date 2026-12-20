@@ -7,6 +7,7 @@
  * lives in `multi-task-widget.tsx`.
  */
 import * as React from "react";
+import { PreviewTabs } from "./preview/preview-widgets";
 import type { EventEnvelope } from "../common/contracts";
 import type {
   CreateTaskProgress,
@@ -1044,14 +1045,39 @@ export const TaskEvents: React.FC<{ events: readonly EventEnvelope[] }> = ({ eve
 // Detail + console composition
 // ---------------------------------------------------------------------------
 
+export type ComposeAttempt =
+  | { ok: true; message: string; objective: string }
+  | { ok: false; error: string };
+
+/**
+ * Optional preview integration supplied by the wired shell. When absent, the
+ * Task detail renders exactly as before (no tabs, no preview panel, no chips).
+ */
+export interface PreviewConsoleIntegration {
+  activeTab: "task" | "browser";
+  onSelectTab: (tab: "task" | "browser") => void;
+  panel: React.ReactNode;
+  renderComposerStaging?: (taskId: string) => React.ReactNode;
+  composeMessage?: (taskId: string, userText: string) => ComposeAttempt;
+}
+
 export interface RunComposerProps {
   detail: TaskDetailView;
   busy?: boolean;
-  onStartRun: (taskId: string, message: string) => void;
+  onStartRun: (taskId: string, message: string, objective?: string) => void;
+  renderAttachmentChips?: () => React.ReactNode;
+  composeMessage?: (userText: string) => ComposeAttempt;
 }
 
-export const RunComposer: React.FC<RunComposerProps> = ({ detail, busy, onStartRun }) => {
+export const RunComposer: React.FC<RunComposerProps> = ({
+  detail,
+  busy,
+  onStartRun,
+  renderAttachmentChips,
+  composeMessage,
+}) => {
   const [message, setMessage] = React.useState("");
+  const [composeError, setComposeError] = React.useState<string | null>(null);
   const { task, startGate } = detail;
   const disabled = task.record.state === "archived" || detail.header.unavailable;
   return (
@@ -1066,11 +1092,20 @@ export const RunComposer: React.FC<RunComposerProps> = ({ detail, busy, onStartR
           {startGate.reason}
         </div>
       ) : null}
+      {renderAttachmentChips ? renderAttachmentChips() : null}
+      {composeError !== null ? (
+        <div data-testid="mt-compose-error" style={{ fontSize: 10, color: colors.danger, marginBottom: 4 }}>
+          {composeError}
+        </div>
+      ) : null}
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
         <textarea
           data-testid="mt-composer"
           value={message}
-          onChange={event => setMessage(event.target.value)}
+          onChange={event => {
+            setMessage(event.target.value);
+            setComposeError(null);
+          }}
           rows={2}
           disabled={disabled}
           placeholder={
@@ -1100,7 +1135,18 @@ export const RunComposer: React.FC<RunComposerProps> = ({ detail, busy, onStartR
           disabled={busy === true || disabled || !startGate.allowed || message.trim().length === 0}
           title={startGate.reason ?? undefined}
           onClick={() => {
-            if (!startGate.allowed || message.trim().length === 0) return;
+            if (busy === true || disabled || !startGate.allowed || message.trim().length === 0) return;
+            if (composeMessage) {
+              const composed = composeMessage(message);
+              if (!composed.ok) {
+                setComposeError(composed.error);
+                return;
+              }
+              setComposeError(null);
+              onStartRun(task.record.taskId, composed.message, composed.objective);
+              return;
+            }
+            setComposeError(null);
             onStartRun(task.record.taskId, message);
           }}
         />
@@ -1130,8 +1176,9 @@ export interface TaskDetailProps {
     note: string | null,
   ) => void;
   onOpenReview: (taskId: string, toolCallId: string) => void;
-  onStartRun: (taskId: string, message: string) => void;
+  onStartRun: (taskId: string, message: string, objective?: string) => void;
   onDismissActionError: (taskId: string) => void;
+  preview?: PreviewConsoleIntegration;
 }
 
 export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
@@ -1183,66 +1230,92 @@ export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
           The loaded snapshot belongs to another task and is not displayed here.
         </div>
       ) : null}
-      <MergePanel
-        view={detail.merge}
-        onOpenConfirm={() => props.onMergeOpen(taskId)}
-        onOpenTerminal={() => props.onOpenTerminal(taskId)}
-      />
-      {detail.mergeConfirmDialog ? (
-        <MergeConfirmDialog
-          view={detail.mergeConfirmDialog}
-          onConfirm={() => props.onMergeConfirm(taskId)}
-          onCancel={props.onMergeCancel}
+      {props.preview ? (
+        <PreviewTabs
+          activeTab={props.preview.activeTab}
+          onSelectTab={props.preview.onSelectTab}
         />
       ) : null}
-      {detail.mergeOutcome ? (
-        <MergeOutcomePanel
-          view={detail.mergeOutcome}
-          onOpenTerminal={() => props.onOpenTerminal(taskId)}
-          onRefresh={props.onMergeRefresh}
-        />
-      ) : null}
-      {detail.unresolved.length > 0 ? (
-        <div data-testid="mt-unresolved-panel" data-task-id={taskId}>
-          <div style={{ fontSize: 11, fontWeight: "bold", color: colors.danger, marginTop: 6 }}>
-            Task-scoped unresolved outcomes ({detail.unresolved.length})
-          </div>
-          <div style={{ fontSize: 10, color: colors.muted }}>
-            These belong only to task {taskId}. They remain after a cancelled or terminal run and block new mutations until reconciled.
-          </div>
-          {detail.unresolved.map(unresolved => (
-            <MultiTaskUnresolvedCard
-              key={unresolved.toolCallId}
-              unresolved={unresolved}
-              taskId={taskId}
-              onResolve={props.onResolve}
-              onOpenReview={props.onOpenReview}
+      {props.preview && props.preview.activeTab === "browser" ? (
+        <div data-testid="preview-tab-panel">{props.preview.panel}</div>
+      ) : (
+        <>
+          <MergePanel
+            view={detail.merge}
+            onOpenConfirm={() => props.onMergeOpen(taskId)}
+            onOpenTerminal={() => props.onOpenTerminal(taskId)}
+          />
+          {detail.mergeConfirmDialog ? (
+            <MergeConfirmDialog
+              view={detail.mergeConfirmDialog}
+              onConfirm={() => props.onMergeConfirm(taskId)}
+              onCancel={props.onMergeCancel}
             />
-          ))}
-        </div>
-      ) : null}
-      {detail.approvals.length > 0 ? (
-        <div data-testid="mt-approvals" data-task-id={taskId}>
-          {detail.approvals.map(approval => (
-            <MultiTaskApprovalCard
-              key={approval.toolCallId}
-              approval={approval}
-              taskId={taskId}
-              onDecide={(item, decision) => props.onDecide(taskId, item, decision)}
+          ) : null}
+          {detail.mergeOutcome ? (
+            <MergeOutcomePanel
+              view={detail.mergeOutcome}
+              onOpenTerminal={() => props.onOpenTerminal(taskId)}
+              onRefresh={props.onMergeRefresh}
             />
-          ))}
-        </div>
-      ) : null}
-      <div data-testid="mt-transcript-section" style={{ marginTop: 6, maxHeight: 340, overflowY: "auto" }}>
-        {detail.events.length === 0 ? (
-          <div data-testid="mt-empty-events" style={{ fontSize: 11, color: colors.muted, padding: "6px 0" }}>
-            No events for this task yet. Events are durable and branch-local to this task.
+          ) : null}
+          {detail.unresolved.length > 0 ? (
+            <div data-testid="mt-unresolved-panel" data-task-id={taskId}>
+              <div style={{ fontSize: 11, fontWeight: "bold", color: colors.danger, marginTop: 6 }}>
+                Task-scoped unresolved outcomes ({detail.unresolved.length})
+              </div>
+              <div style={{ fontSize: 10, color: colors.muted }}>
+                These belong only to task {taskId}. They remain after a cancelled or terminal run and block new mutations until reconciled.
+              </div>
+              {detail.unresolved.map(unresolved => (
+                <MultiTaskUnresolvedCard
+                  key={unresolved.toolCallId}
+                  unresolved={unresolved}
+                  taskId={taskId}
+                  onResolve={props.onResolve}
+                  onOpenReview={props.onOpenReview}
+                />
+              ))}
+            </div>
+          ) : null}
+          {detail.approvals.length > 0 ? (
+            <div data-testid="mt-approvals" data-task-id={taskId}>
+              {detail.approvals.map(approval => (
+                <MultiTaskApprovalCard
+                  key={approval.toolCallId}
+                  approval={approval}
+                  taskId={taskId}
+                  onDecide={(item, decision) => props.onDecide(taskId, item, decision)}
+                />
+              ))}
+            </div>
+          ) : null}
+          <div data-testid="mt-transcript-section" style={{ marginTop: 6, maxHeight: 340, overflowY: "auto" }}>
+            {detail.events.length === 0 ? (
+              <div data-testid="mt-empty-events" style={{ fontSize: 11, color: colors.muted, padding: "6px 0" }}>
+                No events for this task yet. Events are durable and branch-local to this task.
+              </div>
+            ) : (
+              <TaskEvents events={detail.events} />
+            )}
           </div>
-        ) : (
-          <TaskEvents events={detail.events} />
-        )}
-      </div>
-      <RunComposer detail={detail} busy={busy} onStartRun={props.onStartRun} />
+          <RunComposer
+            detail={detail}
+            busy={busy}
+            onStartRun={props.onStartRun}
+            renderAttachmentChips={
+              props.preview?.renderComposerStaging
+                ? () => props.preview!.renderComposerStaging!(taskId)
+                : undefined
+            }
+            composeMessage={
+              props.preview?.composeMessage
+                ? text => props.preview!.composeMessage!(taskId, text)
+                : undefined
+            }
+          />
+        </>
+      )}
     </div>
   );
 };
@@ -1301,9 +1374,10 @@ export interface TaskConsoleComponentProps {
     note: string | null,
   ) => void;
   onOpenReview: (taskId: string, toolCallId: string) => void;
-  onStartRun: (taskId: string, message: string) => void;
+  onStartRun: (taskId: string, message: string, objective?: string) => void;
   onDismissActionError: (taskId: string) => void;
   onDismissError: () => void;
+  preview?: PreviewConsoleIntegration;
 }
 
 export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props) => {
@@ -1449,6 +1523,7 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
             onOpenReview={props.onOpenReview}
             onStartRun={props.onStartRun}
             onDismissActionError={props.onDismissActionError}
+            preview={props.preview}
           />
         </div>
       ) : null}
