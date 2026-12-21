@@ -237,7 +237,12 @@ export const TaskSidebar: React.FC<TaskSidebarProps> = ({
         padding: compact ? "4px 8px" : "6px 8px",
         borderBottom: `1px solid ${colors.border}`,
         ...(compact
-          ? { maxHeight: 92, overflowY: "auto" as const, flexShrink: 0 }
+          ? {
+              boxSizing: "border-box" as const,
+              maxHeight: 92,
+              overflowY: "auto" as const,
+              flexShrink: 0,
+            }
           : {}),
       }}
     >
@@ -1410,11 +1415,13 @@ export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
           </button>
         </div>
       ) : null}
-      <AnomalyPanel
-        view={detail.anomalyPanel}
-        onCopyPath={() => props.onCopyPath(detail.header.worktreePath)}
-        onOpenTerminal={() => props.onOpenTerminal(taskId)}
-      />
+      {!browserTab ? (
+        <AnomalyPanel
+          view={detail.anomalyPanel}
+          onCopyPath={() => props.onCopyPath(detail.header.worktreePath)}
+          onOpenTerminal={() => props.onOpenTerminal(taskId)}
+        />
+      ) : null}
       {detail.snapshotMismatch ? (
         <div data-testid="snapshot-mismatch" style={{ fontSize: 10, color: colors.warning, marginTop: 4 }}>
           The loaded snapshot belongs to another task and is not displayed here.
@@ -1656,7 +1663,7 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
           </button>
         </div>
       ) : null}
-      {props.notifications !== undefined && props.notifications.length > 0 ? (
+      {!browserTab && props.notifications !== undefined && props.notifications.length > 0 ? (
         <div
           data-testid="mt-notification-strip"
           style={{ margin: "2px 8px", padding: "4px 6px", border: `1px solid ${colors.border}`, borderRadius: 3 }}
