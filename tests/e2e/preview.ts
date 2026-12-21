@@ -875,11 +875,21 @@ export const packagedPreviewCases: VerificationCase[] = [
           await optIn.waitFor({ state: "visible", timeout: 15_000 });
           assert.equal(await optIn.getAttribute("data-origin"), "https://example.com");
           await clickTestId(page, "preview-optin-cancel");
+          await optIn.waitFor({ state: "detached", timeout: 10_000 });
           assert.equal(await optIn.count(), 0);
           await enterPreviewUrl(page, "https://example.com/");
           await optIn.waitFor({ state: "visible", timeout: 15_000 });
           await clickTestId(page, "preview-optin-allow");
+          await optIn.waitFor({ state: "detached", timeout: 10_000 });
           assert.equal(await optIn.count(), 0);
+          await page.waitForFunction(
+            () =>
+              document
+                .querySelector('[data-testid="preview-external-indicator"]')
+                ?.getAttribute("data-count") === "1",
+            undefined,
+            { timeout: 10_000 },
+          );
           assert.equal(
             await page.locator('[data-testid="preview-external-indicator"]').getAttribute("data-count"),
             "1",
@@ -1123,6 +1133,12 @@ export const packagedPreviewCases: VerificationCase[] = [
           await addSelectionAndBackToComposer(page);
           await driver.mtSelectTaskViaUi(idA);
           await openTaskTab(page);
+          await page
+            .locator(`[data-testid="task-detail"][data-task-id="${idA}"]`)
+            .waitFor({ state: "visible", timeout: 10_000 });
+          await page
+            .locator('[data-testid="preview-composer-staging"]')
+            .waitFor({ state: "visible", timeout: 10_000 });
           assert.equal(
             await countStagedChips(page),
             1,
