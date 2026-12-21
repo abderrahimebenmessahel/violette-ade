@@ -272,6 +272,56 @@ function parsePreviewBlocks(text: string): Array<Record<string, any>> {
   return blocks;
 }
 
+interface StoredUserMessage {
+  seq: number;
+  runId: string | null;
+  text: string;
+  textHash: string | null;
+  bytes: number | null;
+}
+
+/**
+ * Read durable user.message rows straight from the stored Canon branch.
+ * The Automation API deliberately withholds raw user-authored text (it
+ * exposes only textHash/bytes), so Canon is the authority for the composed
+ * message bytes.
+ */
+function readStoredUserMessages(canonPath: string): StoredUserMessage[] {
+  const messages: StoredUserMessage[] = [];
+  for (const line of readFileSync(canonPath, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("{")) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    const envelope = (parsed as { envelope?: Record<string, unknown> })?.envelope;
+    if (envelope?.["type"] !== "user.message") continue;
+    const payload = envelope["payload"] as Record<string, unknown> | undefined;
+    if (payload === undefined || typeof payload["text"] !== "string") continue;
+    messages.push({
+      seq: typeof envelope["seq"] === "number" ? envelope["seq"] : -1,
+      runId: typeof envelope["runId"] === "string" ? envelope["runId"] : null,
+      text: payload["text"],
+      textHash: typeof payload["textHash"] === "string" ? payload["textHash"] : null,
+      bytes: typeof payload["bytes"] === "number" ? payload["bytes"] : null,
+    });
+  }
+  return messages.sort((left, right) => left.seq - right.seq);
+}
+
+function canonPathForTask(task: {
+  record: { storageDir: string; canonBranchId: string };
+}): string {
+  return path.join(
+    task.record.storageDir,
+    "canon",
+    `${encodeURIComponent(task.record.canonBranchId)}.branch`,
+  );
+}
+
 function productNameStateFile(stateDir: string): string | null {
   const projects = path.join(stateDir, "projects");
   if (!existsSync(projects)) return null;
@@ -405,13 +455,22 @@ async function pickInPreview(
     .waitFor({ state: "visible", timeout: 15_000 });
 }
 
+/** Count staged attachment chip roots (the prefix also matches chip sub-elements). */
+async function countStagedChips(page: Page): Promise<number> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-testid^="preview-chip-"]')).filter(
+      element => element.parentElement?.closest('[data-testid^="preview-chip-"]') === null,
+    ).length,
+  );
+}
+
 async function addSelectionAndBackToComposer(page: Page): Promise<void> {
   await clickTestId(page, "preview-add-to-message");
   await openTaskTab(page);
   await page
     .locator('[data-testid="preview-composer-staging"]')
     .waitFor({ state: "visible", timeout: 10_000 });
-  const chips = await page.locator('[data-testid^="preview-chip-"]').count();
+  const chips = await countStagedChips(page);
   assert.ok(chips >= 1, "composer shows the staged preview chip");
 }
 
@@ -514,7 +573,21 @@ export const packagedPreviewCases: VerificationCase[] = [
             timeoutMs: 60_000,
             predicate: event => event.type === "user.message",
           });
-          const text = String(userMessage.payload["text"] ?? "");
+          // Automation API events withhold raw user-authored text and expose
+          // only textHash/bytes; the durable Canon row carries the message.
+          assert.equal(
+            Object.prototype.hasOwnProperty.call(userMessage.payload, "text"),
+            false,
+            "Automation API withholds raw user.message text",
+          );
+          const canonPath = canonPathForTask(taskA);
+          const canon = readStoredCanonRows(canonPath);
+          assert.equal(canon.unparsedLines, 0);
+          const storedMessages = readStoredUserMessages(canonPath);
+          assert.equal(storedMessages.length, 1, "one durable user.message row");
+          const storedMessage = storedMessages[0]!;
+          assert.equal(storedMessage.runId, String(userMessage.runId ?? ""));
+          const text = storedMessage.text;
           assert.ok(text.startsWith(instruction));
           const blocks = parsePreviewBlocks(text);
           assert.equal(blocks.length, 1, "one preview context block in user.message");
@@ -547,13 +620,6 @@ export const packagedPreviewCases: VerificationCase[] = [
           const runId = String(userMessage.runId ?? "");
           assert.ok(runId.length > 0);
           await completeDeterministicRun(client, idA, runId);
-          const canonPath = path.join(
-            taskA.record.storageDir,
-            "canon",
-            `${encodeURIComponent(taskA.record.canonBranchId)}.branch`,
-          );
-          const canon = readStoredCanonRows(canonPath);
-          assert.equal(canon.unparsedLines, 0);
           const canonText = readFileSync(canonPath, "utf8");
           assert.ok(canonText.includes("E2E_PV_MARKER_A"));
           assert.equal(canonText.includes("screenshot"), false);
@@ -567,7 +633,28 @@ export const packagedPreviewCases: VerificationCase[] = [
             );
           }
           const eventsB = await listTaskEvents(client, idB);
-          assert.equal(eventsB.length, 0, "task B state is untouched");
+          assert.equal(
+            eventsB.filter(
+              event =>
+                event.type === "user.message" ||
+                event.type === "run.started" ||
+                event.type === "provider.started",
+            ).length,
+            0,
+            "task B has no message or run state",
+          );
+          assert.equal(
+            eventsB.every(
+              event => event.type === "runtime.started" || event.type === "runtime.restarted",
+            ),
+            true,
+            "task B only has its bootstrap runtime row",
+          );
+          assert.equal(
+            JSON.stringify(eventsB).includes("E2E_PV_MARKER_A"),
+            false,
+            "task B carries no content from task A",
+          );
         } finally {
           client.close();
         }
@@ -684,8 +771,19 @@ export const packagedPreviewCases: VerificationCase[] = [
               assert.equal(text.includes("E2E_PV_MARKER_B"), false);
               assert.equal(/cookie|externalAllowedOrigins|selection|excerpt/i.test(text), false);
             }
-            // Two windows remain task-scoped.
+            // Two windows remain task-scoped: the new window has its own
+            // per-window selection, so select the task there through the
+            // same UI control path used by the first window.
             const secondPage = (await driver.spawnSecondInstance()) as unknown as Page;
+            await secondPage.evaluate(async (taskId: string) => {
+              const surface = (globalThis as unknown as Record<string, unknown>)["__novaadeE2E"] as
+                | { mtSelectTaskViaUi?(id: string): Promise<{ selected: boolean }> }
+                | undefined;
+              if (surface === undefined || typeof surface.mtSelectTaskViaUi !== "function") {
+                throw new Error("second window does not expose the E2E control surface");
+              }
+              await surface.mtSelectTaskViaUi(taskId);
+            }, idA);
             await secondPage.locator('[data-testid="mt-tab-browser"]').waitFor({
               state: "visible",
               timeout: 60_000,
@@ -731,9 +829,16 @@ export const packagedPreviewCases: VerificationCase[] = [
             await blocked.waitFor({ state: "visible", timeout: 15_000 });
             assert.equal(await blocked.getAttribute("data-reason"), reason, `${url} reason`);
           }
-          const views = await driver.evaluateMain(async ({ webContents }: any) => {
+          const views = await driver.evaluateMain(async ({ BrowserWindow, webContents }: any) => {
+            // The trusted app renderer window itself loads the Theia frontend
+            // from app.asar over file://; only other WebContents (preview
+            // views) must never hold a blocked scheme.
+            const appWindowIds = new Set<number>(
+              BrowserWindow.getAllWindows().map((win: any) => win.webContents.id),
+            );
             const urls: string[] = [];
             for (const wc of webContents.getAllWebContents()) {
+              if (appWindowIds.has(wc.id)) continue;
               try {
                 const url = wc.getURL();
                 if (/^(file|javascript|data):/.test(url)) urls.push(url);
@@ -976,7 +1081,7 @@ export const packagedPreviewCases: VerificationCase[] = [
           await driver.mtSelectTaskViaUi(idA);
           await openTaskTab(page);
           assert.equal(
-            await page.locator('[data-testid^="preview-chip-"]').count(),
+            await countStagedChips(page),
             1,
             "task A's staged chip is unchanged by task B preview activity",
           );
@@ -1004,15 +1109,22 @@ export const packagedPreviewCases: VerificationCase[] = [
             { timeout: 30_000 },
           );
           await clickTestId(page, "mt-start-run");
+          const firstUserMessageSeq =
+            eventsDuring.find(event => event.type === "user.message")?.seq ?? -1;
           const userMessage2 = await client.waitForEvent({
             taskId: idA,
-            afterSeq: -1,
+            afterSeq: firstUserMessageSeq,
             timeoutMs: 60_000,
-            predicate: event =>
-              event.type === "user.message" &&
-              String(event.payload["text"] ?? "").includes("Use the active-run selection"),
+            predicate: event => event.type === "user.message",
           });
-          const blocks = parsePreviewBlocks(String(userMessage2.payload["text"] ?? ""));
+          const storedAfter = readStoredUserMessages(canonPathForTask(taskA));
+          const storedSecond = storedAfter.find(
+            message => message.runId === String(userMessage2.runId ?? ""),
+          );
+          assert.ok(storedSecond, "the explicit send has a durable user.message row");
+          const secondText = storedSecond!.text;
+          assert.ok(secondText.includes("Use the active-run selection"));
+          const blocks = parsePreviewBlocks(secondText);
           assert.equal(blocks.length, 1);
           assert.equal(blocks[0]!["attachment"]["taskId"], idA);
           const eventsAfter = await listTaskEvents(client, idA);
