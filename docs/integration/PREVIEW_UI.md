@@ -5,6 +5,11 @@
   readiness claim.
 - **Owner:** B2 (preview UI and element-context attachment pipeline).
 - **Baseline:** `integration/preview-base` at `b2dbd65` (branch `task/pv-ui`).
+- **Fix update (2026-12-20, branch `task/pv-fix-ui`):** from `task/pv-verification`
+  tip `4218abc`, this branch adds the renderer-side Theia Electron IPC preview
+  adapter (B1/B2-5) and transcript context chips in `TaskEvents` (B2-1). It does
+  not modify Electron main, preload, security settings, frozen contracts/schemas,
+  or `tests/**`, and it is not a release-readiness claim.
 - **Binding inputs:** [ADR-0005](../adr/ADR-0005-browser-preview-and-element-context.md),
   [PREVIEW_INTERFACE](PREVIEW_INTERFACE.md),
   [PREVIEW_DECISIONS](PREVIEW_DECISIONS.md) (controls where it conflicts).
@@ -21,6 +26,8 @@ All preview UI code lives in `apps/ade/packages/ade-shell/src`:
 |---|---|
 | `common/preview-attachment.ts` | Pure attachment pipeline: `ElementSelection`/`ContextAttachment` shapes, synchronous SHA-256, redaction, URL sanitization, UTF-8-safe truncation, canonical JSON, `createContextAttachment`, `serializeContextAttachment`, `parseContextAttachments`, `composeRunMessage`, `PreviewError`. No React/DOM/Node dependency. |
 | `browser/preview/types.ts` | Preview UI-facing `PreviewService`/`PreviewEvent`/`PreviewTaskState`/`PreviewPickResult` types mirroring PREVIEW_INTERFACE §3–§6, runtime guards (`isElementSelection`, `isPreviewTaskState`), error sanitization, and `resolvePreviewBridge()` for the app-window preload global `window.novaadePreview`. |
+| `browser/preview/ipc-bridge.ts` | Pure renderer-side adapter (`PreviewIpcBridge`) mapping PREVIEW_INTERFACE `PreviewService` onto B1's `PreviewIpcService` (`/services/novaade/preview`): `open`→`create`, `showSurface`→`setBounds`+`show`, `hideSurface`→`hide`, `releaseTask`→`destroy`, external opt-in→`setExternalOptIn`, `pickElement`/`cancelPicker`→`pickStart`/`pickCancel` + pushed `onPickResult`, state events from returned states plus bounded polling while `loading`. |
+| `browser/preview/theia-bridge.ts` | Theia renderer wiring (`PreviewBridgeProvider`, `createTheiaPreviewBridge`) using `ElectronMainConnectionProvider.createProxy(PREVIEW_IPC_PATH, { onPickResult })` over Theia's existing Electron IPC channel; no new preload, no Electron-main change. Falls back to the preload global when present; returns null only when the Electron IPC transport/provider is genuinely unavailable (non-Electron). |
 | `browser/preview/controller.ts` | Per-window, framework-agnostic `PreviewUiController`: selected task, per-task preview state, surface visibility/bounds, address-bar validation, toolbar actions, picker lifecycle, selection card, per-task staged chips, metadata-only toggle, compose-for-send, task switch/archive/removal cleanup, and bridge event routing. |
 | `browser/preview/view-model.ts` | Pure view builders: `buildPreviewPanelView`, `buildSelectionCardView`, `buildComposerStagingView`, blocked/opt-in/status copy. |
 | `browser/preview/preview-widgets.tsx` | Presentational React widgets: `PreviewTabs` (Task / Browser), `PreviewPanel` (toolbar, notices, opt-in prompt, empty state, host region, staged hint), `SelectionPreviewCard`, `PreviewComposerStaging`. Render without Theia/Electron/DOM. |
@@ -50,7 +57,11 @@ runtime packages, contracts, schemas, and `tests/` verification suites are untou
   status/blocked/opt-in notices, empty state, the host region for the
   `WebContentsView`, the selection preview card, and a staged-count hint with an
   "Open Task tab" link. The Task tab renders the existing task detail and
-  composer (now with staged preview chips above the textarea).
+  composer (now with staged preview chips above the textarea). Switching to the
+  Browser tab closes any open create-task dialog, and the Browser tab uses a
+  flex column layout (the task header is hidden and the surface container fills
+  the remaining height) so the native preview surface stays visible and usable
+  in the default packaged window instead of being pushed below the fold.
 - Archived tasks: the Browser tab remains selectable but the panel shows
   "Archived tasks are read-only; the preview is disabled.", the surface is hidden,
   picker/navigation/Add are refused locally.
@@ -111,7 +122,10 @@ There is no "start server", command, or auto-spawn control anywhere in the panel
   auto-retries, plus `Allow for this task (session)` and `Cancel`.
   `allowExternalOrigin` never navigates or retries: after allowing, a notice says
   "External origin allowed for this task (session only). Press Go to load it."
-  and the user issues a fresh Go/Reload action.
+  and the user issues a fresh Go/Reload action. When the task is still in the
+  blocked `external_https_requires_opt_in` state and the user has allowed that
+  exact origin, the explicit Reload action re-attempts the sanitized blocked
+  URL (via `navigate`; allow itself still never navigates).
 - Errors (`preview-error`) are sanitized single-line messages with a dismiss
   control; bridge events (`state`, `navigation-blocked`,
   `external-opt-in-required`, `pick-started`, `pick-ended`) are applied only to
@@ -203,6 +217,29 @@ reports to the controller; the controller dedupes by `(x, y, width, height)`:
   `showSurface(next)`.
 - A stale `showSurface` report for a previous task is ignored; only a hide is
   honored.
+
+### 2.8 Transcript context chips (B2-1)
+
+`TaskEvents` in `browser/task-widgets.tsx` renders each `user.message.text`
+through `PreviewUserMessage`:
+
+- It calls `parseContextAttachments(text, { expectedTaskId: event.taskId })`.
+  Only blocks whose exact allowlisted `attachment.taskId === event.taskId`
+  become metadata chips (`preview-context-chip-<attachmentId>`).
+- Each chip shows selector and selector strategy, sanitized URL, tag/role,
+  capture time, sizes (`accessibleNameBytes`/`visibleTextBytes`/`snippetBytes`),
+  the three SHA-256 hashes, and an excerpt badge (`excerpt attached`, or
+  `metadata only — excerpt not attached` when the `excerpt` property is absent),
+  plus truncation/redaction markers. The optional excerpt bytes are never
+  rendered in the transcript chip.
+- Malformed/tampered blocks and valid blocks whose `attachment.taskId` differs
+  from `event.taskId` (including an event with `taskId: null`) stay in the
+  plain `userText` and are reported in `invalidBlocks` with
+  `reason: "task_mismatch"`; they are never rendered as provenance chips.
+- A validated block is removed from the plain text and rendered once as a chip
+  (no double block). The composer/objective path, serialization bytes, Canon
+  content, and the 4 KiB / 4-attachment / 240 KiB caps and redaction are
+  unchanged.
 
 ## 3. Attachment block format
 
@@ -310,19 +347,25 @@ the local redacted excerpts (as in PREVIEW_INTERFACE §6–§7).
    PREVIEW_DECISIONS §1, `attachmentId` for chip metadata-only toggling,
    `redactTokens` for exact-value scrubbing). The two-argument PREVIEW_INTERFACE
    signature remains valid.
-4. **Preload bridge global.** The UI resolves the dedicated app-window preload
-   bridge from `window.novaadePreview` and requires all PREVIEW_INTERFACE
-   `PreviewService` methods (including `onEvent` returning an unsubscribe
-   function). B1's preload must expose that global with the same method names;
-   if it is absent, the Browser tab renders a disabled "unavailable in this
-   build" state and never throws. `resolvePreviewBridge` also guards invalid
-   bridge objects.
+4. **Bridge resolution (preload global or renderer IPC adapter).**
+   `PreviewBridgeProvider.createBridge()` prefers an existing app-window preload
+   global (`window.novaadePreview`) when one is present. Otherwise, in an
+   Electron renderer with `window.electronTheiaCore` and Theia's
+   `ElectronMainConnectionProvider`, it creates a `PreviewIpcBridge` over
+   `ElectronMainConnectionProvider.createProxy(PREVIEW_IPC_PATH, { onPickResult })`
+   using Theia's existing Electron IPC channel. The Theia IPC path is unchanged
+   and no new preload script, Electron-main code, or security setting is added.
+   The bridge is null (rendering the explicit "unavailable in this build" panel)
+   only when neither the preload global nor the Electron IPC transport/provider
+   exists (for example a non-Electron frontend).
 5. **Types are self-contained on this branch.** `browser/preview/types.ts` and
    `common/preview-attachment.ts` define the interface types locally (mirroring
    PREVIEW_INTERFACE §2–§6) so B2 compiles independently of B1's in-progress
    main-process files. At integration, shared `PreviewService`/`ElementSelection`
    declarations can be deduplicated against B1's service module without changing
-   behavior or the block schema.
+   behavior or the block schema. `PreviewIpcBridge` imports B1's shared
+   `PreviewIpcService`/`PreviewPickResultEvent` shapes from `common/preview.ts`
+   and maps them onto the local `PreviewService` surface.
 6. **Surface reporting uses `showSurface`/`hideSurface`.** The brief's "setBounds"
    maps to `showSurface(taskId, { bounds })`; there is no separate `setBounds`
    method in PREVIEW_INTERFACE. `zoomFactor` is omitted (renderer zoom 1). Bounds
@@ -366,15 +409,15 @@ TypeScript 5.9.3; compiled via `tsconfig.test.json` into `lib-test`):
   stripping, serializer allowlist rejection, malformed-block parsing (bad JSON,
   missing trailer, wrong notice, extra/local-only fields, oversized excerpt),
   multi-block round trip, objective isolation/cap, 4-attachment and 240 KiB caps.
-- `test/preview-ui-controller.test.ts` — 11 tests: per-task state/URL/device
+- `test/preview-ui-controller.test.ts` — 12 tests: per-task state/URL/device
   restore and no cross-task page, chip/selection task scoping, picker lifecycle
   (toggle cancel, late result discard, not-ready, cross-task refusal, events),
   metadata-only toggle on card and chips, 4-attachment cap and over-cap compose
   refusal, surface show/update/dedupe/hide on blur/document-hidden/invalid
   bounds/archive/removal, address-bar validation (ports/URLs/blocked/errors),
-  toolbar actions, opt-in prompt + no auto-navigate after allow + revoke, event
-  routing and wrong-task state guard, no-bridge fallback, bridge failure
-  reporting.
+  toolbar actions, opt-in prompt + no auto-navigate after allow + revoke, explicit
+  reload after opt-in re-attempting the blocked URL, event routing and
+  wrong-task state guard, no-bridge fallback, bridge failure reporting.
 - `test/preview-widgets.test.tsx` — 14 tests: tabs, `measureSurfaceBounds`
   viewport clamping/zero-area hiding, empty state/notice + full toolbar, ready
   toolbar/device/history/external-origin indicator, blocked reason + opt-in prompt
@@ -385,8 +428,50 @@ TypeScript 5.9.3; compiled via `tsconfig.test.json` into `lib-test`):
   staged hint/placeholder, archived + unavailable panels, TaskDetail tab
   integration, RunComposer staging during an active run with Send disabled, exact
   notice copy.
+- `test/preview-ipc-bridge.test.ts` — 7 tests: full PREVIEW_INTERFACE →
+  `PreviewIpcService` method mapping (`open`→`create` for URL/port,
+  navigate/reload/stop/back/forward/setDevice/openExternal, allow/revoke
+  external opt-in, `showSurface`→`setBounds`+`show`, `hideSurface`→`hide`,
+  `releaseTask`→`destroy`), state events, pushed pick results and pick events
+  (selected/cancelled/navigation), concurrent picker refusal and pickStart
+  failure cleanup, `cancelPicker` local fallback, bounded `loading` polling
+  until ready, dispose settling pending pickers and unsubscribing, malformed
+  state rejection.
+- `test/preview-context-chips.test.tsx` — 5 tests: two valid blocks render
+  metadata chips (selector/URL/sizes/hashes/excerpt badge) without raw block
+  text or double rendering, metadata-only chip badge and no excerpt content,
+  tampered block stays plain text and never a chip, taskId mismatch (and
+  null envelope taskId) stays plain text with parser `task_mismatch`, mixed
+  valid+tampered message renders one chip and one plain-text block.
 
-Commands run on `task/pv-ui`:
+Commands run on `task/pv-fix-ui` (from `task/pv-verification` `4218abc`):
+
+```text
+tsc -p apps/ade/packages/ade-shell/tsconfig.json --noEmit        # pass
+tsc -p apps/ade/packages/ade-shell/tsconfig.test.json            # pass (emits lib-test)
+node --test .../preview-attachment.test.js                       # 17 pass / 0 fail
+node --test .../preview-ipc-bridge.test.js                       # 7 pass / 0 fail
+node --test .../preview-context-chips.test.js                    # 5 pass / 0 fail
+node --test .../preview-ui-controller.test.js                    # 12 pass / 0 fail
+node --test .../preview-widgets.test.js                          # 14 pass / 0 fail
+node --test .../task-view-model.test.js .../task-ui-controller.test.js \
+  .../task-widgets.test.js .../view-model.test.js                # pass (see commit results)
+node --test .../provider-service.test.js .../review-service.test.js # pass
+node scripts/wire-neutrality.mjs                                 # pass
+```
+
+Packaged smoke (normal package built from this fix merged with the parallel B1
+fix `task/pv-fix-core` `4e7e96b`, isolated `--user-data-dir`, no E2E surface):
+the normal UI created a task, opened the Browser tab with no
+`preview-unavailable`, loaded a loopback fixture URL to `ready` (picker
+enabled, native surface bounds 391×167 inside the 1028×580 window), activated
+the picker, clicked `[data-testid="save"]` inside the preview
+`WebContentsView`, showed the selection card with that selector and excerpt,
+added it to the message, and rendered the staged composer chip. The smoke
+script and result JSON live outside the repository (temporary verification
+artifact) and are not release evidence.
+
+Original `task/pv-ui` evidence (before the fix branch):
 
 ```text
 tsc -p apps/ade/packages/ade-shell/tsconfig.json --noEmit        # pass
@@ -400,6 +485,6 @@ node --test .../provider-service.test.js .../review-service.test.js # 11 pass / 
 node --test .../contract-parity.test.js (from apps/ade)          # 3 pass / 0 fail
 ```
 
-No Electron-main/preload, packaged E2E, security-case (PV-SEC), wire-neutrality,
-or CI gate evidence is claimed here; those belong to B1/B3 and the designated
-verification suite.
+No Electron-main/preload, frozen contract/schema, or CI changes are claimed
+here; those belong to B1/B3 and the designated verification suite. This record
+is an implementation fix record, not a release-readiness claim.
