@@ -8,6 +8,12 @@ declare namespace Electron {
   interface WebPreferences {
     [key: string]: unknown;
   }
+  interface WebContents {
+    id: number;
+    mainFrame?: unknown;
+    isDestroyed?(): boolean;
+    getType?(): string;
+  }
 }
 
 declare module "electron" {
@@ -21,8 +27,10 @@ declare module "electron" {
   export class BrowserWindow {
     static getFocusedWindow(): BrowserWindow | null;
     static getAllWindows(): BrowserWindow[];
+    static fromWebContents(contents: Electron.WebContents): BrowserWindow | null;
     isDestroyed(): boolean;
     readonly contentView: any;
+    readonly webContents: Electron.WebContents;
   }
 
   export const session: {
