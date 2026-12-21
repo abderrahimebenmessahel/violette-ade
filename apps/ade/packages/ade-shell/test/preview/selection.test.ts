@@ -11,6 +11,7 @@ import {
   type ElementSelection,
 } from "../../src/common/preview";
 import { processRawPickerSelection, sanitizeSelectionUrl } from "../../src/electron-main/preview/selection";
+import * as previewAttachment from "../../src/common/preview-attachment";
 import { redactText, truncateUtf8 } from "../../src/electron-main/preview/redaction";
 import {
   PICKER_WORLD_ID,
@@ -162,7 +163,7 @@ test("context attachment drops local fields, serializes escaped blocks, and comp
       outerHTMLSnippet: "<button>Local page text marker</button>",
     }),
   );
-  const attachment = createContextAttachment(selection, "task-a");
+  const attachment = createContextAttachment(selection, "task-a", { includeExcerpt: false });
   assert.equal("visibleText" in (attachment as unknown as Record<string, unknown>), false);
   assert.equal("accessibleName" in (attachment as unknown as Record<string, unknown>), false);
   assert.equal("outerHTMLSnippet" in (attachment as unknown as Record<string, unknown>), false);
@@ -222,4 +223,13 @@ test("context attachment drops local fields, serializes escaped blocks, and comp
       }),
     (error: unknown) => (error as { code?: string }).code === "PREVIEW_CONTEXT_TOO_LARGE",
   );
+});
+
+test("common/preview re-exports the canonical attachment helpers only", () => {
+  assert.equal(createContextAttachment, previewAttachment.createContextAttachment);
+  assert.equal(serializeContextAttachment, previewAttachment.serializeContextAttachment);
+  assert.equal(parseContextAttachments, previewAttachment.parseContextAttachments);
+  assert.equal(composeRunMessage, previewAttachment.composeRunMessage);
+  assert.equal(PREVIEW_CONTEXT_HEADER, previewAttachment.PREVIEW_CONTEXT_HEADER);
+  assert.equal(PREVIEW_CONTEXT_TRAILER, previewAttachment.PREVIEW_CONTEXT_TRAILER);
 });
