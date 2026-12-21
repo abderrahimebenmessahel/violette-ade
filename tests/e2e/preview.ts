@@ -9,7 +9,17 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { Page } from "playwright-core";
 import {
@@ -449,7 +459,19 @@ async function pickInPreview(
     );
     return clicked === true ? true : null;
   }, 20_000, 150);
-  assert.equal(picked, true, `preview picker did not select ${selector}`);
+  if (picked !== true) {
+    const diagnostics = await page
+      .evaluate(() => ({
+        error: document.querySelector('[data-testid="preview-error"]')?.textContent ?? null,
+        notice: document.querySelector('[data-testid="preview-status-notice"]')?.textContent ?? null,
+        hint: document.querySelector('[data-testid="preview-picker-hint"]') !== null,
+        status: document.querySelector('[data-testid="preview-status"]')?.getAttribute("data-status") ?? null,
+      }))
+      .catch(() => null);
+    assert.fail(
+      `preview picker did not select ${selector}: ${JSON.stringify(diagnostics)}`,
+    );
+  }
   await page
     .locator('[data-testid="preview-selection-card"]')
     .waitFor({ state: "visible", timeout: 15_000 });
@@ -953,7 +975,12 @@ export const packagedPreviewCases: VerificationCase[] = [
         }
       }
 
-      const projectRoot = path.join(ctx.tempDir, "normal-project");
+      // Use a short temporary root: the CI artifacts path is long enough that
+      // the normal package's task worktree path would exceed git's Windows
+      // `$GIT_DIR` length limit and task creation would fail with
+      // TASK_WORKTREE_INVALID.
+      const shortRoot = mkdtempSync(path.join(os.tmpdir(), "nade-pv04-"));
+      const projectRoot = path.join(shortRoot, "p");
       prepareGitProject(projectRoot);
       const fixture = await startFixtureServer({
         "/a": { body: PAGE_A },
@@ -961,7 +988,7 @@ export const packagedPreviewCases: VerificationCase[] = [
       });
       const driver = await PackagedAppDriver.launch({
         executable: normal,
-        runDir: path.join(ctx.tempDir, "normal-run"),
+        runDir: path.join(shortRoot, "r"),
         e2e: false,
         automation: "read-only",
         projectRoot,
@@ -989,13 +1016,28 @@ export const packagedPreviewCases: VerificationCase[] = [
         await clickTestId(page, "new-task-button");
         await fillTestId(page, "create-title-input", "Normal Preview Task");
         await clickTestId(page, "create-submit");
-        await page.waitForFunction(
-          () => {
-            const progress = document.querySelector('[data-testid="create-progress"]');
-            return progress?.getAttribute("data-progress") === "ready";
-          },
-          undefined,
-          { timeout: 90_000 },
+        const createOutcome = await waitFor(async () => {
+          const snapshot = await page
+            .evaluate(() => {
+              const progress = document.querySelector('[data-testid="create-progress"]');
+              if (progress === null) return null;
+              const kind = progress.getAttribute("data-progress") ?? "";
+              if (kind !== "ready" && kind !== "failed") return null;
+              return {
+                kind,
+                text: progress.textContent ?? "",
+                reason:
+                  document.querySelector('[data-testid="create-failed-reason"]')?.textContent ?? null,
+              };
+            })
+            .catch(() => null);
+          return snapshot;
+        }, 90_000, 250);
+        assert.ok(createOutcome, "task creation did not settle within 90s");
+        assert.equal(
+          createOutcome!.kind,
+          "ready",
+          `task creation failed: ${createOutcome!.text} ${createOutcome!.reason ?? ""}`,
         );
         await openBrowserTab(page);
         await enterPreviewUrl(page, `${fixture.baseUrl}/a`);
@@ -1030,6 +1072,7 @@ export const packagedPreviewCases: VerificationCase[] = [
       } finally {
         await driver.close().catch(() => undefined);
         await fixture.close();
+        rmSync(shortRoot, { recursive: true, force: true });
       }
     },
   },
