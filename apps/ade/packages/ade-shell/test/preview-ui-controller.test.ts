@@ -597,6 +597,50 @@ test("address bar validation and navigation flow (ports, URLs, blocked, errors)"
   controller.dispose();
 });
 
+test("state echoes do not reopen a dismissed or allowed external-HTTPS opt-in; explicit Go prompts again", async () => {
+  const { bridge, controller } = setup();
+  bridge.setState("task-a", readyState("task-a"));
+  controller.setSelectedTask("task-a");
+  await flush();
+
+  assert.equal(await controller.openInput("task-a", "https://example.com/"), true);
+  assert.equal(viewOf(controller, "task-a").optIn?.origin, "https://example.com");
+  const blockedState = controller.getTaskUiState("task-a")!.state;
+  assert.equal(blockedState.blocked?.reason, "external_https_requires_opt_in");
+  assert.equal(blockedState.blocked?.origin, "https://example.com");
+
+  controller.dismissOptIn("task-a");
+  assert.equal(viewOf(controller, "task-a").optIn, null);
+  // showSurface/focus echoes repeat the same still-blocked task state.
+  bridge.emitState("task-a");
+  bridge.emitState("task-a");
+  assert.equal(viewOf(controller, "task-a").optIn, null);
+
+  // A fresh explicit Go to the same URL prompts again.
+  assert.equal(await controller.openInput("task-a", "https://example.com/"), true);
+  assert.equal(viewOf(controller, "task-a").optIn?.origin, "https://example.com");
+
+  // Allow: the real manager keeps the blocked state until navigation; mirror
+  // that stale blocked state on the allow response and in a following echo.
+  const originalAllow = bridge.allowExternalOrigin.bind(bridge);
+  bridge.allowExternalOrigin = async (taskId, origin) => {
+    await originalAllow(taskId, origin);
+    const stale = makePreviewState(taskId, {
+      ...blockedState,
+      externalAllowedOrigins: [origin],
+    });
+    bridge.setState(taskId, stale);
+    return { ...stale };
+  };
+  assert.equal(await controller.allowExternalOrigin("task-a", "https://example.com"), true);
+  assert.equal(viewOf(controller, "task-a").optIn, null);
+  bridge.emitState("task-a");
+  assert.equal(viewOf(controller, "task-a").optIn, null);
+  assert.match(viewOf(controller, "task-a").statusNotice ?? "", /Press Go/i);
+
+  controller.dispose();
+});
+
 test("toolbar actions call the bridge for the selected task and surface state changes", async () => {
   const { bridge, controller } = setup();
   bridge.setState(

@@ -62,6 +62,12 @@ export interface PreviewTaskUiState {
   /** Staged composer chips; per-task UI memory for this app session. */
   staged: PreviewStagedChip[];
   optIn: PreviewOptInPrompt | null;
+  /**
+   * Key of the external-HTTPS blocked attempt the user dismissed or allowed
+   * in this task. Repeated state echoes for the same attempt (surface show,
+   * focus) must not re-open the prompt; explicit navigation clears it.
+   */
+  optInSuppressedKey: string | null;
   error: string | null;
   stagingError: string | null;
   statusNotice: string | null;
@@ -113,6 +119,13 @@ function isValidSurfaceBounds(bounds: PreviewRect | null): bounds is PreviewRect
     bounds.width > 0 &&
     bounds.height > 0
   );
+}
+
+function optInBlockedKey(blocked: PreviewBlockedNavigation | null): string | null {
+  if (blocked === null) return null;
+  if (blocked.reason !== "external_https_requires_opt_in") return null;
+  if (typeof blocked.origin !== "string" || blocked.origin.length === 0) return null;
+  return `${blocked.origin}\u0000${blocked.attemptedUrl}`;
 }
 
 export class PreviewUiController {
@@ -291,6 +304,7 @@ export class PreviewUiController {
         selectionMetadataOnly: false,
         staged: [],
         optIn: null,
+        optInSuppressedKey: null,
         error: null,
         stagingError: null,
         statusNotice: null,
@@ -335,7 +349,33 @@ export class PreviewUiController {
     }
   }
 
-  protected applyStateResult(taskId: string, result: unknown): boolean {
+  protected applyOptInFromState(
+    state: PreviewTaskUiState,
+    blocked: PreviewBlockedNavigation | null,
+    force: boolean,
+  ): void {
+    const key = optInBlockedKey(blocked);
+    if (key === null || blocked === null) {
+      state.optInSuppressedKey = null;
+      state.optIn = null;
+      return;
+    }
+    if (!force && state.optInSuppressedKey === key) return;
+    state.optInSuppressedKey = null;
+    const origin = blocked.origin;
+    if (typeof origin === "string" && origin.length > 0) {
+      state.optIn = {
+        origin,
+        attemptedUrl: blocked.attemptedUrl,
+      };
+    }
+  }
+
+  protected applyStateResult(
+    taskId: string,
+    result: unknown,
+    options: { forceOptIn?: boolean } = {},
+  ): boolean {
     if (!isPreviewTaskState(result) || result.taskId !== taskId) {
       const state = this.states.get(taskId);
       if (state !== undefined && this.selectedTaskIdInternal === taskId) {
@@ -347,17 +387,7 @@ export class PreviewUiController {
     const state = this.ensureState(taskId);
     state.state = result;
     state.loaded = true;
-    if (
-      result.blocked !== null &&
-      result.blocked.reason === "external_https_requires_opt_in" &&
-      typeof result.blocked.origin === "string" &&
-      result.blocked.origin.length > 0
-    ) {
-      state.optIn = {
-        origin: result.blocked.origin,
-        attemptedUrl: result.blocked.attemptedUrl,
-      };
-    }
+    this.applyOptInFromState(state, result.blocked, options.forceOptIn === true);
     if (this.selectedTaskIdInternal === taskId) {
       state.error = null;
     }
@@ -534,7 +564,7 @@ export class PreviewUiController {
         }
       }
       if (this.selectedTaskIdInternal !== taskId) return false;
-      const applied = this.applyStateResult(taskId, result);
+      const applied = this.applyStateResult(taskId, result, { forceOptIn: true });
       if (!applied) return false;
       if (!result.blocked) state.statusNotice = null;
       this.emit();
@@ -561,12 +591,14 @@ export class PreviewUiController {
       ) {
         // Explicit user reload after opting in: re-attempt the sanitized
         // blocked URL (allow itself never auto-navigates).
-        return this.runStateAction(taskId, bridge =>
-          bridge.navigate(taskId, blocked.attemptedUrl),
+        return this.runStateAction(
+          taskId,
+          bridge => bridge.navigate(taskId, blocked.attemptedUrl),
+          { forceOptIn: true },
         );
       }
     }
-    return this.runStateAction(taskId, bridge => bridge.reload(taskId));
+    return this.runStateAction(taskId, bridge => bridge.reload(taskId), { forceOptIn: true });
   }
 
   async stop(taskId: string): Promise<boolean> {
@@ -574,11 +606,11 @@ export class PreviewUiController {
   }
 
   async back(taskId: string): Promise<boolean> {
-    return this.runStateAction(taskId, bridge => bridge.back(taskId));
+    return this.runStateAction(taskId, bridge => bridge.back(taskId), { forceOptIn: true });
   }
 
   async forward(taskId: string): Promise<boolean> {
-    return this.runStateAction(taskId, bridge => bridge.forward(taskId));
+    return this.runStateAction(taskId, bridge => bridge.forward(taskId), { forceOptIn: true });
   }
 
   async setDevice(taskId: string, device: PreviewDevicePreset): Promise<boolean> {
@@ -623,6 +655,9 @@ export class PreviewUiController {
       const applied = this.applyStateResult(taskId, result);
       if (!applied) return false;
       state.optIn = null;
+      // The main state still carries the blocked navigation until the user
+      // navigates again; suppress echoes so the prompt does not re-open.
+      state.optInSuppressedKey = optInBlockedKey(result.blocked);
       // The UI never auto-navigates or auto-retries after opt-in: the user
       // must issue a fresh Go/Reload action.
       state.statusNotice =
@@ -661,6 +696,9 @@ export class PreviewUiController {
   dismissOptIn(taskId: string): void {
     const state = this.selectedState(taskId);
     if (state === null || state.optIn === null) return;
+    state.optInSuppressedKey =
+      optInBlockedKey(state.state.blocked) ??
+      `${state.optIn.origin}\u0000${state.optIn.attemptedUrl}`;
     state.optIn = null;
     this.emit();
   }
@@ -678,6 +716,7 @@ export class PreviewUiController {
   protected runStateAction(
     taskId: string,
     action: (bridge: PreviewService, state: PreviewTaskUiState) => Promise<PreviewTaskState>,
+    options: { forceOptIn?: boolean } = {},
   ): Promise<boolean> {
     return (async (): Promise<boolean> => {
       const state = this.selectedState(taskId);
@@ -688,7 +727,7 @@ export class PreviewUiController {
       try {
         const result = await action(bridge, state);
         if (this.selectedTaskIdInternal !== taskId) return false;
-        const applied = this.applyStateResult(taskId, result);
+        const applied = this.applyStateResult(taskId, result, options);
         if (!applied) return false;
         this.emit();
         return true;
@@ -967,18 +1006,7 @@ export class PreviewUiController {
         const state = this.ensureState(event.state.taskId);
         state.state = event.state;
         state.loaded = true;
-        const blocked = event.state.blocked;
-        if (
-          blocked !== null &&
-          blocked.reason === "external_https_requires_opt_in" &&
-          typeof blocked.origin === "string" &&
-          blocked.origin.length > 0
-        ) {
-          state.optIn = {
-            origin: blocked.origin,
-            attemptedUrl: blocked.attemptedUrl,
-          };
-        }
+        this.applyOptInFromState(state, event.state.blocked, false);
         this.emit();
         return;
       }
@@ -1007,16 +1035,7 @@ export class PreviewUiController {
           status: "blocked",
           blocked,
         };
-        if (
-          blocked.reason === "external_https_requires_opt_in" &&
-          typeof blocked.origin === "string" &&
-          blocked.origin.length > 0
-        ) {
-          state.optIn = {
-            origin: blocked.origin,
-            attemptedUrl: blocked.attemptedUrl,
-          };
-        }
+        this.applyOptInFromState(state, blocked, true);
         this.emit();
         return;
       }
@@ -1024,6 +1043,7 @@ export class PreviewUiController {
         if (!isValidPreviewTaskId(event.taskId)) return;
         if (typeof event.origin !== "string" || event.origin.length === 0) return;
         const state = this.ensureState(event.taskId);
+        state.optInSuppressedKey = null;
         state.optIn = {
           origin: event.origin,
           attemptedUrl: typeof event.attemptedUrl === "string" ? event.attemptedUrl : "",
