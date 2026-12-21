@@ -6,6 +6,7 @@ import {
 import { FrontendApplicationContribution } from "@theia/core/lib/browser/frontend-application-contribution";
 import { FrontendApplication } from "@theia/core/lib/browser/frontend-application";
 import { ApplicationShell } from "@theia/core/lib/browser/shell/application-shell";
+import { WidgetManager } from "@theia/core/lib/browser/widget-manager";
 import { AdeShellWidget } from "./widget";
 import { AdeRuntimeClient } from "./client";
 import { MultiTaskUiService } from "./task-ui-service";
@@ -19,6 +20,7 @@ export class AdeContribution implements FrontendApplicationContribution, Command
   constructor(
     @inject(AdeShellWidget) protected readonly widget: AdeShellWidget,
     @inject(ApplicationShell) protected readonly shell: ApplicationShell,
+    @inject(WidgetManager) protected readonly widgetManager: WidgetManager,
     @inject(AdeRuntimeClient) protected readonly client: AdeRuntimeClient,
     @inject(MultiTaskUiService) protected readonly multiTask: MultiTaskUiService,
   ) {}
@@ -39,8 +41,22 @@ export class AdeContribution implements FrontendApplicationContribution, Command
   }
 
   async initializeLayout(app: FrontendApplication): Promise<void> {
-    await app.shell.addWidget(this.widget, { area: "left", rank: 1000 });
+    const widget = await this.widgetManager.getOrCreateWidget(AdeShellWidget.ID);
+    await app.shell.addWidget(widget, { area: "left", rank: 1000 });
     app.shell.resize(480, "left");
+  }
+
+  /**
+   * Runs once the layout (restored or default) is in place. Ensure the shell
+   * widget is attached, revealed and sized, including when a restored layout
+   * recreated it through the WidgetManager factory.
+   */
+  async onDidInitializeLayout(_app: FrontendApplication): Promise<void> {
+    try {
+      await this.showWidget();
+    } catch (error) {
+      console.error("[novaade-shell] failed to reveal shell", error);
+    }
   }
 
   async onStart(app: FrontendApplication): Promise<void> {
@@ -66,11 +82,6 @@ export class AdeContribution implements FrontendApplicationContribution, Command
     } catch (error) {
       console.error("[novaade-shell] startup failed", error);
     }
-    try {
-      await this.showWidget();
-    } catch (error) {
-      console.error("[novaade-shell] failed to reveal shell", error);
-    }
   }
 
   onStop(): void {
@@ -79,10 +90,11 @@ export class AdeContribution implements FrontendApplicationContribution, Command
   }
 
   protected async showWidget(): Promise<void> {
-    if (!this.widget.isAttached) {
-      await this.shell.addWidget(this.widget, { area: "left", rank: 1000 });
+    const widget = await this.widgetManager.getOrCreateWidget(AdeShellWidget.ID);
+    if (!widget.isAttached) {
+      await this.shell.addWidget(widget, { area: "left", rank: 1000 });
     }
-    await this.shell.activateWidget(this.widget.id);
+    await this.shell.activateWidget(widget.id);
     this.shell.resize(480, "left");
   }
 }

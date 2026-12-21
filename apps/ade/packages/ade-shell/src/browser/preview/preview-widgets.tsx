@@ -57,6 +57,7 @@ const Button: React.FC<{
       cursor: disabled ? "not-allowed" : "pointer",
       opacity: disabled ? 0.45 : 1,
       whiteSpace: "nowrap",
+      flexShrink: 0,
       fontSize: 11,
       fontFamily: uiFont,
       fontWeight: active ? "bold" : "normal",
@@ -492,7 +493,15 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = props => {
       <form
         data-testid="preview-toolbar"
         onSubmit={submit}
-        style={{ display: "flex", flexWrap: "wrap", gap: 3, alignItems: "center", marginBottom: 4 }}
+        style={{
+          display: "flex",
+          flexWrap: "nowrap",
+          gap: 3,
+          alignItems: "center",
+          marginBottom: 2,
+          overflowX: "auto",
+          flexShrink: 0,
+        }}
       >
         <input
           data-testid="preview-address"
@@ -552,7 +561,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = props => {
       <div
         data-testid="preview-external-indicator"
         data-count={String(view.externalAllowedOrigins.length)}
-        style={{ fontSize: 9, color: colors.muted, marginBottom: 3 }}
+        style={{ fontSize: 9, color: colors.muted, marginBottom: 3, flexShrink: 0 }}
       >
         {view.externalAllowedOrigins.length === 0
           ? "External HTTPS origins allowed (session only): none"
@@ -717,8 +726,8 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = props => {
         data-testid="preview-surface-container"
         style={{
           position: "relative",
-          minHeight: 120,
-          flex: 1,
+          minHeight: 96,
+          flex: "1 1 0%",
           border: `1px solid ${colors.border}`,
           borderRadius: 3,
           background: colors.background,

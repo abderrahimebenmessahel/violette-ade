@@ -49,6 +49,9 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
   const [archivedExpanded, setArchivedExpanded] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [tabByTask, setTabByTask] = React.useState<Record<string, "task" | "browser">>({});
+  // Per-task composer drafts are session-only window memory (never persisted);
+  // switching tasks or tabs must not discard unsent text.
+  const [composerDrafts, setComposerDrafts] = React.useState<Record<string, string>>({});
   const controller = service.controller;
 
   // One preview controller per mounted shell/window; it listens to the app
@@ -353,6 +356,10 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
       onDismissActionError={taskId => controller.clearTaskError(taskId)}
       onDismissError={() => controller.clearError()}
       preview={previewIntegration}
+      composerDrafts={composerDrafts}
+      onComposerDraftChange={(taskId, text) =>
+        setComposerDrafts(previous => ({ ...previous, [taskId]: text }))
+      }
     />
   );
 };

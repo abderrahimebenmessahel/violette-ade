@@ -1,5 +1,6 @@
 import { ContainerModule } from "inversify";
 import { FrontendApplicationContribution } from "@theia/core/lib/browser/frontend-application-contribution";
+import { WidgetFactory } from "@theia/core/lib/browser/widget-manager";
 import { CommandContribution } from "@theia/core/lib/common/command";
 import { AdeContribution } from "./contribution";
 import { AdeRuntimeClient } from "./client";
@@ -22,7 +23,17 @@ export default new ContainerModule(bind => {
   bind(AdeRuntimeClient).toSelf().inSingletonScope();
   bind(PreviewBridgeProvider).toSelf().inSingletonScope();
   bind(MultiTaskUiService).toSelf().inSingletonScope();
-  bind(AdeShellWidget).toSelf();
+  bind(AdeShellWidget).toSelf().inSingletonScope();
+  // Register the singleton shell widget with the Theia WidgetManager so the
+  // layout restorer can describe and recreate it on restart. Without a factory
+  // description the saved left-panel item has no widget and the sidebar
+  // restores hidden after a packaged app relaunch.
+  bind(WidgetFactory)
+    .toDynamicValue(ctx => ({
+      id: AdeShellWidget.ID,
+      createWidget: () => ctx.container.get(AdeShellWidget),
+    }))
+    .inSingletonScope();
   bind(AdeContribution).toSelf().inSingletonScope();
   bind(FrontendApplicationContribution).toService(AdeContribution);
   bind(CommandContribution).toService(AdeContribution);

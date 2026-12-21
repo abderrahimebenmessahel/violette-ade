@@ -111,6 +111,8 @@ export interface TaskSidebarProps {
   onSelectTask: (taskId: string) => void;
   onToggleArchived: () => void;
   onCreateTask: () => void;
+  /** Browser-tab layout: keep the task list reachable in a short scroll area. */
+  compact?: boolean;
 }
 
 const SidebarItem: React.FC<{
@@ -219,6 +221,7 @@ export const TaskSidebar: React.FC<TaskSidebarProps> = ({
   onSelectTask,
   onToggleArchived,
   onCreateTask,
+  compact,
 }) => {
   const createDisabled = view.counters.activeLimitReached || view.counters.totalLimitReached;
   const createReason = view.counters.activeLimitReached
@@ -227,7 +230,17 @@ export const TaskSidebar: React.FC<TaskSidebarProps> = ({
       ? `Task limit reached (${view.counters.totalTasks}/${view.counters.limits.maxTotalTasks}).`
       : undefined;
   return (
-    <div data-testid="task-sidebar" style={{ padding: "6px 8px", borderBottom: `1px solid ${colors.border}` }}>
+    <div
+      data-testid="task-sidebar"
+      data-compact={compact ? "true" : undefined}
+      style={{
+        padding: compact ? "4px 8px" : "6px 8px",
+        borderBottom: `1px solid ${colors.border}`,
+        ...(compact
+          ? { maxHeight: 92, overflowY: "auto" as const, flexShrink: 0 }
+          : {}),
+      }}
+    >
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <span style={{ fontSize: 12, fontWeight: "bold", flex: 1 }}>Tasks</span>
         <Button
@@ -1216,6 +1229,9 @@ export interface RunComposerProps {
   onStartRun: (taskId: string, message: string, objective?: string) => void;
   renderAttachmentChips?: () => React.ReactNode;
   composeMessage?: (userText: string) => ComposeAttempt;
+  /** When supplied, the draft is controlled by the shell (per-task memory). */
+  draft?: string;
+  onDraftChange?: (text: string) => void;
 }
 
 export const RunComposer: React.FC<RunComposerProps> = ({
@@ -1224,9 +1240,20 @@ export const RunComposer: React.FC<RunComposerProps> = ({
   onStartRun,
   renderAttachmentChips,
   composeMessage,
+  draft,
+  onDraftChange,
 }) => {
-  const [message, setMessage] = React.useState("");
+  const [localMessage, setLocalMessage] = React.useState("");
   const [composeError, setComposeError] = React.useState<string | null>(null);
+  const controlled = draft !== undefined;
+  const message = controlled ? draft : localMessage;
+  const setMessage = (next: string): void => {
+    if (controlled) {
+      onDraftChange?.(next);
+    } else {
+      setLocalMessage(next);
+    }
+  };
   const { task, startGate } = detail;
   const disabled = task.record.state === "archived" || detail.header.unavailable;
   return (
@@ -1328,6 +1355,8 @@ export interface TaskDetailProps {
   onStartRun: (taskId: string, message: string, objective?: string) => void;
   onDismissActionError: (taskId: string) => void;
   preview?: PreviewConsoleIntegration;
+  composerDraft?: string;
+  onComposerDraftChange?: (text: string) => void;
 }
 
 export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
@@ -1479,6 +1508,8 @@ export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
                 ? text => props.preview!.composeMessage!(taskId, text)
                 : undefined
             }
+            draft={props.composerDraft}
+            onDraftChange={props.onComposerDraftChange}
           />
         </>
       )}
@@ -1544,10 +1575,13 @@ export interface TaskConsoleComponentProps {
   onDismissActionError: (taskId: string) => void;
   onDismissError: () => void;
   preview?: PreviewConsoleIntegration;
+  composerDrafts?: Readonly<Record<string, string>>;
+  onComposerDraftChange?: (taskId: string, text: string) => void;
 }
 
 export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props) => {
   const { view, createDialog } = props;
+  const browserTab = props.preview?.activeTab === "browser";
   return (
     <div
       data-testid="mt-console"
@@ -1636,6 +1670,7 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
         onSelectTask={props.onSelectTask}
         onToggleArchived={props.onToggleArchived}
         onCreateTask={props.onOpenCreate}
+        compact={browserTab}
       />
       <CreateTaskDialog
         view={createDialog}
@@ -1643,11 +1678,13 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
         onSubmit={props.onCreateSubmit}
         onCancel={props.onCreateCancel}
       />
-      <BoundFullBanner
-        view={view.bound}
-        onPauseTask={props.onPauseTask}
-        pauseSupported={props.pauseSupported}
-      />
+      {browserTab ? null : (
+        <BoundFullBanner
+          view={view.bound}
+          onPauseTask={props.onPauseTask}
+          pauseSupported={props.pauseSupported}
+        />
+      )}
       {view.project === null ? (
         <div data-testid="mt-no-project" style={{ padding: 20, color: colors.muted, fontSize: 12 }}>
           <div style={{ color: colors.foreground, fontSize: 13, marginBottom: 6 }}>
@@ -1696,6 +1733,13 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
             onStartRun={props.onStartRun}
             onDismissActionError={props.onDismissActionError}
             preview={props.preview}
+            composerDraft={props.composerDrafts?.[view.selected.task.record.taskId] ?? ""}
+            onComposerDraftChange={
+              props.onComposerDraftChange
+                ? text =>
+                    props.onComposerDraftChange!(view.selected!.task.record.taskId, text)
+                : undefined
+            }
           />
         </div>
       ) : null}
