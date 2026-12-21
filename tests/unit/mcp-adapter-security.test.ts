@@ -181,17 +181,22 @@ test("every control tool output is sanitized and never echoes MCP input argument
       {
         name: "novaade_start_task",
         args: {
+          taskId: "main",
           message: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}`,
           objective: `objective ${MCP_FIXTURE_SECRETS.control}`,
         },
       },
       {
         name: "novaade_cancel_run",
-        args: { reason: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}` },
+        args: {
+          taskId: "main",
+          reason: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}`,
+        },
       },
       {
         name: "novaade_decide_tool",
         args: {
+          taskId: "main",
           toolCallId: "tool-1",
           proposalHash: "b".repeat(64),
           decision: "approve",
@@ -200,18 +205,19 @@ test("every control tool output is sanitized and never echoes MCP input argument
       },
       {
         name: "novaade_execute_tool",
-        args: { toolCallId: "tool-1", proposalHash: "b".repeat(64) },
+        args: { taskId: "main", toolCallId: "tool-1", proposalHash: "b".repeat(64) },
       },
       {
         name: "novaade_reconcile_tool",
         args: {
+          taskId: "main",
           toolCallId: "tool-1",
           resolution: "applied",
           decisionId: "decision-1",
           note: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}`,
         },
       },
-      { name: "novaade_restart_sidecar", args: {} },
+      { name: "novaade_restart_sidecar", args: { taskId: "main" } },
     ];
     for (const call of controlCalls) {
       const result = await adapter.client.callTool({

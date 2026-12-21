@@ -4,7 +4,7 @@
     "module": "commonjs",
     "moduleResolution": "node",
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM"],
     "rootDir": "../apps/ade/packages/ade-shell/src",
     "outDir": "./host-build",
     "baseUrl": "../apps/ade/packages/ade-shell",
@@ -42,6 +42,22 @@
     "../apps/ade/packages/ade-shell/src/node/tasks",
     "../apps/ade/packages/ade-shell/src/node/runtime",
     "../apps/ade/packages/ade-shell/src/node/review-service.ts",
-    "../apps/ade/packages/ade-shell/src/node/automation/task-*.ts"
+    "../apps/ade/packages/ade-shell/src/node/automation/task-*.ts",
+    "../apps/ade/packages/ade-shell/src/common/preview.ts",
+    "../apps/ade/packages/ade-shell/src/common/preview-attachment.ts",
+    "../apps/ade/packages/ade-shell/src/node/runtime/storage.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/electron-port.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/partition.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/url-policy.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/redaction.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/selection.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/state-store.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/picker-script.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/preview-manager.ts",
+    "../apps/ade/packages/ade-shell/src/electron-main/preview/electron-adapter.ts",
+    "../apps/ade/packages/ade-shell/src/browser/preview/types.ts",
+    "../apps/ade/packages/ade-shell/src/browser/preview/controller.ts",
+    "../apps/ade/packages/ade-shell/src/browser/preview/view-model.ts",
+    "./support/electron-shim.d.ts"
   ]
 }

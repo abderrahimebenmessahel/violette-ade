@@ -1,0 +1,34 @@
+[PASS] REAL:PV-SEC-01 Preview WebContentsView webPreferences and per-task non-persistent session partition
+[PASS] REAL:PV-SEC-02 Navigation policy matrix, redirects, popups and downloads are blocked before load
+[PASS] REAL:PV-SEC-03 Every permission request and check is denied; no OS prompt or grant
+[PASS] REAL:PV-SEC-04 Preview page has no Node, Electron, preload or app bridge; file fetch fails
+[PASS] REAL:PV-SEC-05 No cookie/storage sharing between tasks or with the app session; release clears partition
+[PASS] REAL:PV-SEC-06 Picker uses isolated world 1001 and closed shadow overlay despite page tampering
+[PASS] REAL:PV-SEC-07 Delimiter-injection text stays inside one escaped context block
+[PASS] REAL:PV-SEC-08 Secret-like page values are redacted before hashing/display/state; caps and UTF-8 safety hold
+[PASS] REAL:PV-SEC-09 No screenshot/capture API, background upload, auto-attach or automatic run
+[PASS] REAL:PV-SEC-10 External HTTPS opt-in is exact-origin, per-task, session-only and non-persistent
+[FAIL] REAL:PV-FUN-01 Local URL/port preview, reload, stop, back/forward, bounded history, no dev-server spawn — AssertionError [ERR_ASSERTION]: B1: showSurface on a blank task crashes Electron 45.4.1 because applyDeviceEmulation calls webContents.enableDeviceEmulation before any page load: preview Electron probe blank-surface produced no result (code=4294930435 timedOut=false)
+[FAIL] REAL:PV-FUN-02 Fixed device presets change viewport and are reported/clamped in selections — AssertionError [ERR_ASSERTION]: tablet viewport width
+[PASS] REAL:PV-FUN-03 Picker selector priority, uniqueness, shadow host path and iframe element
+[FAIL] REAL:PV-FUN-04 Selection card shows the redacted bounded excerpt locally; no upload on pick; cancel clears — AssertionError [ERR_ASSERTION]: B1: PreviewManager emits no state event when a navigation reaches ready, so the UI controller stays in loading and the picker never enables
+[FAIL] REAL:PV-FUN-05 Two selections compose into the existing message; real sidecar/Canon/provider receive it; transcript chips — AssertionError [ERR_ASSERTION]: B2: TaskEvents transcript does not parse preview context blocks into metadata chips or validate taskId; it renders the raw block text as user text
+[FAIL] REAL:PV-FUN-06 Per-task URL/history/device/chip restoration, view destruction, restart and multi-window isolation — AssertionError [ERR_ASSERTION]: B1: two windows cannot show tasks A and B simultaneously; creating task B in window 2 destroys task A's live view
+[PASS] REAL:PV-FUN-07 Open-in-external-browser accepts only validated sanitized http(s) URLs
+[PASS] REAL:PV-FUN-08 Active run disables Send without queueing; preview/picker/staging stay usable; one explicit send after terminal
+[PASS] REAL:PV-FUN-09 Archive/release stops preview, clears partition and opt-ins; unarchive restores state; no screenshot API
+[PASS] REAL:PV-FUN-10 Composer caps: block <= 4 KiB, <= 4 attachments, message <= 240 KiB; local refusal before startRun
+[PASS] REAL:PV-WN-01 Frozen wire surface unchanged (96 files), contract 2.0.0 / RPC 2.0 / catalogs closed
+[PASS] REAL:PV-WN-02 command.task.start stays {objective,message}; user.message stays {text,textHash,bytes}; context only in message text
+
+verification: 19 pass, 5 fail, 0 not-run (0 blocking), 0 not-applicable
+modes: real: 17 pass, 5 fail, 0 not-run (0 blocking), 0 n/a | static: 2 pass, 0 fail, 0 not-run (0 blocking), 0 n/a
+run: bd4f5b3b-f38a-42a1-addd-a1f99390fe61 (real; layers integration; git da57bcd4eff6997da9800606398464c514626688, dirty)
+composition: novaade-skeleton-composition (real; target novaade-real-composition)
+
+failures:
+  REAL:PV-FUN-01 [B1, COORDINATOR] AssertionError [ERR_ASSERTION]: B1: showSurface on a blank task crashes Electron 45.4.1 because applyDeviceEmulation calls webContents.enableDeviceEmulation before any page load: preview Electron probe blank-surface produced no result (code=4294930435 timedOut=false)
+  REAL:PV-FUN-02 [B1, COORDINATOR] AssertionError [ERR_ASSERTION]: tablet viewport width
+  REAL:PV-FUN-04 [B1, B2, COORDINATOR] AssertionError [ERR_ASSERTION]: B1: PreviewManager emits no state event when a navigation reaches ready, so the UI controller stays in loading and the picker never enables
+  REAL:PV-FUN-05 [B1, B2, COORDINATOR] AssertionError [ERR_ASSERTION]: B2: TaskEvents transcript does not parse preview context blocks into metadata chips or validate taskId; it renders the raw block text as user text
+  REAL:PV-FUN-06 [B1, B2, COORDINATOR] AssertionError [ERR_ASSERTION]: B1: two windows cannot show tasks A and B simultaneously; creating task B in window 2 destroys task A's live view

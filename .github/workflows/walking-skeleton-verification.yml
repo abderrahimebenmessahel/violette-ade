@@ -408,9 +408,9 @@ jobs:
         run: |
           # A missing control surface is a FAIL. A package that still ships the
           # old test runtime under test-resources/test-runtime is a FAIL.
-          # The multi-task packaged cases run in their own step below so their
-          # evidence gets a dedicated manifest; skip them here.
-          node packages/verification/dist/cli/verify.js --only e2e,security --mode real --strict --reporter human --exclude-case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04 --out artifacts/verification/packaged
+          # The multi-task and preview packaged cases run in their own steps
+          # below so their evidence gets a dedicated manifest; skip them here.
+          node packages/verification/dist/cli/verify.js --only e2e,security --mode real --strict --reporter human --exclude-case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04,E2E-PV-01,E2E-PV-02,E2E-PV-03,E2E-PV-04,E2E-PV-05 --out artifacts/verification/packaged
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Packaged multi-task E2E (E2E-MT-01..E2E-MT-04)
@@ -426,6 +426,35 @@ jobs:
           node packages/verification/dist/cli/verify.js --only e2e --mode real --strict --reporter human --case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04 --out artifacts/verification/packaged-multitask
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Packaged preview E2E (E2E-PV-01..E2E-PV-05)
+        shell: pwsh
+        env:
+          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
+          NOVAADE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
+          NOVAADE_REQUIRE_PACKAGED_APP: '1'
+          NOVAADE_REQUIRE_ARTIFACT_SCAN: '1'
+        run: |
+          # Packaged browser-preview E2E: two-task state/restart, navigation
+          # negatives and opt-in, the context pipeline through the real sidecar
+          # and the normal-package preview panel/artifact checks.
+          node packages/verification/dist/cli/verify.js --only e2e --mode real --strict --reporter human --case E2E-PV-01,E2E-PV-02,E2E-PV-03,E2E-PV-04,E2E-PV-05 --out artifacts/verification/packaged-preview
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Preview security and functional cases (real Electron)
+        shell: pwsh
+        env:
+          NOVAADE_REQUIRE_PREVIEW_ELECTRON: '1'
+        run: |
+          # ADR-0005 §7 PV-SEC/PV-FUN/PV-WN cases against the real preview
+          # core, real Electron 45 WebContentsView probes and the real sidecar.
+          $cases = @(
+            'PV-SEC-01','PV-SEC-02','PV-SEC-03','PV-SEC-04','PV-SEC-05','PV-SEC-06','PV-SEC-07','PV-SEC-08','PV-SEC-09','PV-SEC-10',
+            'PV-FUN-01','PV-FUN-02','PV-FUN-03','PV-FUN-04','PV-FUN-05','PV-FUN-06','PV-FUN-07','PV-FUN-08','PV-FUN-09','PV-FUN-10',
+            'PV-WN-01','PV-WN-02'
+          ) -join ','
+          node packages/verification/dist/cli/verify.js --only integration --mode real --strict --reporter human --case $cases --out artifacts/verification/packaged-preview-integration
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Upload packaged evidence tied to commit and artifact hash
         if: always()
         uses: actions/upload-artifact@v4
@@ -438,6 +467,8 @@ jobs:
             artifacts/verification/packaged/summary.md
             artifacts/verification/packaged/security.json
             artifacts/verification/packaged-multitask/**
+            artifacts/verification/packaged-preview/**
+            artifacts/verification/packaged-preview-integration/**
           if-no-files-found: warn
 
       - name: Upload unsigned normal package
