@@ -1,20 +1,33 @@
-# Contract 2.1.0 Proposal — Agent Command Execution
+# Contract 2.1.0 Proposal — Agent Command Execution (Remediated)
 
-- **Status:** Proposal for an additive wire contract `2.1.0`. **Design only**; not
+- **Status:** Proposal for additive wire contract `2.1.0`. **Design only**; not
   frozen, not implemented, and not an authorization to change frozen 2.0.0
   artifacts.
-- **Baseline:** `walking-skeleton-v0.4.0` (`main` `2916cf6`; product source
-  `6972680`); frozen contract `2.0.0` at tag `contracts-v2.0.0` (`1185dda`).
+- **Baseline:** `walking-skeleton-v0.4.0` (`main` `2916cf6`; product `6972680`);
+  review baseline `docs/agent-command-v0.5.0-design` `7a29baf`; frozen contract
+  `2.0.0` at tag `contracts-v2.0.0` (`1185dda`).
+- **Remediation:** applies every binding manager decision from the review
+  ([COMMAND_CONTRACT_REVIEW](../decisions/COMMAND_CONTRACT_REVIEW.md),
+  [COMMAND_ADJUDICATIONS](../decisions/COMMAND_ADJUDICATIONS.md)); mapping in
+  [COMMAND_DESIGN_REMEDIATION](../decisions/COMMAND_DESIGN_REMEDIATION.md).
 - **Unchanged:** RPC protocol `2.0`; Canon format `2.0.0`; existing event and
-  command catalogs; `schemas/v2/**` bytes.
+  command catalogs; `schemas/v2/**` bytes; legacy `CONTRACT_VERSION`; frozen
+  2.0.0 conformance/compile suites; Compile packet format/provenance `2.0.0`.
 - **Companion documents:**
   [ADR-0006](../adr/ADR-0006-agent-command-execution.md),
-  [COMMAND_TOOL_INTERFACE](../integration/COMMAND_TOOL_INTERFACE.md).
+  [COMMAND_TOOL_INTERFACE](../integration/COMMAND_TOOL_INTERFACE.md),
+  [COMMAND_OPEN_QUESTIONS](COMMAND_OPEN_QUESTIONS.md).
 
 This proposal adds the agent-triggered `command` tool to NOVAADE. It reuses the
-existing `tool.*` lifecycle and ephemeral `tool.progress` stream frames. It adds
-no new command type, event type, JSON-RPC method, RPC protocol version, or Canon
-framing change.
+existing `tool.*` lifecycle and ephemeral `tool.progress` frames. It adds no new
+command/event type, JSON-RPC method, RPC protocol version, or Canon framing
+change.
+
+Draft v2.1 JSON Schemas live at
+`docs/contracts/proposals/v2.1/{common,command,event,errors,ports}.schema.json`
+plus `index.json`. They strict-compile under Ajv 8 and pass the boundary probes
+recorded in [COMMAND_DESIGN_REMEDIATION](../decisions/COMMAND_DESIGN_REMEDIATION.md);
+at freeze they become `packages/contracts/schemas/v2.1/` unchanged.
 
 ---
 
@@ -24,91 +37,152 @@ framing change.
 
 | Artifact | Version | Rule |
 |---|---|---|
-| `packages/contracts/schemas/v2/**` | `2.0.0` | **Byte-identical, never edited.** Still validates exactly the 2.0.0 documents. `schemas/v2/index.json` SHA-256 remains `a8da6464905883e7da69a9578433f416b80d7d63c1567a792dffec47cfa8cf5c` (freeze digest). |
-| `packages/contracts/schemas/v2.1/**` | `2.1.0` | New schema set (six schema files + `index.json`). Validates 2.1.0 commands/events/ports and includes `command`. |
+| `packages/contracts/schemas/v2/**` | `2.0.0` | **Byte-identical, never edited.** Still validates exactly the 2.0.0 documents. `schemas/v2/index.json` LF/git-blob SHA-256 remains `a8da6464905883e7da69a9578433f416b80d7d63c1567a792dffec47cfa8cf5c` (freeze digest). Baseline hashing is canonical LF (see §8). |
+| `packages/contracts/schemas/v2.1/**` | `2.1.0` | New schema set (five schema files + `index.json`), drafted under `docs/contracts/proposals/v2.1/`. Validates 2.1.0 commands/events/ports and includes `command`. |
 | `packages/contracts/schemas/v1/**` | historical | Untouched; never read. |
 
-A 2.1.0 validator selects the schema set from the envelope `schemaVersion`:
+A 2.1.0 validator selects the schema set from envelope `schemaVersion`:
 
 - `"2.0.0"` → validate with `schemas/v2/` and execute 2.0.0 semantics.
 - `"2.1.0"` → validate with `schemas/v2.1/` and execute 2.1.0 semantics.
 - anything else → `SCHEMA_VERSION_UNSUPPORTED` (`ENV-2`).
 
-No schema is loosened to “accept both”; version honesty is enforced by choosing
-the matching frozen set. Stream frames follow the same rule.
+Each schema set uses a `const` schemaVersion (`2.0.0` or `2.1.0`); no schema is
+loosened to accept both. For mixed-version Canon snapshots, only the
+version-dispatched union in `canonSnapshot.rows` (see §4.4) and the matching
+`errors.schema.json` `canonRow.envelope` union accept both row versions; all
+other v2.1 schemas require version `2.1.0`.
 
-### 1.2 Run-scoped contract version
+### 1.2 Version constants (CR-03)
 
-Version is selected when a run starts and is immutable for that run:
+`packages/contracts/src/version.ts` keeps the legacy constant and adds explicit
+versioned exports:
+
+```ts
+/** Legacy 2.0.0 constant used by existing 2.0.0 code and frozen tests. */
+export const CONTRACT_VERSION = "2.0.0" as const;
+export const CONTRACT_VERSION_2_1_0 = "2.1.0" as const;
+export const LATEST_CONTRACT_VERSION = CONTRACT_VERSION_2_1_0;
+export const SUPPORTED_CONTRACT_VERSIONS = ["2.0.0", "2.1.0"] as const;
+export type ContractVersion = "2.0.0" | "2.1.0";
+export function isSupportedContractVersion(value: unknown): value is ContractVersion;
+```
+
+`packages/contracts/src/tool-types.ts` keeps legacy exports and adds versioned
+ones:
+
+```ts
+export const TOOL_NAMES = ["read", "write", "edit"] as const;          // legacy 2.0.0
+export const MUTATING_TOOL_NAMES = ["write", "edit"] as const;         // legacy 2.0.0
+export const TOOL_NAMES_2_1_0 = ["read", "write", "edit", "command"] as const;
+export const MUTATING_TOOL_NAMES_2_1_0 = ["write", "edit", "command"] as const;
+export const TOOL_DEFINITIONS: readonly ToolDefinition[] = /* read/write/edit */;
+export const TOOL_DEFINITIONS_2_1_0: readonly ToolDefinition[] = /* + command */;
+export function toolDefinitionsForRun(version: ContractVersion): readonly ToolDefinition[];
+export function isToolNameForVersion(version: ContractVersion, value: unknown): value is ToolName;
+```
+
+Frozen 2.0.0 tests importing `TOOL_NAMES`, `CONTRACT_VERSION`, and
+`TOOL_DEFINITIONS` continue to see the legacy 3-tool/2.0.0 values and pass
+unchanged. New 2.1.0 code uses `LATEST_CONTRACT_VERSION`/version parameters.
+
+### 1.3 Run-scoped contract version (CR-02)
+
+Version is selected when a run starts and immutable for that run:
 
 | Trigger | Run version | Behavior |
 |---|---|---|
-| `command.task.start` envelope `schemaVersion: "2.0.0"` | `2.0.0` | Legacy tool surface (`read`/`write`/`edit`). All run-scoped events use `schemaVersion: "2.0.0"`. Proposals use `ProposalCore.contractVersion: "2.0.0"` and the exact v0.4.0 proposal-hash inputs. `command` is not offered to the provider and is rejected with `TOOL_NOT_ALLOWED` if proposed. |
-| `command.task.start` envelope `schemaVersion: "2.1.0"` | `2.1.0` | Tool surface adds `command`. All run-scoped events use `schemaVersion: "2.1.0"`. Proposals use `ProposalCore.contractVersion: "2.1.0"`. |
+| `command.task.start` envelope `schemaVersion: "2.0.0"` | `2.0.0` | Legacy tool surface (`read`/`write`/`edit`). All run-scoped events use `schemaVersion: "2.0.0"`. Proposals use `ProposalCore.contractVersion: "2.0.0"`; v0.4.0 proposal hashes unchanged. `command` not offered/proposed/accepted. |
+| `command.task.start` envelope `schemaVersion: "2.1.0"` | `2.1.0` | Tool surface adds `command`. All run-scoped events use `schemaVersion: "2.1.0"`. Proposals use `contractVersion: "2.1.0"`. |
 
-Binding rules:
+Binding API deltas:
 
-- The `run.started` event carries the run's `schemaVersion`; replay derives the
-  run version from it. No new `RunPolicy` field is required.
-- Every command targeting an existing run (`command.tool.propose`,
-  `command.tool.decide`, `command.tool.execute`, `command.tool.reconcile`,
-  `command.run.cancel`, `command.session.note`) MUST carry the addressed run's
-  `schemaVersion`. A mismatch is `SCHEMA_VERSION_UNSUPPORTED` and writes no row.
-- A 2.0.0 run never emits a 2.1.0 row. A 2.1.0 run emits only 2.1.0 rows
-  (including its `tool.*`, `run.*`, `provider.*`, `session.*`, and command
-  receipt rows).
+- `SidecarServer` forwards `envelope.schemaVersion` into
+  `RuntimeCore.startTask` and into every command targeting an existing run.
+- `RuntimeCore.startTask` accepts
+  `contractVersion: ContractVersion`, stores it on the run record, and stamps
+  every run-scoped event from that stored version — never from the global
+  `CONTRACT_VERSION`.
+- `RuntimeCore.propose/decide/execute/reconcile/cancel/appendSessionSummary`
+  accept the command envelope version and verify it equals the addressed run's
+  version; mismatch is `SCHEMA_VERSION_UNSUPPORTED` with no Canon row.
+- The runtime emits `toolDefinitionsForRun(run.contractVersion)` in provider
+  requests. Provider `tool_call` frames are validated against the run's allowed
+  set **before any stream frame is emitted**; a 2.0.0 run can never emit a
+  frame containing `command`. Disallowed calls fail with `PROVIDER_FAILED` (or
+  `TOOL_NOT_ALLOWED` at proposal if somehow admitted) without emitting a frame.
+- Host `ToolScope` carries `contractVersion`; `ToolGateway.propose/decide/
+  reconcile/begin/execute` use it for `ProposalCore.contractVersion` and every
+  tool.* row they emit, never the global `CONTRACT_VERSION`.
 - Runtime-scoped events (`runtime.started`, `runtime.restarted`,
-  `canon.repaired`, `canon.lease_broken`) remain 2.0.0-schema events so a 2.0.0
-  peer can attach to a 2.1.0 sidecar. `RuntimeStartedPayload.contractVersion`
-  remains `"2.0.0"` (the v2 schema requires that const); 2.1.0 capability is
-  reported by `initialize` and appears only in 2.1.0 runs.
-- `command.task.start` receipts (`command.received` / `command.completed`,
-  whose envelope `runId` is null) use the new run's version.
-- Sequential runs on one Canon branch may therefore contain 2.0.0 rows followed
-  by 2.1.0 rows. The 2.1.0 Canon verifier accepts both sets; a 2.0.0 verifier
-  rejects 2.1.0 rows with `SCHEMA_VERSION_UNSUPPORTED`.
+  `canon.repaired`, `canon.lease_broken`) remain 2.0.0-schema events;
+  `RuntimeStartedPayload.contractVersion` stays `"2.0.0"`. The v2.1 event
+  schema explicitly rejects runtime-scoped event types (draft
+  `event.schema.json` top-level `if type in runtime-scoped then not
+  schemaVersion=2.1.0`), so the rule is schema-enforced.
+- `command.task.start` receipts (`command.received`/`completed`, runId null)
+  use the new run's version. A crash after receipt before `run.started` uses
+  the receipt row's `schemaVersion` as the recovery fallback (MD-03).
+- Sequential runs on one branch may contain 2.0.0 rows then 2.1.0 rows; v2.1
+  Canon verification accepts both, v2.0 rejects 2.1.0 rows with
+  `SCHEMA_VERSION_UNSUPPORTED`.
+- **Mixed-version subscriptions are a non-claim.** A 2.0.0 subscriber receiving
+  a 2.1.0 row rejects it typedly and may reinitialize as 2.1.0; concurrent
+  mixed-version streaming on one task is not guaranteed.
 
-### 1.3 JSON-RPC initialize
+### 1.4 JSON-RPC initialize
 
-- RPC protocol version remains **`2.0`**; no methods are added or changed.
+- RPC protocol remains **`2.0`**; no methods added/changed.
 - `novaade/initialize` accepts `contractVersion: "2.0.0" | "2.1.0"` and returns
-  the requested version. Omitted means `"2.0.0"` (conservative legacy default).
-- An unsupported requested version returns `SCHEMA_VERSION_UNSUPPORTED`.
-- A 2.0.0 client sending a 2.0.0 task start gets a 2.0.0 run and can operate
-  unchanged against a 2.1.0 sidecar. A 2.1.0 client sends 2.1.0 to obtain a
-  2.1.0 run. A 2.0.0 peer that receives a 2.1.0 row rejects it typedly; that
-  peer is receiving the new contract/tool and is outside the “never receives”
-  compatibility promise.
+  the requested version; omitted means `"2.0.0"`.
+- Unsupported requested version returns `SCHEMA_VERSION_UNSUPPORTED`.
+- `packages/client-sdk/src/client.ts` must accept the negotiated version (and
+  request `LATEST_CONTRACT_VERSION` or explicit version), not compare against
+  the legacy global.
+- A 2.0.0 client/suite against a 2.1.0 sidecar starts 2.0.0 runs and sees only
+  2.0.0-valid rows.
 
-**Compatibility conclusion:** 2.1.0 is additive-safe for 2.0.0 peers that stay
-on 2.0.0 runs, provided §1.2 is enforced and `schemas/v2/**` is not edited.
+### 1.5 Frozen 2.0.0 conformance and Compile
+
+- `packages/conformance/**` and `packages/conformance-adversarial/**` stay
+  byte-identical and must pass unchanged against a 2.1.0 runtime for 2.0.0 runs.
+- A separate new **`packages/conformance-2.1/`** suite is added for command/2.1
+  scenarios. The existing 46-scenario gate in
+  `packages/verification/src/conformance.ts` remains 46 for the frozen suite;
+  only the new suite has a separate count gate.
+- `packages/compile` remains decoupled from run/global contract version:
+  `packages/compile/src/compiler.ts` stops using the global `CONTRACT_VERSION`
+  for its packet header and provenance and uses a compile-format-local
+  `COMPILE_PACKET_VERSION = "2.0.0"` (or equivalent constant exported from
+  `@novaade/contracts` as a compile-only constant). The emitted header remains
+  `[novaade compile-packet v2.0.0]` and provenance remains `contractVersion:
+  "2.0.0"`, byte-identical to v0.4.0; no compile packet/format change is
+  introduced. `packages/compile/test/**` is unchanged and
+  `packages/compile/test/compile-provenance.test.ts` continues to expect
+  `[novaade compile-packet v2.0.0]` and provenance `2.0.0`. The frozen
+  reference compiler in `packages/conformance/src/reference/compiler.ts` stays
+  unchanged and still reads legacy `CONTRACT_VERSION` (`"2.0.0"`).
+- `packages/contracts/schemas/v2.1/ports.schema.json` `canonSnapshot.rows` is a
+  version-dispatched union of `../v2/event.schema.json` and
+  `event.schema.json`, so a branch with one row of each validates. A dedicated
+  Compile test over such a branch (one 2.0.0 row and one 2.1.0 row) is required
+  (CMD-V16).
 
 ---
 
 ## 2. Tool catalog and argument schema
 
-### 2.1 TypeScript catalog delta
+### 2.1 Catalog
 
-```ts
-export type ToolName = "read" | "write" | "edit" | "command";
-export const TOOL_NAMES: readonly ToolName[] = ["read", "write", "edit", "command"];
-export const MUTATING_TOOL_NAMES: readonly ToolName[] = ["write", "edit", "command"];
-
-export function isToolName(value: unknown): value is ToolName;
-export function isMutatingTool(value: unknown): value is ToolName; // true for command
-export function requiresBaseContentHash(value: unknown): value is "write" | "edit";
-
-export const COMMAND_DEFAULT_TIMEOUT_MS = 120_000;
-export const COMMAND_MIN_TIMEOUT_MS = 1_000;
-export const COMMAND_MAX_TIMEOUT_MS = 600_000;
-export const COMMAND_MAX_COMMAND_BYTES = 8 * 1024;
-export const COMMAND_MAX_CWD_CHARS = 1024;
-export const COMMAND_OUTPUT_STORE_MAX_BYTES = 1024 * 1024; // per stream
-export const COMMAND_STREAM_MAX_BYTES = 64 * 1024;         // per command, ephemeral
-export const COMMAND_PROGRESS_FRAME_MAX_BYTES = 2 * 1024;  // per frame
-```
-
-`bash`, `shell`, `exec`, and every other name remain `TOOL_NOT_ALLOWED`.
+- `ToolName` becomes `"read" | "write" | "edit" | "command"`.
+- Legacy `TOOL_NAMES`, `MUTATING_TOOL_NAMES`, `TOOL_DEFINITIONS` remain
+  unchanged; `TOOL_NAMES_2_1_0`, `MUTATING_TOOL_NAMES_2_1_0`,
+  `TOOL_DEFINITIONS_2_1_0`, `toolDefinitionsForRun` are new.
+- `isToolName` (legacy helper) remains true for the 3 legacy tool names unless
+  callers use `isToolNameForVersion`; runtime/proposal code uses the versioned
+  predicate. `isMutatingTool` returns true for `command`; a separate
+  `requiresBaseContentHash` returns true only for `write`/`edit`.
+- `bash`, `shell`, `exec`, and every other name remain `TOOL_NOT_ALLOWED`.
 
 ### 2.2 Argument schema (`common.schema.json` v2.1)
 
@@ -117,7 +191,10 @@ export const COMMAND_PROGRESS_FRAME_MAX_BYTES = 2 * 1024;  // per frame
   "type": "object",
   "required": ["command"],
   "properties": {
-    "command": { "type": "string", "minLength": 1, "maxLength": 8192 },
+    "command": {
+      "type": "string", "minLength": 1, "maxLength": 8192,
+      "pattern": "^[^\\u0000-\\u0008\\u000A-\\u001F\\u007F\\u0085\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069]*$"
+    },
     "cwd": { "type": "string", "minLength": 1, "maxLength": 1024 },
     "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 600000 }
   },
@@ -125,431 +202,334 @@ export const COMMAND_PROGRESS_FRAME_MAX_BYTES = 2 * 1024;  // per frame
 }
 ```
 
-- `command` is exact UTF-8 text; runtime additionally enforces ≤ 8,192 UTF-8
-  bytes and rejects NUL. It is never trimmed or normalized.
-- `cwd` is optional. Omitted or `"."` means the task worktree root and is stored
-  as `"."`. Otherwise it is normalized to project-relative POSIX form using the
-  existing path rules (no absolute/drive/UNC/`..`/control chars), and must be a
-  directory whose real path is inside the task worktree. New helper:
-  `normalizeCommandCwd(input: string): string`.
-- `timeoutMs` defaults to `120000`; normalized arguments always contain all
-  three fields: `{ command, cwd, timeoutMs }`.
+`normalizedCommandToolArguments` requires all three fields (`command`, `cwd`,
+`timeoutMs`) and is used in `ports.proposalCore`/`storedProposal` for command
+proposals. The pattern rejects CR, LF, NUL, ESC, C0 controls other than TAB,
+DEL, line separators (U+0085/U+2028/U+2029), and bidi/format controls
+(U+061C/U+200E/U+200F/U+202A–202E/U+2060–2064/U+2066–2069). Runtime also
+enforces ≤ 8,192 UTF-8 bytes (schema `maxLength` is a code-point upper bound).
 
-`TOOL_DEFINITIONS` adds:
+- `cwd` optional; omitted/`"."` = worktree root stored as `"."`; otherwise
+  normalized project-relative POSIX, realpath inside worktree and directory.
+- `timeoutMs` defaults 120000.
+- `TOOL_DEFINITIONS_2_1_0` contains the inline `command` argument schema (no
+  unresolved `$ref`); `command` description states no-sandbox/no-quota/no-TTY.
 
-```json
-{
-  "name": "command",
-  "description": "Run a non-interactive OS command with your user privileges in this task's worktree. Requires explicit user approval. No sandbox; no TTY/stdin; output is bounded; not for long-lived servers.",
-  "parameters": { "$ref": "commandToolArguments" }
-}
-```
+### 2.3 Proposal hash
 
-(The provider-facing `parameters` object is the command argument schema above,
-without `$ref` preserved.)
-
-### 2.3 Proposal hash and base hash
-
-`ProposalCore` shape is unchanged. For command:
+`ProposalCore` shape unchanged. For command:
 
 ```text
-contractVersion = run contract version ("2.1.0" for a 2.1.0 run)
+contractVersion = "2.1.0"          // command is admitted only in 2.1.0 runs
 toolName        = "command"
 arguments       = { command, cwd, timeoutMs }   // normalized effective values
 baseContentHash = null
 ```
 
-`baseContentHash` is null because a command has no single base file.
-`TOOL-3` is amended for 2.1.0: `write`/`edit` require a base hash; `command`
-requires the validated command/cwd/timeout. `TOOL-2`, `TOOL-4`, and `TOOL-5`
-(scope-aware immutable hash, exact approval binding, single use) apply
-unchanged. `normalizeArguments("command", ...)` is added to the execution
-normalizer and `isMutatingTool` no longer implies “has a base hash” in code;
-use `requiresBaseContentHash` where the file-mutation branch is required.
-
-`tool.proposed.targetPath` is the normalized cwd (`"."` for the worktree root).
-`tool.proposed.baseContentHash` is `null`. `argumentsBytes` covers the
-canonical normalized arguments. The raw command is in the local proposal blob
-(`proposalRef`), not in Canon.
+`tool.proposed.targetPath` is the normalized cwd (`"."` for root);
+`baseContentHash` is null; `argumentsBytes` covers canonical normalized args.
+Raw command is only in the local proposal blob (`proposalRef`). `TOOL-2/4/5`
+unchanged; `TOOL-3` amended: `write`/`edit` base hash; `command` validated
+command/cwd/timeout with null base hash.
 
 ---
 
-## 3. Lifecycle event reuse
+## 3. Lifecycle event reuse and split-lock transaction
 
-No event type is added. Command uses the existing state machine
-(`proposed → awaiting_approval → approved → executing → succeeded/failed/
-outcome_unknown → reconciled_*`), with these tool-specific payload rules:
+No event type is added. Command uses the existing state machine and `tool.*`
+events.
 
 | Event | Command payload / behavior |
 |---|---|
-| `tool.proposed` | Existing shape. `toolName: "command"`, `targetPath: cwd`, `baseContentHash: null`, `proposalHash` over normalized command/cwd/timeout, `proposalRef` (local proposal blob). No command text. |
-| `tool.approval_requested` | Existing shape. `summary` is content-free: `command (cwd: <cwd>, timeoutMs: <timeoutMs>)`. `expiresAt: null`. Approval UI loads the exact command from `proposalRef` and verifies the hash. |
-| `tool.approved` | Existing shape. `approvedBy: "user"` only (never policy). |
-| `tool.denied` | Existing shape; terminal; nothing spawned. |
-| `tool.cancelled` | Existing shape; only from `proposed`/`awaiting_approval`/`approved` before spawn. |
-| `tool.started` | Existing shape. `toolName: "command"`, `targetPath: cwd`, `baseContentHash: null`, `plannedPostContentHash: null`, `preImageRef: null`, `tempFileName: null`, `raceDoctrine` kept at the existing const for schema uniformity. Appended and fsynced **before** spawn. |
-| `tool.finished` | Existing shape plus `verification: "process_exit_observed"` and required-for-command `command: CommandResultSummary`. `result: null`, `read: null`, `patch: null`, `directorySync: "not_applicable"`, `postContentHash: null`. Emitted for any normal shell exit including non-zero `exitCode`. |
-| `tool.failed` | Existing shape plus optional `command: CommandResultSummary | null`. Used for `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`, `COMMAND_SPAWN_FAILED`, and post-start blob persistence failure (`INTERNAL_ERROR`, `command: null`). `sideEffectPossible`/`stage` as in §4. |
-| `tool.outcome_unknown` | Existing shape. `reason: "crash_after_started"` or `"kill_failed"`. `evidence` has `targetPath: cwd` and all file hashes/temp/pre-image null/false. Blocks a `running` run; if the run was already `cancelling`, `run.cancelled` completes with the unresolved outcome retained task-scoped (RUN-15). |
-| `tool.reconciled` | Existing shape. For command only `mode: "user_decision"`, `decidedBy: "user"`, non-empty `decisionId`; `resolution: "applied" | "not_applied"`. Never `hash_evidence`. |
-| `tool.result_projected` | Existing shape. `toolName: "command"`; `summary` content-free; `originalHash`/`projectionHash`/sizes/truncation/redaction labels as today. Projection content remains ephemeral. |
-| `tool.progress` stream frame | Existing frame type, `durable: false`, no seq/replay. Payload extends `{ message }` with optional `toolCallId`, `channel: "stdout"|"stderr"`, `chunkSeq` for command chunks. `message` is a redacted chunk ≤ 2 KiB UTF-8. |
+| `tool.proposed` | Existing shape; `toolName: "command"`, `targetPath: cwd`, `baseContentHash: null`, proposal hash/ref, `argumentsBytes`. No command text. |
+| `tool.approval_requested` | Existing shape; `summary` content-free `command (cwd: <cwd>, timeoutMs: <timeoutMs>)`; `expiresAt: null`. UI loads exact command from verified local proposal blob. |
+| `tool.approved` | `approvedBy: "user"` only. Policy approval for command is rejected (`TOOL_NOT_APPROVED`, details `reason: "command_requires_user_approval"`). |
+| `tool.denied` | Existing shape; terminal; no spawn. |
+| `tool.cancelled` | Existing shape; only `proposed`/`awaiting_approval`/`approved`, before spawn. |
+| `tool.started` | Existing shape; `toolName: "command"`, `targetPath: cwd`, null file hashes/temp/pre-image, existing `raceDoctrine` const for schema uniformity. Appended/fsynced before spawn. |
+| `tool.finished` | `verification: "process_exit_observed"`, required non-null `command: CommandResultSummary`; `result/read/patch` null; `directorySync: "not_applicable"`. Emitted for **every normal shell exit including non-zero**. |
+| `tool.failed` | Existing shape + optional `command`; used for `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`, `COMMAND_SPAWN_FAILED`, post-start `INTERNAL_ERROR` with exact stage/sideEffectPossible in §4.3. |
+| `tool.outcome_unknown` | Existing shape; `reason: "crash_after_started"` or `"kill_failed"`; evidence `targetPath: cwd`, all hashes/temp/preImage null/false. |
+| `tool.reconciled` | Existing shape; for command only `mode: "user_decision"`, `decidedBy: "user"`, non-empty `decisionId`; `hash_evidence` rejected. |
+| `tool.result_projected` | Existing shape; `toolName: "command"`, content-free summary; metadata hashes/sizes/truncation/redaction labels; 4 KiB projection content is ephemeral. |
+| `tool.progress` stream frame | Existing `durable:false` frame; payload extends `{message}` with optional `toolCallId`, `channel`, `chunkSeq`; redacted ≤2 KiB UTF-8 command chunks. |
 
-Ordering: `tool.started` fsynced → spawn → stream/capture → output blobs
-fsynced → terminal `tool.finished`/`tool.failed` fsynced → `result_projected`.
-Cancellation order: `run.cancel_requested` → kill/reap → terminal `tool.failed`
-(`COMMAND_CANCELLED`) → `run.cancelled(stage: "tool")`. No tool event follows a
-terminal run event (`TRANS-11`).
+**Split-lock execution transaction for ALL tools (CR-01):**
 
----
+1. Under lock: admit, validate, append+fsync `tool.started`, register per-
+   `(runId, toolCallId)` `AbortController`, mark executing, release lock.
+2. Execute outside lock, passing additive `signal?: AbortSignal` to the host
+   `ToolGateway.execute` input (not a wire change).
+3. Under lock: append/fsync the single terminal tool event, then any run
+   transition; remove controller/executing marker.
 
-## 4. New payload definitions
-
-### 4.1 `CommandStreamSummary` and `CommandResultSummary`
-
-Add to `common.schema.json` v2.1:
-
-```json
-"commandStreamSummary": {
-  "type": "object",
-  "required": ["blob", "totalBytes", "truncated"],
-  "properties": {
-    "blob": { "$ref": "common.schema.json#/$defs/blobResultRef" },
-    "totalBytes": { "type": "integer", "minimum": 0 },
-    "truncated": { "type": "boolean" }
-  },
-  "additionalProperties": false
-},
-"commandResultSummary": {
-  "type": "object",
-  "required": [
-    "cwd", "timeoutMs", "shell", "exitCode", "signal",
-    "durationMs", "timeout", "termination", "stdout", "stderr"
-  ],
-  "properties": {
-    "cwd": { "type": "string", "minLength": 1 },
-    "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 600000 },
-    "shell": { "enum": ["cmd.exe", "sh"] },
-    "exitCode": { "anyOf": [{ "type": "integer" }, { "type": "null" }] },
-    "signal": { "anyOf": [{ "type": "string", "maxLength": 64 }, { "type": "null" }] },
-    "durationMs": { "type": "integer", "minimum": 0 },
-    "timeout": { "type": "boolean" },
-    "termination": { "enum": ["exited", "timed_out", "cancelled", "spawn_failed"] },
-    "stdout": { "$ref": "#/$defs/commandStreamSummary" },
-    "stderr": { "$ref": "#/$defs/commandStreamSummary" }
-  },
-  "additionalProperties": false
-}
-```
-
-- `blob.bytes` is the stored prefix length (≤ 1 MiB); `blob.hash`/`blob.ref` are
-  the content address of the exact stored bytes. `totalBytes` is the full byte
-  count observed on that stream; `truncated` is `totalBytes > blob.bytes`.
-- Empty streams still have a valid empty-bytes blob ref (a zero-byte blob is
-  stored/handled by the blob store).
-- `exitCode` is an integer only for `termination: "exited"`; `null` for
-  timed_out/cancelled/spawn_failed. `signal` is the OS-reported signal name
-  when any, otherwise `null`. `termination` is authoritative for how the
-  process ended.
-- `timeout: true` iff termination is `timed_out`.
-
-### 4.2 `event.schema.json` v2.1 deltas
-
-- `ToolFinishedPayload`:
-  - `command`: optional; for `toolName: "command"` it is required and non-null.
-    For existing tools it is absent.
-  - `verification`: enum gains `"process_exit_observed"`.
-- `ToolFailedPayload`:
-  - `command`: optional `CommandResultSummary | null`.
-  - Error enum gains the three new codes via `common.schema.json`.
-- `ToolOutcomeUnknownPayload`:
-  - `reason` enum gains `"kill_failed"` (existing `crash_after_started` used for
-    crashes; `post_verify_mismatch`/`external_race` stay file-tool values).
-- `ToolProposedPayload`, `ToolStartedPayload`, `ToolApprovalRequestedPayload`,
-  `ToolApprovedPayload`, `ToolDeniedPayload`, `ToolCancelledPayload`,
-  `ToolAbortedPayload`, `ToolReconciledPayload`, `ToolResultProjectedPayload`
-  keep their field sets; `toolName` references the expanded `toolName` enum.
-- `RunPolicy` and `RunStartedPayload` are unchanged.
-- `event.schema.json` event envelope `schemaVersion` is `const "2.1.0"`;
-  `RuntimeStartedPayload.contractVersion` remains `const "2.0.0"` because
-  runtime-scoped events stay 2.0.0-compatible and are not 2.1.0 runs.
-
-### 4.3 `common.schema.json` v2.1 `streamFrame` delta
-
-The `tool.progress` payload branch becomes:
-
-```json
-{
-  "type": "object",
-  "required": ["message"],
-  "properties": {
-    "message": { "type": "string", "minLength": 1, "maxLength": 2048 },
-    "toolCallId": { "$ref": "#/$defs/uuid" },
-    "channel": { "enum": ["stdout", "stderr"] },
-    "chunkSeq": { "type": "integer", "minimum": 0 }
-  },
-  "additionalProperties": false
-}
-```
-
-`streamFrame.schemaVersion` is `const "2.1.0"` in this set. The existing 2.0.0
-stream-frame schema remains unchanged for 2.0.0 runs. Command progress emits
-`message` (redacted text, ≤ 2 KiB UTF-8), `toolCallId`, `channel`, and
-`chunkSeq`; provider-delta and provider-tool-call frames are unchanged.
-
-### 4.4 `ports.schema.json` v2.1 deltas
-
-- `proposalCore.contractVersion`: enum `["2.0.0", "2.1.0"]`; conditional:
-  `toolName: "command"` requires `contractVersion: "2.1.0"`,
-  `arguments: commandToolArguments`, `baseContentHash: null`.
-  `read`/`write`/`edit` keep their existing argument/base-hash rules.
-- `storedProposal`: same version enum and command condition.
-- `toolExecuteResult`: optional `command` (`CommandResultSummary | null`).
-- `toolResultProjection`, `unresolvedSideEffect`, `compileRequest`, and
-  `compileResult` payload shapes are unchanged. `compileResult.provenance.
-  contractVersion` remains `"2.0.0"` because the Compile format and prompt
-  header do not change; `canonSnapshot.rows` references the v2.1 event schema.
-- `toolExecuteResult` remains the `ToolGateway.execute` return shape; the
-  runtime adds `command` for command outcomes.
-
-### 4.5 No new events, commands, or RPC
-
-- `EVENT_TYPES` and `COMMAND_TYPES` are unchanged (same 31 events / 7 commands).
-- No new JSON-RPC method, notification, or protocol version.
-- No new Canon row shape, frame marker, or `canonVersion`.
+`command.run.cancel` locks, durably emits `run.cancel_requested`, aborts the
+registered controller synchronously, releases, waits for the tool terminal
+outcome, then locks and emits `run.cancelled(stage: "tool")`. First durable
+terminal outcome wins; cancel after terminal only terminalizes the run; no tool
+event follows `run.cancelled` (TRANS-11). Timeout racing cancel: actual
+terminator decides `COMMAND_TIMEOUT` vs `COMMAND_CANCELLED`; user cancel still
+terminalizes run cancelled. Duplicate cancel is idempotent; kill failure is
+`tool.outcome_unknown(kill_failed)`. Timeout wall-clock covers spawn → tree
+reaped including bounded ≤5 s kill grace. Details in ADR §4.2–4.3 and
+[COMMAND_TOOL_INTERFACE](COMMAND_TOOL_INTERFACE.md).
 
 ---
 
-## 5. Error codes
+## 4. Draft v2.1 schema deltas
 
-Add to `NovaErrorCode` (TS) and `common.schema.json` v2.1 `novaError.code` enum:
+Draft files: `docs/contracts/proposals/v2.1/common.schema.json`,
+`command.schema.json`, `event.schema.json`, `errors.schema.json`,
+`ports.schema.json`, `index.json`. They are copies of v2 extended as follows;
+frozen v2 files are unchanged. A runtime validator registers the v2 and v2.1
+sets under sibling bases (`v2/...`, `v2.1/...`) so the v2.1 mixed-snapshot
+references (`../v2/event.schema.json`) resolve exactly as validated.
+
+### 4.1 `common.schema.json` v2.1
+
+- Title/description 2.1.0; `commandEnvelope.schemaVersion`,
+  `eventEnvelope.schemaVersion`, and `streamFrame.schemaVersion` const `"2.1.0"`.
+- `toolName.enum` adds `"command"`; `novaError.code.enum` adds
+  `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`, `COMMAND_SPAWN_FAILED`.
+- New `commandToolArguments`, `normalizedCommandToolArguments`,
+  `commandStreamSummary`, `commandResultSummary`.
+- `commandStreamSummary`: `blob` is `BlobResultRef | null` (null only when
+  persistence failed), `totalBytes` non-negative integer, `truncated` boolean.
+- `commandResultSummary`: required `cwd`, `timeoutMs`, `shell` (`cmd.exe`|`sh`),
+  `exitCode` integer|null, `signal` string≤64|null, `durationMs`,
+  `timeout`, `termination` (`exited|timed_out|cancelled|spawn_failed`),
+  `stdout`/`stderr` stream summaries; `additionalProperties:false`.
+- `streamFrame.payload` `tool.progress` branch: required `message` (1..2048),
+  optional `toolCallId` uuid, `channel` stdout|stderr, `chunkSeq` integer ≥0;
+  `additionalProperties:false`.
+- Existing `readResultSummary`, `blobResultRef`, `runPolicy`, etc. unchanged.
+
+### 4.2 `command.schema.json` v2.1
+
+- Copy of v2 command schema with v2.1 common ref; `ToolProposePayload.allOf`
+  adds `toolName: "command"` → `arguments: commandToolArguments`.
+- `ToolDecidePayload`, `ToolExecutePayload`, `ToolReconcilePayload`,
+  `TaskStartPayload`, `RunCancelPayload`, `SessionNotePayload` unchanged.
+
+### 4.3 `event.schema.json` v2.1
+
+- Copy of v2 event schema with v2.1 common ref; `ToolFinishedPayload`:
+  - `command` property `CommandResultSummary | null`;
+  - `verification` enum adds `"process_exit_observed"`;
+  - `allOf` conditional: when `toolName: "command"`, `command` is required
+    non-null and `verification` is `"process_exit_observed"`; when
+    `toolName !== "command"`, `command` (if present) must be `null` and
+    `verification` is restricted to `content_hash`/`read_completed`.
+- `ToolFailedPayload`: optional `command: CommandResultSummary | null`; an
+  `allOf` conditional requires `command` (if present) to be `null` when
+  `toolName !== "command"`, so command summaries cannot appear on file-tool
+  failures.
+- `ToolOutcomeUnknownPayload.reason` adds `"kill_failed"`.
+- Top-level `allOf` rejects runtime-scoped event types
+  (`runtime.started`, `runtime.restarted`, `canon.repaired`,
+  `canon.lease_broken`) in a 2.1.0 envelope (`then not schemaVersion 2.1.0`),
+  enforcing the rule that runtime-scoped events stay 2.0.0.
+- `RuntimeStartedPayload.contractVersion` remains const `"2.0.0"` (v2 events).
+- Other event payloads unchanged except `toolName` enum via common.
+
+### 4.4 `ports.schema.json` v2.1
+
+- `proposalCore.contractVersion` and `storedProposal.contractVersion` are
+  **const `"2.1.0"`** (no schema is loosened to accept both versions; 2.0.0
+  proposals validate only against `schemas/v2/`). Conditional `toolName:
+  "command"` requires `arguments: normalizedCommandToolArguments` and
+  `baseContentHash: null`.
+- `storedProposal` carries the same const `"2.1.0"` + command condition.
+- `toolExecuteResult` adds optional `command: CommandResultSummary | null`.
+- `canonSnapshot.rows.items` is `oneOf`:
+  `{"$ref":"../v2/event.schema.json"}` or `{"$ref":"event.schema.json"}` —
+  mixed 2.0.0/2.1.0 branch snapshots validate (HI-01).
+- `compileResult.provenance.contractVersion` remains const `"2.0.0"`;
+  Compile format/provenance unchanged. `compileRequest`/`unresolvedSideEffect`
+  shapes unchanged.
+- `toolResultProjection`, `rpcRequest`/responses unchanged.
+
+### 4.5 `errors.schema.json` v2.1
+
+- Copy of v2 errors schema with 2.1.0 description; `canonRow.properties.envelope`
+  is `oneOf` `../v2/event.schema.json` or `event.schema.json` so mixed rows
+  validate. `canonVersion` remains `2.0.0`.
+
+### 4.6 `index.json` v2.1 manifest
+
+`contractVersion: "2.1.0"`, `rpcProtocolVersion: "2.0"`,
+`canonVersion: "2.0.0"`, unchanged caps (`maxEventBytes`, disk warning, read
+limits, provider projection 4096), `toolNames` = read/write/edit/command,
+`mutatingToolNames` = write/edit/command, command caps
+(`default 120000`, `min 1000`, `max 600000`, `maxCommandBytes 8192`,
+`store 1048576/stream`, `stream 65536/command`, `progress 2048/frame`), same
+31 eventTypes / 7 commandTypes, schema file map.
+
+---
+
+## 5. Error codes and invariants
+
+New `NovaErrorCode` values:
 
 | Code | Producer | Meaning |
 |---|---|---|
-| `COMMAND_TIMEOUT` | Command executor / gateway | Timeout elapsed and the process tree was killed and reaped. Emitted as `tool.failed`, `stage: "post_start"`, `sideEffectPossible: true`; `command.timeout: true`, `termination: "timed_out"`. |
-| `COMMAND_CANCELLED` | Command executor / gateway | Run cancellation killed and reaped the process tree. Emitted as `tool.failed`, `stage: "post_start"`, `sideEffectPossible: true`; then `run.cancelled(stage: "tool")`. |
-| `COMMAND_SPAWN_FAILED` | Command executor / gateway | Shell/child could not be started. Emitted as `tool.failed`, `stage: "pre_start"`, `sideEffectPossible: false`; `termination: "spawn_failed"`. |
+| `COMMAND_TIMEOUT` | command executor/gateway | Timeout elapsed and tree was killed/reaped. `tool.failed`, `stage: "post_start"`, `sideEffectPossible: true`, `command.timeout:true`, `termination:"timed_out"`. |
+| `COMMAND_CANCELLED` | command executor/gateway | Run cancellation killed/reaped tree. `tool.failed`, `stage:"post_start"`, `sideEffectPossible:true`, `termination:"cancelled"`; then `run.cancelled(stage:"tool")`. |
+| `COMMAND_SPAWN_FAILED` | command executor/gateway | Shell/child could not start. `tool.failed`, `stage:"pre_start"`, `sideEffectPossible:false`, `termination:"spawn_failed"`. |
 
-Reused unchanged: `TOOL_NOT_ALLOWED` (2.0.0 run or unknown tool), `INVALID_PARAMS`
-(args/cwd/out-of-range), `PATH_ESCAPE`/`PATH_CHANGED` (cwd realpath violations),
-`TOOL_NOT_APPROVED`, `APPROVAL_MISMATCH`, `TOOL_OUTCOME_UNKNOWN`, `RUN_BLOCKED`,
-`SCHEMA_VERSION_UNSUPPORTED` (run/envelope version mismatch),
-`TOOL_ALREADY_FINISHED`, `INTERNAL_ERROR` (blob persistence/harness failure).
+Reused: `TOOL_NOT_ALLOWED` (2.0.0/unknown), `INVALID_PARAMS` (args/single-line/
+cwd/timeout), `PATH_ESCAPE`/`PATH_CHANGED` (cwd realpath),
+`TOOL_NOT_APPROVED` (including policy approval attempt for command),
+`APPROVAL_MISMATCH`, `TOOL_OUTCOME_UNKNOWN`, `RUN_BLOCKED`,
+`SCHEMA_VERSION_UNSUPPORTED`, `TOOL_ALREADY_FINISHED`, `INTERNAL_ERROR`
+(post-start blob persistence/harness). No `COMMAND_KILL_FAILED`: unconfirmed
+kill is `tool.outcome_unknown(reason:"kill_failed")`. New codes are not in
+`IDEMPOTENT_RETRY_CODES`.
 
-No `COMMAND_KILL_FAILED` code is added: an unconfirmed tree kill is an unknown
-outcome, represented by `tool.outcome_unknown` with `reason: "kill_failed"` and
-the normal task-scoped block. None of the new codes is added to
-`IDEMPOTENT_RETRY_CODES`; no automatic retry is authorized.
-
-Normative amendments/additions to invariant IDs:
-
-- `TOOL-1` (2.1.0): tool names are `read`, `write`, `edit`, `command`; `bash`,
-  shell aliases, network tools, and other process tools are rejected.
-- `TOOL-3` (2.1.0): `write`/`edit` require a base hash; `command` uses the
-  normalized command/cwd/timeout and `baseContentHash: null`.
-- `TOOL-9` (2.1.0): `mutations_only`; `write`, `edit`, and `command` require a
-  durable user approval.
-- New `TEX-13`: command shell/cwd/env/allowlist/no-sandbox rules.
-- New `TEX-14`: timeout/cancellation process-tree kill and terminal ordering.
-- New `TEX-15`: command output caps, blob/projection separation, streaming.
-- New `TEX-16` / `REC-16`: command started-without-terminal → `outcome_unknown`;
-  user-decision-only reconciliation; task-scoped block.
-- New `SEC-10`: command environment allowlist and no provider/automation
-  secrets.
-- New `SEC-11`: raw command/output only in local task blobs; Canon metadata/hash
-  only; redacted projections.
-- New `ENV-10`: run-scoped 2.0.0/2.1.0 version selection and 2.0.0 peer
-  compatibility.
-
-`TRACEABILITY.md` maps these to the new conformance/real/packaged evidence.
+Normative amendments/additions: `TOOL-1` (2.1.0 tool surface includes command),
+`TOOL-3` (base hash only write/edit; command null), `TOOL-9` (command requires
+user approval; policy rejected); new `TEX-13` (shell/cwd/env/no-sandbox,
+single-line), `TEX-14` (split-lock/cancel/timeout/tree kill), `TEX-15` (output
+caps/projection/retention), `TEX-16`/`REC-16` (command unknown/reconcile),
+`SEC-10` (env allowlist wording/tests), `SEC-11` (raw local blobs/Canon
+metadata/redaction), `ENV-10` (run-scoped versions/legacy constants), plus
+`COMPAT-1` (frozen 2.0.0 suites unchanged).
 
 ---
 
-## 6. Manifest and package metadata
+## 6. Frozen files that must change for 2.1.0
 
-`packages/contracts/schemas/v2.1/index.json` (new):
-
-```json
-{
-  "contractVersion": "2.1.0",
-  "rpcProtocolVersion": "2.0",
-  "canonVersion": "2.0.0",
-  "maxEventBytes": 262144,
-  "canonSizeWarningBytes": 67108864,
-  "readDefaultLimitBytes": 65536,
-  "readMaxLimitBytes": 262144,
-  "providerToolResultMaxBytes": 4096,
-  "toolNames": ["read", "write", "edit", "command"],
-  "mutatingToolNames": ["write", "edit", "command"],
-  "commandDefaultTimeoutMs": 120000,
-  "commandMinTimeoutMs": 1000,
-  "commandMaxTimeoutMs": 600000,
-  "commandMaxCommandBytes": 8192,
-  "commandOutputStoreMaxBytesPerStream": 1048576,
-  "commandStreamMaxBytesPerCommand": 65536,
-  "commandProgressFrameMaxBytes": 2048,
-  "eventTypes": ["…same 31 types, unchanged order…"],
-  "commandTypes": ["…same 7 types, unchanged order…"],
-  "schemas": {
-    "common": "common.schema.json",
-    "command": "command.schema.json",
-    "event": "event.schema.json",
-    "ports": "ports.schema.json",
-    "errors": "errors.schema.json"
-  }
-}
-```
-
-`packages/contracts/package.json` and `@novaade/conformance/package.json` move
-to `2.1.0` (descriptions updated); `schemas/v2/index.json` stays `2.0.0`.
-`packages/conformance-adversarial` remains the historical 2.0.0 regression
-artefact and is not modified by this proposal.
-
----
-
-## 7. Frozen files that must change for 2.1.0
-
-The wire-neutrality gate currently freezes
-`packages/contracts`, `packages/conformance`,
-`packages/conformance-adversarial`, and `docs/contracts` (see
-`packages/verification/src/wire-neutrality.ts`). The exact set of frozen files
-that must change or be added for 2.1.0 is:
+The wire-neutrality gate currently freezes `packages/contracts`,
+`packages/conformance`, `packages/conformance-adversarial`, `docs/contracts`
+(`packages/verification/src/wire-neutrality.ts`). Exact change set:
 
 ### `packages/contracts`
 
 | Path | Action | Reason |
 |---|---|---|
-| `packages/contracts/src/version.ts` | change | `CONTRACT_VERSION = "2.1.0"`; add `LEGACY_CONTRACT_VERSION = "2.0.0"`, `SUPPORTED_CONTRACT_VERSIONS = ["2.0.0", "2.1.0"]`, and run-version helper(s). |
-| `packages/contracts/src/tool-types.ts` | change | Add `command` to `ToolName`, `TOOL_NAMES`, `MUTATING_TOOL_NAMES`; `CommandToolArguments`; constants; `requiresBaseContentHash`; `TOOL_DEFINITIONS` entry. |
-| `packages/contracts/src/paths.ts` | change | Add `normalizeCommandCwd` (`"."` root support; existing path rules). |
-| `packages/contracts/src/events.ts` | change | Add `CommandStreamSummary`/`CommandResultSummary`; optional `command` on `ToolFinishedPayload`/`ToolFailedPayload`; `verification` value; `kill_failed` reason; command `tool.progress` payload fields. |
-| `packages/contracts/src/errors.ts` | change | Add `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`, `COMMAND_SPAWN_FAILED`. |
-| `packages/contracts/src/ports/tool-gateway.ts` | change | Add optional `command` to `ToolExecuteResult`; update tool-surface comments. |
-| `packages/contracts/src/index.ts` | change (comment) | Update package/schema-set comment from 2.0.0-only to 2.1.0 (export list unchanged). |
-| `packages/contracts/schemas/v2.1/index.json` | add | 2.1.0 manifest. |
-| `packages/contracts/schemas/v2.1/common.schema.json` | add | Expanded tool/error/argument/stream definitions. |
-| `packages/contracts/schemas/v2.1/command.schema.json` | add | Command proposals with `commandToolArguments`. |
-| `packages/contracts/schemas/v2.1/event.schema.json` | add | Optional command result metadata; `process_exit_observed`; `kill_failed`. |
-| `packages/contracts/schemas/v2.1/errors.schema.json` | add | 2.1.0 copy of error schema (references common v2.1). |
-| `packages/contracts/schemas/v2.1/ports.schema.json` | add | Proposal version/command conditions; optional `ToolExecuteResult.command`. |
-| `packages/contracts/package.json` | change | Version `2.1.0`, description. |
-| `packages/contracts/package-lock.json` | change | Root package version metadata. |
-| `packages/contracts/README.md` | change | Document two schema sets and 2.1.0 status. |
+| `src/version.ts` | change | Keep `CONTRACT_VERSION="2.0.0"`; add `CONTRACT_VERSION_2_1_0`, `LATEST_CONTRACT_VERSION`, supported list, `ContractVersion`; no default change. |
+| `src/tool-types.ts` | change | `ToolName` adds command; legacy constants/defs unchanged; add versioned constants/defs, `toolDefinitionsForRun`, `isToolNameForVersion`, command args/limits/`requiresBaseContentHash`. |
+| `src/paths.ts` | change | Add `normalizeCommandCwd` (`.` root support; existing path rules). |
+| `src/events.ts` | change | Add command result/stream types; optional `command` on finished/failed; `process_exit_observed`; `kill_failed`; command progress payload fields. |
+| `src/errors.ts` | change | Add 3 command codes. |
+| `src/agent.ts` | change (comments) | `ToolApprovalOracle`/`AgentLoopOptions.approve` docs: hook is for `write`/`edit` only and is never invoked for `command` (no type-level wide-open command oracle). |
+| `src/ports/tool-gateway.ts` | change | Host-level additive only: `ToolScope.contractVersion: ContractVersion` (gateway ProposalCore/tool-event rows use the run version, not the global); optional `signal?: AbortSignal` on `ToolExecuteInput`/`execute`; optional `command?: CommandResultSummary \| null` on `ToolExecuteResult`; optional two-phase `begin?(input: ToolBeginInput): Promise<ToolBeginResult>` with host-only `ToolBeginInput`/`ToolBeginResult`/`ToolRunOutcome`/`ToolTerminalEvent` types. No wire change. |
+| `src/index.ts` | change (comment) | Update package comment to 2.1.0/two schema sets; export list unchanged. |
+| `schemas/v2.1/{index,common,command,event,errors,ports}.*` | add | Copy the validated drafts from `docs/contracts/proposals/v2.1/` unchanged at freeze. |
+| `package.json`, `package-lock.json`, `README.md` | change | Version 2.1.0 and two-schema-set description. |
 
-**Unchanged (must remain byte-identical):** `packages/contracts/schemas/v2/**`,
-`packages/contracts/schemas/v1/**`,
-`packages/contracts/src/commands.ts`,
-`packages/contracts/src/state-machines.ts`,
-`packages/contracts/src/envelope.ts`,
-`packages/contracts/src/agent.ts`,
-`packages/contracts/src/ports/provider.ts`,
-`packages/contracts/src/ports/compile.ts`, and all Canon framing/row/hash files.
+**Byte-identical unchanged:** `schemas/v2/**`, `schemas/v1/**`,
+`src/commands.ts`, `src/state-machines.ts`, `src/envelope.ts`,
+`src/ports/provider.ts`, `src/ports/compile.ts`, all Canon framing/row/hash
+files.
 
-### `packages/conformance`
+### `packages/conformance` and new suite
 
-| Path | Action | Reason |
-|---|---|---|
-| `packages/conformance/src/kit/target.ts` | change | Add `commandTool` capability; allow optional `contractVersion` on `startTask` so scenarios run 2.0.0/2.1.0 runs; add command test hooks if needed. |
-| `packages/conformance/src/reference/target.ts` | change | Declare `commandTool` and construct the reference command executor. |
-| `packages/conformance/src/reference/system.ts` | change | Run-scoped version emission; command proposal/execute/reconcile; crash points; user-only reconciliation; CommandResultSummary. |
-| `packages/conformance/src/reference/command-executor.ts` | add | Reference process/allowlist/kill/cap/stream implementation for tests. |
-| `packages/conformance/src/reference/redaction.ts` | change | Shared secret-shape patterns for command output tests. |
-| `packages/conformance/src/scenarios/command.ts` | add | Additive conformance scenarios for CMD-V01–V12/CMD-V15 where applicable. |
-| `packages/conformance/src/scenarios/index.ts` | change | Register/export new scenarios; update scenario count. |
-| `packages/conformance/src/index.ts` | change | Export new reference helpers/scenarios if needed. |
-| `packages/conformance/src/security/guard.ts` | change | Narrow, explicitly reviewed exemption for the designated command executor; update comments; no general shell exemption. |
-| `packages/conformance/test/contracts.test.ts` | change | Version/catalog/approval tests for 2.0.0 and 2.1.0. |
-| `packages/conformance/test/schemas.test.ts` | change | Load/validate both `schemas/v2` and `schemas/v2.1`; manifest parity for both; 2.0.0 digest assertion. |
-| `packages/conformance/test/security.test.ts` | change | Update `TOOL_NAMES` expectation to `edit, command, read, write`; keep `bash` rejected; assert only designated spawn files. |
-| `packages/conformance/README.md` | change | Document 2.1.0 schema set, command capabilities, new scenario count. |
-| `packages/conformance/package.json` | change | Version `2.1.0`, description. |
-| `packages/conformance/package-lock.json` | change | Root package version metadata. |
-
-**Unchanged:** `packages/conformance/test/scenarios.test.ts` (auto-discovers
-scenarios), `packages/conformance-adversarial/**` (historical 2.0.0 regression
-artefact; no new tests required there), and `packages/verification/**` is
-outside the frozen wire surface (but must update its hard-coded 46-scenario
-expectation and security allowlists when implementation adds scenarios).
+- **`packages/conformance/**` and `packages/conformance-adversarial/**` are
+  byte-identical unchanged.** The frozen 46-scenario 2.0.0 suite and its schema,
+  envelope, state-machine, RPC, Canon, security, and compile tests must pass
+  unchanged against a 2.1.0 runtime for 2.0.0 runs.
+- New `packages/conformance-2.1/**` suite (new files, not part of the frozen
+  2.0.0 baseline) covers command/new-version cases CMD-V01..V16 and has its own
+  scenario-count gate in `packages/verification`; the existing 46 gate remains.
 
 ### `docs/contracts`
 
 | Path | Action | Reason |
 |---|---|---|
-| `docs/contracts/CONTRACTS.md` | change | Normative 2.1.0 contract: version header, tool surface, lifecycle, security, compatibility, limitations. 2.0.0 remains in git history/tags. |
-| `docs/contracts/TRACEABILITY.md` | change | Add `ENV-10`, `TEX-13..16`, `REC-16`, `SEC-10..11` rows and 2.1.0 evidence; update scenario counts. |
-| `docs/contracts/IMPLEMENTATION_GUIDE.md` | change | A3/A4 normative command-tool obligations and reference-fake limits. |
-| `docs/contracts/CONTRACT_2_1_0_PROPOSAL.md` | add | This proposal; retained as the 2.1.0 delta record. |
+| `CONTRACTS.md` | change | 2.1.0 contract: legacy/version constants, command tool, split lock, security, compatibility. |
+| `TRACEABILITY.md` | change | Add new invariant rows/evidence; old 2.0 rows/evidence unchanged. |
+| `IMPLEMENTATION_GUIDE.md` | change | Split-lock A1/A3/A4 obligations, command executor, version threading. |
+| `CONTRACT_2_1_0_PROPOSAL.md` | change | This remediated proposal. |
+| `COMMAND_OPEN_QUESTIONS.md` | add | No blocking questions; deferred items labeled. |
+| `proposals/v2.1/{common,command,event,errors,ports}.schema.json`, `index.json` | add | Draft validated schema set (this design commit). |
 
-**Unchanged:** `docs/contracts/ERRATA_2_0_1.md`,
-`docs/contracts/V2_SKELETON_LIMITATIONS.md`, and historical decision records.
-`docs/adr/ADR-0006-agent-command-execution.md` and
-`docs/integration/COMMAND_TOOL_INTERFACE.md` are outside the frozen wire
+**Byte-identical unchanged in `docs/contracts`:** `ERRATA_2_0_1.md`,
+`OPEN_QUESTIONS.md`, `V2_SKELETON_LIMITATIONS.md`, and historical
+review/decision records. `docs/adr/ADR-0006`,
+`docs/integration/COMMAND_TOOL_INTERFACE`, and
+`docs/decisions/COMMAND_DESIGN_REMEDIATION.md` are outside the frozen wire
 surface.
 
-### Non-frozen implementation surface (for coordination, not baseline)
+### Non-frozen implementation surface
 
-The actual behavior changes outside the frozen paths belong to:
-`packages/execution/src/{gateway,types,proposal,path-guard,projection,errors}.ts`
-plus a new command executor; `packages/runtime-core/src/{runtime-core,types}.ts`
-and `state/projection.ts`; `packages/runtime-host/src/{composition/*,rpc/sidecar-server.ts}`;
-`packages/skeleton-composition/src/gateway.ts` (or equivalent tool gateway);
-`apps/ade/packages/ade-shell/**` approval/transcript UI; and
-`packages/verification/src/{conformance,security}.ts` plus tests/E2E. These are
-not frozen by MT-17 but must be changed atomically with the contract decision.
-
----
-
-## 8. Wire-neutrality baseline update
-
-`tests/fixtures/wire-neutrality-baseline.json` is a snapshot of every file in
-the frozen paths. It is not in the frozen paths, but it must be regenerated when
-2.1.0 lands:
-
-1. Before implementation, verify the clean v0.4.0 tree passes
-   `node scripts/wire-neutrality.mjs` and record the v2.0.0 schema digests. Do
-   not modify `packages/contracts/schemas/v2/**`.
-2. Implement the 2.1.0 deltas above. Keep the old v2.0.0 schema tests green and
-   add an explicit assertion that every `schemas/v2/**` file is byte-identical
-   to the 2.0.0 freeze (including `index.json` SHA-256
-   `a8da6464…8cf5c`).
-3. Run the 2.1.0 conformance suites and the 2.0.0 compatibility cases
-   (`CMD-V14`). The new `schemas/v2.1/` set and 2.1.0 sources must pass; the old
-   v2.0.0 schema tests must still pass.
-4. After the 2.1.0 contract is reviewed and ready to freeze, run:
-
-   ```bash
-   node scripts/wire-neutrality.mjs --write-baseline
-   ```
-
-   Commit the regenerated baseline with the 2.1.0 contract/schema/conformance
-   changes. Review the baseline diff to confirm it contains exactly this
-   proposal's frozen-file set and no unrelated files. The baseline then denotes
-   the frozen 2.1.0 surface; the 2.0.0 freeze remains tag `contracts-v2.0.0` and
-   the `schemas/v2/**` digest check.
-
-The design-only commit that adds `docs/contracts/CONTRACT_2_1_0_PROPOSAL.md`
-appears as one `added` file to the current 2.0.0 snapshot. That is expected:
-the baseline must not be weakened or partially updated to accept a 2.1.0
-proposal; regenerate it only as part of the 2.1.0 implementation/freeze.
+- `packages/runtime-core/src/{runtime-core,types}.ts`,
+  `runtime-core/src/provider/{tool-result,batch}.ts`,
+  `runtime-core/src/state/projection.ts`: split-lock transaction/cancel
+  controller, run version stamping, per-run tool definitions/provider call
+  validation, command projection, recovery/reconcile without file evidence,
+  command status/exits.
+- `packages/runtime-host/src/composition/types.ts`, `compose.ts`,
+  `rpc/sidecar-server.ts`: forward/validate envelope versions, initialize
+  negotiation, expose `contractVersion`/signal in host APIs.
+- `packages/skeleton-composition/src/gateway.ts`: two-phase split-lock host
+  gateway, signal handling, command summary/sideEffect/error mapping, skip
+  temp/evidence cleanup for command.
+- `packages/execution/src/{gateway,types,proposal,path-guard,projection,errors}.ts`
+  + new command executor (shell/argv/env/kill/caps/stream).
+- `packages/client-sdk/src/client.ts`: negotiated version acceptance/default.
+- `packages/compile/src/compiler.ts`: **source-only decoupling** — replace the
+  global `CONTRACT_VERSION` used for the packet header/provenance with a
+  compile-format-local `COMPILE_PACKET_VERSION = "2.0.0"` constant. Emitted
+  bytes, packet format, header `[novaade compile-packet v2.0.0]`, provenance
+  `contractVersion: "2.0.0"`, and `packages/compile/test/**` are unchanged.
+- `packages/verification/src/{conformance,security,wire-neutrality}.ts`:
+  separate 2.1 suite count, command-executor security allowlist, canonical LF
+  baseline hashing.
+- `apps/ade/packages/ade-shell/**` approval/transcript/status UI and
+  `packages/automation-api/**` sanitizer/projection checks as needed.
+- New `packages/conformance-2.1/**` and tests/E2E.
 
 ---
 
-## 9. Backward-compatibility summary
+## 7. Wire-neutrality baseline update
 
-- **Wire contract:** `2.0.0` artifacts remain valid and frozen; `2.1.0` is an
-  additive schema set and runtime mode. No existing field is removed, renamed,
-  retyped, or made mandatory.
-- **Proposal hashes:** 2.0.0 runs keep `contractVersion: "2.0.0"` and exact
-  v0.4.0 proposal-hash inputs. 2.1.0 runs use `contractVersion: "2.1.0"`.
-- **RPC:** protocol `2.0`, methods, framing, and error shape unchanged;
-  `initialize` negotiates `2.0.0`/`2.1.0`.
-- **Canon:** format `2.0.0`, framing, row hashing, and `canonVersion` unchanged;
-  a branch may contain 2.0.0 rows followed by 2.1.0 rows.
-- **Clients:** a 2.0.0 client against a 2.1.0 sidecar that starts a 2.0.0 run
-  sees only 2.0.0 events and no command tool. A 2.0.0 client that receives a
-  2.1.0 row rejects it with `SCHEMA_VERSION_UNSUPPORTED` per `ENV-2`.
-- **Conditional conclusion:** **2.1.0 is additive-safe if and only if** the
-  run-scoped version rule, the frozen v2 schema set, and the command-only
-  optional-field additions are implemented exactly as proposed. Any in-place
-  edit of `schemas/v2/**`, any 2.1.0 stamping on a 2.0.0 run, or any command
-  exposure in a 2.0.0 run breaks the claim and requires a separate review.
+1. Before implementation, verify clean v0.4.0 tree passes
+   `node scripts/wire-neutrality.mjs` and record canonical LF SHA-256 digests of
+   every `schemas/v2/**` file. Keep `packages/conformance/**` unchanged.
+2. Keep `CONTRACT_VERSION = "2.0.0"`; do not change frozen 2.0.0 conformance or
+   compile tests. Add a regression assertion that canonical LF digests of
+   `schemas/v2/**` equal the 2.0.0 freeze (including `index.json`
+   `a8da6464905883e7da69a9578433f416b80d7d63c1567a792dffec47cfa8cf5c`).
+3. Change `packages/verification/src/wire-neutrality.ts` to hash **canonical LF
+   bytes** (normalize CRLF→LF before SHA-256, or hash git blobs) so Windows and
+   POSIX checkouts produce the same baseline; keep paths/format compatible.
+   This fixes MD-01 (the current baseline records Windows CRLF
+   `57265d42…` while the freeze record uses LF `a8da…`).
+4. Run the new 2.1 suite and the frozen 2.0.0 suite (unchanged) against a 2.1.0
+   runtime for 2.0.0 runs; run strict Ajv on the v2.1 drafts/boundary docs.
+5. At 2.1 freeze, copy drafts to `packages/contracts/schemas/v2.1/`, run
+   `node scripts/wire-neutrality.mjs --write-baseline`, review that the baseline
+   diff contains exactly §6's frozen-file set, and commit with the 2.1 contract.
+   The 2.0 freeze remains tag `contracts-v2.0.0` and the canonical v2 digest
+   check. The design-only addition of `docs/contracts/proposals/v2.1/**` and
+   this proposal appears as added files to the current 2.0 snapshot until that
+   regeneration; do not weaken the 2.0 baseline for them.
+
+---
+
+## 8. Backward-compatibility summary
+
+- **Wire:** 2.0.0 schemas remain frozen/byte-identical; 2.1.0 is additive via
+  a separate schema set and run-scoped version.
+- **Constants:** `CONTRACT_VERSION` stays `"2.0.0"`; legacy `TOOL_NAMES`,
+  `MUTATING_TOOL_NAMES`, `TOOL_DEFINITIONS`, proposal hashes, and Compile
+  format/provenance stay 2.0.0. The Compile compiler uses its own
+  `COMPILE_PACKET_VERSION = "2.0.0"` constant rather than the global contract
+  constant (byte-identical output, tests unchanged). New code uses explicit 2.1
+  constants/parameters.
+- **RPC:** protocol 2.0, methods/framing unchanged; `initialize` negotiates
+  requested 2.0.0/2.1.0.
+- **Canon:** format/framing 2.0.0 unchanged; branches may contain 2.0.0 then
+  2.1.0 rows; v2.1 verifier accepts both, v2.0 rejects 2.1.0 typed.
+- **Suites:** frozen 2.0.0 conformance/compile suites pass unchanged for 2.0.0
+  runs; new 2.1 suite separate with its own count gate.
+- **Peers:** a 2.0.0 peer starting/joining a 2.0.0 run sees only 2.0.0 rows and
+  no command; a peer receiving a 2.1.0 row rejects `SCHEMA_VERSION_UNSUPPORTED`
+  and may reinitialize as 2.1.0. Concurrent mixed-version subscriptions are a
+  non-claim.
+- **Conclusion:** **2.1.0 is additive-safe under this remediated design**,
+  assuming implementation follows the run-scoped version threading, legacy
+  constants, unchanged frozen suites/schemas, split-lock transaction, and
+  exact schema set. Any edit to v2 schemas, change to legacy constants, 2.1.0
+  stamping of 2.0.0 runs, or command exposure in 2.0.0 runs breaks the claim.

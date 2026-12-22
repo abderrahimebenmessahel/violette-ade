@@ -1,30 +1,48 @@
-# Command Tool Interface (v0.5.0 Design)
+# Command Tool Interface (v0.5.0 Design — Remediated)
 
 - **Status:** Binding interface design for contract `2.1.0`; design only, not
-  implementation authorization.
-- **Baseline:** `walking-skeleton-v0.4.0` (`main` `2916cf6`; product `6972680`).
+  implementation authorization or contract freeze.
+- **Baseline:** `walking-skeleton-v0.4.0` (`main` `2916cf6`; product `6972680`);
+  review baseline `docs/agent-command-v0.5.0-design` `7a29baf`.
 - **Companion documents:**
   [ADR-0006](../adr/ADR-0006-agent-command-execution.md),
-  [CONTRACT_2_1_0_PROPOSAL](../contracts/CONTRACT_2_1_0_PROPOSAL.md).
-- **Scope:** host-level command executor port, contract result shapes, local
-  proposal reader, and UI view models. None of the host-local ports below is a
-  new JSON-RPC method or a second runtime wire.
+  [CONTRACT_2_1_0_PROPOSAL](../contracts/CONTRACT_2_1_0_PROPOSAL.md),
+  [COMMAND_DESIGN_REMEDIATION](../decisions/COMMAND_DESIGN_REMEDIATION.md),
+  [COMMAND_OPEN_QUESTIONS](../contracts/COMMAND_OPEN_QUESTIONS.md).
 
 The tool name is `command`. It is mutating and requires explicit user approval
 under `mutations_only`. It runs with the user's OS privileges inside the task
-worktree and is **not sandboxed**.
+worktree and is **not sandboxed**. No CPU/memory/disk/fork quotas exist in
+v0.5.0.
 
 ---
 
-## 1. Contract constants and arguments
+## 1. Contract constants, catalog, and arguments
 
 ```ts
 // @novaade/contracts (2.1.0)
 
+export const CONTRACT_VERSION = "2.0.0" as const;                // legacy, unchanged
+export const CONTRACT_VERSION_2_1_0 = "2.1.0" as const;
+export const LATEST_CONTRACT_VERSION = CONTRACT_VERSION_2_1_0;
+export const SUPPORTED_CONTRACT_VERSIONS = ["2.0.0", "2.1.0"] as const;
+export type ContractVersion = "2.0.0" | "2.1.0";
+
 export type ToolName = "read" | "write" | "edit" | "command";
 
-export const TOOL_NAMES: readonly ToolName[] = ["read", "write", "edit", "command"];
-export const MUTATING_TOOL_NAMES: readonly ToolName[] = ["write", "edit", "command"];
+// Legacy 2.0.0 exports stay unchanged for frozen tests/runs.
+export const TOOL_NAMES = ["read", "write", "edit"] as const;
+export const MUTATING_TOOL_NAMES = ["write", "edit"] as const;
+export const TOOL_DEFINITIONS: readonly ToolDefinition[] = /* read/write/edit */;
+
+// Explicit 2.1.0 exports.
+export const TOOL_NAMES_2_1_0 = ["read", "write", "edit", "command"] as const;
+export const MUTATING_TOOL_NAMES_2_1_0 = ["write", "edit", "command"] as const;
+export const TOOL_DEFINITIONS_2_1_0: readonly ToolDefinition[] = /* + command */;
+export function toolDefinitionsForRun(version: ContractVersion): readonly ToolDefinition[];
+export function isToolNameForVersion(version: ContractVersion, value: unknown): value is ToolName;
+export function isMutatingTool(value: unknown): value is ToolName; // true for command
+export function requiresBaseContentHash(value: unknown): value is "write" | "edit";
 
 export const COMMAND_DEFAULT_TIMEOUT_MS = 120_000;
 export const COMMAND_MIN_TIMEOUT_MS = 1_000;
@@ -34,15 +52,16 @@ export const COMMAND_MAX_CWD_CHARS = 1024;
 export const COMMAND_OUTPUT_STORE_MAX_BYTES = 1024 * 1024; // per stream
 export const COMMAND_STREAM_MAX_BYTES = 64 * 1024;         // per command, ephemeral
 export const COMMAND_PROGRESS_FRAME_MAX_BYTES = 2 * 1024;  // per frame
+export const COMMAND_KILL_GRACE_MAX_MS = 5_000;            // inside timeout wall-clock
 export const COMMAND_UI_EXCERPT_MAX_BYTES = 8 * 1024;      // per stream, local UI
 
-/** Provider/model-facing arguments. Unknown properties are rejected. */
+/** Provider/model-facing arguments. Unknown properties rejected. */
 export interface CommandToolArguments {
-  /** Exact command line passed to the fixed shell. Never trimmed or rewritten. */
+  /** Exact single-line command passed to the fixed shell; never trimmed/rewritten. */
   command: string;
   /** Project-relative directory inside the task worktree. Omit or "." for root. */
   cwd?: string;
-  /** Wall-clock timeout; defaults to 120_000, range 1_000..600_000. */
+  /** Wall-clock timeout (spawn -> tree reaped incl. kill grace); default 120_000. */
   timeoutMs?: number;
 }
 
@@ -50,28 +69,26 @@ export interface CommandToolArguments {
 export interface NormalizedCommandToolArguments {
   command: string;
   cwd: string;       // "." or normalized project-relative POSIX path
-  timeoutMs: number; // integer in 1_000..600_000
+  timeoutMs: number; // 1_000..600_000
 }
 
 export function normalizeCommandCwd(input: string): string;
-// "." -> "."; otherwise same rules as normalizeProjectPath, plus a realpath
-// directory/inside-worktree check in the execution path guard.
-
-export function isMutatingTool(value: unknown): value is ToolName;
-// true for "write" | "edit" | "command"
-
-export function requiresBaseContentHash(value: unknown): value is "write" | "edit";
-// command is mutating but has baseContentHash: null
+// "." or omitted -> "."; otherwise existing path rules plus realpath directory
+// and inside-worktree checks in the execution path guard.
 ```
 
-`commandToolArguments` JSON Schema (v2.1):
+`commandToolArguments` JSON Schema (draft v2.1; exact file at
+`docs/contracts/proposals/v2.1/common.schema.json`):
 
 ```json
 {
   "type": "object",
   "required": ["command"],
   "properties": {
-    "command": { "type": "string", "minLength": 1, "maxLength": 8192 },
+    "command": {
+      "type": "string", "minLength": 1, "maxLength": 8192,
+      "pattern": "^[^\\u0000-\\u0008\\u000A-\\u001F\\u007F\\u0085\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069]*$"
+    },
     "cwd": { "type": "string", "minLength": 1, "maxLength": 1024 },
     "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 600000 }
   },
@@ -79,114 +96,273 @@ export function requiresBaseContentHash(value: unknown): value is "write" | "edi
 }
 ```
 
-The runtime additionally enforces the 8 KiB UTF-8 byte limit and rejects NUL in
-`command`. `ProposalCore` for `command` uses the run's contract version
-(`"2.0.0"` or `"2.1.0"`), `toolName: "command"`, normalized arguments, and
-`baseContentHash: null`. `tool.proposed.targetPath` is the normalized `cwd`.
+The pattern rejects CR/LF/NUL/ESC, C0 controls other than TAB, DEL, line
+separators, and bidi/format controls. Runtime also enforces ≤8,192 UTF-8 bytes
+(schema `maxLength` is a code-point upper bound). `cwd` is normalized and
+realpath-checked inside the task worktree. `ProposalCore` for command uses
+`contractVersion: "2.1.0"` (command is admitted only in 2.1.0 runs), normalized
+arguments, and `baseContentHash: null`. `tool.proposed.targetPath` is normalized
+`cwd`.
+`TOOL_DEFINITIONS_2_1_0` contains the inline argument schema (never an
+unresolved `$ref`).
 
 ---
 
-## 2. Result shapes added to the contract
+## 2. Result shapes and draft schema changes
 
 ```ts
 import type { BlobResultRef, NovaError, ToolName, ToolState } from "@novaade/contracts";
 
 export interface CommandStreamSummary {
-  /** Content-addressed exact stored bytes (first <= 1 MiB). */
-  blob: BlobResultRef; // { ref, bytes, hash }
-  /** Total bytes observed on this stream, including bytes beyond the stored cap. */
+  /** Exact stored prefix (<=1 MiB); null only when persistence failed. */
+  blob: BlobResultRef | null;
+  /** Total bytes observed on this stream, including bytes beyond stored cap. */
   totalBytes: number;
-  /** true iff totalBytes > blob.bytes. */
+  /** true iff output was truncated or blob persistence failed. */
   truncated: boolean;
 }
 
 export interface CommandResultSummary {
-  /** Normalized project-relative cwd ("." for worktree root). */
-  cwd: string;
-  /** Effective timeout bound into the proposal. */
-  timeoutMs: number;
+  cwd: string;                 // "." for worktree root
+  timeoutMs: number;           // includes spawn -> tree reaped incl. kill grace
   shell: "cmd.exe" | "sh";
-  /** Integer only when termination === "exited"; otherwise null. */
-  exitCode: number | null;
-  /** OS-reported signal name when any, otherwise null. */
-  signal: string | null;
-  /** Spawn-to-reap duration in milliseconds. */
-  durationMs: number;
-  /** true iff termination === "timed_out". */
-  timeout: boolean;
+  exitCode: number | null;     // integer only when termination === "exited"
+  signal: string | null;       // OS signal name if any
+  durationMs: number;          // spawn -> reopen/reap
+  timeout: boolean;            // true iff termination === "timed_out"
   termination: "exited" | "timed_out" | "cancelled" | "spawn_failed";
   stdout: CommandStreamSummary;
   stderr: CommandStreamSummary;
 }
 
 export interface CommandProgressPayload {
-  /** Redacted text chunk, <= 2 KiB UTF-8. */
+  /** Redacted text chunk, <=2 KiB UTF-8. */
   message: string;
   toolCallId: string;
   channel: "stdout" | "stderr";
   chunkSeq: number;
 }
-```
 
-Contract payload changes (all optional / command-only):
-
-```ts
 export interface ToolFinishedPayload {
   // ...existing fields unchanged...
   verification: "content_hash" | "read_completed" | "process_exit_observed";
-  /** Present and non-null for toolName "command"; absent for existing tools. */
+  /**
+   * Required non-null and verification "process_exit_observed" for toolName
+   * "command"; for other tools the value, if present, must be null and
+   * verification must be "content_hash" or "read_completed".
+   */
   command?: CommandResultSummary | null;
 }
 
 export interface ToolFailedPayload {
   // ...existing fields unchanged...
-  /** Present for command timeout/cancel/spawn failures; null when unavailable. */
+  /** Command summary for command failures; other toolNames may only send null. */
   command?: CommandResultSummary | null;
 }
 
 export interface ToolOutcomeUnknownPayload {
   // ...existing fields unchanged...
   reason: "crash_after_started" | "post_verify_mismatch" | "external_race" | "kill_failed";
-  // For command: evidence.targetPath = cwd; all hashes/temp/preImage are null/false.
+  // command evidence: targetPath=cwd; all hashes/temp/preImage null/false
 }
 
 export interface ToolExecuteResult {
   // ...existing fields unchanged...
-  /** Present for command execution results; null/absent otherwise. */
   command?: CommandResultSummary | null;
-}
-
-export interface StreamFrame {
-  // ...existing fields...
-  type: "provider.delta" | "tool.progress" | "provider.tool_call";
-  durable: false;
-  payload:
-    | { text: string }
-    | { message: string }
-    | CommandProgressPayload
-    | { providerToolCallId: string; toolName: ToolName; argumentsBytes: number };
+  // host execute input also gains additive optional signal?: AbortSignal (not wire)
 }
 ```
 
-New `NovaErrorCode` values:
+New `NovaErrorCode` values: `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`,
+`COMMAND_SPAWN_FAILED`.
 
-```ts
-type CommandErrorCode = "COMMAND_TIMEOUT" | "COMMAND_CANCELLED" | "COMMAND_SPAWN_FAILED";
-```
-
-`tool.finished` for a command always carries `verification:
-"process_exit_observed"` and a non-null `command` summary. `tool.failed` carries
-the typed error and, when a process attempt occurred, a `command` summary.
-`tool.outcome_unknown` carries `reason: "crash_after_started"` or
-`"kill_failed"` with null file-hash evidence.
+Exact draft schema deltas are in
+`docs/contracts/proposals/v2.1/{common,command,event,errors,ports}.schema.json`
+and `index.json`; `v2.1` uses const `schemaVersion: "2.1.0"`, rejects
+runtime-scoped event types, conditionally requires `command` +
+`process_exit_observed` on `tool.finished` for command, and makes
+`canonSnapshot.rows` a oneOf of v2/v2.1 event schemas.
 
 ---
 
-## 3. Command tool port
+## 3. Split-lock host/runtime API deltas (CR-01/CR-02)
 
-The command executor is a host-level port used by the existing
-`ExecutionGateway` branch for `toolName === "command"`. It is not exposed over
-JSON-RPC.
+### 3.1 Tool gateway and two-phase transaction
+
+Frozen wire contracts are unchanged. Host-level `ToolGateway` gains an additive
+`signal?: AbortSignal` on execute (as directed), plus a host-composition
+two-phase start hook for the split-lock transaction. The host-only interfaces
+below are declared in `packages/contracts/src/ports/tool-gateway.ts` (additive
+TypeScript types, no wire fields):
+
+```ts
+export interface ToolScope {
+  commandId: string;
+  projectId: string;
+  taskId: string;
+  runId: string;
+  /**
+   * Additive host-only run contract version (not a wire field). The gateway
+   * uses it for ProposalCore.contractVersion and every tool.* row it emits,
+   * never the legacy global CONTRACT_VERSION.
+   */
+  contractVersion: ContractVersion;
+}
+
+export interface ToolExecuteInput extends ToolScope {
+  toolCallId: string;
+  proposalHash: string;
+  /** Additive host-level cancellation signal; not a wire field. */
+  signal?: AbortSignal;
+}
+
+export interface ToolBeginInput extends ToolScope {
+  toolCallId: string;
+  proposalHash: string;
+}
+
+export type ToolTerminalEvent =
+  | { type: "tool.finished"; payload: ToolFinishedPayload }
+  | { type: "tool.failed"; payload: ToolFailedPayload }
+  | { type: "tool.outcome_unknown"; payload: ToolOutcomeUnknownPayload };
+
+export interface ToolRunOutcome {
+  terminal: ToolTerminalEvent;
+  result: Omit<ToolExecuteResult, "seq" | "replayed">;
+}
+
+export interface ToolBeginResult {
+  /** Preflight complete; runtime appends/fsyncs this under lock before release. */
+  started: ToolStartedPayload;
+  /** Executes OUTSIDE the runtime lock; signal aborts on cancel/timeout. */
+  run(signal: AbortSignal): Promise<ToolRunOutcome>;
+}
+
+export interface ToolGateway {
+  propose(...): Promise<ProposalResult>;
+  decide(...): Promise<DecisionResult>;
+  /** Legacy/host-compatible path; signal is additive and ignored by old hosts. */
+  execute(input: ToolExecuteInput): Promise<ToolExecuteResult>;
+  /** 2.1.0 host-composition requirement for ALL tools (read/write/edit/command). */
+  begin?(input: ToolBeginInput): Promise<ToolBeginResult>;
+  reconcile(...): Promise<ReconcileResult>;
+}
+```
+
+Normative RuntimeCore transaction for **all tools**:
+
+1. Under lock: admit/validate, check run version/approval, call `begin`,
+   append+fsync `tool.started`, register a per-`(runId, toolCallId)`
+   `AbortController`, mark the tool `executing`, release the lock.
+2. Outside lock: await `beginResult.run(controller.signal)`; the host executes
+   file/command work and checks the signal.
+3. Under lock: append+fsync `outcome.terminal` exactly once, emit any dependent
+   run transition, remove controller/executing marker. No tool event after a
+   terminal run event (TRANS-11).
+4. A host missing `begin` fails closed with `INTERNAL_ERROR` (or implements
+   `begin`); there is no lock-held fallback in 2.1.0.
+
+`ToolGateway.execute` remains available for 2.0 compatibility and must pass
+`signal` through to the same execution core when it is the entry point.
+
+### 3.2 RuntimeCore API deltas
+
+```ts
+export interface RuntimeCore {
+  init(): Promise<RuntimeCoreInitResult>;
+  startTask(input: {
+    objective: string; message: string; commandId?: string;
+    contractVersion: ContractVersion; // forwarded from task.start envelope
+  }): Promise<unknown>;
+  cancel(input: {
+    reason?: string | null; commandId?: string;
+    contractVersion: ContractVersion; // verified against the existing run
+  }): Promise<unknown>;
+  propose(input: {
+    toolName: ToolName; args: unknown; commandId?: string;
+    contractVersion: ContractVersion;
+  }): Promise<unknown>;
+  decide(input: {
+    toolCallId: string; proposalHash: string; decision: "approve" | "deny";
+    approvalId: string | null; reason: string | null; commandId?: string;
+    contractVersion: ContractVersion;
+  }): Promise<unknown>;
+  execute(input: {
+    toolCallId: string; proposalHash: string; commandId?: string;
+    contractVersion: ContractVersion;
+    /** optional external observer; runtime owns the registered controller */
+    signal?: AbortSignal;
+  }): Promise<unknown>;
+  reconcile(input: {
+    toolCallId: string; resolution: "applied" | "not_applied";
+    decisionId: string; note: string | null; commandId?: string;
+    contractVersion: ContractVersion;
+  }): Promise<unknown>;
+  appendSessionSummary(input: {
+    summary: string; commandId?: string; contractVersion: ContractVersion;
+  }): Promise<unknown>;
+  // runState/runId/dispose unchanged
+}
+```
+
+- Run record stores `contractVersion`; every run-scoped `emit` takes the stored
+  version. Runtime-scoped events use `schemaVersion: "2.0.0"` and
+  `RuntimeStartedPayload.contractVersion: "2.0.0"`.
+- `contractVersion` is required on `startTask` and on every run-scoped method
+  (`propose`, `decide`, `execute`, `reconcile`, `cancel`,
+  `appendSessionSummary`); `SidecarServer` supplies `envelope.schemaVersion` for
+  all wire commands and direct in-process callers pass the same version.
+  Existing-run commands with a version different from the run's version return
+  `SCHEMA_VERSION_UNSUPPORTED` before any Canon row/receipt.
+- `initialize` accepts requested `"2.0.0" | "2.1.0"` (omitted → 2.0.0), records
+  it per logical session, and returns that version. `SidecarServer` forwards
+  `envelope.schemaVersion` for every command; `client-sdk` accepts the
+  negotiated version and defaults to `LATEST_CONTRACT_VERSION` for explicit
+  2.1 clients.
+- Provider turns use `toolDefinitionsForRun(run.contractVersion)`; provider
+  `tool_call` names are checked against the run allowed set before any
+  `provider.tool_call` frame is emitted. A 2.0.0 run rejects `command` without
+  emitting a frame.
+- `ToolGateway.propose`/`decide`/`reconcile`/`begin`/`execute` receive
+  `ToolScope.contractVersion` from the run record; the gateway uses that version
+  for `ProposalCore.contractVersion`, `tool.proposed`/approval/reconcile rows,
+  and `ToolExecuteResult` (never global `CONTRACT_VERSION`), so a 2.0.0 run
+  keeps 2.0.0 proposal hashes and rows and a 2.1.0 run emits 2.1.0 rows.
+- **Approval rule:** the runtime rejects an approval with `approvedBy:
+  "policy"` for `toolName: "command"` with `TOOL_NOT_APPROVED` (details
+  `reason: "command_requires_user_approval"`) and leaves the proposal
+  unapproved; `AgentLoopOptions.approve` is not invoked for `command` and can
+  never auto-approve it (`ToolApprovalOracle`/`AgentLoopOptions.approve` docs
+  in `packages/contracts/src/agent.ts` state the hook applies only to
+  `write`/`edit` and is never called for `command`). Host and provider
+  proposals both follow this rule.
+- Recovery of an orphan `command.received` task-start uses the receipt row's
+  `schemaVersion` when no `run.started` exists.
+
+### 3.3 Cancellation and timeout rules
+
+- `command.run.cancel` acquires lock → durable `run.cancel_requested` → aborts
+  registered tool controller synchronously → releases → waits for tool terminal
+  outcome → lock → `run.cancelled(stage: "tool")`.
+- First durable terminal tool outcome wins; cancel after terminal only
+  terminalizes the run; timeout-vs-cancel: actual process terminator selects
+  `COMMAND_TIMEOUT` vs `COMMAND_CANCELLED`; user cancel still terminalizes run
+  as cancelled.
+- Timeout wall-clock covers spawn → tree reaped including bounded ≤5 s kill
+  grace.
+- Duplicate cancel is idempotent; kill failure emits
+  `tool.outcome_unknown(reason: "kill_failed")` (running run blocks; cancelling
+  run completes cancelled with unresolved retained).
+- Tests: cancel before start, during execute, after exit before terminal,
+  timeout racing cancel, duplicate cancel, kill failure, and no tool event
+  after `run.cancelled`.
+
+---
+
+## 4. Command executor port
+
+The command executor is a host-level port used by the `ExecutionGateway`
+command branch; it is not exposed over JSON-RPC.
 
 ```ts
 export interface CommandEventScope {
@@ -205,23 +381,23 @@ export interface CommandBlobWriter {
 export interface CommandProgressChunk {
   channel: "stdout" | "stderr";
   chunkSeq: number;
-  /** Redacted, UTF-8-safe text, <= 2 KiB. */
+  /** Redacted UTF-8 text, <=2 KiB. */
   message: string;
 }
 
 export interface CommandExecutionRequest {
   scope: CommandEventScope;
-  /** Host-owned real path of this task's worktree. Never from model args. */
+  /** Host-owned real path of this task's worktree; never from model args. */
   worktreeRoot: string;
-  /** Normalized, validated arguments from the approved proposal. */
+  /** Normalized, validated single-line arguments from approved proposal. */
   arguments: NormalizedCommandToolArguments;
-  /** Aborted by command.run.cancel / timeout; executor kills the whole tree. */
+  /** Aborted by cancel/timeout; executor kills the whole tree and reaps. */
   signal: AbortSignal;
   /** Task-local content-addressed store for raw stdout/stderr prefixes. */
   blobs: CommandBlobWriter;
-  /** Best-effort ephemeral streaming; bounded by the executor. */
+  /** Best-effort ephemeral streaming; bounded/redacted by executor. */
   onProgress?: (chunk: CommandProgressChunk) => void;
-  /** Optional test-only boundary hooks; production leaves undefined. */
+  /** Test-only boundary hooks; production leaves undefined. */
   hooks?: CommandExecutorHooks;
 }
 
@@ -232,101 +408,76 @@ export interface CommandExecutorHooks {
   failKill?: boolean;
 }
 
-export type CommandExecutionStatus = "finished" | "failed" | "outcome_unknown";
-
 export interface CommandExecutionOutcome {
   scope: CommandEventScope;
-  status: CommandExecutionStatus;
-  /** Normalized cwd, matching tool.proposed.targetPath. */
-  targetPath: string;
-  /** Null only if the failure happened before a CommandResultSummary existed. */
+  status: "finished" | "failed" | "outcome_unknown";
+  targetPath: string; // normalized cwd
   command: CommandResultSummary | null;
   error: NovaError | null;
-  /** True for timeout/cancel/post-start failures; false for spawn/cwd preflight. */
   sideEffectPossible: boolean;
-  /** Failure stage from the existing gateway vocabulary. */
   stage: "preflight" | "pre_start" | "post_start" | null;
-  /** Set only when status === "outcome_unknown" and reason is command-specific. */
   outcomeUnknownReason: "kill_failed" | null;
 }
 
 export interface CommandExecutorPort {
-  /**
-   * Executes exactly one approved command. Never retries.
-   * Appends no Canon rows itself; the gateway/runtime persists tool.started
-   * before calling spawn and tool.finished/tool.failed/tool.outcome_unknown
-   * after this returns.
-   */
   execute(request: CommandExecutionRequest): Promise<CommandExecutionOutcome>;
 }
 ```
 
-### 3.1 Gateway/runtime obligations
+### 4.1 Executor implementation rules
 
-1. **Before execute:** verify proposal scope/hash, exact `(toolCallId,
-   proposalHash)` approval, `approvedBy: "user"` for `command`, run version
-   `2.1.0` (command is unavailable in a 2.0.0 run), cwd realpath inside
-   `worktreeRoot`, and directory type.
-2. **Start:** append/fsync `tool.started` (`targetPath: cwd`, null file hashes,
-   existing `raceDoctrine`) **before** spawning. Crash before start is
-   `tool.aborted(crashed_before_start)`; crash after start is
-   `tool.outcome_unknown(crash_after_started)`.
-3. **Execute:** call `CommandExecutorPort.execute` once. Pass the persisted
-   `commandId`, `toolCallId`, run scope, and host-owned worktree root.
-4. **Terminal mapping:**
+- **Shell/argv:** resolve Windows `cmd.exe` from
+  `%SystemRoot%\System32\cmd.exe`; use `shell:false`, `windowsHide:true`,
+  `windowsVerbatimArguments:true`, and one pure `buildWindowsCmdArgv(command)`
+  returning exactly the single `/d /s /c "..."` operand in ADR §4.1 (golden
+  argv tests and integration fixtures prove the displayed string equals the
+  executed operand; fail closed if the path cannot be passed verbatim). POSIX
+  `spawn` with `["/bin/sh","-c",command]`, `detached:true`, `shell:false`.
+- **cwd/env:** pass resolved directory; recheck inside worktree/directory before
+  spawn. Build env from exact allowlist; no `process.env` spread; Windows
+  case-insensitive dedupe; `stdin:"ignore"`, stdout/stderr pipes. Security
+  wording: **no runtime/provider/automation secrets are placed in the child
+  environment**; user files, credential stores, keychains, browser profiles,
+  and user-writable PATH entries remain reachable with the user's OS privileges
+  (env filtering is not filesystem/credential isolation). Negative env tests
+  cover `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`, `npm_config_*`,
+  `SSH_AUTH_SOCK`, `GPG_AGENT_INFO`, `NODE_OPTIONS`, and Windows case variants.
+- **Single-line:** executor receives normalized args already validated; rejects
+  control/bidi/CR/LF with `INVALID_PARAMS` defensively.
+- **Timeout/cancel:** Job Object / process group; kill tree, bounded ≤5 s grace,
+  reap; never return until exit confirmed or kill declared failed.
+- **Capture:** drain pipes, store 1 MiB prefix per stream, count `totalBytes`,
+  blobs fsynced before returning; progress ≤2 KiB/frame, ≤64 KiB/command.
+- **Projection:** `CommandResultSummary` never contains output text. The 4 KiB
+  provider projection (in `runtime-core/src/provider/tool-result.ts`) MUST
+  include `exitCode`, `termination`, `timeout`, `durationMs`, `signal` when
+  present, and redacted bounded stdout/stderr excerpts; summary content-free.
+  This projection is what the model sees.
+- **Reconciliation:** command has no temp file/hash evidence; never call
+  `collectReconciliationEvidence`, `tempPresent`, or `cleanupTempForNotApplied`;
+  `targetPath` is cwd evidence only. `hash_evidence` is rejected; user_decision
+  only.
+- **Status mapping:** any shell exit (including non-zero) → `tool.finished`
+  `verification:"process_exit_observed"`, state succeeded, exitCode carries
+  status. Only timeouts/cancel/spawn/post-start INTERNAL_ERROR are `tool.failed`;
+  kill failure is `tool.outcome_unknown`. `RealToolGateway` must propagate
+  `sideEffectPossible`, `stage`, error, and `command` summary (never hard-code
+  false/drop summary).
+
+### 4.2 Gateway terminal mapping
 
 | Executor outcome | Durable event | Tool state | Notes |
 |---|---|---|---|
-| `status: "finished"` (any exit code) | `tool.finished` | succeeded | `verification: "process_exit_observed"`, `command` summary, `command.exitCode` set. |
-| `status: "failed"` + `COMMAND_TIMEOUT` | `tool.failed` | failed | `stage: "post_start"`, `sideEffectPossible: true`, `command.timeout: true`, `termination: "timed_out"`. |
-| `status: "failed"` + `COMMAND_CANCELLED` | `tool.failed` | failed | `stage: "post_start"`, `sideEffectPossible: true`, `termination: "cancelled"`. Then `run.cancelled(stage: "tool")`. |
-| `status: "failed"` + `COMMAND_SPAWN_FAILED` | `tool.failed` | failed | `stage: "pre_start"`, `sideEffectPossible: false`, `termination: "spawn_failed"`. |
-| `status: "failed"` + `INTERNAL_ERROR` (e.g. blob persistence) | `tool.failed` | failed | `stage: "post_start"`, `sideEffectPossible: true`, `command: null`; never success without stored output. |
-| `status: "outcome_unknown"` (`kill_failed`) | `tool.outcome_unknown` | outcome_unknown | `reason: "kill_failed"`, null-hash evidence. A `running` run becomes `run.blocked`; a `cancelling` run completes `run.cancelled` with the unresolved outcome retained task-scoped (RUN-15). |
-
-5. **Result projection:** after terminal event, build the existing bounded
-   redacted `tool.result_projected` metadata. For command, `original` is a
-   deterministic UTF-8 text built from exit metadata plus stored stdout/stderr
-   (decoded with replacement); `originalHash`/`originalBytes` describe that
-   unredacted text, and `content` is redacted and truncated to 4 KiB total.
-   `summary` is content-free (for example `command succeeded: 4096 -> 4096
-   bytes`).
-6. **Reconcile:** for command, accept only `mode: "user_decision"` with
-   non-empty `decisionId`; ignore/refuse hash-evidence reconciliation. A
-   terminal run's unresolved command remains reconcilable while the task has
-   unresolved outcomes.
-
-### 3.2 Executor implementation rules (normative behavior)
-
-- **Shell:** Windows `cmd.exe /d /s /c` resolved from the system root; POSIX
-  `/bin/sh -c`. Direct spawn with `shell: false`, `windowsHide: true`; no user
-  profile/rc/AutoRun.
-- **cwd:** pass the resolved real directory to spawn. Re-check inside worktree
-  and directory before spawn. Never prepend `cd` to the command string.
-- **Env:** construct a fresh environment from the exact allowlist in ADR-0006
-  §4.1. Never spread `process.env` wholesale. On Windows, normalize names
-  case-insensitively and avoid duplicates. `stdin: "ignore"`,
-  `stdout/stderr: "pipe"`.
-- **Timeout/cancel:** create the Job Object / process group immediately; close
-  or kill the tree and reap on timeout, cancellation, or normal shell exit.
-  Do not return until exit is confirmed or the kill is declared failed. A kill
-  failure returns `outcome_unknown` with `kill_failed`, never success/cancel.
-- **Capture:** drain both pipes continuously so the child cannot block. Keep at
-  most the first 1 MiB per stream in memory/storage; count all bytes. Write each
-  stored prefix to `blobs.put` (fsynced) before returning. Emit progress chunks
-  line-buffered, redacted, ≤ 2 KiB UTF-8 per frame, ≤ 64 KiB total per command.
-- **Redaction:** redact progress, UI excerpts, and provider projection with the
-  shared secret-shape table. Raw blobs are exact/unredacted and local-only.
-- **No shell to user:** no caller outside the runtime/gateway may invoke this
-  port; it is not an automation or renderer API.
+| `finished` (any exit code) | `tool.finished` | succeeded | `verification:"process_exit_observed"`, command summary, exitCode set. |
+| `failed` + `COMMAND_TIMEOUT` | `tool.failed` | failed | `stage:"post_start"`, `sideEffectPossible:true`, timeout true/timed_out; reaped, so known failed (not unresolved). |
+| `failed` + `COMMAND_CANCELLED` | `tool.failed` | failed | `stage:"post_start"`, `sideEffectPossible:true`, cancelled; reaped, so known failed (not unresolved); then `run.cancelled(stage:"tool")`. |
+| `failed` + `COMMAND_SPAWN_FAILED` | `tool.failed` | failed | `stage:"pre_start"`, `sideEffectPossible:false`, spawn_failed. |
+| `failed` + `INTERNAL_ERROR` (post-start) | `tool.failed` | failed | `stage:"post_start"`, `sideEffectPossible:true`, known summary with null blobs if available; known failed (not unresolved) but never success without stored output. |
+| `outcome_unknown` (`kill_failed`) | `tool.outcome_unknown` | outcome_unknown | `reason:"kill_failed"`, null-hash evidence; run.blocked if running; cancelling run completes cancelled with unresolved retained. |
 
 ---
 
-## 4. Local proposal presentation port
-
-The approval UI must show the exact command without putting it in Canon. The
-authoritative command is the local proposal blob referenced by
-`tool.proposed.proposalRef`.
+## 5. Local proposal presentation port (trust boundary)
 
 ```ts
 export interface CommandProposalDetail {
@@ -335,19 +486,20 @@ export interface CommandProposalDetail {
   proposalHash: string;
   toolName: "command";
   contractVersion: "2.1.0";
-  normalizedArguments: NormalizedCommandToolArguments; // command, cwd, timeoutMs
+  normalizedArguments: NormalizedCommandToolArguments;
   baseContentHash: null;
   createdAt: string;
 }
 
 export interface CommandProposalReader {
   /**
-   * Host-local read of the task's own proposal blob. Recompute canonical JSON
-   * hash, verify taskId/toolCallId/toolName/scope, and reject mismatches.
-   * Never searches another task's storage. Not a runtime RPC method.
+   * Backend-only; trusted selected-task session supplies sessionTaskId.
+   * Validates proposalRef as SHA-256; reads only that task's blob store;
+   * recomputes canonical hash and verifies scope/hash; never searches another
+   * task; never exposed via JSON-RPC/Automation.
    */
   readCommandProposal(input: {
-    taskId: string;
+    sessionTaskId: string;
     toolCallId: string;
     proposalRef: string;
     expectedProposalHash: string;
@@ -358,32 +510,28 @@ export interface CommandProposalReader {
 }
 ```
 
-The renderer receives this through the trusted backend/UI bridge (not from a
-runtime event payload). The proposal blob stays local to the task blob store,
-is treated as sensitive because the command may contain secrets, and is never
-copied into Canon, logs, notifications, or Automation responses.
+The renderer receives verified detail through the trusted backend/UI bridge.
+The proposal blob is local and sensitive (exact command may contain secrets);
+Automation API/wire never returns it.
 
 ---
 
-## 5. UI view models
+## 6. UI view models
 
 ```ts
 export type CommandShell = "cmd.exe" | "sh";
 
 export const COMMAND_RISK_NOTICE =
-  "Runs with your OS user privileges inside the task worktree. No sandbox: it can read, change, or delete files anywhere you can (including outside this worktree) and use your network. It has no TTY or stdin; interactive commands may hang until the timeout. Only approve if you understand it.";
+  "Runs with your OS user privileges inside the task worktree. No sandbox: it can read, change, or delete files anywhere you can (including outside this worktree) and use your network. It has no TTY or stdin. No CPU/memory/disk/fork quotas: a command can exhaust machine resources until you stop it or the timeout fires. Only approve if you understand it.";
 
 export interface CommandApprovalCardView {
   taskId: string;
   toolCallId: string;
   proposalHash: string;
   toolName: "command";
-  /** Exact command string from verified local proposal blob; no truncation. */
-  command: string;
-  /** normalized project-relative cwd ("." for root). */
-  cwd: string;
-  /** Absolute path inside the worktree, local display only. */
-  resolvedCwd: string;
+  command: string;          // exact single-line string from verified blob; no truncation
+  cwd: string;              // "." or normalized project-relative
+  resolvedCwd: string;      // absolute path inside worktree, local display only
   shell: CommandShell;
   timeoutMs: number;
   riskNotice: string;
@@ -391,25 +539,19 @@ export interface CommandApprovalCardView {
   baseContentHash: null;
   proposalIntegrity: "verified" | "missing" | "hash_mismatch";
   canDecide: boolean;
-  disabledReason: string | null; // e.g. "proposal unavailable or hash mismatch"
+  disabledReason: string | null;
 }
 
 export type CommandBadge =
-  | "truncated"
-  | "timed_out"
-  | "cancelled"
-  | "outcome_unknown"
-  | "redacted"
-  | "projection_truncated";
+  | "truncated" | "timed_out" | "cancelled"
+  | "outcome_unknown" | "redacted" | "projection_truncated";
 
 export interface CommandTranscriptView {
   taskId: string;
   toolCallId: string;
   runId: string;
-  /** Existing ToolState mapping; command "succeeded" means process exited. */
   phase: ToolState;
-  /** Exact command from local proposal blob, or null if unavailable. */
-  command: string | null;
+  command: string | null;   // from local proposal blob, null if unavailable
   cwd: string;
   timeoutMs: number | null;
   shell: CommandShell | null;
@@ -417,21 +559,14 @@ export interface CommandTranscriptView {
   durationMs: number | null;
   timeout: boolean;
   termination: CommandResultSummary["termination"] | null;
-  /** Human label: "Exited 0", "Exited 1", "Timed out", "Cancelled", "Outcome unknown", etc. */
-  statusLabel: string;
+  statusLabel: string;      // "Exited 0", "Exited 1", "Timed out", "Cancelled", "Outcome unknown"
   badges: readonly CommandBadge[];
-  /** Bounded (<= 8 KiB UTF-8), redacted, ephemeral excerpts from local blobs. */
-  stdoutExcerpt: string | null;
+  stdoutExcerpt: string | null; // <=8 KiB UTF-8, redacted, local ephemeral
   stderrExcerpt: string | null;
   outputTruncated: boolean;
   outputRedacted: boolean;
-  /** Durable projection metadata only; content is never in Canon. */
   projection: import("@novaade/contracts").ToolResultProjectedPayload | null;
-  approval: {
-    proposalHash: string;
-    approvalId: string | null;
-    approvedBy: "user" | null;
-  } | null;
+  approval: { proposalHash: string; approvalId: string | null; approvedBy: "user" | null } | null;
   reconciliation: CommandReconciliationView | null;
 }
 
@@ -441,8 +576,7 @@ export interface CommandReconciliationView {
   proposalHash: string;
   cwd: string;
   reason: "crash_after_started" | "kill_failed" | "post_verify_mismatch" | "external_race";
-  /** All file-hash fields are null/false and must be labelled not applicable. */
-  evidence: import("@novaade/contracts").ReconciliationEvidence;
+  evidence: import("@novaade/contracts").ReconciliationEvidence; // hashes null, temp false
   hashEvidenceApplicable: false;
   resolution: "applied" | "not_applied" | null;
   decidedBy: "user" | null;
@@ -451,76 +585,60 @@ export interface CommandReconciliationView {
 }
 ```
 
-### 5.1 Approval card rendering rules
+### 6.1 Rendering rules
 
-- Show the exact command in a scrollable monospace block with
-  `white-space: pre-wrap`; never truncate, ellipsize, syntax-highlight with HTML
-  injection, or interpret markup. Leading/trailing whitespace and newlines are
-  visible.
-- Show `resolvedCwd` only as local display context; the durable target is the
-  normalized relative `cwd`.
-- Approve/Deny send `command.tool.decide` with the displayed `toolCallId` and
-  `proposalHash`. If the host binding check fails, show `APPROVAL_MISMATCH` and
-  send nothing.
-- While `proposalIntegrity !== "verified"` or `canDecide === false`, Approve is
-  disabled; no fallback to a shorter summary.
-- No “always allow”, “remember”, “retry”, or “run in terminal” actions.
-
-### 5.2 Transcript rendering rules
-
-- Exit code/duration: show `Exited <code>` and `<duration> ms`; non-zero exit is
-  not an unknown outcome.
-- Badges: `timed_out` when `timeout`; `cancelled` when `termination:
-  "cancelled"`; `truncated` when either stream truncated; `redacted` when
-  projection/UI redaction occurred; `projection_truncated` when the 4 KiB
-  projection was truncated; `outcome_unknown` when the tool is parked.
-- Output excerpts are loaded from local blobs and redacted before rendering;
-  label them “local excerpt; raw output is stored only in the task’s local
-  blob store.” No raw-output viewer in v0.5.0.
-- If the exact command is unavailable (proposal blob missing/corrupt), show
-  metadata plus “command text unavailable (proposal blob missing)”; do not
-  reconstruct it from logs.
-- Cancellation: show “Cancelling…” after Stop; if `COMMAND_CANCELLED` arrives,
-  show cancelled; if `kill_failed`/`outcome_unknown` arrives, show outcome
-  unknown and the reconciliation action, never cancelled.
-- Reconciliation: show the no-auto-retry notice, `hashEvidenceApplicable:
-  false`, and two explicit actions:
-  - “Mark effects occurred” → `command.tool.reconcile` with `resolution:
-    "applied"`;
-  - “Mark no effects” → `resolution: "not_applied"`.
-  Both require a confirmation step and generate a non-empty `decisionId`; the
-  optional note is user-entered. No retry button is offered.
-- Task-level unresolved banner: mutating actions (`write`, `edit`, `command`)
-  are disabled while the task has unresolved outcomes; reads remain available;
-  a terminal run’s unresolved command remains reconcilable from history.
+- Approval: exact single-line command in a scrollable monospace block with
+  `white-space: pre-wrap`; no truncation/HTML/markdown. Show resolved cwd,
+  shell, timeout, risk notice, proposal hash, `base: not applicable`. Approve
+  disabled on integrity failure. No allow/remember/retry/terminal actions.
+- Transcript: non-zero exit shows `Exited <code>` (never “committed”/success);
+  show duration, timeout/cancel/truncated/redacted/outcome_unknown badges,
+  separate redacted excerpts. Output excerpts loaded from local blobs and
+  redacted before display; no raw-output viewer.
+- Cancellation: Stop → “Cancelling…” → `Cancelled (COMMAND_CANCELLED)` or
+  `Outcome unknown` if kill failure; never claim stopped on unknown.
+- Reconciliation: show no-auto-retry and hash evidence not applicable; user
+  chooses “Mark effects occurred” or “Mark no effects”, confirms, note optional,
+  UI generates decisionId. Task mutating controls disabled while unresolved;
+  reads remain available; terminal-run unresolved command remains reconcilable.
+- No retry affordance.
 
 ---
 
-## 6. Host/Automation constraints
+## 7. Host/Automation constraints
 
-- The command tool adds **no** Automation API protocol method. Existing
-  `decideTool` / `executeTool` E2E controls can act only on a proposal already
-  created by the agent/runtime and still require a decision; `getTask`,
-  `getRun`, `listEvents`, and `getReview` expose sanitized metadata only (no
-  command text, raw output, or secret values).
-- Read-only Automation never offers execution; no general shell is exposed to
-  automation, renderer, MCP, or preview surfaces.
-- The user terminal escape hatch remains the ADR-0004 host-only UI operation,
-  not the `command` tool and not reachable by the model.
+- No new Automation API protocol method and no command-execution shell through
+  Automation/renderer/MCP/preview/terminal. Read-only Automation never exposes
+  execution; E2E decide/execute controls act only on existing proposals under
+  the same approval flow.
+- Automation responses expose sanitized metadata only: no command text, raw
+  output, proposal blob, or secret values.
+- `client-sdk` initialize negotiation: request explicit version
+  (`LATEST_CONTRACT_VERSION` by default for 2.1 clients), accept the returned
+  negotiated version; 2.0.0 clients against 2.1 sidecars get 2.0.0.
+- Existing 2.0.0 conformance/compile suites remain unchanged and pass against
+  the 2.1.0 runtime for 2.0.0 runs; new `packages/conformance-2.1/` suite has
+  its own scenario-count gate; Compile format/provenance stay `2.0.0` (the
+  compiler uses a compile-format-local `2.0.0` constant, byte-identical output,
+  tests unchanged).
 
 ---
 
-## 7. Compatibility notes for implementers
+## 8. Compatibility and verification notes
 
-- Use the **run's** contract version for every row and proposal in that run.
-  A 2.0.0 run uses `CONTRACT_VERSION` legacy value `"2.0.0"` and the v2 schema
-  set; a 2.1.0 run uses `"2.1.0"` and the v2.1 schema set.
-- `RuntimeStartedPayload.contractVersion` stays `"2.0.0"`; do not change the
-  v2 runtime-scoped event shape.
-- Do not edit `packages/contracts/schemas/v2/**`; add `schemas/v2.1/**`.
-- Keep `ProposalCore` shape unchanged. `command` uses `baseContentHash: null`;
-  do not put a synthetic base hash on it.
-- Keep `CommandResultSummary` free of output text; raw bytes live only behind
-  `blob` refs in the task-local blob store.
-- The regex-based redaction table is heuristic and shared; expand it in one
-  place and test the known shapes, without claiming complete secret detection.
+- Use the run's contract version for every row/proposal in that run; legacy
+  constants remain 2.0.0 for existing code/tests.
+- Do not edit `packages/contracts/schemas/v2/**`; copy validated drafts from
+  `docs/contracts/proposals/v2.1/` to `packages/contracts/schemas/v2.1/` at
+  freeze.
+- Keep `ProposalCore` shape; command uses `baseContentHash: null`.
+- Keep `CommandResultSummary` free of output text; null blob only on persistence
+  failure.
+- Redaction table is shared/heuristic; expand it in one place and test known
+  shapes (incl. proxies/npm/agent env in negative env tests).
+- New 2.1 tests: CMD-V01..V16 in ADR §6.2, including split-lock cancel matrix,
+  timeout race/duplicate/kill failure, no event after `run.cancelled`,
+  non-zero exit semantics, blob persistence failure, quoting/control chars,
+  env variants, task disk metric/retention including command blobs, mixed
+  snapshot + Compile of a branch with one 2.0.0 and one 2.1.0 row, strict v2.1
+  schema probes, and frozen 2.0.0 suite compatibility.
