@@ -70,7 +70,7 @@ in v0.5.0.
     `LOCALAPPDATA`, `TEMP`, `TMP`.
   - POSIX: `PATH`, `HOME`, `USER`, `LOGNAME`, `LANG`, `LC_ALL`, `LC_CTYPE`,
     `TZ`, `TMPDIR`.
-  It excludes `NOVAADE_*`, provider/automation/cloud/credential patterns,
+  It excludes `VIOLETTE_*`, provider/automation/cloud/credential patterns,
   proxies, `NODE_OPTIONS`, and SSH/GPG agent variables; `stdin` is closed and
   there is no TTY/PTY.
 - `docs/integration/COMMAND_TOOL_INTERFACE.md:306-309` requires constructing a
@@ -94,7 +94,7 @@ in v0.5.0.
 - No test plan case explicitly verifies that `npm_config_*`, `HTTP_PROXY`,
   `HTTPS_PROXY`, `ALL_PROXY`, `SSH_AUTH_SOCK`, `GPG_AGENT_INFO`, or
   `NODE_OPTIONS` are absent. `CMD-V10` lists provider key, automation token,
-  `NOVAADE_E2E`, cloud keys, and `NODE_OPTIONS`; expand it to cover proxies,
+  `VIOLETTE_E2E`, cloud keys, and `NODE_OPTIONS`; expand it to cover proxies,
   npm config env, SSH/GPG variables, and case-variant names on Windows.
 
 **Required follow-up:** Keep ruling as fixed allowlist; add the expanded

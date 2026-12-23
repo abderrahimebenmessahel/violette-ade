@@ -1,4 +1,4 @@
-# Command Contract Review — NOVAADE 2.1.0 Proposal
+# Command Contract Review — Violette ADE 2.1.0 Proposal
 
 - **Review type:** Independent adversarial review. Reviewer did not write the
   design.
@@ -171,7 +171,7 @@ requests `command` in a 2.0.0 run.
 ### CR-03 — The frozen 2.0.0 conformance/Compile tests cannot pass unchanged; the global `CONTRACT_VERSION` bump contradicts the Compile compatibility claim
 
 **Violated rules:** Compatibility statement (`docs/adr/ADR-0006...:560-573`),
-`docs/contracts/CONTRACT_2_1_0_PROPOSAL.md:539-543`, proposed frozen-file plan
+`docs/contracts/CONTRACT_2_1_0_PROPOSAL.md:511-535`, proposed frozen-file plan
 `:422` and `:468-472`.
 
 **Evidence:**
@@ -194,7 +194,7 @@ requests `command` in a 2.0.0 run.
   `packages/conformance/src/reference/compiler.ts:57-59,241-243`;
   `packages/compile/src/compiler.ts:85-87,274-276`; frozen
   `packages/compile/test/compile-provenance.test.ts:50-57` expects
-  `[novaade compile-packet v2.0.0]`. The proposal says Compile provenance stays
+  `[violette compile-packet v2.0.0]`. The proposal says Compile provenance stays
   `"2.0.0"` (`CONTRACT_2_1_0_PROPOSAL.md:308-311`).
 - The proposal adds scenarios to `packages/conformance/src/scenarios/index.ts`
   (`:457-458`), while `packages/verification/src/conformance.ts:49-65`
@@ -310,14 +310,14 @@ boundary.
   `path` using `resolveForEvidence` and takes `dirname(target)`; for a nested
   `cwd` such as `"src"` the resolved target is `<worktree>/src`, so `dirname`
   is the **worktree root**, and cleanup removes
-  `<worktree>/.novaade-tmp-<toolCallId>`. For `cwd: "."`, `normalizeProjectPath`
+  `<worktree>/.violette-tmp-<toolCallId>`. For `cwd: "."`, `normalizeProjectPath`
   rejects `"."` before resolution, so cleanup is skipped (inconsistent
   behavior).
 
 **Concrete sequence:** 2.1.0 run command with `cwd: "src"` crashes after
 `tool.started`; user chooses `resolution: "not_applied"`; the reconcile handler
 calls `cleanupTempForNotApplied` with `targetPath: "src"` and attempts removal
-of `<worktree>/.novaade-tmp-<toolCallId>`. A pre-existing file with that
+of `<worktree>/.violette-tmp-<toolCallId>`. A pre-existing file with that
 generated name in the worktree root (for example a temp file left by a file
 tool or a user file) is deleted even though the command never created a temp
 file.
@@ -330,7 +330,7 @@ be defined as safe.
 **Required change:** In the command branch, do not call
 `collectReconciliationEvidence`, `tempPresent`, or `cleanupTempForNotApplied`;
 construct null `ReconciliationEvidence` directly. Add tests for both `cwd:
-"."` and nested `cwd` with a sentinel `.novaade-tmp-<toolCallId>` in the
+"."` and nested `cwd` with a sentinel `.violette-tmp-<toolCallId>` in the
 worktree root proving it is untouched.
 
 ### HI-04 — Existing gateway/UI/status mapping misreports command outcomes: `sideEffectPossible` is hard-coded false, command summary is dropped, and non-zero exit becomes `succeeded`
@@ -501,7 +501,7 @@ conditionals and a probe against the actual v2.1 files before freeze.
 reproducible wire-neutrality update.
 
 **Evidence/probe:** `schemas/v2/index.json` LF-normalized/git-blob SHA-256 is
-`a8da6464…8cf5c` (matches `CONTRACTS_FREEZE_V2.md:39`), but the
+`a8da6464…8cf5c` (matches `CONTRACTS_FREEZE_V2.md:47`), but the
 `core.autocrlf=true` working tree hashes to `57265d42…e12f`;
 `tests/fixtures/wire-neutrality-baseline.json:368` records the CRLF digest
 `57265d…`; `packages/verification/src/wire-neutrality.ts:76-80,146-147` hashes

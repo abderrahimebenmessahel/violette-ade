@@ -67,6 +67,30 @@ null `command` placeholder. The earlier missing `"type": "object"` strict-mode
 fix in the runtime-scoped `not` subschema is retained. No frozen v2 file was
 modified.
 
+### Renamed-tree probe re-run (2026-12-23)
+
+After porting this design to the renamed Violette ADE tree (`docs/agent-command-v2.1`),
+the committed throwaway probe at
+`packages/conformance-command-proposal/probe.mjs` was updated to load the frozen
+`packages/contracts/schemas/v2/` files and the renamed draft files under
+`docs/contracts/proposals/v2.1/` into a temporary sibling `v2/`/`v2.1/` mirror,
+strict-compile all ten schemas with repository Ajv 8.17.1 (`Ajv2020`, `AllErrors`,
+`strict:true`), validate `docs/contracts/proposals/v2.1/index.json`, and run the
+boundary assertions against the renamed identifiers.
+
+- Command: `node packages/conformance-command-proposal/probe.mjs`
+- Result: **54 passed / 0 failed**; `strictCompile: true`; index metadata
+  `contractVersion: "2.1.0"`, `rpcProtocolVersion: "2.0"`, `canonVersion: "2.0.0"`,
+  4 tools, 3 mutating tools, 31 event types, 7 command types.
+- Renamed identifiers exercised: `$defs/violetteError`,
+  `kind: "violette.tool-proposal"`, and titles `Violette ADE ...`; the frozen v2
+  proposal kind remains `violette.tool-proposal`.
+- No `packages/contracts`, `packages/conformance`,
+  `tests/fixtures/wire-neutrality-baseline.json` or production code was
+  modified. `docs/contracts/proposals/v2.1/**` is a new `docs/contracts`
+  addition and will appear as an addition to the wire-neutrality baseline until
+  the freeze task regenerates it.
+
 ---
 
 ## Finding disposition

@@ -18,7 +18,7 @@
   [COMMAND_TOOL_INTERFACE](../integration/COMMAND_TOOL_INTERFACE.md),
   [COMMAND_OPEN_QUESTIONS](COMMAND_OPEN_QUESTIONS.md).
 
-This proposal adds the agent-triggered `command` tool to NOVAADE. It reuses the
+This proposal adds the agent-triggered `command` tool to Violette ADE. It reuses the
 existing `tool.*` lifecycle and ephemeral `tool.progress` frames. It adds no new
 command/event type, JSON-RPC method, RPC protocol version, or Canon framing
 change.
@@ -133,7 +133,7 @@ Binding API deltas:
 ### 1.4 JSON-RPC initialize
 
 - RPC protocol remains **`2.0`**; no methods added/changed.
-- `novaade/initialize` accepts `contractVersion: "2.0.0" | "2.1.0"` and returns
+- `violette/initialize` accepts `contractVersion: "2.0.0" | "2.1.0"` and returns
   the requested version; omitted means `"2.0.0"`.
 - Unsupported requested version returns `SCHEMA_VERSION_UNSUPPORTED`.
 - `packages/client-sdk/src/client.ts` must accept the negotiated version (and
@@ -154,12 +154,12 @@ Binding API deltas:
   `packages/compile/src/compiler.ts` stops using the global `CONTRACT_VERSION`
   for its packet header and provenance and uses a compile-format-local
   `COMPILE_PACKET_VERSION = "2.0.0"` (or equivalent constant exported from
-  `@novaade/contracts` as a compile-only constant). The emitted header remains
-  `[novaade compile-packet v2.0.0]` and provenance remains `contractVersion:
+  `@violette/contracts` as a compile-only constant). The emitted header remains
+  `[violette compile-packet v2.0.0]` and provenance remains `contractVersion:
   "2.0.0"`, byte-identical to v0.4.0; no compile packet/format change is
   introduced. `packages/compile/test/**` is unchanged and
   `packages/compile/test/compile-provenance.test.ts` continues to expect
-  `[novaade compile-packet v2.0.0]` and provenance `2.0.0`. The frozen
+  `[violette compile-packet v2.0.0]` and provenance `2.0.0`. The frozen
   reference compiler in `packages/conformance/src/reference/compiler.ts` stays
   unchanged and still reads legacy `CONTRACT_VERSION` (`"2.0.0"`).
 - `packages/contracts/schemas/v2.1/ports.schema.json` `canonSnapshot.rows` is a
@@ -289,7 +289,7 @@ references (`../v2/event.schema.json`) resolve exactly as validated.
 
 - Title/description 2.1.0; `commandEnvelope.schemaVersion`,
   `eventEnvelope.schemaVersion`, and `streamFrame.schemaVersion` const `"2.1.0"`.
-- `toolName.enum` adds `"command"`; `novaError.code.enum` adds
+- `toolName.enum` adds `"command"`; `violetteError.code.enum` adds
   `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`, `COMMAND_SPAWN_FAILED`.
 - New `commandToolArguments`, `normalizedCommandToolArguments`,
   `commandStreamSummary`, `commandResultSummary`.
@@ -369,7 +369,7 @@ limits, provider projection 4096), `toolNames` = read/write/edit/command,
 
 ## 5. Error codes and invariants
 
-New `NovaErrorCode` values:
+New `VioletteErrorCode` values:
 
 | Code | Producer | Meaning |
 |---|---|---|
@@ -471,7 +471,7 @@ surface.
 - `packages/compile/src/compiler.ts`: **source-only decoupling** — replace the
   global `CONTRACT_VERSION` used for the packet header/provenance with a
   compile-format-local `COMPILE_PACKET_VERSION = "2.0.0"` constant. Emitted
-  bytes, packet format, header `[novaade compile-packet v2.0.0]`, provenance
+  bytes, packet format, header `[violette compile-packet v2.0.0]`, provenance
   `contractVersion: "2.0.0"`, and `packages/compile/test/**` are unchanged.
 - `packages/verification/src/{conformance,security,wire-neutrality}.ts`:
   separate 2.1 suite count, command-executor security allowlist, canonical LF

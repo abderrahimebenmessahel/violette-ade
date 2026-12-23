@@ -123,7 +123,7 @@ interface NormalizedCommandToolArguments {
 The proposal hash (`ProposalCore`, unchanged shape) is computed over:
 
 ```text
-{ kind: "novaade.tool-proposal",
+{ kind: "violette.tool-proposal",
   contractVersion: "2.1.0",  // command is admitted only in a 2.1.0 run
   projectId, taskId, runId,
   toolName: "command",
@@ -381,7 +381,7 @@ newline/bidi/ANSI display ambiguity. Tests prove shown string == argv operand
 
 Only these inherited variables are passed; matching is exact and
 case-insensitive on Windows. Everything else is dropped, including every
-`NOVAADE_*` variable, provider/automation/cloud credential patterns,
+`VIOLETTE_*` variable, provider/automation/cloud credential patterns,
 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`/`NO_PROXY`, `npm_config_*`,
 `SSH_AUTH_SOCK`, `GPG_AGENT_INFO`, `NODE_OPTIONS`, and other agent/socket
 variables.
@@ -692,7 +692,7 @@ gaps.
 | **CMD-V07** | Command exits (marker written) then crash before terminal event. | Same unknown outcome; marker proves execution; no hash inference; no re-run. |
 | **CMD-V08** | Output cap: 1.5 MiB each stream; inspect storage/progress/projection/task metrics. | Blob prefixes exactly 1 MiB, hashes match, `truncated:true`, `totalBytes` full; progress ≤2 KiB/frame and 64 KiB aggregate; projection ≤4 KiB; command still completes under pipe drain; the per-task disk metric counts the output blob bytes (`blobBytes`/`totalBytes`, 2 GiB warning applies) and archiving the task retains the blobs with no auto-deletion/GC. |
 | **CMD-V09** | Redaction: known secret shapes + binary output. | Raw blobs exact; progress/projection/UI/Automation have no matched secret; `redactions` kinds recorded; Canon no raw; binary not misrepresented. |
-| **CMD-V10** | Env isolation: provider key, automation token, `NOVAADE_E2E`, cloud keys, `NODE_OPTIONS`, `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`, `npm_config_*`, `SSH_AUTH_SOCK`, `GPG_AGENT_INFO`, Windows case variants. | Child sees only allowlisted variables; no secret/control values; no token file path injected; case-insensitive Windows handling. |
+| **CMD-V10** | Env isolation: provider key, automation token, `VIOLETTE_E2E`, cloud keys, `NODE_OPTIONS`, `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`, `npm_config_*`, `SSH_AUTH_SOCK`, `GPG_AGENT_INFO`, Windows case variants. | Child sees only allowlisted variables; no secret/control values; no token file path injected; case-insensitive Windows handling. |
 | **CMD-V11** | Two commands in one provider batch; also deny/timeout/cancel first; mixed with read/write. | Strict sequential proposal/execution; separate approvals; second sees first effect; denial/cancel/block prevents later calls; no concurrency. |
 | **CMD-V12** | Cross-task/cwd confinement: `../B`, absolute cwd, escaping symlink/junction, `cwd` file; inspect sidecar argv/blobs. | Escapes rejected before spawn; A runs in A worktree; blobs/Canon task-local; A unresolved doesn't block B; absolute path in command text documented allowed. |
 | **CMD-V13** | Packaged Windows E2E deterministic provider: approve command, run `node -e`, verify transcript, restart replay. | Exact card command; worktree execution; exit/output/badges; run completes; restart replay metadata/local excerpts; no raw in Canon; normal package lacks E2E hooks. |

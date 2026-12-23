@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE durable command schema v2.1",
+  "title": "Violette ADE durable command schema v2.1",
   "description": "Command envelope and payloads. Contract version 2.1.0.",
   "allOf": [
     {

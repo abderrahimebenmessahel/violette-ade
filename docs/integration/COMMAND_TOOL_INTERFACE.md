@@ -20,7 +20,7 @@ v0.5.0.
 ## 1. Contract constants, catalog, and arguments
 
 ```ts
-// @novaade/contracts (2.1.0)
+// @violette/contracts (2.1.0)
 
 export const CONTRACT_VERSION = "2.0.0" as const;                // legacy, unchanged
 export const CONTRACT_VERSION_2_1_0 = "2.1.0" as const;
@@ -111,7 +111,7 @@ unresolved `$ref`).
 ## 2. Result shapes and draft schema changes
 
 ```ts
-import type { BlobResultRef, NovaError, ToolName, ToolState } from "@novaade/contracts";
+import type { BlobResultRef, VioletteError, ToolName, ToolState } from "@violette/contracts";
 
 export interface CommandStreamSummary {
   /** Exact stored prefix (<=1 MiB); null only when persistence failed. */
@@ -173,7 +173,7 @@ export interface ToolExecuteResult {
 }
 ```
 
-New `NovaErrorCode` values: `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`,
+New `VioletteErrorCode` values: `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`,
 `COMMAND_SPAWN_FAILED`.
 
 Exact draft schema deltas are in
@@ -413,7 +413,7 @@ export interface CommandExecutionOutcome {
   status: "finished" | "failed" | "outcome_unknown";
   targetPath: string; // normalized cwd
   command: CommandResultSummary | null;
-  error: NovaError | null;
+  error: VioletteError | null;
   sideEffectPossible: boolean;
   stage: "preflight" | "pre_start" | "post_start" | null;
   outcomeUnknownReason: "kill_failed" | null;
@@ -565,7 +565,7 @@ export interface CommandTranscriptView {
   stderrExcerpt: string | null;
   outputTruncated: boolean;
   outputRedacted: boolean;
-  projection: import("@novaade/contracts").ToolResultProjectedPayload | null;
+  projection: import("@violette/contracts").ToolResultProjectedPayload | null;
   approval: { proposalHash: string; approvalId: string | null; approvedBy: "user" | null } | null;
   reconciliation: CommandReconciliationView | null;
 }
@@ -576,7 +576,7 @@ export interface CommandReconciliationView {
   proposalHash: string;
   cwd: string;
   reason: "crash_after_started" | "kill_failed" | "post_verify_mismatch" | "external_race";
-  evidence: import("@novaade/contracts").ReconciliationEvidence; // hashes null, temp false
+  evidence: import("@violette/contracts").ReconciliationEvidence; // hashes null, temp false
   hashEvidenceApplicable: false;
   resolution: "applied" | "not_applied" | null;
   decidedBy: "user" | null;

@@ -9,25 +9,25 @@ Run from the repository root:
 node packages/conformance-command-proposal/probe.mjs
 ```
 
-The probe loads the frozen 2.0.0 schemas from
-`packages/contracts/schemas/v2/` with the Ajv copy already installed in
-`packages/conformance/node_modules/ajv`, and validates concrete 2.0.0/2.1.0
-boundary documents. It also checks frozen source assertions and the
-line-ending-sensitive schema manifest digest.
+The probe copies the frozen 2.0.0 schemas from
+`packages/contracts/schemas/v2/` and the draft 2.1.0 schemas from
+`docs/contracts/proposals/v2.1/` into a temporary sibling mirror (`v2/` and
+`v2.1/`) so relative references resolve exactly as they will under
+`packages/contracts/schemas/`. It strict-compiles all ten schemas with the Ajv
+8.17.1 copy already installed in `packages/conformance/node_modules/ajv`
+(`Ajv2020`, `AllErrors`, `strict: true`), checks the v2.1 `index.json` metadata,
+and runs 54 boundary assertions over version separation, command
+proposal/result separation, event-payload exactness, single-line command
+validation, runtime-scoped events, versions/provenance, mixed-version Canon
+snapshots and rows, and command argument bounds. The renamed identifiers are
+exercised directly (`$defs/violetteError`, `kind: "violette.tool-proposal"`,
+and titles `Violette ADE ...`).
 
-Interpretation at design branch `docs/agent-command-v0.5.0-design`:
+Result on the renamed `docs/agent-command-v2.1` tree: **54 passed / 0 failed**,
+`strictCompile: true`, index metadata `contractVersion: "2.1.0"`,
+`rpcProtocolVersion: "2.0"`, `canonVersion: "2.0.0"`, 4 tools, 3 mutating tools,
+31 event types, 7 command types. Evidence is recorded in
+[`docs/decisions/COMMAND_DESIGN_REMEDIATION.md`](../../docs/decisions/COMMAND_DESIGN_REMEDIATION.md).
 
-- 20 checks run; 18 pass and 2 fail intentionally to make proposal defects
-  visible:
-  1. The proposal quotes the LF/git-blob SHA-256 of `schemas/v2/index.json`
-     (`a8da6464…8cf5c`), while a Windows `core.autocrlf=true` working tree
-     hashes to `57265d42…e12f`, which is what
-     `tests/fixtures/wire-neutrality-baseline.json` records;
-     `wire-neutrality.ts` hashes raw working-tree bytes.
-  2. The current `SidecarServer` `command.task.start` dispatch does not
-     forward the envelope `schemaVersion` to `RuntimeCore.startTask`, so the
-     proposed run-scoped version has no current wiring path.
-- The proposed `schemas/v2.1/` set does not exist at this design commit, so the
-  probe cannot validate actual v2.1 cross-file references, conditionals, or
-  dispatch. That is an explicitly listed unverified item in
-  `docs/decisions/COMMAND_CONTRACT_REVIEW.md`.
+The probe reads only schemas and temporary copies; it never modifies a product
+or frozen file.
