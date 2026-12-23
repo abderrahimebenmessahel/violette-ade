@@ -36,7 +36,7 @@ The frozen catalog is unchanged. The product path uses exactly:
 | `command.tool.reconcile` | Remains the only way to resolve an `outcome_unknown` mutation; a blocked/unresolved run never completes. |
 
 There is **no `run.complete` command, no provider-turn RPC, and no added JSON-RPC
-method**. `novaade/initialize` gains one additive, host-level diagnostic field,
+method**. `violette/initialize` gains one additive, host-level diagnostic field,
 `provider { configured, providerId, model, transport }`, used only to gate the
 composer; it is not a frozen schema. `RunPolicy`, command envelopes, event
 payloads, error codes, and Canon framing are untouched.
@@ -70,7 +70,7 @@ background driver per admitted run:
 4. Provider deltas/tool calls are converted by A1's existing stream-frame
    producer. A new optional `streams` sink publishes each frame to the
    composition's `StreamHub`; A3's `runSidecarHost` forwards it over the
-   existing `novaade/event` notification. Frames stay `durable: false`, have no
+   existing `violette/event` notification. Frames stay `durable: false`, have no
    seq, and are never replayed. Durable `provider.message_completed` remains the
    completion authority.
 5. A policy-approved `read` executes inside the loop exactly as before (no human
@@ -132,7 +132,7 @@ independent drivers.
 - Producer: A1 `startTurn` (real provider deltas and tool-call frames).
 - Delivery: `RuntimeCoreOptions.streams` → skeleton composition `StreamHub` →
   A3 `runSidecarHost` → `SidecarServer.publishStreamFrame` → existing
-  `novaade/event` → A3 `SidecarClient.onStream` → shell view model/UI.
+  `violette/event` → A3 `SidecarClient.onStream` → shell view model/UI.
 - Properties: `durable: false`, no `seq`, no Canon row, no replay; bounded queue
   drops only ephemeral frames. Durable `provider.message_completed` clears the
   stream and is the final transcript.
@@ -190,8 +190,8 @@ The normal composition rejects any `fake` provider configuration with
   path stages only the normal bundle. `manifest.json` records `variant`
   (`production` or `e2e`) and exact hashes.
 - The E2E shell enables the provider only when built with `npm run build:e2e`
-  **and** launched with `NOVAADE_E2E=1`, `NOVAADE_E2E_ROOT`, and
-  `NOVAADE_E2E_PROVIDER=deterministic` (env or `--novaade-e2e-provider`). It is
+  **and** launched with `VIOLETTE_E2E=1`, `VIOLETTE_E2E_ROOT`, and
+  `VIOLETTE_E2E_PROVIDER=deterministic` (env or `--violette-e2e-provider`). It is
   passed to the real sidecar as an explicit `--provider` JSON configuration.
 - The provider uses the real sidecar-hosted `RuntimeCore`; there is no test
   runtime and no test storage root. `resources/test-resources/test-runtime` is
@@ -205,7 +205,7 @@ Deleted from `apps/ade`:
 
 - `src/node/e2e/model-loop.ts` (in-process composition/model loop);
 - backend `runModelLoop` RPC method and loop review override;
-- the direct `@novaade/execution` import from the backend review path (a
+- the direct `@violette/execution` import from the backend review path (a
   hash-verified local blob reader replaces `FileBlobStore`). The review helper
   package still imports execution's path/file helpers, but the backend loads no
   RuntimeCore or conversation loop and does not run the agent in-process; the
@@ -224,7 +224,7 @@ stub. `build-e2e` installs the E2E templates, builds, then restores the stubs;
 `build-prod` deletes both app and extension `lib` output and compiles the stubs.
 `electron-builder.yml` excludes the workspace extension package itself, which is
 build-time input only. Result: **the normal app.asar contains no
-`__novaadeE2E`, no in-process model-loop module, and no deterministic provider
+`__violetteE2E`, no in-process model-loop module, and no deterministic provider
 marker.** The E2E package contains the gated E2E surface but no in-process model
 loop.
 
@@ -233,7 +233,7 @@ loop.
 ## 9. Packaged product-path evidence
 
 The designated E2E package was built and exercised through
-`window.__novaadeE2E`:
+`window.__violetteE2E`:
 
 - user prompt entered through the **actual composer**;
 - prompt reached the **real sidecar** (`command.task.start`), which admitted the
@@ -267,7 +267,7 @@ resources/runtime/skeleton-composition/dist/index.js
 resources/runtime/manifest.json
 ```
 
-The obsolete `resources/runtime/novaade-runtime.js` requirement is removed. The
+The obsolete `resources/runtime/violette-runtime.js` requirement is removed. The
 manifest is parsed and its `variant`, paths, SHA-256 and byte counts must match
 the staged files. The resource/app.asar scans fail a test runtime, vendor
 Polycode, fake-native/drivelist shims, an E2E control surface in a normal
@@ -285,7 +285,7 @@ package, or any in-process model-loop marker. Normal package evidence:
 This host built the normal package into the ignored
 `dist-release-normalb` path because a prior `dist-release-normal` `app.asar` was
 still locked; the production default paths are unchanged. The A6 packaged runs
-select the E2E package explicitly with `NOVAADE_PACKAGED_APP`, so no normal
+select the E2E package explicitly with `VIOLETTE_PACKAGED_APP`, so no normal
 executable is discovered. The final clean run's `SEC-PROFILE:artifact` entry
 records the E2E package:
 
@@ -402,7 +402,7 @@ node node_modules/electron-builder/out/cli/cli.js --win --dir --config electron-
 # run the normal scenario, record hashes, then remove dist-release-normal
 
 # full matrix with the designated E2E package
-NOVAADE_PACKAGED_APP="<abs>/dist-release2/win-unpacked/Nova ADE.exe" \
-NOVAADE_REQUIRE_PACKAGED_APP=1 NOVAADE_REQUIRE_ARTIFACT_SCAN=1 \
+VIOLETTE_PACKAGED_APP="<abs>/dist-release2/win-unpacked/Violette ADE.exe" \
+VIOLETTE_REQUIRE_PACKAGED_APP=1 VIOLETTE_REQUIRE_ARTIFACT_SCAN=1 \
 npm run verify
 ```

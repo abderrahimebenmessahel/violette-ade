@@ -8,7 +8,7 @@
 
 ## Decision
 
-Proceed to a **Theia walking skeleton** for the Nova ADE desktop shell.
+Proceed to a **Theia walking skeleton** for the Violette ADE desktop shell.
 
 This is a GO for the next engineering stage, **not** a production commitment and
 not authorization for signing, auto-update, Polycode/runtime integration, or

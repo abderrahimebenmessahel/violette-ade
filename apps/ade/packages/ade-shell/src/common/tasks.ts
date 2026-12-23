@@ -34,7 +34,7 @@ export interface TaskRecord {
   title: string;
   /** Full Git commit OID of project base branch HEAD at task creation. */
   baseCommit: string;
-  /** Git branch checked out in the task worktree (`novaade/<taskId>`). */
+  /** Git branch checked out in the task worktree (`violette/<taskId>`). */
   branchName: GitBranchName;
   /** Absolute path under userData; outside the opened project root. */
   worktreePath: string;

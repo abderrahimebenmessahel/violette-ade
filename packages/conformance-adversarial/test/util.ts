@@ -11,13 +11,13 @@ import {
   type CanonRow,
   type EventPayloads,
   type EventType,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 export const PROJECT_ID = "review-project";
 export const TASK_ID = "review-task";
 
 export async function newDir(name: string): Promise<string> {
-  return mkdtemp(join(tmpdir(), `novaade-adv-${name}-`));
+  return mkdtemp(join(tmpdir(), `violette-adv-${name}-`));
 }
 
 export const CONFIG = {
@@ -26,12 +26,12 @@ export const CONFIG = {
 };
 
 export type ReopenResult =
-  | { ok: true; system: Awaited<ReturnType<typeof import("@novaade/conformance").referenceTarget.create>> }
+  | { ok: true; system: Awaited<ReturnType<typeof import("@violette/conformance").referenceTarget.create>> }
   | { ok: false; code: string | undefined; message: string };
 
 /** Reopens a branch and turns the failure into data instead of a throw. */
 export async function tryReopen(dir: string): Promise<ReopenResult> {
-  const { referenceTarget } = await import("@novaade/conformance");
+  const { referenceTarget } = await import("@violette/conformance");
   try {
     return { ok: true, system: await referenceTarget.create({ dir }) };
   } catch (error) {

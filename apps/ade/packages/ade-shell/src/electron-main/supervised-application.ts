@@ -10,7 +10,7 @@
  *  - bounded backoff and a JSONL lifecycle log;
  *  - single-instance routing: a second launch for the same task opens another
  *    window scoped to that task, instead of starting a second backend;
- *  - test-only `--nova-test` windows (query flag) for the packaged harness.
+ *  - test-only `--violette-test` windows (query flag) for the packaged harness.
  *
  * The Electron security token is deliberately reused: it is created once in
  * the main process and passed to each forked backend, so a restarted child sees
@@ -56,7 +56,7 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
       node: process.versions.node,
       execPath: process.execPath,
       argv: process.argv,
-      testHooks: process.env.NOVAADE_TEST_HOOKS === "1",
+      testHooks: process.env.VIOLETTE_TEST_HOOKS === "1",
       restartDelayMs: this.restartDelayMs,
     });
     await super.start(config);
@@ -87,7 +87,7 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
   }
 
   protected spawnBackend(portOverride: number | undefined): Promise<number> {
-    const readinessTimeoutMs = Number(process.env.NOVAADE_BACKEND_READY_TIMEOUT_MS ?? 60_000);
+    const readinessTimeoutMs = Number(process.env.VIOLETTE_BACKEND_READY_TIMEOUT_MS ?? 60_000);
     return new Promise<number>((resolve, reject) => {
       this.getForkOptions()
         .then((forkOptions: ForkOptions) => {
@@ -286,7 +286,7 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     cwd: string,
     originalArgv: string[],
   ): Promise<void> {
-    const task = readFlag(originalArgv, "--nova-task");
+    const task = readFlag(originalArgv, "--violette-task");
     if (task) {
       this.logLifecycle("second-instance-task-window", { task, originalArgv });
       await this.openTaskWindow(task);
@@ -297,7 +297,7 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
   }
 
   protected async handleMainCommand(options: ElectronMainCommandOptions): Promise<void> {
-    const task = options.secondInstance ? undefined : readFlag(process.argv, "--nova-task");
+    const task = options.secondInstance ? undefined : readFlag(process.argv, "--violette-task");
     if (task) {
       this.logLifecycle("cold-start-task-window", { task, argv: process.argv });
       await this.openTaskWindow(task);
@@ -313,11 +313,11 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     const port = this.backendPortValue ?? (await this.backendPort);
     const options = await this.getLastWindowOptions();
     const window = await this.createWindow(options);
-    const test = process.env.NOVAADE_TEST_HOOKS === "1" ? "1" : undefined;
+    const test = process.env.VIOLETTE_TEST_HOOKS === "1" ? "1" : undefined;
     const uri = await this.createWindowUri({
       port: encodeURIComponent(String(port)),
-      novaTask: encodeURIComponent(taskId),
-      ...(test === undefined ? {} : { novaTest: encodeURIComponent(test) }),
+      violetteTask: encodeURIComponent(taskId),
+      ...(test === undefined ? {} : { violetteTest: encodeURIComponent(test) }),
     });
     await window.loadURL(uri.withFragment(DEFAULT_WINDOW_HASH).toString(true));
     this.logLifecycle("task-window-opened", {
@@ -335,24 +335,24 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
       restartAttempt: this.restartAttempt,
       quitting: this.quitting,
       lifecyclePath: this.lifecyclePath ?? null,
-      testHooks: process.env.NOVAADE_TEST_HOOKS === "1",
+      testHooks: process.env.VIOLETTE_TEST_HOOKS === "1",
     };
   }
 
   protected get restartDelayMs(): number {
-    const raw = Number(process.env.NOVAADE_RESTART_DELAY_MS ?? 1200);
+    const raw = Number(process.env.VIOLETTE_RESTART_DELAY_MS ?? 1200);
     return Number.isFinite(raw) && raw >= 0 ? raw : 1200;
   }
 
   protected prepareLifecycle(): void {
-    const dir = process.env.NOVAADE_STATE_DIR ?? path.join(app.getPath("userData"), "novaade");
+    const dir = process.env.VIOLETTE_STATE_DIR ?? path.join(app.getPath("userData"), "violette");
     fs.mkdirSync(dir, { recursive: true });
     this.lifecyclePath =
-      process.env.NOVAADE_LIFECYCLE_LOG ?? path.join(dir, "lifecycle.jsonl");
-    if (!process.env.NOVAADE_STATE_DIR) process.env.NOVAADE_STATE_DIR = dir;
-    if (!process.env.NOVAADE_LIFECYCLE_LOG) process.env.NOVAADE_LIFECYCLE_LOG = this.lifecyclePath;
-    if (!process.env.NOVAADE_BACKEND_LOG) {
-      process.env.NOVAADE_BACKEND_LOG = path.join(dir, "backend.log");
+      process.env.VIOLETTE_LIFECYCLE_LOG ?? path.join(dir, "lifecycle.jsonl");
+    if (!process.env.VIOLETTE_STATE_DIR) process.env.VIOLETTE_STATE_DIR = dir;
+    if (!process.env.VIOLETTE_LIFECYCLE_LOG) process.env.VIOLETTE_LIFECYCLE_LOG = this.lifecyclePath;
+    if (!process.env.VIOLETTE_BACKEND_LOG) {
+      process.env.VIOLETTE_BACKEND_LOG = path.join(dir, "backend.log");
     }
   }
 
@@ -364,7 +364,7 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     } catch {
       // Lifecycle logging must never affect application behavior.
     }
-    console.info(`[novaade-lifecycle] ${line.trim()}`);
+    console.info(`[violette-lifecycle] ${line.trim()}`);
   }
 }
 

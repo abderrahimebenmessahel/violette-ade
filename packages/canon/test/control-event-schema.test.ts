@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv2020Module from "ajv/dist/2020.js";
-import type { EventEnvelope } from "@novaade/contracts";
+import type { EventEnvelope } from "@violette/contracts";
 import {
   appendRaw,
   disposeDir,
@@ -103,7 +103,7 @@ test("a canon.repaired payload validates against the frozen schema", async () =>
   const store = await openStore(dir);
   await seedRows(store);
   await store.close();
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 12 ", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 12 ", "main");
 
   const repairer = await openStore(dir, {
     repair: { decisionId: "human-schema-repair", confirmed: true },

@@ -4,7 +4,7 @@
  * Mirrors `docs/integration/PREVIEW_INTERFACE.md` §2–§6. The trusted app
  * renderer only ever calls `PreviewService`; the preview page has no access to
  * this bridge. B1 owns the Electron-main implementation and the preload that
- * attaches it to the app window as `window.novaadePreview`.
+ * attaches it to the app window as `window.violettePreview`.
  */
 import type {
   ElementHashes,
@@ -192,7 +192,7 @@ export function isPreviewService(value: unknown): value is PreviewService {
 }
 
 /**
- * Resolve the dedicated app-window preload bridge (`window.novaadePreview`).
+ * Resolve the dedicated app-window preload bridge (`window.violettePreview`).
  * The preview WebContentsView never receives this preload; only the trusted
  * Theia renderer can see it.
  */
@@ -201,12 +201,12 @@ export function resolvePreviewBridge(scope?: unknown): PreviewService | null {
     scope !== undefined
       ? scope
       : typeof window !== "undefined"
-        ? (window as unknown as { novaadePreview?: unknown })
+        ? (window as unknown as { violettePreview?: unknown })
         : undefined;
   if (target === undefined || target === null) return null;
   const candidate =
     typeof target === "object"
-      ? (target as { novaadePreview?: unknown }).novaadePreview ??
+      ? (target as { violettePreview?: unknown }).violettePreview ??
         (typeof target === "object" && isPreviewService(target) ? target : undefined)
       : undefined;
   return isPreviewService(candidate) ? candidate : null;

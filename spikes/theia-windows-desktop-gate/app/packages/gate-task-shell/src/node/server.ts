@@ -43,8 +43,8 @@ export class GateRuntimeServer {
 
     constructor() {
         this.journalPath = resolveJournalPath();
-        this.selftest = process.env.NOVA_GATE_SELFTEST === '1';
-        this.port = Number(process.env.NOVA_GATE_PORT ?? process.env.PORT ?? 3100);
+        this.selftest = process.env.VIOLETTE_GATE_SELFTEST === '1';
+        this.port = Number(process.env.VIOLETTE_GATE_PORT ?? process.env.PORT ?? 3100);
         this.sampleRoot = resolveSampleRoot();
         this.engine = new GateRuntimeEngine({
             journal: new TaskEventJournal(this.journalPath)
@@ -128,9 +128,9 @@ export class GateRuntimeServer {
     }
 
     writeGateResult(result: unknown): string {
-        const target = process.env.NOVA_GATE_RESULT;
+        const target = process.env.VIOLETTE_GATE_RESULT;
         if (!target) {
-            throw new Error('NOVA_GATE_RESULT is not set; this hook is test-only.');
+            throw new Error('VIOLETTE_GATE_RESULT is not set; this hook is test-only.');
         }
         const absolute = path.resolve(target);
         fs.mkdirSync(path.dirname(absolute), { recursive: true });
@@ -236,7 +236,7 @@ export class GateConnectionSession implements GateRuntimeService {
 }
 
 function resolveJournalPath(): string {
-    const override = process.env.NOVA_GATE_JOURNAL;
+    const override = process.env.VIOLETTE_GATE_JOURNAL;
     if (override) {
         return path.resolve(override);
     }
@@ -248,7 +248,7 @@ function resolveJournalPath(): string {
  * workspace in `resources/` so Monaco can read it through a real file URI.
  */
 function resolveSampleRoot(): string {
-    const override = process.env.NOVA_ADE_SAMPLE_ROOT;
+    const override = process.env.VIOLETTE_ADE_SAMPLE_ROOT;
     if (override) {
         return path.resolve(override);
     }

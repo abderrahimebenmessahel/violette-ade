@@ -21,13 +21,13 @@ export const RACE_DOCTRINE =
   "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas" as const;
 
 export const RPC_METHODS = {
-  initialize: "novaade/initialize",
-  command: "novaade/command",
-  subscribe: "novaade/subscribe",
-  unsubscribe: "novaade/unsubscribe",
-  ping: "novaade/ping",
-  shutdown: "novaade/shutdown",
-  event: "novaade/event",
+  initialize: "violette/initialize",
+  command: "violette/command",
+  subscribe: "violette/subscribe",
+  unsubscribe: "violette/unsubscribe",
+  ping: "violette/ping",
+  shutdown: "violette/shutdown",
+  event: "violette/event",
 } as const;
 
 export type ToolName = "read" | "write" | "edit";
@@ -53,7 +53,7 @@ export interface EditToolArguments {
 
 export type ToolArguments = ReadToolArguments | WriteToolArguments | EditToolArguments;
 
-export type NovaErrorCode =
+export type VioletteErrorCode =
   | "SCHEMA_VERSION_UNSUPPORTED"
   | "ENVELOPE_INVALID"
   | "EVENT_TOO_LARGE"
@@ -105,8 +105,8 @@ export type NovaErrorCode =
   | "METHOD_NOT_FOUND"
   | "INTERNAL_ERROR";
 
-export interface NovaError {
-  code: NovaErrorCode;
+export interface VioletteError {
+  code: VioletteErrorCode;
   message: string;
   retryable: boolean;
   details?: Record<string, unknown>;
@@ -148,7 +148,7 @@ export interface RunCompletedPayload {
 }
 
 export interface RunFailedPayload {
-  error: NovaError;
+  error: VioletteError;
 }
 
 export interface UserMessagePayload {
@@ -202,7 +202,7 @@ export interface ProviderAbortedPayload {
 
 export interface ProviderFailedPayload {
   requestHash: string | null;
-  error: NovaError;
+  error: VioletteError;
 }
 
 export interface ToolProposedPayload {
@@ -301,7 +301,7 @@ export interface ToolFailedPayload {
   commandId: string | null;
   toolName: ToolName;
   proposalHash: string;
-  error: NovaError;
+  error: VioletteError;
   sideEffectPossible: boolean;
   stage: "preflight" | "pre_start" | "post_start";
 }
@@ -651,9 +651,9 @@ export function isStreamFrame(value: unknown): value is StreamFrame {
   );
 }
 
-export function isNovaError(value: unknown): value is NovaError {
+export function isVioletteError(value: unknown): value is VioletteError {
   if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Partial<NovaError>;
+  const candidate = value as Partial<VioletteError>;
   return (
     typeof candidate.code === "string" &&
     typeof candidate.message === "string" &&

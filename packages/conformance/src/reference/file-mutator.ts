@@ -6,16 +6,16 @@ import {
   READ_DEFAULT_LIMIT_BYTES,
   READ_MAX_LIMIT_BYTES,
   normalizeProjectPath,
-  novaError,
+  violetteError,
   sha256Hex,
   type EditToolArguments,
-  type NovaError,
+  type VioletteError,
   type PatchSummary,
   type ReadResultSummary,
   type StoredProposal,
   type ToolStartedPayload,
   type WriteToolArguments,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { BlobStore } from "./blob-store.ts";
 import {
   FsAudit,
@@ -31,11 +31,11 @@ import {
 export type FailureStage = "preflight" | "pre_start" | "post_start";
 
 export class ToolProtocolFailure extends Error {
-  readonly error: NovaError;
+  readonly error: VioletteError;
   readonly stage: FailureStage;
   readonly sideEffectPossible: boolean;
 
-  constructor(error: NovaError, stage: FailureStage, sideEffectPossible: boolean) {
+  constructor(error: VioletteError, stage: FailureStage, sideEffectPossible: boolean) {
     super(`${error.code}: ${error.message}`);
     this.name = "ToolProtocolFailure";
     this.error = error;
@@ -92,7 +92,7 @@ function failure(
   sideEffectPossible: boolean,
   details?: Record<string, string | null>,
 ): ToolProtocolFailure {
-  const error = novaError(code, message, {
+  const error = violetteError(code, message, {
     retryable: false,
     ...(details === undefined ? {} : { details }),
   });
@@ -228,7 +228,7 @@ export class ToolFileMutator {
     const preImage = await this.blobs.put(current);
     maybeCrash(this.crashAt, "tool.after_preimage_persist");
 
-    const tempFileName = `.novaade-tmp-${ctx.toolCallId}`;
+    const tempFileName = `.violette-tmp-${ctx.toolCallId}`;
     const tempPath = join(dirname(target), tempFileName);
     const startedPayload: ToolStartedPayload = {
       toolCallId: ctx.toolCallId,
@@ -343,7 +343,7 @@ export class ToolFileMutator {
   }
 
   async tempPresent(path: string, toolCallId: string): Promise<boolean> {
-    const tempFileName = `.novaade-tmp-${toolCallId}`;
+    const tempFileName = `.violette-tmp-${toolCallId}`;
     try {
       const target = await this.resolveForEvidence(path, false);
       return await pathExists(join(dirname(target), tempFileName));
@@ -353,7 +353,7 @@ export class ToolFileMutator {
   }
 
   async cleanupTemp(path: string, toolCallId: string): Promise<void> {
-    const tempFileName = `.novaade-tmp-${toolCallId}`;
+    const tempFileName = `.violette-tmp-${toolCallId}`;
     try {
       const target = await this.resolveForEvidence(path, false);
       const tempPath = join(dirname(target), tempFileName);

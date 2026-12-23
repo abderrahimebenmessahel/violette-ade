@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import test from "node:test";
-import { FileBlobStore } from "@novaade/execution";
+import { FileBlobStore } from "@violette/execution";
 import {
   MAX_REVIEW_BYTES,
   FilesystemReviewSource,
@@ -56,7 +56,7 @@ function durablePair(input: {
       baseContentHash: baseHash,
       plannedPostContentHash: postHash,
       preImageRef: input.preImageRef,
-      tempFileName: ".novaade-tmp-tool-1",
+      tempFileName: ".violette-tmp-tool-1",
       raceDoctrine:
         "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas",
     },
@@ -77,7 +77,7 @@ function durablePair(input: {
 }
 
 test("A4-backed review returns exact before/after text, hashes and metadata", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-review-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-review-"));
   try {
     const projectRoot = path.join(dir, "project");
     const blobDir = path.join(dir, "blobs");
@@ -127,7 +127,7 @@ test("A4-backed review returns exact before/after text, hashes and metadata", as
 });
 
 test("A4-backed review reports drift when the file no longer matches the post image", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-review-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-review-"));
   try {
     const projectRoot = path.join(dir, "project");
     const blobDir = path.join(dir, "blobs");
@@ -172,7 +172,7 @@ test("no durable pair yields the unavailable document, never invented content", 
 });
 
 test("filesystem fallback cannot reconstruct the pre-image and bounds the post image", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-review-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-review-"));
   try {
     const big = Buffer.alloc(MAX_REVIEW_BYTES + 64, 0x61);
     fs.writeFileSync(path.join(dir, "big.txt"), big);
@@ -191,7 +191,7 @@ test("filesystem fallback cannot reconstruct the pre-image and bounds the post i
 });
 
 test("binary content is reported as binary, not as text", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-review-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-review-"));
   try {
     const projectRoot = path.join(dir, "project");
     const blobDir = path.join(dir, "blobs");

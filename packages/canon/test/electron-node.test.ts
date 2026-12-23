@@ -4,12 +4,12 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const scriptPath = fileURLToPath(new URL("../scripts/electron-node-smoke.mjs", import.meta.url));
-const electronBinary = process.env.NOVAADE_ELECTRON_BIN;
+const electronBinary = process.env.VIOLETTE_ELECTRON_BIN;
 
 test("the compiled packages run under Electron's embedded Node (ELECTRON_RUN_AS_NODE=1)", async (context) => {
   if (electronBinary === undefined || electronBinary.length === 0) {
     context.skip(
-      "NOVAADE_ELECTRON_BIN is not set; set it to an Electron executable to run the packaged smoke",
+      "VIOLETTE_ELECTRON_BIN is not set; set it to an Electron executable to run the packaged smoke",
     );
     return;
   }

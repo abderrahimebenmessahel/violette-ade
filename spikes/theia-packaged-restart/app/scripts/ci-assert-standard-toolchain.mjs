@@ -5,7 +5,7 @@
  * the installed Visual Studio Build Tools. This script is the explicit
  * rejection of every shortcut the local evidence once used:
  *
- *   - NOVA_GATE_ALLOW_PREBUILT / NOVA_GATE_NATIVE_PREBUILT (prebuilt fallback)
+ *   - VIOLETTE_GATE_ALLOW_PREBUILT / VIOLETTE_GATE_NATIVE_PREBUILT (prebuilt fallback)
  *   - native-prepare.json reporting mode=prebuilt-fallback or copy-prebuilt
  *   - native addons that are not real x64 PE files (stubs, text, ARM/x86 PE)
  *   - packaged addons that do not match the freshly compiled hashes
@@ -39,7 +39,7 @@ if (!mode) {
 }
 
 const vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe';
-const sdkRoot = process.env.NOVA_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
+const sdkRoot = process.env.VIOLETTE_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
 
 const report = {
     checkedAt: new Date().toISOString(),
@@ -62,8 +62,8 @@ const report = {
     failures: []
 };
 
-check('noPrebuiltAllowFlag', !process.env.NOVA_GATE_ALLOW_PREBUILT);
-check('noPrebuiltSource', !process.env.NOVA_GATE_NATIVE_PREBUILT);
+check('noPrebuiltAllowFlag', !process.env.VIOLETTE_GATE_ALLOW_PREBUILT);
+check('noPrebuiltSource', !process.env.VIOLETTE_GATE_NATIVE_PREBUILT);
 const fallbackMarkers = grepFallbackSessionFiles();
 check('noPrebuiltFallbackFiles', fallbackMarkers.length === 0, fallbackMarkers.join(', '));
 
@@ -172,8 +172,8 @@ function toolchainInventory() {
         msvcVersions: msvcVersions(),
         windowsSdkVersions: sdkVersions(),
         pinned: {
-            msvc: process.env.NOVA_MSVC_VERSION ?? null,
-            windowsSdk: process.env.NOVA_WINDOWS_SDK_VERSION ?? null
+            msvc: process.env.VIOLETTE_MSVC_VERSION ?? null,
+            windowsSdk: process.env.VIOLETTE_WINDOWS_SDK_VERSION ?? null
         }
     };
 }

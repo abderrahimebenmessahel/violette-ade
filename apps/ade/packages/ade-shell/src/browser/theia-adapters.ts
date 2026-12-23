@@ -23,7 +23,7 @@ export class TheiaProjectDialogAdapter {
 
   async chooseProjectFolder(): Promise<string | null> {
     const props: OpenFileDialogProps = {
-      title: "Open a NOVAADE project folder",
+      title: "Open a Violette ADE project folder",
       openLabel: "Open Project",
       canSelectFiles: false,
       canSelectFolders: true,
@@ -59,14 +59,14 @@ export class TheiaEditorAdapter {
     const suffix = `review-${document.toolCallId}-${this.sequence++}`;
     const extension = extensionOf(document.targetPath);
     const beforeUri = URI.fromComponents({
-      scheme: "nova-review",
+      scheme: "violette-review",
       authority: "",
       path: `/${suffix}/before.${extension}`,
       query: "",
       fragment: "",
     });
     const afterUri = URI.fromComponents({
-      scheme: "nova-review",
+      scheme: "violette-review",
       authority: "",
       path: `/${suffix}/after.${extension}`,
       query: "",
@@ -94,7 +94,7 @@ export class TheiaTerminalAdapter {
    */
   async openTerminal(): Promise<void> {
     const terminal = await this.terminals.newTerminal({
-      title: "NOVAADE Terminal",
+      title: "Violette ADE Terminal",
       destroyTermOnClose: true,
     });
     await terminal.start();
@@ -107,7 +107,7 @@ export class TheiaTerminalAdapter {
    * This is a UI-only operation; the terminal is never exposed to agent tools
    * or automation control.
    */
-  async openTerminalAt(cwd: string, title = "NOVAADE Task Terminal"): Promise<void> {
+  async openTerminalAt(cwd: string, title = "Violette ADE Task Terminal"): Promise<void> {
     const terminal = await this.terminals.newTerminal({
       title,
       cwd: URI.fromFilePath(cwd),
@@ -128,14 +128,14 @@ export class TheiaTerminalAdapter {
   async runAndCapture(command: string): Promise<{ output: string; exitCode: number }> {
     const windows = isWindows();
     const terminal = await this.terminals.newTerminal({
-      title: "NOVAADE E2E Terminal",
+      title: "Violette ADE E2E Terminal",
       shellPath: windows ? "cmd.exe" : "/bin/bash",
       destroyTermOnClose: true,
     });
     await terminal.start();
     await this.terminals.open(terminal);
 
-    const marker = `__NOVAADE_EXIT_${Date.now().toString(36)}_`;
+    const marker = `__VIOLETTE_EXIT_${Date.now().toString(36)}_`;
     const wrapped = windows
       ? `${command} & echo ${marker}%ERRORLEVEL%`
       : `${command}; echo ${marker}$?`;

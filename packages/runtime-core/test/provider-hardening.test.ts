@@ -6,7 +6,7 @@ import {
   ProviderAbortError,
   type ProviderFrame,
   type ProviderRequest,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   createOpenAICompatibleProvider,
   type FetchInitLike,

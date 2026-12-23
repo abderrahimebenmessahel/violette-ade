@@ -17,7 +17,7 @@ import {
   CANON_VERSION,
   computeCanonRowHash,
   encodeCanonFrame,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { CanonStore } from "../dist/index.js";
 
 const sizes = process.argv.slice(2).map((value) => Number(value)).filter((value) => value > 0);
@@ -77,7 +77,7 @@ function buildBranchBytes(count) {
 
 const observations = [];
 for (const count of rowCounts) {
-  const dir = await mkdtemp(join(tmpdir(), `novaade-canon-measure-${count}-`));
+  const dir = await mkdtemp(join(tmpdir(), `violette-canon-measure-${count}-`));
   try {
     const bytes = buildBranchBytes(count);
     await writeFile(join(dir, "main.branch"), bytes);

@@ -94,7 +94,7 @@ The standard prerequisite is:
 
 `scripts/prepare-native.mjs` auto-detects a standard VS Build Tools install via
 `vswhere` (and the standard Windows Kits path), or accepts a combined user-local
-tree through `NOVA_MSVC_ROOT`. The standard VS path was **not executed on this
+tree through `VIOLETTE_MSVC_ROOT`. The standard VS path was **not executed on this
 machine** because Visual Studio was absent; the fallback below was used.
 
 This machine had **no admin rights and no Visual Studio installation**. To still

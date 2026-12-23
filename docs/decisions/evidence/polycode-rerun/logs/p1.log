@@ -37,7 +37,7 @@ $ node harness/p1-baseline.mjs
     "declared": "node test/run-all.mjs",
     "exit_code": 1,
     "test_directory_present": false,
-    "error": "Error: Cannot find module 'C:\\Users\\rimob\\.zcode\\worktrees\\8319\\Nova ADE\\spikes\\polycode-runtime\\vendor\\polycode\\test\\run-all.mjs'\r",
+    "error": "Error: Cannot find module 'C:\\Users\\user\\.zcode\\worktrees\\8319\\Violette ADE\\spikes\\polycode-runtime\\vendor\\polycode\\test\\run-all.mjs'\r",
     "log_path": "artifacts/p1-upstream-test.log",
     "outcome": "UPSTREAM_SUITE_UNAVAILABLE"
   },

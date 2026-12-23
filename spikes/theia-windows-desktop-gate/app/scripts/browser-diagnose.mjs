@@ -26,7 +26,7 @@ try {
     await delay(15_000);
     const state = await page.evaluate(() => ({
         title: document.title,
-        ready: Boolean(window.__novaGate?.ready),
+        ready: Boolean(window.__violetteGate?.ready),
         body: document.body.innerText.slice(0, 4000),
         html: document.body.innerHTML.slice(0, 2000),
         url: location.href

@@ -7,9 +7,9 @@ import { TaskConsoleWidget } from './task-console-widget';
 import { TaskRuntimeClient } from './runtime-client';
 import { runSelfTest, SelfTestResult } from './selftest';
 
-export const GATE_CONSOLE_COMMAND = 'nova-ade-gate:task-console.open';
-export const GATE_TERMINAL_COMMAND = 'nova-ade-gate:terminal.open';
-export const GATE_SELFTEST_COMMAND = 'nova-ade-gate:selftest.run';
+export const GATE_CONSOLE_COMMAND = 'violette-ade-gate:task-console.open';
+export const GATE_TERMINAL_COMMAND = 'violette-ade-gate:terminal.open';
+export const GATE_SELFTEST_COMMAND = 'violette-ade-gate:selftest.run';
 
 @injectable()
 export class GateConsoleContribution implements FrontendApplicationContribution, CommandContribution {
@@ -22,15 +22,15 @@ export class GateConsoleContribution implements FrontendApplicationContribution,
 
     registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(
-            { id: GATE_CONSOLE_COMMAND, label: 'Nova ADE: Open Task Console' },
+            { id: GATE_CONSOLE_COMMAND, label: 'Violette ADE: Open Task Console' },
             { execute: () => this.showWidget() }
         );
         commands.registerCommand(
-            { id: GATE_TERMINAL_COMMAND, label: 'Nova ADE: Open Gate Terminal' },
+            { id: GATE_TERMINAL_COMMAND, label: 'Violette ADE: Open Gate Terminal' },
             { execute: () => this.widget.openTerminal() }
         );
         commands.registerCommand(
-            { id: GATE_SELFTEST_COMMAND, label: 'Nova ADE: Run Desktop Gate Self-Test' },
+            { id: GATE_SELFTEST_COMMAND, label: 'Violette ADE: Run Desktop Gate Self-Test' },
             { execute: () => this.runSelfTest() }
         );
     }
@@ -141,6 +141,6 @@ export class GateConsoleContribution implements FrontendApplicationContribution,
             renderedInterruptedCount: () => document.querySelectorAll('[data-testid="message-list"] [data-event-kind="run-interrupted"]').length,
             wait: (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
         };
-        (window as unknown as { __novaGate?: unknown }).__novaGate = hooks;
+        (window as unknown as { __violetteGate?: unknown }).__violetteGate = hooks;
     }
 }

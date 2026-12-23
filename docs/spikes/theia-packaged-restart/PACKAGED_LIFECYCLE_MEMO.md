@@ -74,14 +74,14 @@ No global `Module._load` patch, fake native binary, or drivelist shim was carrie
 
 Artifact:
 
-- `D:/nova-cleanroom/app/dist/win-unpacked/Nova ADE Packaged Restart Gate.exe` (clean-room copy), **249,978,368 B**, SHA-256 `0a88dff2…2687`.
+- `<cleanroom>/app/dist/win-unpacked/Violette ADE Packaged Restart Gate.exe` (clean-room copy), **249,978,368 B**, SHA-256 `0a88dff2…2687`.
 - Unpacked package **546,156,564 B** (520.8 MiB); `app.asar` **155,901,540 B** (148.7 MiB); 300 files.
 - Authenticode status **`NotSigned`** (`evidence/unsigned.json`).
 - `signAndEditExecutable: false`; no signing material in the package.
 
 Evidence: [clean-build.json](../../../spikes/theia-packaged-restart/evidence/clean-build.json), [package-metrics.json](../../../spikes/theia-packaged-restart/evidence/package-metrics.json), [unsigned.json](../../../spikes/theia-packaged-restart/evidence/unsigned.json), [no-shims.json](../../../spikes/theia-packaged-restart/evidence/no-shims.json).
 
-`clean-build.json` records the clean-room source copy and `gitCommit: 5bc818d`; the working tree also contains the review fixes committed immediately after. The host process held a read handle on the old `node_modules/electron/dist/resources/default_app.asar`, so the clean build ran from an identical fresh source copy at `D:/nova-cleanroom/app` rather than deleting the locked directory in place. The build/package/unsigned phases are the same scripts; `cleanRoomCopy: true` and `cleanRoomReason` record the substitution.
+`clean-build.json` records the clean-room source copy and `gitCommit: 5bc818d`; the working tree also contains the review fixes committed immediately after. The host process held a read handle on the old `node_modules/electron/dist/resources/default_app.asar`, so the clean build ran from an identical fresh source copy at `<cleanroom>/app` rather than deleting the locked directory in place. The build/package/unsigned phases are the same scripts; `cleanRoomCopy: true` and `cleanRoomReason` record the substitution.
 
 ### 2.3 Native toolchain: standard path executed in CI
 
@@ -97,8 +97,8 @@ The standard path is implemented: `prepare-native.mjs` finds VS Build Tools thro
 For local lifecycle evidence only, it was run with:
 
 ```
-NOVA_GATE_ALLOW_PREBUILT=1
-NOVA_GATE_NATIVE_PREBUILT=<dir with real drivelist.node, keymapping.node, ffmpeg.node>
+VIOLETTE_GATE_ALLOW_PREBUILT=1
+VIOLETTE_GATE_NATIVE_PREBUILT=<dir with real drivelist.node, keymapping.node, ffmpeg.node>
 ```
 
 `native-prepare.json` records `mode: prebuilt-fallback`, `reproducible: false`. The addons are real PE files compiled from source against Electron 45 by the prior gate; they are **not** a pass of the standard-toolchain gate.
@@ -126,10 +126,10 @@ npm run metrics:package
 
 **It was run**, twice, on `windows-latest` (image `win25-vs2026`, VS 2026 Enterprise):
 
-- run [48980277777](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48980277777) attempt 1 and attempt 2: **success** on commit `db2726a`;
-- run [48978867562](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48978867562) failed once in `verify:unsigned` because of a Windows PowerShell module-autoload defect in the check itself (the compile/package phases had already passed); the fix and the full evidence are in [CI_RESULT.md](CI_RESULT.md).
+- run [48980277777](https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48980277777) attempt 1 and attempt 2: **success** on commit `db2726a`;
+- run [48978867562](https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48978867562) failed once in `verify:unsigned` because of a Windows PowerShell module-autoload defect in the check itself (the compile/package phases had already passed); the fix and the full evidence are in [CI_RESULT.md](CI_RESULT.md).
 
-The repository is private, and both the unsigned package and the evidence were uploaded as CI artifacts. The two CI attempts are not byte-identical (recompiled native addons differ; no `/Brepro`); the gate therefore proves the standard toolchain path, addon provenance and lifecycle behaviour, not bit-for-bit rebuilds.
+The repository was private when this gate ran (it is public after the Violette ADE rename), and both the unsigned package and the evidence were uploaded as CI artifacts. The two CI attempts are not byte-identical (recompiled native addons differ; no `/Brepro`); the gate therefore proves the standard toolchain path, addon provenance and lifecycle behaviour, not bit-for-bit rebuilds.
 
 ---
 

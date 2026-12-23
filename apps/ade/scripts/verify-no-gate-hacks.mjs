@@ -16,7 +16,7 @@ const sourceRoots = [
 ];
 const forbidden = [
   ["module-load-patch", ["Module", "._load"].join("")],
-  ["gate-prebuilt-fallback", ["NOVA", "_GATE_ALLOW_PREBUILT"].join("")],
+  ["gate-prebuilt-fallback", ["VIOLETTE", "_GATE_ALLOW_PREBUILT"].join("")],
   ["native-shim", ["drivelist", "shim"].join("-")],
   ["fake-native-binary", ["fake", "native", "binary"].join(" ")],
 ];
@@ -36,11 +36,11 @@ for (const sourceRoot of sourceRoots) {
 const srcText = walk(path.join(root, "packages", "ade-shell", "src"))
   .map(file => stripComments(fs.readFileSync(file, "utf8")))
   .join("\n");
-if (/NOVA_GATE_/.test(srcText)) {
+if (/VIOLETTE_GATE_/.test(srcText)) {
   findings.push({
     id: "gate-environment-variable",
     file: "packages/ade-shell/src",
-    needle: "NOVA_GATE_",
+    needle: "VIOLETTE_GATE_",
   });
 }
 

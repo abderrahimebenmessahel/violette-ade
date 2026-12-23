@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE durable event envelope v1",
+  "title": "Violette ADE durable event envelope v1",
   "description": "Versioned durable event. `seq` is the Canon row index and must equal `canonRef.rowIndex`. Payload schemas are selected by `type`.",
   "allOf": [
     {
@@ -812,7 +812,7 @@
       ],
       "properties": {
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         }
       },
       "additionalProperties": false
@@ -937,7 +937,7 @@
           ]
         },
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         }
       },
       "additionalProperties": false
@@ -1322,7 +1322,7 @@
           "$ref": "common.schema.json#/$defs/sha256"
         },
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         },
         "sideEffectPossible": {
           "type": "boolean"

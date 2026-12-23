@@ -1,14 +1,14 @@
 import {
-  novaError,
-  type NovaError,
+  violetteError,
+  type VioletteError,
   type ProviderConfig,
   type ProviderFrame,
   type ProviderPort,
   type ProviderRequest,
   type ProviderToolCall,
   type ToolName,
-} from "@novaade/contracts";
-import { ProviderAbortError } from "@novaade/contracts";
+} from "@violette/contracts";
+import { ProviderAbortError } from "@violette/contracts";
 
 export interface FakeProviderToolCall {
   providerToolCallId: string;
@@ -22,7 +22,7 @@ export interface FakeProviderScript {
   /** Code-point chunk size. Default 7. */
   chunkSize?: number;
   /** Yield a provider error frame instead of completion. */
-  failWith?: NovaError;
+  failWith?: VioletteError;
   /** Pause after emitting this many deltas until releaseGate() is called. */
   gateAfterFrame?: number;
   /** Emit a tool call instead of a completed message. */
@@ -70,17 +70,17 @@ export class FakeProvider implements ProviderPort {
       typeof config.model !== "string" ||
       config.model.length === 0
     ) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "providerId and model are required");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "providerId and model are required");
     }
     if (config.transport !== "fake") {
-      throw novaError(
+      throw violetteError(
         "PROVIDER_CONFIG_REQUIRED",
         "FakeProvider requires an explicit transport: \"fake\" configuration",
       );
     }
     const scripts = Array.isArray(script) ? script : [script];
     if (scripts.length === 0) {
-      throw novaError("INVALID_PARAMS", "FakeProvider requires at least one script");
+      throw violetteError("INVALID_PARAMS", "FakeProvider requires at least one script");
     }
     this.config = config;
     this.providerId = config.providerId;
@@ -117,7 +117,7 @@ export class FakeProvider implements ProviderPort {
 
       accumulated += chunk;
       if (Buffer.byteLength(accumulated, "utf8") > request.maxOutputBytes) {
-        throw novaError(
+        throw violetteError(
           "PROVIDER_OUTPUT_TOO_LARGE",
           `provider output exceeded ${request.maxOutputBytes} bytes`,
         );
@@ -149,7 +149,7 @@ export class FakeProvider implements ProviderPort {
       return;
     }
     if (text.length === 0) {
-      throw novaError("INVALID_PARAMS", "FakeProviderScript produced neither text nor a tool call");
+      throw violetteError("INVALID_PARAMS", "FakeProviderScript produced neither text nor a tool call");
     }
     yield { type: "completed", message: accumulated, frameCount: emitted };
   }

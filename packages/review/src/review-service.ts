@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { sha256Hex } from "@novaade/contracts";
+import { sha256Hex } from "@violette/contracts";
 import {
   PathGuard,
   ToolProtocolFailure,
@@ -10,7 +10,7 @@ import {
   readRegularFile,
   simpleDisplayDiff,
   type BlobReaderPort,
-} from "@novaade/execution";
+} from "@violette/execution";
 import type {
   CurrentFileState,
   ExactBlob,

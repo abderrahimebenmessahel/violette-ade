@@ -43,7 +43,7 @@ import type {
   TerminalOpenResult,
   ToolDecisionInput,
 } from "../common/tasks";
-import type { EventType, NovaError, StreamFrame } from "../common/contracts";
+import type { EventType, VioletteError, StreamFrame } from "../common/contracts";
 import type { TaskSnapshot } from "../common/view-model";
 import { ProjectStore } from "./project-store";
 import { ProviderSettingsService } from "./provider/provider-service";
@@ -158,13 +158,13 @@ export class AdeBackendServer implements BackendApplicationContribution {
     });
     if (project !== null) {
       this.initialStartup = this.serialize(() => this.startHostUnlocked(project)).catch(error => {
-        logBackend(`[novaade-ade] startup-failed ${describe(error)}`);
+        logBackend(`[violette-ade] startup-failed ${describe(error)}`);
       });
     } else if (this.e2e !== null && this.e2e.enabled) {
       // A packaged E2E run starts with an empty userData; open the designated
       // E2E project so the real sidecar is live before the surface is used.
       this.initialStartup = this.serialize(() => this.e2e!.ensureProject()).catch(error => {
-        logBackend(`[novaade-ade] e2e-project-failed ${describe(error)}`);
+        logBackend(`[violette-ade] e2e-project-failed ${describe(error)}`);
       });
     }
     const mutationLookup: MutationPayloadLookup = toolCallId =>
@@ -175,11 +175,11 @@ export class AdeBackendServer implements BackendApplicationContribution {
         new FilesystemReviewSource(),
       ],
     });
-    logBackend(`[novaade-ade] backend-ready pid=${process.pid} project=${project?.root ?? "none"}`);
+    logBackend(`[violette-ade] backend-ready pid=${process.pid} project=${project?.root ?? "none"}`);
     const address = backendGlobal.serverAddress;
     if (address) {
       void address
-        .then(value => logBackend(`[novaade-ade] backend-address port=${value?.port ?? "unknown"}`))
+        .then(value => logBackend(`[violette-ade] backend-address port=${value?.port ?? "unknown"}`))
         .catch(() => undefined);
     }
   }
@@ -187,7 +187,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
   createSession(client: AdeFrontendClient): AdeConnectionSession {
     const session = new ConnectionSession(this, client);
     this.sessions.add(session);
-    logBackend(`[novaade-ade] session-open sessions=${this.sessions.size}`);
+    logBackend(`[violette-ade] session-open sessions=${this.sessions.size}`);
     try {
       const closeEvent = (client as AdeFrontendClient & {
         onDidCloseConnection?: (listener: () => void) => { dispose(): void };
@@ -204,7 +204,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
     this.sessions.delete(session);
     if (this.activeFocusedSession === session) this.activeFocusedSession = null;
     session.close();
-    logBackend(`[novaade-ade] session-close sessions=${this.sessions.size}`);
+    logBackend(`[violette-ade] session-close sessions=${this.sessions.size}`);
   }
 
   get project(): ProjectInfo | null {
@@ -303,14 +303,14 @@ export class AdeBackendServer implements BackendApplicationContribution {
           code: "INVALID_PARAMS",
           message: "No project is open.",
           retryable: false,
-        } satisfies NovaError;
+        } satisfies VioletteError;
       }
       if (taskId !== project.taskId) {
         throw {
           code: "INVALID_PARAMS",
           message: `This project owns one task '${project.taskId}', not '${taskId}'.`,
           retryable: false,
-        } satisfies NovaError;
+        } satisfies VioletteError;
       }
       await this.ensureHostUnlocked();
       return this.backlog(afterSeq);
@@ -507,7 +507,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
         code: "INVALID_PARAMS",
         message: "The E2E control surface is disabled in this application build.",
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
   }
 
@@ -551,7 +551,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
         code: "INVALID_PARAMS",
         message: "No project is open.",
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
     const tool = host.snapshot().tools[toolCallId];
     if (tool === undefined) {
@@ -559,7 +559,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
         code: "TOOL_NOT_FOUND",
         message: `Unknown toolCallId ${toolCallId}`,
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
     return this.reviewService.getReview({ projectRoot: project.root, tool });
   }
@@ -580,7 +580,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
       appVersion: "0.1.0",
       electronVersion: process.versions.electron ?? null,
       nodeVersion: process.versions.node,
-      userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+      userDataPath: process.env.VIOLETTE_STATE_DIR ?? "",
     };
   }
 
@@ -606,7 +606,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
         appVersion: "0.1.0",
         electronVersion: process.versions.electron ?? null,
         nodeVersion: process.versions.node,
-        userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+        userDataPath: process.env.VIOLETTE_STATE_DIR ?? "",
       },
       task: this.host?.snapshot() ?? null,
       e2e: this.e2e?.info() ?? { enabled: false, build: false, root: null },
@@ -690,12 +690,12 @@ export class AdeBackendServer implements BackendApplicationContribution {
   }
 
   async getTestInfo(): Promise<Record<string, unknown>> {
-    if (process.env.NOVAADE_TEST_HOOKS !== "1") {
+    if (process.env.VIOLETTE_TEST_HOOKS !== "1") {
       throw {
         code: "INVALID_PARAMS",
         message: "Test hooks are disabled.",
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
     return {
       backendPid: process.pid,
@@ -731,7 +731,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
       appVersion: "0.1.0",
       electronVersion: process.versions.electron ?? null,
       nodeVersion: process.versions.node,
-      userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+      userDataPath: process.env.VIOLETTE_STATE_DIR ?? "",
     };
   }
 
@@ -1230,14 +1230,14 @@ export class AdeBackendServer implements BackendApplicationContribution {
       this.e2e?.providerConfig() ?? (await this.providerSettings.getRuntimeProviderConfig());
     this.hostStarting = this.startRuntimeForProjectUnlocked(project, provider)
       .catch(error => {
-        logBackend(`[novaade-ade] runtime-start-failed ${describe(error)}`);
+        logBackend(`[violette-ade] runtime-start-failed ${describe(error)}`);
       })
       .finally(() => {
         this.hostStarting = null;
       });
     await this.hostStarting;
     logBackend(
-      `[novaade-ade] runtime-start status=${this.connection.status} mode=${this.supervisor !== null ? "multi-task" : "legacy"}` +
+      `[violette-ade] runtime-start status=${this.connection.status} mode=${this.supervisor !== null ? "multi-task" : "legacy"}` +
         (this.connection.lastError === null ? "" : ` error=${this.connection.lastError}`),
     );
     this.notifyStateChanged();
@@ -1276,24 +1276,24 @@ export class AdeBackendServer implements BackendApplicationContribution {
         try {
           await supervisor.restore(this.lastSelectedTaskId ?? null);
         } catch (error) {
-          logBackend(`[novaade-ade] multitask-restore-failed ${describe(error)}`);
+          logBackend(`[violette-ade] multitask-restore-failed ${describe(error)}`);
         }
         logBackend(
-          `[novaade-ade] multitask-ready project=${supervisor.projectId} ` +
+          `[violette-ade] multitask-ready project=${supervisor.projectId} ` +
             `limits=${supervisor.limits.maxLiveSidecars}/${supervisor.limits.maxActiveTasks}/${supervisor.limits.maxTotalTasks}`,
         );
         return;
       } catch (error) {
         if (!isNotGitRepositoryError(error)) {
-          logBackend(`[novaade-ade] multitask-start-failed ${describe(error)}`);
+          logBackend(`[violette-ade] multitask-start-failed ${describe(error)}`);
           throw error;
         }
-        logBackend(`[novaade-ade] multitask-unavailable fallback=legacy ${describe(error)}`);
+        logBackend(`[violette-ade] multitask-unavailable fallback=legacy ${describe(error)}`);
       }
     } else {
       // A directory nested inside another Git repository is not its own
       // project root; it keeps the legacy single-task console/runtime.
-      logBackend(`[novaade-ade] multitask-unavailable fallback=legacy reason=not-git-root`);
+      logBackend(`[violette-ade] multitask-unavailable fallback=legacy reason=not-git-root`);
     }
     const host = new AdeRuntimeHost({ project, provider });
     this.host = host;
@@ -1309,7 +1309,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
       },
     });
     await host.start().catch(error => {
-      logBackend(`[novaade-ade] runtime-start-failed ${describe(error)}`);
+      logBackend(`[violette-ade] runtime-start-failed ${describe(error)}`);
     });
   }
 
@@ -1329,7 +1329,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
       try {
         await supervisor.stopAll();
       } catch (error) {
-        logBackend(`[novaade-ade] supervisor-stop-failed ${describe(error)}`);
+        logBackend(`[violette-ade] supervisor-stop-failed ${describe(error)}`);
       }
     }
     const host = this.host;
@@ -1391,7 +1391,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
         appVersion: "0.1.0",
         electronVersion: process.versions.electron ?? null,
         nodeVersion: process.versions.node,
-        userDataPath: process.env.NOVAADE_STATE_DIR ?? "",
+        userDataPath: process.env.VIOLETTE_STATE_DIR ?? "",
       },
       routeTaskMismatch:
         routeTaskId !== undefined &&
@@ -1508,7 +1508,7 @@ class ConnectionSession implements AdeConnectionSession {
     const backlog = await this.server.subscribe(taskId, afterSeq);
     this.subscribedTaskId = taskId;
     logBackend(
-      `[novaade-ade] subscribe task=${taskId} afterSeq=${afterSeq} replayed=${backlog.events.length}`,
+      `[violette-ade] subscribe task=${taskId} afterSeq=${afterSeq} replayed=${backlog.events.length}`,
     );
     return backlog;
   }
@@ -1809,7 +1809,7 @@ function isGitProjectRoot(root: string): boolean {
 /**
  * TaskHostError is a host/UI-local error. It is serialized across the Theia
  * RPC boundary as a plain `{code, message, retryable}` object (never as a
- * runtime wire NovaError) so the UI can map it to local copy.
+ * runtime wire VioletteError) so the UI can map it to local copy.
  */
 function rethrowTaskError(error: unknown): never {
   if (isTaskHostError(error)) {
@@ -1834,7 +1834,7 @@ function rethrowTaskError(error: unknown): never {
   };
 }
 
-function localError(code: NovaError["code"], message: string): CommandOutcome {
+function localError(code: VioletteError["code"], message: string): CommandOutcome {
   return {
     ok: false,
     commandId: null,
@@ -1881,7 +1881,7 @@ function emptySnapshot(projectId: string, taskId: string): TaskSnapshot {
 
 function logBackend(message: string): void {
   console.info(message);
-  const target = process.env.NOVAADE_BACKEND_LOG;
+  const target = process.env.VIOLETTE_BACKEND_LOG;
   if (!target) return;
   try {
     fs.mkdirSync(path.dirname(path.resolve(target)), { recursive: true });

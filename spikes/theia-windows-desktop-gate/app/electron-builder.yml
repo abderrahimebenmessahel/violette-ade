@@ -1,6 +1,6 @@
-appId: dev.novaade.theia-desktop-gate
-productName: Nova ADE Desktop Gate
-copyright: Nova ADE feasibility gate (unsigned, not for distribution)
+appId: dev.violette.theia-desktop-gate
+productName: Violette ADE Desktop Gate
+copyright: Violette ADE feasibility gate (unsigned, not for distribution)
 
 directories:
   output: dist

@@ -14,8 +14,8 @@ import { createServer } from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import test from "node:test";
-import { FileBlobStore } from "@novaade/execution";
-import { mutationRecordFrom, ReviewService as A4ReviewService } from "@novaade/review";
+import { FileBlobStore } from "@violette/execution";
+import { mutationRecordFrom, ReviewService as A4ReviewService } from "@violette/review";
 import { deriveProjectId } from "../src/node/project-store";
 import type { ProjectInfo } from "../src/common/rpc";
 import type { StreamFrame } from "../src/common/contracts";
@@ -44,7 +44,7 @@ const e2eCompositionPath = path.join(
   "index.js",
 );
 const e2eProvider: RuntimeProviderConfig = {
-  providerId: "novaade-e2e-local",
+  providerId: "violette-e2e-local",
   model: "deterministic-local",
   transport: "fake",
   maxOutputBytes: 65_536,
@@ -70,7 +70,7 @@ function makeFixture(options: FixtureOptions = {}): Fixture {
     fs.existsSync(selectedComposition),
     `missing real composition at ${selectedComposition}`,
   );
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-shell-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-shell-"));
   const projectRoot = path.join(dir, "project");
   fs.mkdirSync(projectRoot, { recursive: true });
   const files = options.files ?? { "notes.txt": "notes\n" };
@@ -165,18 +165,18 @@ test("normative sidecar argv: no --dir, packaged composition, no provider", () =
   assert.equal(spec.args[spec.args.indexOf("--composition") + 1], compositionPath);
   assert.equal(spec.args.includes("--provider"), false, "no provider is configured by default");
   assert.equal(path.isAbsolute(spec.args[spec.args.indexOf("--storage-root") + 1]), true);
-  assert.equal(spec.env.NOVAADE_PARENT_PID, undefined, "EOF is the lifetime signal, not a pid env hack");
+  assert.equal(spec.env.VIOLETTE_PARENT_PID, undefined, "EOF is the lifetime signal, not a pid env hack");
 });
 
 test("production storage is outside the project root and stable per project", () => {
-  const projectRoot = path.resolve(os.tmpdir(), "novaade-storage-project");
+  const projectRoot = path.resolve(os.tmpdir(), "violette-storage-project");
   const first = resolveProductionStorage({
-    stateDir: path.resolve(os.tmpdir(), "novaade-state"),
+    stateDir: path.resolve(os.tmpdir(), "violette-state"),
     projectRoot,
     projectId: "app-0123456789ab",
   });
   const second = resolveProductionStorage({
-    stateDir: path.resolve(os.tmpdir(), "novaade-state"),
+    stateDir: path.resolve(os.tmpdir(), "violette-state"),
     projectRoot,
     projectId: "app-0123456789ab",
   });
@@ -342,7 +342,7 @@ test("real sidecar: the old test runtime is gone and the real resources are requ
 });
 
 test("a missing real composition resource fails closed and spawns nothing", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-shell-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-shell-"));
   try {
     const projectRoot = path.join(dir, "project");
     fs.mkdirSync(projectRoot, { recursive: true });
@@ -391,7 +391,7 @@ test("real sidecar: explicit provider drives the background loop, streams, pause
     const connection = fixture.host.connectionInfo;
     assert.equal(connection.status, "ready", connection.lastError ?? "");
     assert.equal(connection.provider.configured, true);
-    assert.equal(connection.provider.providerId, "novaade-e2e-local");
+    assert.equal(connection.provider.providerId, "violette-e2e-local");
     assert.equal(connection.provider.model, "deterministic-local");
     assert.equal(connection.provider.transport, "fake");
 
@@ -709,7 +709,7 @@ test("real sidecar: denying a provider write never executes or completes the run
 test("real sidecar: HTTP provider resolves SecretRef from the test keychain adapter with no secret in argv or Canon", async () => {
   const secret = ["sk", "real", "sidecar", crypto.randomUUID().replace(/-/g, "")].join("-");
   const handle = `provider-${crypto.createHash("sha256").update(handleSource()).digest("hex").slice(0, 32)}`;
-  const keychainDir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-keychain-"));
+  const keychainDir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-keychain-"));
   const keychainFile = path.join(keychainDir, "keychain.json");
   fs.writeFileSync(
     keychainFile,
@@ -717,7 +717,7 @@ test("real sidecar: HTTP provider resolves SecretRef from the test keychain adap
       {
         version: 1,
         entries: [
-          { service: "novaade.ade.provider", account: handle, secret },
+          { service: "violette.ade.provider", account: handle, secret },
         ],
       },
       undefined,
@@ -725,10 +725,10 @@ test("real sidecar: HTTP provider resolves SecretRef from the test keychain adap
     )}\n`,
     "utf8",
   );
-  const previousHooks = process.env.NOVAADE_TEST_HOOKS;
-  const previousFile = process.env.NOVAADE_TEST_KEYCHAIN_FILE;
-  process.env.NOVAADE_TEST_HOOKS = "1";
-  process.env.NOVAADE_TEST_KEYCHAIN_FILE = keychainFile;
+  const previousHooks = process.env.VIOLETTE_TEST_HOOKS;
+  const previousFile = process.env.VIOLETTE_TEST_KEYCHAIN_FILE;
+  process.env.VIOLETTE_TEST_HOOKS = "1";
+  process.env.VIOLETTE_TEST_KEYCHAIN_FILE = keychainFile;
 
   const NL = String.fromCharCode(10);
   const SEP = NL + NL;
@@ -930,10 +930,10 @@ test("real sidecar: HTTP provider resolves SecretRef from the test keychain adap
     await fixture.cleanup();
     server.closeAllConnections?.();
     await new Promise<void>(resolve => server.close(() => resolve()));
-    if (previousHooks === undefined) delete process.env.NOVAADE_TEST_HOOKS;
-    else process.env.NOVAADE_TEST_HOOKS = previousHooks;
-    if (previousFile === undefined) delete process.env.NOVAADE_TEST_KEYCHAIN_FILE;
-    else process.env.NOVAADE_TEST_KEYCHAIN_FILE = previousFile;
+    if (previousHooks === undefined) delete process.env.VIOLETTE_TEST_HOOKS;
+    else process.env.VIOLETTE_TEST_HOOKS = previousHooks;
+    if (previousFile === undefined) delete process.env.VIOLETTE_TEST_KEYCHAIN_FILE;
+    else process.env.VIOLETTE_TEST_KEYCHAIN_FILE = previousFile;
     fs.rmSync(keychainDir, { recursive: true, force: true });
   }
 });

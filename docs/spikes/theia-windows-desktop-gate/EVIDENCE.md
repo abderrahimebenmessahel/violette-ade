@@ -17,7 +17,7 @@ These are backed by a command, log, JSON result, screenshot, or packaged hash.
   [electron-dev.json](../../../spikes/theia-windows-desktop-gate/evidence/electron-dev.json),
   [electron-dev.png](../../../spikes/theia-windows-desktop-gate/evidence/electron-dev.png).
 - Packaged unsigned app
-  (`dist/win-unpacked/Nova ADE Desktop Gate.exe`, built with
+  (`dist/win-unpacked/Violette ADE Desktop Gate.exe`, built with
   `signAndEditExecutable: false`) launches and repeats the UI smoke: task
   console, alpha approval/completion, Monaco side-by-side diff, beta
   start/cancel with no transcript mixing, terminal, pty, native probes.

@@ -1,10 +1,10 @@
 {
   "scenario": "restart",
   "startedAt": "2026-12-12T05:19:40.254Z",
-  "runDir": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z",
-  "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
-  "lifecycle": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\lifecycle.jsonl",
-  "backendLog": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\backend.log",
+  "runDir": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z",
+  "journal": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
+  "lifecycle": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\lifecycle.jsonl",
+  "backendLog": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\backend.log",
   "checks": {
     "onlyOneWindow": true,
     "preTranscriptRendered": true,
@@ -56,7 +56,7 @@
         "serverPid": 7828,
         "bootId": "ed746161-56f9-4672-8695-af0a5821f655",
         "startedAt": 1797052782135,
-        "journalPath": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
+        "journalPath": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
         "journalEvents": 5,
         "port": 52490,
         "selftest": false,
@@ -73,7 +73,7 @@
       "boot": {
         "at": 1797052782245,
         "timeOrigin": 1797052781230,
-        "href": "file:///D:/nova-cleanroom/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52490&gateTasks=alpha#",
+        "href": "file:///<cleanroom>/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52490&gateTasks=alpha#",
         "tasks": "alpha"
       },
       "state": "waiting-approval",
@@ -88,7 +88,7 @@
       }
     },
     "publishedWhileDown": {
-      "journal": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
+      "journal": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
       "taskId": "alpha",
       "appended": [
         {
@@ -133,7 +133,7 @@
         "serverPid": 29120,
         "bootId": "40b7f4fb-aa39-4c2f-8747-25d02100fd51",
         "startedAt": 1797052792492,
-        "journalPath": "D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
+        "journalPath": "<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl",
         "journalEvents": 9,
         "port": 52490,
         "selftest": false,
@@ -150,7 +150,7 @@
       "boot": {
         "at": 1797052782245,
         "timeOrigin": 1797052781230,
-        "href": "file:///D:/nova-cleanroom/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52490&gateTasks=alpha#",
+        "href": "file:///<cleanroom>/app/dist/win-unpacked/resources/app.asar/lib/frontend/index.html?port=52490&gateTasks=alpha#",
         "tasks": "alpha"
       },
       "state": "interrupted",
@@ -224,14 +224,14 @@
         "pid": 27824,
         "electron": "45.4.1",
         "node": "24.22.3",
-        "execPath": "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+        "execPath": "<cleanroom>\\app\\dist\\win-unpacked\\Violette ADE Packaged Restart Gate.exe",
         "argv": [
-          "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+          "<cleanroom>\\app\\dist\\win-unpacked\\Violette ADE Packaged Restart Gate.exe",
           "--inspect=0",
           "--remote-debugging-port=0",
           "--gate-tasks=alpha",
           "--gate-keep-alive",
-          "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
+          "--user-data-dir=<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
         ],
         "keepAlive": true,
         "restartDelayMs": 1500
@@ -246,7 +246,7 @@
           "--remote-debugging-port=0",
           "--gate-tasks=alpha",
           "--gate-keep-alive",
-          "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
+          "--user-data-dir=<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
         ]
       },
       {
@@ -260,12 +260,12 @@
         "event": "cold-start-open-task-window",
         "tasks": "alpha",
         "argv": [
-          "D:\\nova-cleanroom\\app\\dist\\win-unpacked\\Nova ADE Packaged Restart Gate.exe",
+          "<cleanroom>\\app\\dist\\win-unpacked\\Violette ADE Packaged Restart Gate.exe",
           "--inspect=0",
           "--remote-debugging-port=0",
           "--gate-tasks=alpha",
           "--gate-keep-alive",
-          "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
+          "--user-data-dir=<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data"
         ]
       },
       {
@@ -294,7 +294,7 @@
           "--remote-debugging-port=0",
           "--gate-tasks=alpha",
           "--gate-keep-alive",
-          "--user-data-dir=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data",
+          "--user-data-dir=<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\electron-user-data",
           "--port",
           "52490"
         ]
@@ -315,13 +315,13 @@
     ],
     "backendLogTail": [
       "2026-12-12T05:19:42.135Z [gate-runtime] session-open sessions=1 pid=7828",
-      "2026-12-12T05:19:42.138Z [gate-runtime] backend-ready pid=7828 port=52490 bootId=ed746161-56f9-4672-8695-af0a5821f655 journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl sessions=1",
+      "2026-12-12T05:19:42.138Z [gate-runtime] backend-ready pid=7828 port=52490 bootId=ed746161-56f9-4672-8695-af0a5821f655 journal=<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl sessions=1",
       "2026-12-12T05:19:42.190Z [gate-runtime] subscribe task=alpha afterSeq=0 replayed=0 state=idle lastSeq=0 sessions=1 pid=7828",
       "2026-12-12T05:19:52.493Z [gate-runtime] session-open sessions=1 pid=29120",
-      "2026-12-12T05:19:52.496Z [gate-runtime] backend-ready pid=29120 port=52490 bootId=40b7f4fb-aa39-4c2f-8747-25d02100fd51 journal=D:\\nova-cleanroom\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl sessions=1",
+      "2026-12-12T05:19:52.496Z [gate-runtime] backend-ready pid=29120 port=52490 bootId=40b7f4fb-aa39-4c2f-8747-25d02100fd51 journal=<cleanroom>\\app\\.gate-data\\lifecycle-restart-2026-12-12T05-19-40-253Z\\events.jsonl sessions=1",
       "2026-12-12T05:19:52.505Z [gate-runtime] subscribe task=alpha afterSeq=5 replayed=4 state=interrupted lastSeq=9 sessions=1 pid=29120"
     ],
-    "bodyText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\nNova ADE Packaged Restart Gate\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeter\nState: interrupted\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 5 | replayed: 4 | offline-runtime replayed: 3 | duplicates ignored: 0\nLast transport reconnect: 1 task(s), 4 event(s) replayed, 3 published while the shell backend was down.\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nAwaiting decision...\nalpha#6agent (offline runtime): runtime-downtime #1\nalpha#7agent (offline runtime): runtime-downtime #2\nalpha#8agent (offline runtime): runtime-downtime #3\nalpha#9Run interrupted by backend restart (previous state: waiting-approval)\n0\n0"
+    "bodyText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\nViolette ADE Packaged Restart Gate\nTASK CONSOLE\nViolette ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeter\nState: interrupted\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 5 | replayed: 4 | offline-runtime replayed: 3 | duplicates ignored: 0\nLast transport reconnect: 1 task(s), 4 event(s) replayed, 3 published while the shell backend was down.\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nAwaiting decision...\nalpha#6agent (offline runtime): runtime-downtime #1\nalpha#7agent (offline runtime): runtime-downtime #2\nalpha#8agent (offline runtime): runtime-downtime #3\nalpha#9Run interrupted by backend restart (previous state: waiting-approval)\n0\n0"
   },
   "passed": true,
   "finishedAt": "2026-12-12T05:19:54.437Z"

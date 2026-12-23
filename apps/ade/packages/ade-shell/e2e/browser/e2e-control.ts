@@ -1,9 +1,9 @@
 /**
- * Packaged E2E control surface (`window.__novaadeE2E`).
+ * Packaged E2E control surface (`window.__violetteE2E`).
  *
  * Installed only when BOTH are true:
  *   - the package was built with `E2E_BUILD === true` (`scripts/build-e2e.mjs`);
- *   - the backend reports `enabled` (E2E build + `NOVAADE_E2E=1`).
+ *   - the backend reports `enabled` (E2E build + `VIOLETTE_E2E=1`).
  *
  * A normal build compiles `E2E_BUILD` to `false`, so `installE2EControl` is a
  * no-op there and the window keeps no surface. The surface never appends an

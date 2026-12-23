@@ -1,7 +1,7 @@
 import { mkdir, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import type { ConformanceTarget } from "@novaade/conformance";
+import type { ConformanceTarget } from "@violette/conformance";
 import { firstLine, truncate } from "./conformance.js";
 import { makeEntry } from "./manifest.js";
 import { mergeOwners, ownersForInvariants } from "./owners.js";

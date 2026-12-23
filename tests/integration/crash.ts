@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { newUuid, sha256Hex } from "@novaade/contracts";
+import { newUuid, sha256Hex } from "@violette/contracts";
 import {
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   proposeWrite,
   readProjectFile,
   startRun,
-} from "@novaade/conformance";
-import type { ConformanceSystem } from "@novaade/conformance";
-import type { VerificationCase } from "@novaade/verification";
+} from "@violette/conformance";
+import type { ConformanceSystem } from "@violette/conformance";
+import type { VerificationCase } from "@violette/verification";
 import {
   appendFramedRow,
   isCrashError,
@@ -63,7 +63,7 @@ export const crashCases: VerificationCase[] = [
         assert.equal(aborted[0]?.payload.reason, "crashed_before_start");
         assert.equal(await readProjectFile(system, "safe.txt"), base);
         assert.equal((await system.verifyCanon()).ok, true);
-        await expectNovaError(
+        await expectVioletteError(
           system.execute({
             toolCallId: proposal.toolCallId,
             proposalHash: proposal.proposalHash,
@@ -71,7 +71,7 @@ export const crashCases: VerificationCase[] = [
           }),
           "COMMAND_OUTCOME_UNKNOWN",
         );
-        await expectNovaError(
+        await expectVioletteError(
           system.execute({
             toolCallId: proposal.toolCallId,
             proposalHash: proposal.proposalHash,
@@ -129,7 +129,7 @@ export const crashCases: VerificationCase[] = [
         assert.equal(reconciled[0]?.payload.decisionId, null);
         assert.equal(system.toolState(proposal.toolCallId), "reconciled_not_applied");
         assert.equal(await readProjectFile(system, "doc.txt"), base);
-        assert.equal(await readAtRoot(ctx.tempDir, ".novaade-tmp-" + proposal.toolCallId), null);
+        assert.equal(await readAtRoot(ctx.tempDir, ".violette-tmp-" + proposal.toolCallId), null);
         assert.equal(system.runState(), "running");
         await system.completeRun();
       } finally {
@@ -183,7 +183,7 @@ export const crashCases: VerificationCase[] = [
           sha256Hex(Buffer.from(next, "utf8")),
         );
         assert.equal(system.toolState(proposal.toolCallId), "reconciled_applied");
-        await expectNovaError(
+        await expectVioletteError(
           system.execute({
             toolCallId: proposal.toolCallId,
             proposalHash: proposal.proposalHash,

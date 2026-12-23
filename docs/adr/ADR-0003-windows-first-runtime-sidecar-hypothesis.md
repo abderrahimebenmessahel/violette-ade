@@ -33,7 +33,7 @@ walking skeleton, not a frozen architecture.
 
    - Theia frontend ↔ Theia backend: Theia’s existing RPC boundary.
    - Theia backend ↔ runtime sidecar: typed JSON-RPC over the sidecar’s stdio.
-   - The sidecar owns the NOVAADE runtime; the Theia backend supervises its lifecycle.
+   - The sidecar owns the Violette ADE runtime; the Theia backend supervises its lifecycle.
 
 3. **The hypothesis must be tested in the later walking skeleton.** It is not a permanent
    architectural commitment. If the skeleton shows unacceptable lifecycle, framing,

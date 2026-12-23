@@ -1,9 +1,9 @@
 {
-  "name": "@novaade/ade-shell",
+  "name": "@violette/ade-shell",
   "version": "0.1.0",
   "private": true,
-  "description": "NOVAADE walking-skeleton Theia extension: task console, approval/reconciliation surfaces, frozen-RPC runtime adapter.",
-  "license": "UNLICENSED",
+  "description": "Violette ADE walking-skeleton Theia extension: task console, approval/reconciliation surfaces, frozen-RPC runtime adapter.",
+  "license": "MIT",
   "main": "lib/common/rpc.js",
   "typings": "lib/common/rpc.d.ts",
   "scripts": {

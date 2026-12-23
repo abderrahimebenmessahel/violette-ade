@@ -4,8 +4,8 @@
  * `dist/` must be runnable by a stock Node (and by Electron's embedded Node via
  * ELECTRON_RUN_AS_NODE=1) without TypeScript type stripping. The frozen
  * contracts package ships TypeScript source by design, so this build compiles
- * the exact frozen sources into `dist/node_modules/@novaade/contracts` and
- * writes the tiny package manifest that makes `@novaade/contracts` resolve
+ * the exact frozen sources into `dist/node_modules/@violette/contracts` and
+ * writes the tiny package manifest that makes `@violette/contracts` resolve
  * there. The frozen package is read, never modified.
  */
 import { execFileSync } from "node:child_process";
@@ -20,7 +20,7 @@ const contractsManifestPath = join(
   packageRoot,
   "dist",
   "node_modules",
-  "@novaade",
+  "@violette",
   "contracts",
   "package.json",
 );
@@ -41,7 +41,7 @@ writeFileSync(
   contractsManifestPath,
   `${JSON.stringify(
     {
-      name: "@novaade/contracts",
+      name: "@violette/contracts",
       version: "2.0.0",
       private: true,
       type: "module",

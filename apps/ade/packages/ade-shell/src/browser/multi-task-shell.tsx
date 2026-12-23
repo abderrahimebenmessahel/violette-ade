@@ -316,7 +316,7 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
             try {
               await terminal.openTerminalAt(result.worktreePath, `Task ${taskId}`);
             } catch (error) {
-              console.error("[novaade-shell] failed to open task terminal", error);
+              console.error("[violette-shell] failed to open task terminal", error);
             }
           }
         })();
@@ -346,7 +346,7 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
             const opened = await editor.openReviewDiff(document);
             if (!opened) throw new Error(document.note);
           } catch (error) {
-            console.error("[novaade-shell] task review failed", error);
+            console.error("[violette-shell] task review failed", error);
           }
         })();
       }}
@@ -370,7 +370,7 @@ async function copyText(text: string): Promise<void> {
       await navigator.clipboard.writeText(text);
     }
   } catch (error) {
-    console.error("[novaade-shell] copy failed", error);
+    console.error("[violette-shell] copy failed", error);
   }
 }
 

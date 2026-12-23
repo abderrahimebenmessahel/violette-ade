@@ -3,12 +3,12 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { referenceTarget } from "@novaade/conformance";
+import { referenceTarget } from "@violette/conformance";
 import {
   assertComposition,
   assertRealTarget,
   loadRealComposition,
-} from "@novaade/verification";
+} from "@violette/verification";
 
 test("the frozen reference target is refused on the real path", () => {
   assert.throws(
@@ -30,7 +30,7 @@ test("an invalid composition is rejected with a specific reason", () => {
 });
 
 test("loadRealComposition returns null when no module is declared", async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-composition-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-composition-"));
   try {
     await writeFile(
       path.join(root, "package.json"),
@@ -44,7 +44,7 @@ test("loadRealComposition returns null when no module is declared", async () => 
 });
 
 test("loadRealComposition refuses a reference composition in real mode", async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-composition-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-composition-"));
   try {
     await writeFile(
       path.join(root, "package.json"),
@@ -70,7 +70,7 @@ test("loadRealComposition refuses a reference composition in real mode", async (
 });
 
 test("workspace metadata discovery finds a declared real composition module", async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-composition-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-composition-"));
   try {
     await writeFile(
       path.join(root, "package.json"),
@@ -84,7 +84,7 @@ test("workspace metadata discovery finds a declared real composition module", as
         name: "composition-host",
         version: "0.0.0",
         private: true,
-        novaade: { walkingSkeletonComposition: "./composition.mjs" },
+        violette: { walkingSkeletonComposition: "./composition.mjs" },
       }),
     );
     await writeFile(
@@ -107,7 +107,7 @@ test("workspace metadata discovery finds a declared real composition module", as
 });
 
 test("environment discovery is used when no explicit path is supplied", async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-composition-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-composition-"));
   try {
     await writeFile(
       path.join(root, "package.json"),
@@ -125,7 +125,7 @@ test("environment discovery is used when no explicit path is supplied", async ()
     );
     const resolved = await loadRealComposition({
       workspaceRoot: root,
-      env: { NOVAADE_COMPOSITION_MODULE: modulePath },
+      env: { VIOLETTE_COMPOSITION_MODULE: modulePath },
     });
     assert.equal(resolved?.discovery, "environment");
     assert.equal(resolved?.composition.name, "env-discovery");
@@ -135,7 +135,7 @@ test("environment discovery is used when no explicit path is supplied", async ()
 });
 
 test("a valid real composition module loads through createComposition()", async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-composition-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-composition-"));
   try {
     await writeFile(
       path.join(root, "package.json"),

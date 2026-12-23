@@ -10,9 +10,9 @@
  *        native-keymap@2.5.0    (source only; V8 ABI)
  *  - The standard prerequisite is Visual Studio 2022 Build Tools + Windows SDK.
  *    This script can also use a user-local extracted toolchain via:
- *        NOVA_MSVC_ROOT        e.g. D:/novatools/msvc
- *        NOVA_MSVC_VERSION     default 14.44.35207
- *        NOVA_ELECTRON_HEADERS e.g. D:/novatools/electron-headers
+ *        VIOLETTE_MSVC_ROOT        e.g. D:/violette-tools/msvc
+ *        VIOLETTE_MSVC_VERSION     default 14.44.35207
+ *        VIOLETTE_ELECTRON_HEADERS e.g. D:/violette-tools/electron-headers
  *    The extracted tree must contain:
  *        <root>/VC/Tools/MSVC/<version>/{bin,include,lib}
  *        <root>/Windows Kits/10/{Include,Lib}/10.0.26100.0
@@ -36,7 +36,7 @@ const logPath = path.join(evidenceDir, 'native-build.log');
 fs.mkdirSync(evidenceDir, { recursive: true });
 const logStream = fs.createWriteStream(logPath, { flags: 'a' });
 
-const msvcOverride = process.env.NOVA_MSVC_ROOT;
+const msvcOverride = process.env.VIOLETTE_MSVC_ROOT;
 const vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe';
 const detectedVs = !msvcOverride && fs.existsSync(vswhere)
     ? spawnSync(vswhere, [
@@ -45,16 +45,16 @@ const detectedVs = !msvcOverride && fs.existsSync(vswhere)
         '-property', 'installationPath'
     ], { encoding: 'utf8' }).stdout?.trim()
     : undefined;
-const msvcRoot = msvcOverride ?? detectedVs ?? 'D:/novatools/msvc';
-const sdkRoot = process.env.NOVA_WINDOWS_SDK_ROOT
+const msvcRoot = msvcOverride ?? detectedVs ?? 'D:/violette-tools/msvc';
+const sdkRoot = process.env.VIOLETTE_WINDOWS_SDK_ROOT
     ?? (detectedVs ? 'C:/Program Files (x86)/Windows Kits/10' : path.join(msvcRoot, 'Windows Kits', '10'));
-const msvcVersion = process.env.NOVA_MSVC_VERSION
+const msvcVersion = process.env.VIOLETTE_MSVC_VERSION
     ?? latestDirectory(path.join(msvcRoot, 'VC', 'Tools', 'MSVC'))
     ?? '14.44.35207';
-const electronHeadersRoot = process.env.NOVA_ELECTRON_HEADERS ?? 'D:/novatools/electron-headers';
+const electronHeadersRoot = process.env.VIOLETTE_ELECTRON_HEADERS ?? 'D:/violette-tools/electron-headers';
 const msvc = path.join(msvcRoot, 'VC', 'Tools', 'MSVC', msvcVersion);
 const sdk = sdkRoot;
-const sdkVersion = process.env.NOVA_WINDOWS_SDK_VERSION
+const sdkVersion = process.env.VIOLETTE_WINDOWS_SDK_VERSION
     ?? latestDirectory(path.join(sdk, 'Include'), value => /^10\.0\.\d+\.\d+$/.test(value))
     ?? '10.0.26100.0';
 const nodeHeaders = path.join(electronHeadersRoot, 'node_headers', 'include', 'node');
@@ -214,9 +214,9 @@ function compileAddon({ name, sources, includes, defines, libraries, out }) {
 }
 
 try {
-    requireFile(cl, 'Install Visual Studio 2022 Build Tools (Desktop development with C++) or set NOVA_MSVC_ROOT to an extracted toolchain.');
+    requireFile(cl, 'Install Visual Studio 2022 Build Tools (Desktop development with C++) or set VIOLETTE_MSVC_ROOT to an extracted toolchain.');
     requireFile(link);
-    requireFile(nodeLib, 'Set NOVA_ELECTRON_HEADERS to a directory containing node_headers/ and the Electron 45 node.lib.');
+    requireFile(nodeLib, 'Set VIOLETTE_ELECTRON_HEADERS to a directory containing node_headers/ and the Electron 45 node.lib.');
     requireFile(path.join(nodeHeaders, 'node_api.h'));
 
     // Electron binary (dev launch). Theia's prepareElectron also checks this.

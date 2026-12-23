@@ -252,7 +252,7 @@ async function pickByClick(manager, port, taskId, clickExpression, timeoutMs = 1
   const injected = await waitFor(async () => {
     try {
       const value = await wc.executeJavaScript(
-        "!!document.querySelector('[data-novaade-picker-host]')",
+        "!!document.querySelector('[data-violette-picker-host]')",
         true,
       );
       return value === true ? true : null;
@@ -290,10 +290,10 @@ async function probeSecurityBasics(win) {
       var names = ["require", "process", "module", "Buffer", "global", "setImmediate"];
       for (var i = 0; i < names.length; i++) out[names[i]] = typeof globalThis[names[i]];
       out.electronTheiaCore = typeof window.electronTheiaCore;
-      out.novaadePreview = typeof window.novaadePreview;
+      out.violettePreview = typeof window.violettePreview;
       out.electron = typeof window.electron;
       out.ipcRenderer = typeof window.ipcRenderer;
-      out.appBridge = typeof window.__novaadePreviewBridge;
+      out.appBridge = typeof window.__violettePreviewBridge;
       try {
         var response = await fetch("file:///C:/Windows/win.ini");
         out.fileFetch = "resolved:" + response.status;
@@ -702,7 +702,7 @@ async function probePickerTamper(win) {
       isolatedCalls.push({
         worldId,
         hasShadowRoot: code.includes("attachShadow"),
-        hasPickerActive: code.includes("__novaadePickerActive"),
+        hasPickerActive: code.includes("__violettePickerActive"),
       });
       return originalExecute(worldId, scripts, gesture);
     };
@@ -713,7 +713,7 @@ async function probePickerTamper(win) {
   const overlaySeen = await waitFor(async () => {
     try {
       const value = await wc.executeJavaScript(
-        `(function(){ var host = document.querySelector('[data-novaade-picker-host]'); if (!host) return null; return { present: true, shadowRoot: host.shadowRoot === null ? "closed" : "open" }; })()`,
+        `(function(){ var host = document.querySelector('[data-violette-picker-host]'); if (!host) return null; return { present: true, shadowRoot: host.shadowRoot === null ? "closed" : "open" }; })()`,
         true,
       );
       return value && value.present ? value : null;
@@ -727,15 +727,15 @@ async function probePickerTamper(win) {
   );
   const pickResult = await withTimeout(pickPromise, 10_000, "tamper picker");
   const overlayAfter = await wc.executeJavaScript(
-    "!!document.querySelector('[data-novaade-picker-host]')",
+    "!!document.querySelector('[data-violette-picker-host]')",
     true,
   );
   const bridgeProbe = await wc.executeJavaScript(
     `(function(){ return {
-      novaadePreview: typeof window.novaadePreview,
+      violettePreview: typeof window.violettePreview,
       electronTheiaCore: typeof window.electronTheiaCore,
-      pickerCancelGlobal: typeof globalThis.__novaadePickerCancel,
-      pickerActiveGlobal: typeof globalThis.__novaadePickerActive
+      pickerCancelGlobal: typeof globalThis.__violettePickerCancel,
+      pickerActiveGlobal: typeof globalThis.__violettePickerActive
     }; })()`,
     true,
   );
@@ -744,7 +744,7 @@ async function probePickerTamper(win) {
   await waitFor(async () => {
     try {
       return (await wc.executeJavaScript(
-        "!!document.querySelector('[data-novaade-picker-host]')",
+        "!!document.querySelector('[data-violette-picker-host]')",
         true,
       ))
         ? true
@@ -920,7 +920,7 @@ async function probeSelectorPriority(win) {
   await waitFor(async () => {
     try {
       return (await wc.executeJavaScript(
-        "!!document.querySelector('[data-novaade-picker-host]')",
+        "!!document.querySelector('[data-violette-picker-host]')",
         true,
       ))
         ? true

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `novaade-mcp` — MCP over stdio adapter for the NOVAADE Automation API.
+ * `violette-mcp` — MCP over stdio adapter for the Violette ADE Automation API.
  *
  * stdout carries MCP JSON-RPC frames only. Diagnostics and typed errors go to
  * stderr. The capability token is read from the state directory's automation
@@ -9,14 +9,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { automationError } from "@novaade/automation-api";
+import { automationError } from "@violette/automation-api";
 import {
   ADAPTER_HELP,
   ADAPTER_VERSION,
   AdapterUsageError,
   parseAdapterArgv,
 } from "./config.ts";
-import { createNovaAdeMcpServer } from "./server.ts";
+import { createVioletteAdeMcpServer } from "./server.ts";
 
 function stderrJson(error: { code: string; message: string; retryable: boolean }): string {
   return `${JSON.stringify({ error }, undefined, 2)}\n`;
@@ -47,7 +47,7 @@ export async function runMcpStdio(
     io.stdout(`${JSON.stringify(ADAPTER_VERSION)}\n`);
     return 0;
   }
-  const server = createNovaAdeMcpServer({
+  const server = createVioletteAdeMcpServer({
     profile: parsed.profile,
     stateDir: parsed.stateDir,
   });
@@ -55,7 +55,7 @@ export async function runMcpStdio(
   try {
     await server.connect(transport);
   } catch {
-    io.stderr(stderrJson(automationError("INTERNAL_ERROR", "novaade-mcp failed to start", false)));
+    io.stderr(stderrJson(automationError("INTERNAL_ERROR", "violette-mcp failed to start", false)));
     return 1;
   }
   await new Promise<void>(resolve => {
@@ -94,7 +94,7 @@ if (isDirectRun()) {
     })
     .catch(() => {
       process.stderr.write(
-        stderrJson(automationError("INTERNAL_ERROR", "novaade-mcp failed", false)),
+        stderrJson(automationError("INTERNAL_ERROR", "violette-mcp failed", false)),
       );
       process.exitCode = 1;
     });

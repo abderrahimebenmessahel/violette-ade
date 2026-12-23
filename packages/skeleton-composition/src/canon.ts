@@ -1,7 +1,7 @@
 import { open } from "node:fs/promises";
 import {
-  isNovaError,
-  novaError,
+  isVioletteError,
+  violetteError,
   type CanonLeaseBrokenPayload,
   type CanonLeaseRecord,
   type CanonPort,
@@ -11,9 +11,9 @@ import {
   type CanonVerifyResult,
   type DurableEventDraft,
   type EventEnvelope,
-  type NovaError,
-} from "@novaade/contracts";
-import { CanonStore, type CanonStoreOptions } from "@novaade/canon";
+  type VioletteError,
+} from "@violette/contracts";
+import { CanonStore, type CanonStoreOptions } from "@violette/canon";
 import type { CompositionAudit } from "./audit.ts";
 import { maybeCrash, type CompositionFaults } from "./faults.ts";
 
@@ -56,7 +56,7 @@ export class RealCanon implements CanonPort {
   readonly branchId: string;
   readonly filePath: string;
   readonly leasePath: string;
-  private degradedReason: NovaError | null = null;
+  private degradedReason: VioletteError | null = null;
 
   constructor(
     readonly store: CanonStore,
@@ -71,7 +71,7 @@ export class RealCanon implements CanonPort {
     return this.degradedReason !== null;
   }
 
-  get degradation(): NovaError | null {
+  get degradation(): VioletteError | null {
     return this.degradedReason;
   }
 
@@ -81,7 +81,7 @@ export class RealCanon implements CanonPort {
         ...this.degradedReason,
         message:
           "Canon writes are disabled after an uncertain append; reopen the branch and recover before serving new work",
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
 
     if (this.faults !== null) {
@@ -105,7 +105,7 @@ export class RealCanon implements CanonPort {
       return await this.store.append(draft);
     } catch (error) {
       if (isPreDurableFailure(error)) throw error;
-      this.degradedReason = novaError(
+      this.degradedReason = violetteError(
         "CANON_INTEGRITY",
         "Canon append failed in a state where the frame may be durable; the writer is degraded",
         {
@@ -204,7 +204,7 @@ export async function openCanon(
 }
 
 function isPreDurableFailure(error: unknown): boolean {
-  if (!isNovaError(error)) return false;
+  if (!isVioletteError(error)) return false;
   // These are decided before `store.append` writes any byte.
   switch (error.code) {
     case "EVENT_TOO_LARGE":
@@ -221,7 +221,7 @@ function isPreDurableFailure(error: unknown): boolean {
 
 function describe(error: unknown): string {
   if (error instanceof Error) return `${error.name}: ${error.message}`;
-  if (isNovaError(error)) return `${error.code}: ${error.message}`;
+  if (isVioletteError(error)) return `${error.code}: ${error.message}`;
   return String(error);
 }
 
@@ -234,7 +234,7 @@ function describe(error: unknown): string {
  */
 async function writeTornFrame(filePath: string): Promise<void> {
   const zeros = "0".repeat(64);
-  const header = `NOVAADE-CANON-FRAME 2 4096 ${zeros}`;
+  const header = `VIOLETTE-CANON-FRAME 2 4096 ${zeros}`;
   const partialPayload = '{"canonVersion":"2.0.0"';
   const handle = await open(filePath, "a");
   try {

@@ -114,7 +114,7 @@ export function findWorkspace(
 
 /** Names that are clearly the frozen pack; used to keep scans honest. */
 export const FROZEN_PACKAGE_NAMES = new Set([
-  "@novaade/contracts",
-  "@novaade/conformance",
-  "@novaade/conformance-adversarial",
+  "@violette/contracts",
+  "@violette/conformance",
+  "@violette/conformance-adversarial",
 ]);

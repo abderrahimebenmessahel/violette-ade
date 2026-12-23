@@ -9,7 +9,7 @@ browser target and not a dev server.
 
 | Item | Value |
 |---|---|
-| Executable | `D:/nova-cleanroom/app/dist/win-unpacked/Nova ADE Packaged Restart Gate.exe` (clean-room copy) |
+| Executable | `<cleanroom>/app/dist/win-unpacked/Violette ADE Packaged Restart Gate.exe` (clean-room copy) |
 | SHA-256 | `0a88dff254e6e6c8253b18e60f42d456d58ca31ac11d7de01ad3fb8b91ad2687` |
 | Authenticode | `NotSigned` ([unsigned.json](../../../spikes/theia-packaged-restart/evidence/unsigned.json)) |
 | Unpacked size | 546,156,564 B (520.8 MiB) |

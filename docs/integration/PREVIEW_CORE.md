@@ -27,7 +27,7 @@ internal only.
 |---|---|
 | `src/common/preview.ts` | Shared types, constants, `PREVIEW_IPC_PATH`, `PreviewIpcService`/`PreviewIpcClient`, pure URL/state shapes; re-exports the canonical `ElementSelection`/`ContextAttachment` helpers from `common/preview-attachment.ts` (no duplicate implementation) |
 | `src/electron-main/preview/url-policy.ts` | `DefaultPreviewUrlPolicy`: loopback/external-https/blocked navigation rules, sanitization, external-origin parsing, port normalization |
-| `src/electron-main/preview/partition.ts` | Per-project/per-task in-memory partition name (`novaade-preview-<sha256(projectId NUL taskId)[:32]>`) and assertion |
+| `src/electron-main/preview/partition.ts` | Per-project/per-task in-memory partition name (`violette-preview-<sha256(projectId NUL taskId)[:32]>`) and assertion |
 | `src/electron-main/preview/redaction.ts` | Control/bidi stripping, whitespace normalization, secret-pattern redaction, UTF-8 code-point truncation, SHA-256 |
 | `src/electron-main/preview/selection.ts` | Main-side validation/redaction/bounding/hashing/clamping of raw picker output into `ElementSelection` |
 | `src/electron-main/preview/picker-script.ts` | Isolated-world picker source (world `1001`), closed-shadow overlay, selector priority, DOM path, geometry, snippet sanitization, cancel hook |
@@ -56,7 +56,7 @@ import {
   PREVIEW_IPC_PATH,
   type PreviewIpcClient,
   type PreviewIpcService,
-} from "@novaade/ade-shell/lib/common/preview";
+} from "@violette/ade-shell/lib/common/preview";
 
 const client: PreviewIpcClient = {
   onPickResult: event => { /* { taskId, result: PreviewPickResult } */ },
@@ -66,7 +66,7 @@ const preview = ElectronIpcConnectionProvider.createProxy<PreviewIpcService>(
 );
 ```
 
-`PREVIEW_IPC_PATH = "/services/novaade/preview"`. Every connection gets a
+`PREVIEW_IPC_PATH = "/services/violette/preview"`. Every connection gets a
 per-connection facade so `onPickResult` is delivered only to the renderer that
 called `pickStart`.
 
@@ -99,7 +99,7 @@ and `onEvent`.
 ### 2.2 Errors
 
 Thrown values are plain `PreviewError` objects `{ code, message, retryable }`
-(not runtime `NovaError`s and never sent on the runtime wire):
+(not runtime `VioletteError`s and never sent on the runtime wire):
 `PREVIEW_TASK_NOT_FOUND`, `PREVIEW_TASK_INACTIVE`, `PREVIEW_INVALID_URL`,
 `PREVIEW_NAVIGATION_BLOCKED`, `PREVIEW_EXTERNAL_OPT_IN_REQUIRED`, `PREVIEW_NOT_READY`,
 `PREVIEW_PICKER_ACTIVE`, `PREVIEW_SURFACE_INVALID`, `PREVIEW_CONTEXT_INVALID`,
@@ -121,7 +121,7 @@ webPreferences: {
   webSecurity: true,
   allowRunningInsecureContent: false,
   webviewTag: false,
-  partition: "novaade-preview-<sha256(projectId NUL taskId)[:32]>",
+  partition: "violette-preview-<sha256(projectId NUL taskId)[:32]>",
   // no preload property at all
 }
 ```
@@ -253,7 +253,7 @@ webPreferences: {
   `external-opt-in-required` when relevant) before the state event.
 - Persisted non-Canon UI state:
   - Path: `<stateDir>/projects/<storageKey(projectId)>/preview-state.json`
-    (`<stateDir>` = `NOVAADE_STATE_DIR`, else `<userData>/novaade`).
+    (`<stateDir>` = `VIOLETTE_STATE_DIR`, else `<userData>/violette`).
   - Atomic write: temp file + retrying rename (EPERM/EACCES/EBUSY/ENOTEMPTY).
   - Fields per task (`PersistedPreviewTaskState`): sanitized `url`, bounded
     `history` (max 50, sanitized URLs + `visitedAt`), `historyIndex`, `device`,

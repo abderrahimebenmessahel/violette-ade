@@ -3,7 +3,7 @@
   "runId": "2026-12-11T15-57-52-747Z",
   "startedAt": "2026-12-11T15:57:52.748Z",
   "port": 3211,
-  "journal": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+  "journal": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
   "checks": {
     "transportWentOffline": true,
     "transportReconnected": true,
@@ -21,7 +21,7 @@
   "evidence": {
     "backend1": {
       "pid": 15916,
-      "bootLog": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\backend-1.log"
+      "bootLog": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\backend-1.log"
     },
     "beforeDrop": {
       "state": "running",
@@ -32,7 +32,7 @@
         "serverPid": 15916,
         "bootId": "33934e95-7882-4236-bd03-3d3b6e7c842f",
         "startedAt": 1797004675377,
-        "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+        "journalPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
         "journalEvents": 0,
         "port": 3211,
         "selftest": false,
@@ -86,7 +86,7 @@
       ]
     },
     "publishedWhileDown": {
-      "journal": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+      "journal": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
       "taskId": "alpha",
       "appended": [
         {
@@ -128,7 +128,7 @@
     },
     "backend2": {
       "pid": 17792,
-      "bootLog": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\backend-2.log"
+      "bootLog": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\backend-2.log"
     },
     "afterReconnect": {
       "state": "interrupted",
@@ -155,7 +155,7 @@
         "serverPid": 17792,
         "bootId": "ee6fcd99-16e9-4b22-af83-203e47bf1ca0",
         "startedAt": 1797004680677,
-        "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+        "journalPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
         "journalEvents": 7,
         "port": 3211,
         "selftest": false,
@@ -192,7 +192,7 @@
         "Error: reconnecting channel"
       ]
     },
-    "domText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeter\nState: interrupted\nlastSeq: 7\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 2 | replayed: 5 | offline-runtime replayed: 3 | duplicates ignored: 0\nLast transport reconnect: 1 task(s), 5 event(s) replayed, 3 published while the shell backend was down.\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent (offline runtime): runtime-downtime #1\nalpha#5agent (offline runtime): runtime-downtime #2\nalpha#6agent (offline runtime): runtime-downtime #3\nalpha#7Run interrupted by backend restart (previous state: running)\n0\n0"
+    "domText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\nTASK CONSOLE\nViolette ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeter\nState: interrupted\nlastSeq: 7\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 2 | replayed: 5 | offline-runtime replayed: 3 | duplicates ignored: 0\nLast transport reconnect: 1 task(s), 5 event(s) replayed, 3 published while the shell backend was down.\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent (offline runtime): runtime-downtime #1\nalpha#5agent (offline runtime): runtime-downtime #2\nalpha#6agent (offline runtime): runtime-downtime #3\nalpha#7Run interrupted by backend restart (previous state: running)\n0\n0"
   },
   "passed": true,
   "finishedAt": "2026-12-11T15:58:00.856Z"

@@ -11,7 +11,7 @@ import {
   encodeCanonFrame,
   eventEnvelopeError,
   isRepairableDecode,
-  novaError,
+  violetteError,
   validateEventEnvelope,
   type CanonFailure,
   type CanonLeaseRecord,
@@ -24,7 +24,7 @@ import {
   type CanonVerifyResult,
   type DurableEventDraft,
   type EventEnvelope,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { FsAudit, SimulatedCrash, fsyncDirectory, fsyncFile, isNotFound, type CrashPoint } from "./fs-audit.ts";
 
 export const DEFAULT_CANON_SIZE_WARNING_BYTES = 64 * 1024 * 1024;
@@ -195,7 +195,7 @@ export class JsonlCanon implements CanonPort {
           continue;
         }
         if (inspection.status === "live") {
-          throw novaError("CANON_LOCKED", "another live writer holds the Canon lease", {
+          throw violetteError("CANON_LOCKED", "another live writer holds the Canon lease", {
             details: {
               branchId: this.branchId,
               lockPath: this.lockPath,
@@ -205,7 +205,7 @@ export class JsonlCanon implements CanonPort {
           });
         }
         if (this.leaseOverride === undefined) {
-          throw novaError(
+          throw violetteError(
             "CANON_LOCKED",
             "Canon lease ownership is ambiguous; a human override is required",
             {
@@ -220,7 +220,7 @@ export class JsonlCanon implements CanonPort {
           );
         }
         if (this.leaseOverride.confirmed !== true || this.leaseOverride.decisionId.length === 0) {
-          throw novaError(
+          throw violetteError(
             "CANON_LOCKED",
             "a lease override requires confirmed=true and a non-empty decisionId",
             { details: { status: inspection.status } },
@@ -235,7 +235,7 @@ export class JsonlCanon implements CanonPort {
         };
       }
     }
-    throw novaError("CANON_LOCKED", "could not acquire the Canon lease");
+    throw violetteError("CANON_LOCKED", "could not acquire the Canon lease");
   }
 
   private async loadVerified(): Promise<void> {
@@ -247,7 +247,7 @@ export class JsonlCanon implements CanonPort {
     if (!result.repairable) throw canonVerifyError(result);
     if (this.repairRequest === undefined) throw canonVerifyError(result);
     if (this.repairRequest.confirmed !== true || this.repairRequest.decisionId.length === 0) {
-      throw novaError(
+      throw violetteError(
         "CANON_REPAIR_REFUSED",
         "Canon repair requires confirmed=true and a non-empty decisionId",
         { details: { validBytes: result.validBytes, tailBytes: result.tailBytes } },
@@ -298,7 +298,7 @@ export class JsonlCanon implements CanonPort {
 
     const decoded = decodeCanonFrames(prefix, this.branchId);
     if (decoded.failures.length > 0) {
-      throw novaError("CANON_REPAIR_REFUSED", "the verified prefix failed to reload", {
+      throw violetteError("CANON_REPAIR_REFUSED", "the verified prefix failed to reload", {
         details: { failures: decoded.failures as unknown as Record<string, never> },
       });
     }
@@ -322,7 +322,7 @@ export class JsonlCanon implements CanonPort {
     const bytes = await this.readBytes();
     const decoded = decodeCanonFrames(bytes, this.branchId);
     if (decoded.failures.length > 0) {
-      throw novaError("CANON_INTEGRITY", "Canon changed while opening", {
+      throw violetteError("CANON_INTEGRITY", "Canon changed while opening", {
         details: { failures: decoded.failures as unknown as Record<string, never> },
       });
     }
@@ -517,7 +517,7 @@ export class JsonlCanon implements CanonPort {
 
   private async assertFencing(): Promise<void> {
     if (!this.lockHeld) {
-      throw novaError("CANON_LOCKED", "the writer does not hold the Canon lease");
+      throw violetteError("CANON_LOCKED", "the writer does not hold the Canon lease");
     }
     const inspection = await this.inspectLock();
     if (
@@ -525,7 +525,7 @@ export class JsonlCanon implements CanonPort {
       inspection.lease === null ||
       inspection.lease.fencingToken !== this.heldLease.fencingToken
     ) {
-      throw novaError("CANON_LOCKED", "the Canon lease fencing token changed", {
+      throw violetteError("CANON_LOCKED", "the Canon lease fencing token changed", {
         details: { branchId: this.branchId },
       });
     }
@@ -592,7 +592,7 @@ async function readBootId(): Promise<string> {
   return `derived-${Math.round(bootEpochMs / 60_000)}`;
 }
 
-function canonVerifyError(result: Extract<CanonVerifyResult, { ok: false }>): import("@novaade/contracts").NovaError {
+function canonVerifyError(result: Extract<CanonVerifyResult, { ok: false }>): import("@violette/contracts").VioletteError {
   const first = result.failures[0];
   const details = {
     failures: result.failures as unknown as Record<string, never>,
@@ -601,10 +601,10 @@ function canonVerifyError(result: Extract<CanonVerifyResult, { ok: false }>): im
     repairable: result.repairable,
   };
   if (first === undefined) {
-    return novaError("CANON_INTEGRITY", "Canon failed verification", { details });
+    return violetteError("CANON_INTEGRITY", "Canon failed verification", { details });
   }
   if (result.repairable) {
-    return novaError(
+    return violetteError(
       "CANON_TRUNCATED_TAIL",
       "Canon ends inside an incomplete final frame; a human-approved repair is required",
       { details },
@@ -615,17 +615,17 @@ function canonVerifyError(result: Extract<CanonVerifyResult, { ok: false }>): im
     case "chain_break":
     case "payload_digest_mismatch":
     case "commit_mismatch":
-      return novaError("CANON_HASH_MISMATCH", "Canon chain or frame digest mismatch", { details });
+      return violetteError("CANON_HASH_MISMATCH", "Canon chain or frame digest mismatch", { details });
     case "row_index_gap":
     case "seq_mismatch":
-      return novaError("CANON_ROW_INDEX_GAP", "Canon row indices are not contiguous", { details });
+      return violetteError("CANON_ROW_INDEX_GAP", "Canon row indices are not contiguous", { details });
     case "envelope_invalid":
     case "malformed_row":
     case "malformed_frame":
     case "frame_length_mismatch":
     case "commit_missing":
     default:
-      return novaError("CANON_MALFORMED_ROW", "Canon contains a malformed frame or row", {
+      return violetteError("CANON_MALFORMED_ROW", "Canon contains a malformed frame or row", {
         details,
       });
   }

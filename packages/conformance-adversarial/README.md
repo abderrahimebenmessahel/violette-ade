@@ -1,9 +1,11 @@
-# @novaade/conformance-adversarial
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
+
+# @violette/conformance-adversarial
 
 Regression tests for the findings of the v1 adversarial review, run against the
 `2.0.0` contract and reference. This package is a **review/regression artefact**, not
 production code and not part of the shipped conformance kit. It depends only on
-`@novaade/contracts` and `@novaade/conformance`; it does not modify them.
+`@violette/contracts` and `@violette/conformance`; it does not modify them.
 
 ## Convention
 

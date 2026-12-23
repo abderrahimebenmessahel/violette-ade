@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { referenceTarget } from "@novaade/conformance";
-import { EMPTY_CONTENT_HASH } from "@novaade/contracts";
+import { referenceTarget } from "@violette/conformance";
+import { EMPTY_CONTENT_HASH } from "@violette/contracts";
 import { CONFIG, newDir, tryReopen } from "./util.ts";
 
 /**
@@ -19,7 +19,7 @@ import { CONFIG, newDir, tryReopen } from "./util.ts";
  */
 
 /** Reads the stable `code` off a rejected command without trusting the shape. */
-function novaCode(reason: unknown): string | undefined {
+function violetteCode(reason: unknown): string | undefined {
   if (typeof reason !== "object" || reason === null) return undefined;
   if (!("code" in reason)) return undefined;
   const code = (reason as { code?: unknown }).code;
@@ -71,7 +71,7 @@ test("TOOL-5: concurrent decisions approve a tool at most once and keep the bran
     const loser: PromiseRejectedResult | undefined = rejected[0];
     assert.ok(loser !== undefined, "one decision must be the loser");
     assert.equal(
-      novaCode(loser.reason),
+      violetteCode(loser.reason),
       "TOOL_NOT_APPROVED",
       "CMD-3 requires the losing approval to surface TOOL_NOT_APPROVED",
     );
@@ -171,10 +171,10 @@ test("RUN-5/CAN-4: concurrent cancellation with distinct commandIds appends one 
  * contradictory resolutions.
  */
 test("REC-4/REC-5: concurrent reconciliations resolve a tool exactly once", async () => {
-  const { referenceTarget } = await import("@novaade/conformance");
+  const { referenceTarget } = await import("@violette/conformance");
   const { writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const { sha256Hex } = await import("@novaade/contracts");
+  const { sha256Hex } = await import("@violette/contracts");
   const dir = await newDir("double-reconcile");
   let system = await referenceTarget.create({ dir, crashAt: "tool.after_started_persist" });
   await writeFile(join(system.root, "doc.txt"), "base\n");
@@ -221,7 +221,7 @@ test("REC-4/REC-5: concurrent reconciliations resolve a tool exactly once", asyn
   const loser: PromiseRejectedResult | undefined = rejected[0];
   assert.ok(loser !== undefined, "one reconciliation must be the loser");
   assert.equal(
-    novaCode(loser.reason),
+    violetteCode(loser.reason),
     "ILLEGAL_TRANSITION",
     "CMD-3 requires the losing reconciliation to surface ILLEGAL_TRANSITION",
   );

@@ -73,10 +73,10 @@ test("renders metadata chips for valid context blocks without double-rendering t
   assert.ok(html.includes(`data-testid="preview-context-chip-${attachmentOne.attachmentId}"`));
   assert.ok(html.includes(`data-testid="preview-context-chip-${attachmentTwo.attachmentId}"`));
   // No raw block text and no duplicate header line remains in the transcript.
-  assert.equal(text.includes("<novaade-preview-context"), false);
-  assert.equal(text.includes("</novaade-preview-context>"), false);
+  assert.equal(text.includes("<violette-preview-context"), false);
+  assert.equal(text.includes("</violette-preview-context>"), false);
   assert.equal(text.includes('"notice"'), false);
-  assert.equal((text.match(/<novaade-preview-context/g) ?? []).length, 0);
+  assert.equal((text.match(/<violette-preview-context/g) ?? []).length, 0);
   assert.match(text, /Update the checkout button using the selected elements/);
 
   // Selector, sanitized URL, sizes, full hashes, and the excerpt badge.
@@ -132,7 +132,7 @@ test("metadata-only attachments render a metadata-only chip without an excerpt b
   assert.match(html, /metadata only — excerpt not attached/);
   assert.equal(html.includes("preview-context-chip-excerpt"), false);
   assert.ok(text.includes(attachment.hashes.snippetSha256));
-  assert.equal(text.includes("<novaade-preview-context"), false);
+  assert.equal(text.includes("<violette-preview-context"), false);
   assert.equal(text.includes("SECRET_ONLY_IN_SELECTION"), false);
 });
 
@@ -153,7 +153,7 @@ test("tampered blocks stay as plain user text and are never rendered as chips", 
   assert.equal(html.includes("preview-context-chip"), false);
   assert.equal(html.includes("preview-context-chips"), false);
   assert.match(html, /data-testid="mt-user-message-text"/);
-  assert.ok(text.includes("<novaade-preview-context"));
+  assert.ok(text.includes("<violette-preview-context"));
   assert.ok(text.includes('"screenshot":"never"'));
   assert.ok(text.includes("Inspect this"));
 });
@@ -171,7 +171,7 @@ test("a block whose taskId differs from the event taskId stays plain text and is
   const html = renderToStaticMarkup(<TaskEvents events={[event]} />);
   const text = textOf(html);
   assert.equal(html.includes("preview-context-chip"), false);
-  assert.ok(text.includes("<novaade-preview-context"));
+  assert.ok(text.includes("<violette-preview-context"));
   assert.ok(text.includes('"taskId":"task-b"'));
   assert.ok(text.includes("Foreign task message"));
 
@@ -180,7 +180,7 @@ test("a block whose taskId differs from the event taskId stays plain text and is
   assert.equal(unowned.taskId, null);
   const unownedHtml = renderToStaticMarkup(<TaskEvents events={[unowned]} />);
   assert.equal(unownedHtml.includes("preview-context-chip"), false);
-  assert.ok(textOf(unownedHtml).includes("<novaade-preview-context"));
+  assert.ok(textOf(unownedHtml).includes("<violette-preview-context"));
 
   // Parser-level task scoping reports a reason but never echoes raw content.
   const scoped = parseContextAttachments(composed.message, { expectedTaskId: "task-a" });
@@ -210,7 +210,7 @@ test("valid and tampered blocks in one message render one chip and plain text fo
     html.includes(`data-testid="preview-context-chip-${validAttachment.attachmentId}"`),
   );
   // Exactly one raw header remains (the tampered block), and it is plain text.
-  const rawHeaders = text.split("<novaade-preview-context").length - 1;
+  const rawHeaders = text.split("<violette-preview-context").length - 1;
   assert.equal(rawHeaders, 1);
   assert.ok(text.includes('"extra":"tampered"'));
   assert.ok(text.includes("Check both"));

@@ -17,7 +17,7 @@ function draft() {
     eventId: randomUUID(),
     commandId: null,
     seq: null,
-    projectId: "novaade-project",
+    projectId: "violette-project",
     taskId: null,
     runId: null,
     causationId: null,
@@ -51,7 +51,7 @@ class PostFrameFailureAudit extends CompositionAudit {
 }
 
 test("an uncertain append degrades the writer and never duplicates the frame", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-append-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-append-"));
   try {
     const clock = () => new Date().toISOString();
     const failing = new PostFrameFailureAudit();
@@ -106,17 +106,17 @@ test("the production layout refuses Canon and blobs inside the project root", ()
     () =>
       assertProductionStorage({
         storageRoot: root,
-        canonDir: path.join(root, ".novaade", "canon"),
-        blobDir: path.join(root, ".novaade", "blobs"),
+        canonDir: path.join(root, ".violette", "canon"),
+        blobDir: path.join(root, ".violette", "blobs"),
         projectRoot: root,
       }),
     StorageLayoutError,
   );
   assert.doesNotThrow(() =>
     assertProductionStorage({
-      storageRoot: "C:/Users/example/AppData/Local/NOVAADE",
-      canonDir: "C:/Users/example/AppData/Local/NOVAADE/canon",
-      blobDir: "C:/Users/example/AppData/Local/NOVAADE/blobs",
+      storageRoot: "C:/Users/example/AppData/Local/Violette ADE",
+      canonDir: "C:/Users/example/AppData/Local/Violette ADE/canon",
+      blobDir: "C:/Users/example/AppData/Local/Violette ADE/blobs",
       projectRoot: root,
     }),
   );

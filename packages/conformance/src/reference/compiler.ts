@@ -4,7 +4,7 @@ import {
   computeSnapshotDigest,
   estimateTokensFromBytes,
   normalizeNewlines,
-  novaError,
+  violetteError,
   sha256Hex,
   utf8ByteLength,
   type CompileProvenance,
@@ -17,7 +17,7 @@ import {
   type SectionName,
   type ToolOutcomeUnknownPayload,
   type UnresolvedSideEffect,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 /**
  * Pure, read-only Compile reference implementation.
@@ -38,7 +38,7 @@ export class ReferenceCompiler {
     const rowsByIndex = new Map<number, EventEnvelope>();
     for (const [index, row] of request.canon.rows.entries()) {
       if (row.seq !== index) {
-        throw novaError("COMPILE_INVALID_REQUEST", "canon snapshot rows are not contiguous", {
+        throw violetteError("COMPILE_INVALID_REQUEST", "canon snapshot rows are not contiguous", {
           details: { expectedSeq: index, actualSeq: row.seq },
         });
       }
@@ -55,7 +55,7 @@ export class ReferenceCompiler {
     const line = (text: string): string => normalizeNewlines(text);
 
     const headerSection = [
-      `[novaade compile-packet v${CONTRACT_VERSION}]`,
+      `[violette compile-packet v${CONTRACT_VERSION}]`,
       `project_id: ${request.projectId}`,
       `task_id: ${request.taskId}`,
       `run_id: ${request.runId}`,
@@ -70,7 +70,7 @@ export class ReferenceCompiler {
     for (const unresolved of unresolvedFromSnapshot) {
       const row = rowsByIndex.get(rowIndexForUnknown(rowsByIndex, unresolved.unknownEventId));
       if (row === undefined) {
-        throw novaError("COMPILE_UNRESOLVED_INVALID", "unresolved event is missing from snapshot");
+        throw violetteError("COMPILE_UNRESOLVED_INVALID", "unresolved event is missing from snapshot");
       }
       const payload = row.payload as ToolOutcomeUnknownPayload;
       const block = [
@@ -141,7 +141,7 @@ export class ReferenceCompiler {
     const mandatoryPrompt = assemble([]);
     const mandatoryBytes = utf8ByteLength(mandatoryPrompt);
     if (mandatoryBytes > request.budget.maxPromptBytes) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_BUDGET_EXCEEDED",
         "mandatory content (header, unresolved outcomes, summary, intent, user input) exceeds the byte budget",
         {
@@ -165,7 +165,7 @@ export class ReferenceCompiler {
 
     for (const selectedIndex of request.selection.rowIndices) {
       if (selectedIndex < 0 || !Number.isSafeInteger(selectedIndex)) {
-        throw novaError("COMPILE_INVALID_REQUEST", "selection contains a non-integer row index");
+        throw violetteError("COMPILE_INVALID_REQUEST", "selection contains a non-integer row index");
       }
       if (seenSelection.has(selectedIndex)) {
         omittedRows.push({ rowIndex: selectedIndex, reason: "duplicate_selection" });
@@ -216,7 +216,7 @@ export class ReferenceCompiler {
     if (promptBytes > request.budget.maxPromptBytes) {
       // Defensive: the loop measured this exact assembly, so a violation here
       // means the assembler is inconsistent with its own measurement.
-      throw novaError("COMPILE_BUDGET_EXCEEDED", "assembled prompt exceeds the byte budget", {
+      throw violetteError("COMPILE_BUDGET_EXCEEDED", "assembled prompt exceeds the byte budget", {
         details: { promptBytes, maxPromptBytes: request.budget.maxPromptBytes },
       });
     }
@@ -271,27 +271,27 @@ export class ReferenceCompiler {
 
 function assertRequest(request: CompileRequest): void {
   if (request.canon.verified !== true) {
-    throw novaError("COMPILE_UNVERIFIED_CANON", "Compile requires a verified Canon snapshot");
+    throw violetteError("COMPILE_UNVERIFIED_CANON", "Compile requires a verified Canon snapshot");
   }
   if (request.canon.rowCount !== request.canon.rows.length) {
-    throw novaError("COMPILE_INVALID_REQUEST", "canon.rowCount does not match rows.length");
+    throw violetteError("COMPILE_INVALID_REQUEST", "canon.rowCount does not match rows.length");
   }
   const digest = computeSnapshotDigest(request.canon.rows);
   if (digest !== request.canon.snapshotDigest) {
-    throw novaError(
+    throw violetteError(
       "COMPILE_UNVERIFIED_CANON",
       "the snapshot rows do not match the attested snapshotDigest",
       { details: { expected: request.canon.snapshotDigest, observed: digest } },
     );
   }
   if (typeof request.compileId !== "string" || request.compileId.length === 0) {
-    throw novaError("COMPILE_INVALID_REQUEST", "compileId is required and must be non-empty");
+    throw violetteError("COMPILE_INVALID_REQUEST", "compileId is required and must be non-empty");
   }
   if (!Number.isSafeInteger(request.budget.maxPromptBytes) || request.budget.maxPromptBytes < 1) {
-    throw novaError("COMPILE_INVALID_REQUEST", "maxPromptBytes must be a positive integer");
+    throw violetteError("COMPILE_INVALID_REQUEST", "maxPromptBytes must be a positive integer");
   }
   if (request.userMessage.length === 0) {
-    throw novaError("COMPILE_INVALID_REQUEST", "userMessage must be non-empty");
+    throw violetteError("COMPILE_INVALID_REQUEST", "userMessage must be non-empty");
   }
 }
 
@@ -328,7 +328,7 @@ function assertUnresolvedConsistency(
 
   for (const entry of fromSnapshot) {
     if (!suppliedIds.has(entry.toolCallId)) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_MISSING",
         `unresolved outcome ${entry.toolCallId} is missing from the Compile request`,
         { details: { toolCallId: entry.toolCallId } },
@@ -336,7 +336,7 @@ function assertUnresolvedConsistency(
     }
     const match = supplied.find((candidate) => candidate.toolCallId === entry.toolCallId);
     if (match === undefined || match.unknownEventId !== entry.unknownEventId) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_INVALID",
         `unresolved outcome ${entry.toolCallId} does not match its Canon event`,
         { details: { toolCallId: entry.toolCallId } },
@@ -346,7 +346,7 @@ function assertUnresolvedConsistency(
 
   for (const entry of supplied) {
     if (!snapshotIds.has(entry.toolCallId)) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_INVALID",
         `Compile request reports unresolved outcome ${entry.toolCallId} that is not unresolved in the snapshot`,
         { details: { toolCallId: entry.toolCallId } },

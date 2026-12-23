@@ -12,7 +12,7 @@ import {
   automationError,
   resolveAutomationPaths,
   type AutomationProfile,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   createAutomationServer,
   sanitizeCommandOutcome,
@@ -20,7 +20,7 @@ import {
   type AutomationControlBinding,
   type AutomationReadBackend,
   type AutomationTaskBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 
 export const TASK_A_ID = "task-" + "a".repeat(16);
 export const TASK_B_ID = "task-" + "b".repeat(16);
@@ -169,7 +169,7 @@ function taskSummaryRaw(task: TaskState, focused: boolean): Record<string, unkno
     title: task.title,
     state: "active",
     baseCommit: "a".repeat(40),
-    branchName: `novaade/${task.taskId}`,
+    branchName: `violette/${task.taskId}`,
     worktreePath: task.worktreePath,
     canonBranchId: task.taskId,
     storageDir: task.storageDir,
@@ -281,7 +281,7 @@ export interface StartTwoTaskAutomationOptions {
 export async function startTwoTaskFakeAutomation(
   options: StartTwoTaskAutomationOptions = {},
 ): Promise<TwoTaskAutomationFixture> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-mcp-tasks-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-mcp-tasks-"));
   const tasks = new Map<string, TaskState>([
     [
       TASK_A_ID,
@@ -410,7 +410,7 @@ export async function startTwoTaskFakeAutomation(
     stateDir,
     profile,
     build: options.build ?? { e2e: profile === "e2e" },
-    adapter: "novaade-automation-adapter-readonly",
+    adapter: "violette-automation-adapter-readonly",
     backend,
     control:
       profile === "e2e" || options.withControl === true ? createControl() : null,

@@ -20,11 +20,11 @@ renderer / provider settings UI
 Theia backend (AdeBackendServer)
   │  ProviderSettingsService validates non-secret metadata + endpoint policy
   │  OS keychain (keytar):
-  │     service = "novaade.ade.provider"
+  │     service = "violette.ade.provider"
   │     account = credentialHandleFor(baseUrl, model)
   │               = "provider-" + sha256("openai-compatible\n<baseUrl>\n<model>")[:32]
   │     setPassword(service, account, apiKey)
-  │  non-secret provider-config.json (userData/novaade):
+  │  non-secret provider-config.json (userData/violette):
   │     label, providerId, baseUrl, model, networkEnabled,
   │     allowLoopbackHttp, allowPrivateNetwork, credentialHandle, updatedAt
   │     (no API key, no secret, no SecretRef value)
@@ -38,7 +38,7 @@ Theia backend (AdeBackendServer)
 A3 sidecar (out-of-process, real A1–A4 composition)
   │  application-composition KeytarSecretBoundary
   │     resolves SecretRef.handle from OS keychain:
-  │     keytar.getPassword("novaade.ade.provider", handle)
+  │     keytar.getPassword("violette.ade.provider", handle)
   │  OpenAI-compatible provider
   │     Authorization: Bearer <secret>  (only at the final HTTP boundary)
   │     redirect: "manual" — never forwards credentials across redirects/origins
@@ -69,7 +69,7 @@ Properties enforced by tests and design:
 - Development/test secret sources are separate from the OS keychain source:
   `createKeytarSecretSource` (production) vs `createTestFileSecretSource`
   (test-only). The test adapter is selected only when the test harness sets
-  `NOVAADE_TEST_HOOKS=1` and an absolute `NOVAADE_TEST_KEYCHAIN_FILE` outside
+  `VIOLETTE_TEST_HOOKS=1` and an absolute `VIOLETTE_TEST_KEYCHAIN_FILE` outside
   the repository; normal launches always use the OS keychain. The packaged
   offline test removes its temporary test-keychain file after the run.
 
@@ -211,7 +211,7 @@ authoritative pinned-toolchain evidence is recorded at
 ### Standard native CI evidence
 
 - **Workflow run:** `49851491943`, attempt 1, conclusion **success**
-  (`https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49851491943`)
+  (`https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/49851491943`)
 - **CI-tested commit:** `d57280e2c555b5ee83aeb2a9e9e9cf7fb9669327`
   (`task/real-provider-enablement`, Node `22.24.0` / npm `10.9.9` and
   MSVC/Windows SDK compiled from source)
@@ -228,23 +228,23 @@ authoritative pinned-toolchain evidence is recorded at
   0 findings for the E2E package); packaged smoke **172/172** scored checks
   across all 14 scenarios including the new `normal-provider` scenario
   (36/36 checks).
-- **CI artifact hashes:** normal `Nova ADE.exe`
+- **CI artifact hashes:** normal `Violette ADE.exe`
   `d9775529fe473b8bb76eea8d3e40c452340ce074383ecf199e3161bafe5c01c9`,
   normal `app.asar`
   `57aee2ce60ab73dd724d67ba6b59af3dd5a5228a355ec6ab01ee919a82fbeb80`;
-  E2E `Nova ADE.exe`
+  E2E `Violette ADE.exe`
   `8e9cfb1ac0b1027eca99bc494ad60f98306e11830d3cc31b29d0cc009ed04551`,
   E2E `app.asar`
   `49d0744111faeaee3286576dfd49bb2cb82cb393f1319d7c1f37538032f5fac7`.
-- **Private workflow artifacts:** `nova-ade-normal-unsigned-package`
+- **Private workflow artifacts:** `violette-ade-normal-unsigned-package`
   (`sha256:16d566e432917acda549084f6c96206899164c10c28e7200f08c02c18b8fa348`),
-  `nova-ade-e2e-unsigned-package`
+  `violette-ade-e2e-unsigned-package`
   (`sha256:c3b70de571e0bb14fb771e19b35877bef1f62a1c4bb23c8cf7306ef2801eb614`),
   `walking-skeleton-verification`
   (`sha256:64eb1723309f49e2a150dcf62a14cfc30b45f04fa4989463a193fc3a8cf4aa15`),
   `packaged-e2e-evidence`
   (`sha256:1804a4774c33b5738591d0ed5f3d29fdc8680dc8886402e9f63d10e89a20818a`). These
-  are private CI artifacts, not public release assets.
+  are CI artifacts, not public release assets.
 
 ### Security and packaging evidence
 

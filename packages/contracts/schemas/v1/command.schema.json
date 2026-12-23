@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE command envelope v1",
+  "title": "Violette ADE command envelope v1",
   "description": "Versioned command envelope. Every command carries the full common field set; eventId, seq, and canonRef are explicitly null.",
   "allOf": [
     {

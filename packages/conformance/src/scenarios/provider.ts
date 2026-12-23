@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { ProviderConfig } from "@novaade/contracts";
+import type { ProviderConfig } from "@violette/contracts";
 import {
   eventsOfType,
   newFakeProvider,

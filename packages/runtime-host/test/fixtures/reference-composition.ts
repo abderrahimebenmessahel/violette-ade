@@ -6,8 +6,8 @@
  * production composition is supplied by the integration module (see
  * docs/implementation/A3_RUNTIME_HOST.md).
  */
-import type { CanonPort, EventTransport, ToolArguments } from "@novaade/contracts";
-import { ReferenceSystem } from "@novaade/conformance";
+import type { CanonPort, EventTransport, ToolArguments } from "@violette/contracts";
+import { ReferenceSystem } from "@violette/conformance";
 import type {
   OpenRuntime,
   RuntimeComposition,

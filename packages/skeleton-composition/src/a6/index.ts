@@ -5,12 +5,12 @@ import type {
   ConformanceTarget,
   ConformanceSystem,
   CreateSystemOptions,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 import type {
   SkeletonComposition,
   SidecarSpawnRequest,
   SidecarSpawnSpec,
-} from "@novaade/verification";
+} from "@violette/verification";
 import {
   COMPOSITION_NAME,
   COMPOSITION_PACKAGES,
@@ -27,7 +27,7 @@ export {
   COMPOSITION_VERSION,
 };
 
-export const TARGET_NAME = "novaade-real-composition";
+export const TARGET_NAME = "violette-real-composition";
 
 /**
  * The A6 target: real A1 runtime core, A2 Canon/Compile/Blob, A3 host transport,
@@ -55,7 +55,7 @@ export interface CreateCompositionInput {
 
 /**
  * The A6 `createComposition()` surface consumed by A6's loader
- * (`novaade.walkingSkeletonComposition`). `kind: "real"` is checked by A6 and a
+ * (`violette.walkingSkeletonComposition`). `kind: "real"` is checked by A6 and a
  * frozen reference target would be refused on this path.
  */
 export function createComposition(input: CreateCompositionInput): SkeletonComposition {
@@ -74,7 +74,7 @@ export function createComposition(input: CreateCompositionInput): SkeletonCompos
     async createSidecar(request: SidecarSpawnRequest): Promise<SidecarSpawnSpec> {
       const dir = resolve(request.dir);
       // Test fixture only: keep Canon and blobs outside the project root, and
-      // never reuse the frozen kit's `<project>/.novaade` layout.
+      // never reuse the frozen kit's `<project>/.violette` layout.
       const storageRoot = resolve(`${dir}-storage`);
       const sidecar = join(workspaceRoot, "packages", "runtime-host", "dist", "bin", "sidecar.js");
       const composition = join(
@@ -115,15 +115,15 @@ export function createComposition(input: CreateCompositionInput): SkeletonCompos
 
     extensions: {
       canonBranchPath(root: string): string {
-        return join(root, ".novaade", "canon", "main.branch");
+        return join(root, ".violette", "canon", "main.branch");
       },
       leasePath(root: string): string {
-        return join(root, ".novaade", "canon", "main.lock");
+        return join(root, ".violette", "canon", "main.lock");
       },
       async stealWriterLease(
         root: string,
       ): Promise<{ restore(): Promise<void>; stolenToken: string }> {
-        const lockPath = join(root, ".novaade", "canon", "main.lock");
+        const lockPath = join(root, ".violette", "canon", "main.lock");
         const original = await readFile(lockPath, "utf8");
         const record = JSON.parse(original) as Record<string, unknown>;
         const stolenToken = `stolen-${randomUUID()}`;

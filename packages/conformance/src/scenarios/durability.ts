@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {
   EMPTY_HASH,
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   proposeRead,
   proposeWrite,
@@ -19,7 +19,7 @@ export const approvalBindingScenario = scenario(
     const system = await ctx.newSystem();
     try {
       await startRun(system);
-      await expectNovaError(
+      await expectVioletteError(
         system.propose({
           toolName: "write",
           args: { path: "missing-base.txt", content: "x" } as never,
@@ -29,7 +29,7 @@ export const approvalBindingScenario = scenario(
 
       const proposal = await proposeWrite(system, "bound.txt", "content\n", EMPTY_HASH);
 
-      await expectNovaError(
+      await expectVioletteError(
         system.decide({
           toolCallId: proposal.toolCallId,
           proposalHash: "f".repeat(64),
@@ -48,7 +48,7 @@ export const approvalBindingScenario = scenario(
       assert.equal(system.toolState(proposal.toolCallId), "approved");
 
       // A second decision under a new commandId is not another approval.
-      await expectNovaError(
+      await expectVioletteError(
         system.decide({
           toolCallId: proposal.toolCallId,
           proposalHash: proposal.proposalHash,
@@ -74,7 +74,7 @@ export const approvalBindingScenario = scenario(
       const deniedEvents = eventsOfType(await system.events(), "tool.denied");
       assert.equal(deniedEvents.length, 1);
       assert.equal(deniedEvents[0]?.payload.reason, "not needed");
-      await expectNovaError(
+      await expectVioletteError(
         system.execute({
           toolCallId: deniedProposal.toolCallId,
           proposalHash: deniedProposal.proposalHash,
@@ -131,7 +131,7 @@ export const canonLeaseScenario = scenario(
   async (ctx) => {
     const first = await ctx.newSystem();
     await startRun(first);
-    await expectNovaError(ctx.newSystem(), "CANON_LOCKED");
+    await expectVioletteError(ctx.newSystem(), "CANON_LOCKED");
     await first.dispose();
     const second = await ctx.newSystem();
     assert.equal(second.runState(), "running");

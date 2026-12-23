@@ -19,12 +19,12 @@ import * as os from "node:os";
 import * as path from "node:path";
 import {
   CONTRACT_VERSION,
-  isNovaError,
+  isVioletteError,
   type CommandEnvelope,
   type CommandPayloads,
   type CommandType,
   type EventEnvelope,
-  type NovaError,
+  type VioletteError,
   type StreamFrame,
 } from "../../common/contracts";
 import type {
@@ -318,7 +318,7 @@ export class AdeRuntimeHost {
             `branch=${initialized.branchId}; shell expected project=${this.project.projectId} ` +
             `task=${this.project.taskId} branch=${this.project.branchId}`,
           retryable: false,
-        } satisfies NovaError;
+        } satisfies VioletteError;
       }
       this.initializeResult = initialized;
       // Rows at or after the startup head were appended by this process.
@@ -464,7 +464,7 @@ export class AdeRuntimeHost {
     this.writerBySeq.set(event.seq, attributable ? pid : null);
   }
 
-  protected onSubscriptionFailure(error: NovaError): void {
+  protected onSubscriptionFailure(error: VioletteError): void {
     if (this.stopping) return;
     if (this.client === null || this.client.exited) return;
     if (error.code === "EVENT_GAP") {
@@ -661,7 +661,7 @@ export class AdeRuntimeHost {
       return {
         ok: false,
         commandId: envelope.commandId,
-        error: toNovaError(error),
+        error: toVioletteError(error),
       };
     }
   }
@@ -739,8 +739,8 @@ export class AdeRuntimeHost {
 
 export function defaultStateDir(): string {
   return (
-    process.env.NOVAADE_STATE_DIR ??
-    path.join(os.homedir(), ".novaade", "ade")
+    process.env.VIOLETTE_STATE_DIR ??
+    path.join(os.homedir(), ".violette", "ade")
   );
 }
 
@@ -781,8 +781,8 @@ function normalizeProviderInfo(
   };
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
   return {
     code: "INTERNAL_ERROR",
     message: error instanceof Error ? error.message : String(error),
@@ -791,6 +791,6 @@ function toNovaError(error: unknown): NovaError {
 }
 
 function describe(error: unknown): string {
-  if (isNovaError(error)) return `${error.code}: ${error.message}`;
+  if (isVioletteError(error)) return `${error.code}: ${error.message}`;
   return error instanceof Error ? error.message : String(error);
 }

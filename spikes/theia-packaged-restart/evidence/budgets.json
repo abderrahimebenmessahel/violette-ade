@@ -1,6 +1,6 @@
 {
   "measuredAt": "2026-12-12",
-  "artifact": "dist/win-unpacked/Nova ADE Packaged Restart Gate.exe",
+  "artifact": "dist/win-unpacked/Violette ADE Packaged Restart Gate.exe",
   "exeSha256": "aad8e7a779968e2d366a01f307997daa006bfea49f2581842819237582f3b97e",
   "note": "Clean-built unsigned package; native mode prebuilt-fallback (standard VS toolchain gate INCONCLUSIVE locally).",
   "budgets": [

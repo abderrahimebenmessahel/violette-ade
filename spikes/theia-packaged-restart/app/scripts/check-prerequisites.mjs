@@ -18,8 +18,8 @@ const vswhere = 'C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswher
 // CI pins the toolchain through the same environment variables prepare-native
 // uses, so the check and the compile path can never disagree about which
 // MSVC/SDK version is expected.
-const pinnedMsvc = process.env.NOVA_MSVC_VERSION ?? '14.44.35207';
-const pinnedSdk = process.env.NOVA_WINDOWS_SDK_VERSION ?? '10.0.26100.0';
+const pinnedMsvc = process.env.VIOLETTE_MSVC_VERSION ?? '14.44.35207';
+const pinnedSdk = process.env.VIOLETTE_WINDOWS_SDK_VERSION ?? '10.0.26100.0';
 
 const report = {
     checkedAt: new Date().toISOString(),
@@ -42,7 +42,7 @@ const report = {
         msvcVersion: null,
         windowsSdkVersion: null,
         electronHeaders: null,
-        prebuiltFallback: process.env.NOVA_GATE_NATIVE_PREBUILT ?? null
+        prebuiltFallback: process.env.VIOLETTE_GATE_NATIVE_PREBUILT ?? null
     },
     checks: {},
     ok: false
@@ -53,12 +53,12 @@ if (vsPath) {
     report.observed.visualStudio = vsPath;
     report.observed.msvcVersion = latestDirectory(path.join(vsPath, 'VC', 'Tools', 'MSVC'));
 }
-const sdkRoot = process.env.NOVA_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
+const sdkRoot = process.env.VIOLETTE_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
 report.observed.windowsSdkVersion = latestDirectory(
     path.join(sdkRoot, 'Include'),
     value => /^10\.0\.\d+\.\d+$/.test(value)
 );
-const headersRoot = process.env.NOVA_ELECTRON_HEADERS
+const headersRoot = process.env.VIOLETTE_ELECTRON_HEADERS
     ?? path.join(appRoot, '.gate-data', 'toolchain', `electron-headers-${pkg.devDependencies.electron}`);
 report.observed.electronHeaders = fs.existsSync(path.join(headersRoot, 'node_headers', 'include', 'node', 'node_api.h'))
     && fs.existsSync(path.join(headersRoot, 'node.lib'))
@@ -86,10 +86,10 @@ report.checks.prebuiltFallbackFiles = !report.observed.prebuiltFallback
     : ['drivelist.node', 'keymapping.node', 'ffmpeg.node']
         .every(name => fs.existsSync(path.join(report.observed.prebuiltFallback, name)));
 
-const allowPrebuilt = process.env.NOVA_GATE_ALLOW_PREBUILT === '1';
-// CI sets NOVA_GATE_CI_STANDARD_ONLY=1: the prebuilt fallback is not a
+const allowPrebuilt = process.env.VIOLETTE_GATE_ALLOW_PREBUILT === '1';
+// CI sets VIOLETTE_GATE_CI_STANDARD_ONLY=1: the prebuilt fallback is not a
 // toolchain, so it cannot satisfy the check there even if someone enables it.
-const strictStandard = process.env.NOVA_GATE_CI_STANDARD_ONLY === '1';
+const strictStandard = process.env.VIOLETTE_GATE_CI_STANDARD_ONLY === '1';
 report.checks.strictStandardOnly = strictStandard;
 report.checks.nativeToolchain = report.checks.visualStudioBuildTools
     || (!strictStandard && allowPrebuilt && report.checks.prebuiltFallbackFiles);
@@ -113,9 +113,9 @@ fs.writeFileSync(
 console.log(JSON.stringify(report, undefined, 2));
 if (!report.ok) {
     console.error('\n[native toolchain] Missing standard Visual Studio 2022 Build Tools / Windows SDK.');
-    console.error(`Expected MSVC ${pinnedMsvc} and Windows SDK ${pinnedSdk} (NOVA_MSVC_VERSION / NOVA_WINDOWS_SDK_VERSION).`);
+    console.error(`Expected MSVC ${pinnedMsvc} and Windows SDK ${pinnedSdk} (VIOLETTE_MSVC_VERSION / VIOLETTE_WINDOWS_SDK_VERSION).`);
     console.error('Install "Desktop development with C++" with Windows SDK 10.0.26100.0.');
-    console.error('For local lifecycle evidence only, set NOVA_GATE_ALLOW_PREBUILT=1 and NOVA_GATE_NATIVE_PREBUILT to real PE addons.');
+    console.error('For local lifecycle evidence only, set VIOLETTE_GATE_ALLOW_PREBUILT=1 and VIOLETTE_GATE_NATIVE_PREBUILT to real PE addons.');
     process.exitCode = 1;
 }
 

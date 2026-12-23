@@ -1,9 +1,9 @@
 {
-  "name": "nova-ade",
+  "name": "violette-ade",
   "version": "0.1.0",
   "private": true,
-  "description": "NOVAADE walking-skeleton desktop application: Theia 1.77.1 shell over the frozen runtime RPC 2.0 sidecar boundary.",
-  "license": "UNLICENSED",
+  "description": "Violette ADE walking-skeleton desktop application: Theia 1.77.1 shell over the frozen runtime RPC 2.0 sidecar boundary.",
+  "license": "MIT",
   "main": "lib/backend/electron-main.js",
   "workspaces": [
     "packages/ade-shell"
@@ -12,7 +12,7 @@
     "target": "electron",
     "frontend": {
       "config": {
-        "applicationName": "Nova ADE",
+        "applicationName": "Violette ADE",
         "defaultTheme": "dark",
         "defaultIconTheme": "none",
         "reloadOnReconnect": false,
@@ -47,10 +47,10 @@
     "test:packaged": "node scripts/packaged-smoke.mjs --scenario all"
   },
   "dependencies": {
-    "@novaade/ade-shell": "0.1.0",
-    "@novaade/client-sdk": "file:../../packages/client-sdk",
-    "@novaade/execution": "file:../../packages/execution",
-    "@novaade/review": "file:../../packages/review",
+    "@violette/ade-shell": "0.1.0",
+    "@violette/client-sdk": "file:../../packages/client-sdk",
+    "@violette/execution": "file:../../packages/execution",
+    "@violette/review": "file:../../packages/review",
     "@theia/core": "1.77.1",
     "@theia/editor": "1.77.1",
     "@theia/electron": "1.77.1",
@@ -64,7 +64,7 @@
     "@theia/workspace": "1.77.1"
   },
   "devDependencies": {
-    "@novaade/automation-api": "file:../../packages/automation-api",
+    "@violette/automation-api": "file:../../packages/automation-api",
     "@theia/cli": "1.77.1",
     "@types/node": "24.9.0",
     "@types/react": "19.3.3",
@@ -85,5 +85,5 @@
   "engines": {
     "node": ">=22.24.0"
   },
-  "author": "Nova ADE"
+  "author": "Violette ADE contributors"
 }

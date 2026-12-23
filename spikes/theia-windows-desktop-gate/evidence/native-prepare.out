@@ -1,12 +1,12 @@
 
 [skip] electron dist present: 45.4.1
 
-[skip] keytar: D:\Nova ADE-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\keytar\build\Release\keytar.node
+[skip] keytar: <workspace>-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\keytar\build\Release\keytar.node
 
-[skip] drivelist: D:\Nova ADE-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\drivelist\build\Release\drivelist.node (88064 bytes, sha256 2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17)
+[skip] drivelist: <workspace>-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\drivelist\build\Release\drivelist.node (88064 bytes, sha256 2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17)
 
-[skip] keymapping: D:\Nova ADE-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\native-keymap\build\Release\keymapping.node (46080 bytes, sha256 4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb)
+[skip] keymapping: <workspace>-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\native-keymap\build\Release\keymapping.node (46080 bytes, sha256 4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb)
 
-[skip] ffmpeg: D:\Nova ADE-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\@theia\ffmpeg\build\Release\ffmpeg.node (16384 bytes, sha256 84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f)
+[skip] ffmpeg: <workspace>-worktrees\theia-windows-desktop-gate\spikes\theia-windows-desktop-gate\app\node_modules\@theia\ffmpeg\build\Release\ffmpeg.node (16384 bytes, sha256 84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f)
 
 [native-prepare] OK

@@ -2,8 +2,8 @@ import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { referenceTarget } from "@novaade/conformance";
-import type { ConformanceTarget } from "@novaade/conformance";
+import { referenceTarget } from "@violette/conformance";
+import type { ConformanceTarget } from "@violette/conformance";
 import { discoverWorkspaces } from "../workspaces.js";
 import type { SkeletonComposition } from "../types.js";
 
@@ -25,9 +25,9 @@ export interface LoadCompositionOptions {
  *
  * Resolution order:
  *   1. explicit path (CLI flag)
- *   2. NOVAADE_COMPOSITION_MODULE
+ *   2. VIOLETTE_COMPOSITION_MODULE
  *   3. a workspace package whose package.json declares
- *      `novaade.walkingSkeletonComposition` (path or {module, export})
+ *      `violette.walkingSkeletonComposition` (path or {module, export})
  *
  * No A1-A5 package path is hard-coded. A missing composition returns null and
  * the real-implementation entries become NOT_RUN with a stated reason.
@@ -48,7 +48,7 @@ export async function loadRealComposition(
     };
   }
 
-  const fromEnv = env["NOVAADE_COMPOSITION_MODULE"];
+  const fromEnv = env["VIOLETTE_COMPOSITION_MODULE"];
   if (fromEnv !== undefined && fromEnv.length > 0) {
     const source = path.isAbsolute(fromEnv)
       ? fromEnv
@@ -69,7 +69,7 @@ export async function loadRealComposition(
     // production composition.
     if (
       workspace.name.endsWith("-tests") ||
-      workspace.name === "@novaade/verification" ||
+      workspace.name === "@violette/verification" ||
       workspace.relativeDir === "tests" ||
       workspace.relativeDir.startsWith("tests/")
     ) {
@@ -80,7 +80,7 @@ export async function loadRealComposition(
   }
   if (declarations.length > 1) {
     throw new Error(
-      `multiple workspaces declare novaade.walkingSkeletonComposition: ${declarations
+      `multiple workspaces declare violette.walkingSkeletonComposition: ${declarations
         .map((entry) => entry.workspace.name)
         .join(", ")}; pass --composition explicitly`,
     );
@@ -105,7 +105,7 @@ interface Declaration {
 }
 
 function readDeclaration(manifest: Record<string, unknown>): Declaration | null {
-  const section = manifest["novaade"];
+  const section = manifest["violette"];
   if (typeof section !== "object" || section === null) return null;
   const walking = (section as Record<string, unknown>)["walkingSkeletonComposition"];
   if (typeof walking === "string" && walking.length > 0) {
@@ -141,7 +141,7 @@ async function importComposition(
     const declaration = readDeclaration(manifest);
     if (declaration === null) {
       throw new Error(
-        `composition directory does not declare novaade.walkingSkeletonComposition: ${modulePath}`,
+        `composition directory does not declare violette.walkingSkeletonComposition: ${modulePath}`,
       );
     }
     modulePath = path.resolve(modulePath, declaration.module);

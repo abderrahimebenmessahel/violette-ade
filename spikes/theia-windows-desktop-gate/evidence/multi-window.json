@@ -3,7 +3,7 @@
   "runId": "2026-12-11T15-59-15-703Z",
   "startedAt": "2026-12-11T15:59:15.713Z",
   "port": 3212,
-  "journal": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\multi-window-2026-12-11T15-59-15-703Z\\events.jsonl",
+  "journal": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\multi-window-2026-12-11T15-59-15-703Z\\events.jsonl",
   "checks": {
     "clientASubsetOnlyAlpha": true,
     "clientBHasBothTasks": true,

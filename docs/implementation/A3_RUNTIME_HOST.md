@@ -67,19 +67,19 @@ roots, and fails closed for an `http` provider without an injected credential bo
 
 Methods exactly as frozen (CONTRACTS §16):
 
-- `novaade/initialize` — version negotiation (`contractVersion`, `protocolVersion`),
+- `violette/initialize` — version negotiation (`contractVersion`, `protocolVersion`),
   session id, project/task/branch, `headSeq`, `runState`, `runId`, method list, runtime
   identity (`pid`, `nodeVersion`, `electron`, `platform`). Results are additive fields
   over the reference shape; the reference client ignores them.
-- `novaade/command` — validates the command envelope with the frozen
+- `violette/command` — validates the command envelope with the frozen
   `validateCommandEnvelope` **at receipt**. A rejected envelope writes no row and
   returns `SCHEMA_VERSION_UNSUPPORTED`, `EVENT_TOO_LARGE`, or `ENVELOPE_INVALID`.
   A project/task that is not this host's scope is `INVALID_PARAMS`. A non-`read`/
   `write`/`edit` tool name is `TOOL_NOT_ALLOWED` at the boundary.
-- `novaade/subscribe` (`afterSeq`), `novaade/unsubscribe`, `novaade/ping`,
-  `novaade/shutdown`.
-- Server notifications: `novaade/event`, `novaade/subscription_failed`,
-  `novaade/subscription_ended`.
+- `violette/subscribe` (`afterSeq`), `violette/unsubscribe`, `violette/ping`,
+  `violette/shutdown`.
+- Server notifications: `violette/event`, `violette/subscription_failed`,
+  `violette/subscription_ended`.
 
 Framing is LF-delimited UTF-8, CR tolerated, blank lines ignored, multiple frames per
 chunk and split frames supported. Malformed and oversized frames produce typed errors
@@ -105,7 +105,7 @@ Cancellation is the durable `command.run.cancel` command. There is no
 - `close()` ends all subscribers; appends after close fail.
 
 The server pump additionally enforces seq continuity and duplicate suppression before a
-frame reaches the pipe. On failure it sends `novaade/subscription_failed` with the typed
+frame reaches the pipe. On failure it sends `violette/subscription_failed` with the typed
 error and `lastDeliveredSeq`.
 
 ## 6. Configuration and secrets
@@ -128,7 +128,7 @@ error and `lastDeliveredSeq`.
 
 `npm run build` emits plain JavaScript to `dist/` (target ES2022, NodeNext ESM). The
 frozen contracts package ships TypeScript source, so the build compiles those exact
-sources into `dist/node_modules/@novaade/contracts` and writes a minimal package
+sources into `dist/node_modules/@violette/contracts` and writes a minimal package
 manifest. The frozen package is read, never modified. This makes the sidecar runnable
 without Node type stripping:
 
@@ -162,7 +162,7 @@ without Node type stripping:
 
 ## 9. Public API
 
-From `@novaade/runtime-host`:
+From `@violette/runtime-host`:
 
 - `composeRuntime(factories, options?)`, `runSidecarHost(options)`
 - `HostEventTransport`, `BoundedEventQueue`, `SidecarServer`, `FrameWriter`
@@ -173,7 +173,7 @@ From `@novaade/runtime-host`:
   `ToolGatewayFactory`, `ToolGatewayFactoryOptions`, `RuntimeHostConfig`,
   `HostProviderConfiguration`, `SecretBoundary`, `SecretSource`.
 
-From `@novaade/client-sdk`:
+From `@violette/client-sdk`:
 
 - `SidecarClient` (`attach`, `initialize`, `command`, typed helpers, `subscribe`,
   `unsubscribe`, `resync`, `reconnect`, `waitForRunTerminal`, `shutdown`, `close`,
@@ -183,7 +183,7 @@ From `@novaade/client-sdk`:
   `ReconnectResult`, `SidecarClientOptions`.
 
 The sidecar binary is `dist/bin/sidecar.js` and the package declares
-`bin: novaade-runtime-sidecar`. It requires `--composition <absolute path or bare
+`bin: violette-runtime-sidecar`. It requires `--composition <absolute path or bare
 specifier>`; that module must export `createRuntimeComposition(config)`.
 
 ## 10. Expected A1/A2/A4 exports and responsibilities
@@ -269,7 +269,7 @@ export function createRuntimeComposition(config: RuntimeHostConfig): RuntimeComp
 
 Commands were run from the package directories. `fnm exec --using=22.24.0` selects the
 declared runtime; the default was Node 26.13.1. The Electron binary was supplied via
-`NOVAADE_ELECTRON_BIN` (the desktop-gate worktree artifact; not committed).
+`VIOLETTE_ELECTRON_BIN` (the desktop-gate worktree artifact; not committed).
 
 | Check | Command | Result |
 |---|---|---|
@@ -278,7 +278,7 @@ declared runtime; the default was Node 26.13.1. The Electron binary was supplied
 | runtime-host build | `node scripts/build.mjs` | pass (self-contained `dist/`) |
 | runtime-host tests, Node 22.24.0 | `fnm exec --using=22.24.0 -- node --test "test/**/*.test.ts"` | **36 tests / 9 suites, 36 pass, 0 fail, 0 skipped** |
 | runtime-host tests, Node 26.13.1 | `node --test "test/**/*.test.ts"` | **36/36 pass** |
-| Electron embedded Node | same, `NOVAADE_ELECTRON_BIN` set | pass: Electron `45.x`, Node `v24.x` |
+| Electron embedded Node | same, `VIOLETTE_ELECTRON_BIN` set | pass: Electron `45.x`, Node `v24.x` |
 | client-sdk tests, Node 22.24.0 | `fnm exec --using=22.24.0 -- node --test "test/*.test.ts"` | **9 tests / 2 suites, 9 pass** |
 | client-sdk tests, Node 26.13.1 | `node --test "test/*.test.ts"` | **9/9 pass** |
 | frozen conformance | `tsc -p tsconfig.json` + `node --test "test/**/*.test.ts"` | **71/71 pass** (unchanged) |
@@ -394,11 +394,11 @@ Observed, non-defect contract gaps for the coordinator:
    `BACKPRESSURE`, resync from `lastSeq`; a subscription that is created but never
    consumed will fail by design, not buffer forever.
 8. **Electron CI artifact (medium).** The embedded-Node test skips unless
-   `NOVAADE_ELECTRON_BIN` is set. CI must provide the pinned Electron binary to keep
+   `VIOLETTE_ELECTRON_BIN` is set. CI must provide the pinned Electron binary to keep
    this check non-skipped.
 9. **Duplicate contracts copies in dist (low).** Each package compiles the frozen
    contracts source into its own `dist/node_modules`. Values are plain JSON and
-   `isNovaError` is structural, so cross-copy use is safe; a production bundler can
+   `isVioletteError` is structural, so cross-copy use is safe; a production bundler can
    deduplicate.
 10. **`initialize.runId` semantics (low).** It reports the runtime's current run record,
     which may be terminal. Use `client.runId` (cleared by terminal events) for

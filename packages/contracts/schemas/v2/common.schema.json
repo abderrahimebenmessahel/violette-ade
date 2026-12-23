@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE contract common definitions v2",
+  "title": "Violette ADE contract common definitions v2",
   "description": "Shared definitions for command, event, port, and error schemas. Contract version 2.0.0.",
   "$defs": {
     "uuid": {
@@ -39,7 +39,7 @@
       },
       "additionalProperties": false
     },
-    "novaError": {
+    "violetteError": {
       "type": "object",
       "required": [
         "code",

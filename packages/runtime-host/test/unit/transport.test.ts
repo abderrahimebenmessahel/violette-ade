@@ -7,8 +7,8 @@ import type {
   DurableEventDraft,
   EventEnvelope,
   EventType,
-} from "@novaade/contracts";
-import { buildEventDraft } from "@novaade/contracts";
+} from "@violette/contracts";
+import { buildEventDraft } from "@violette/contracts";
 import { HostEventTransport } from "../../src/transport/durable-transport.ts";
 
 class FakeCanon implements CanonPort {

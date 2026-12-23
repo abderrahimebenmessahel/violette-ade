@@ -1,7 +1,7 @@
 /**
  * Renderer-side adapter between the PREVIEW_INTERFACE `PreviewService`
  * consumed by the UI controller and the Electron-main preview IPC surface
- * (`PreviewIpcService` on `/services/novaade/preview`).
+ * (`PreviewIpcService` on `/services/violette/preview`).
  *
  * This module is intentionally free of Theia/Electron/DOM imports so the
  * mapping can be unit-tested with a fake IPC transport. The Theia wiring that

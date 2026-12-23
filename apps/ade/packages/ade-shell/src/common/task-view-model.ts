@@ -231,7 +231,7 @@ export const TASK_CONDITION_COPY: Record<TaskCondition, { title: string; detail:
   worktree_moved: {
     title: "Worktree moved",
     detail:
-      "Git reports this task's branch checked out at another path. NOVAADE never adopts it automatically; inspect it in the task terminal.",
+      "Git reports this task's branch checked out at another path. Violette ADE never adopts it automatically; inspect it in the task terminal.",
   },
   worktree_dirty: {
     title: "Dirty worktree",
@@ -246,7 +246,7 @@ export const TASK_CONDITION_COPY: Record<TaskCondition, { title: string; detail:
   branch_mismatch: {
     title: "Worktree branch mismatch or detached HEAD",
     detail:
-      "The worktree is detached or on another branch. NOVAADE will not switch or reset branches automatically.",
+      "The worktree is detached or on another branch. Violette ADE will not switch or reset branches automatically.",
   },
   storage_invalid: {
     title: "Task storage is invalid",
@@ -318,7 +318,7 @@ export function buildAnomalyPanelView(task: TaskSummaryView): AnomalyPanelView {
     terminalEnabled: !archived,
     autoRepairActions: [],
     explanation: unavailable
-      ? "This task is unavailable. Inspect the anomaly below, copy the worktree path, or open the task terminal. NOVAADE does not repair, reset, stash, or recreate worktrees automatically."
+      ? "This task is unavailable. Inspect the anomaly below, copy the worktree path, or open the task terminal. Violette ADE does not repair, reset, stash, or recreate worktrees automatically."
       : "Anomalies are reported for the task. Nothing is repaired, reset, stashed, or cleaned automatically; merge is blocked while any blocker applies.",
   };
 }
@@ -368,7 +368,7 @@ export const MERGE_BLOCKER_COPY: Record<MergeBlockerReason, MergeBlockerInfo> = 
     reason: "base_not_checked_out",
     title: "Project base branch is not checked out",
     explanation:
-      "The project root must have the base branch checked out to receive the merge. NOVAADE will not switch branches or reset the checkout.",
+      "The project root must have the base branch checked out to receive the merge. Violette ADE will not switch branches or reset the checkout.",
   },
   unresolved_outcomes: {
     reason: "unresolved_outcomes",
@@ -400,7 +400,7 @@ export const NO_FORBIDDEN_MERGE_NOTICE =
   "Only a fast-forward merge is offered. History is never rewritten and conflicts are never auto-resolved.";
 
 export const MANUAL_MERGE_EXPLANATION =
-  "The task branch and the project base branch have diverged (or the base is not an ancestor of the task head). A fast-forward merge is impossible. Open the terminal in the task worktree and resolve the merge manually. NOVAADE does not create a merge commit, rebase, force-update a branch, or auto-resolve conflicts.";
+  "The task branch and the project base branch have diverged (or the base is not an ancestor of the task head). A fast-forward merge is impossible. Open the terminal in the task worktree and resolve the merge manually. Violette ADE does not create a merge commit, rebase, force-update a branch, or auto-resolve conflicts.";
 
 export interface MergeBlockerView extends MergeBlockerInfo {
   detail: string | null;

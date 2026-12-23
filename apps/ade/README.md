@@ -1,10 +1,12 @@
-# Nova ADE — Theia shell over the real A1–A4 runtime
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
 
-A Theia 1.77.1 / Electron 45.4.1 desktop shell around the frozen NOVAADE runtime
+# Violette ADE — Theia shell over the real A1–A4 runtime
+
+A Theia 1.77.1 / Electron 45.4.1 desktop shell around the frozen Violette ADE runtime
 contract 2.0.0. The shell talks to one out-of-process runtime sidecar over the
 frozen JSON-RPC 2.0 stdio protocol. **The sidecar is the real A1–A4 composition**
 (A1 `runtime-core`, A2 Canon/Compile/Blob, A3 runtime host + transport, A4
-execution + review) loaded from the packaged `@novaade/skeleton-composition`
+execution + review) loaded from the packaged `@violette/skeleton-composition`
 module. Tracking: one project, one task, sequential runs, one active run, and
 exactly `read` / `write` / `edit` in the agent tool surface.
 
@@ -58,10 +60,10 @@ native binary, drivelist shim, or runtime fallback exists.
 ## Process model
 
 ```
-renderer (Theia frontend)          window.__novaadeE2E only in an E2E build
-  │ Theia RPC: /services/novaade/ade
+renderer (Theia frontend)          window.__violetteE2E only in an E2E build
+  │ Theia RPC: /services/violette/ade
 Theia backend (forked by Electron main)
-  │ frozen JSON-RPC 2.0 over stdio (A3 @novaade/client-sdk)
+  │ frozen JSON-RPC 2.0 over stdio (A3 @violette/client-sdk)
 runtime sidecar (ELECTRON_RUN_AS_NODE=1, out of process)
   │ loads <resources>/runtime/skeleton-composition/dist/index.js
 A1 RuntimeCore → A2 Canon/Compile/Blob → A4 execution/review
@@ -74,7 +76,7 @@ process, never appends a durable event and never allocates `seq`.
 
 When the sidecar has an explicitly configured provider, `command.task.start`
 admits the run and starts A1's background agent driver inside the sidecar. The
-driver streams provider deltas over the existing ephemeral `novaade/event`
+driver streams provider deltas over the existing ephemeral `violette/event`
 path, pauses at a user write/edit approval, resumes after the existing
 `command.tool.decide` + `command.tool.execute`, and completes through the
 existing `completeRun` path. There is no provider-turn or run-complete wire
@@ -100,7 +102,7 @@ The sidecar argv is the normative one:
 
 ```
 <electron.exe> <resources>/runtime/runtime-host/dist/bin/sidecar.js
-  --storage-root <userData>/novaade/projects/<key>
+  --storage-root <userData>/violette/projects/<key>
   --canon-dir    <storage-root>/canon
   --blob-dir     <storage-root>/blobs
   --project-root <opened project>
@@ -115,7 +117,7 @@ never passes `--provider`: there is no default network provider, no environment
 fallback, and no credential in argv, events, logs, or storage paths. The
 designated E2E build may pass one explicit deterministic local provider
 (`transport: "fake"`, no network, no credential) only when the launch also sets
-`NOVAADE_E2E_PROVIDER=deterministic`; the normal composition rejects a fake
+`VIOLETTE_E2E_PROVIDER=deterministic`; the normal composition rejects a fake
 provider configuration with `PROVIDER_CONFIG_REQUIRED`.
 
 Lifetime: stdio EOF is the primary parent-lifetime signal (shutdown closes
@@ -128,11 +130,11 @@ only after the previous child has exited, so one project never has two writers.
 Canon and blobs live outside the opened project, under Electron userData:
 
 ```
-<userData>/novaade/projects/<storageKey(projectId)>/{canon,blobs}
+<userData>/violette/projects/<storageKey(projectId)>/{canon,blobs}
 ```
 
 The tool-confined project root cannot reach Canon frames, the writer lease, or
-content blobs. `<project>/.novaade` is refused.
+content blobs. `<project>/.violette` is refused.
 
 ## Layout
 
@@ -188,13 +190,13 @@ control module and no deterministic provider.
 
 ## E2E control surface
 
-`window.__novaadeE2E` exists only when the package was built with
-`npm run build:e2e` **and** launched with `NOVAADE_E2E=1` +
-`NOVAADE_E2E_ROOT`. That build temporarily installs real modules from
+`window.__violetteE2E` exists only when the package was built with
+`npm run build:e2e` **and** launched with `VIOLETTE_E2E=1` +
+`VIOLETTE_E2E_ROOT`. That build temporarily installs real modules from
 `packages/ade-shell/e2e/`; the normal build (`npm run build:prod`) compiles a
 no-op contribution and a null controller instead, so the module and marker are
 absent from the normal package. The deterministic provider is opt-in per launch
-(`NOVAADE_E2E_PROVIDER=deterministic`) and is the only model path used by the
+(`VIOLETTE_E2E_PROVIDER=deterministic`) and is the only model path used by the
 packaged product-path test. `runModelLoop`, when present in the E2E surface,
 drives the actual composer and real sidecar; the old in-process model loop is
 deleted. See `docs/integration/PRODUCT_LOOP.md`.

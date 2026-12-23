@@ -4,7 +4,7 @@ node:internal/modules/cjs/loader:1607
   throw err;
   ^
 
-Error: Cannot find module 'D:\Nova ADE-worktrees\polycode-runtime\spikes\polycode-runtime\vendor\polycode\test\run-all.mjs'
+Error: Cannot find module '<workspace>-worktrees\polycode-runtime\spikes\polycode-runtime\vendor\polycode\test\run-all.mjs'
     at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)
     at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)
     at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)

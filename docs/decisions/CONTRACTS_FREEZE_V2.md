@@ -1,9 +1,9 @@
-# Contract Freeze — NOVAADE Runtime Contracts 2.0.0
+# Contract Freeze — Violette ADE Runtime Contracts 2.0.0
 
 - **Decision:** `FREEZE_2.0.0`
 - **Contract version:** `2.0.0` (normative; no longer a draft)
 - **RPC protocol marker:** `2.0` (`initialize.protocolVersion`, `schemas/v2/index.json`)
-- **Canon format:** `2.0.0` (`CANON_VERSION`, Canon row `canonVersion`, frame prefix `NOVAADE-CANON-FRAME 2`)
+- **Canon format:** `2.0.0` (`CANON_VERSION`, Canon row `canonVersion`, frame prefix `VIOLETTE-CANON-FRAME 2`)
 - **Frozen at:** 2026-12-13
 - **Target branch:** `integration/walking-skeleton-base`
 - **Tag:** `contracts-v2.0.0` (annotated, on the commit that first contains this document)
@@ -15,6 +15,14 @@ This record freezes the **contract surface**: the version markers, envelopes, ev
 command types, state machines, Canon framing, port shapes, error codes, and JSON Schemas.
 It does not certify an implementation and does not convert conformance evidence about the
 reference fakes into production evidence.
+
+> **Rename note (2026-12-23):** The project identity was renamed to Violette ADE before 1.0 (see [RENAME_ERRATUM.md](RENAME_ERRATUM.md)). Contract
+> semantic versions, catalogs and validation semantics are unchanged; wire
+> identifiers carrying the project name were renamed (`VIOLETTE-CANON-FRAME 2`,
+> `violette.tool-proposal`, `violette/*` JSON-RPC methods,
+> `$defs/violetteError`, `VioletteError`/`VioletteErrorCode`). The digests below
+> are the original pre-rename 2.0.0 freeze record; the superseding renamed-file
+> digests (old and new) are listed in [RENAME_ERRATUM.md](RENAME_ERRATUM.md).
 
 ---
 
@@ -121,7 +129,7 @@ The committed artifact was also checked directly:
 
 The standard Windows toolchain CI gate is **passed** in its separate workstream:
 `STANDARD_WINDOWS_BUILD_PASS`, run
-[48980277777](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48980277777)
+[48980277777](https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48980277777)
 attempts 1 and 2 on commit `db2726a`, with the standard MSVC `14.44.35207` / Windows SDK
 `10.0.26100.0` toolchain and no prebuilt fallback. It reports **12/12 unit tests** and
 **58/58 packaged checks** (restart 24, multi-window 21, reopen 13). Full record:

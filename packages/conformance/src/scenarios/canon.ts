@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { compileWithDefaults, expectNovaError, scenario, startRun } from "../kit/helpers.ts";
+import { compileWithDefaults, expectVioletteError, scenario, startRun } from "../kit/helpers.ts";
 
 export const malformedCanonTailScenario = scenario(
   "malformed-and-truncated-canon-tail",
@@ -19,7 +19,7 @@ export const malformedCanonTailScenario = scenario(
     assert.equal(truncated.failures[0]?.kind, "incomplete_final_frame");
     assert.equal(truncated.repairable, true);
 
-    await expectNovaError(
+    await expectVioletteError(
       compileWithDefaults(system, "should not compile"),
       "COMPILE_UNVERIFIED_CANON",
     );
@@ -59,7 +59,7 @@ export const tamperedHashScenario = scenario(
 
     await system.dispose();
     const { readFile, writeFile } = await import("node:fs/promises");
-    const canonPath = join(ctx.dir, ".novaade", "canon", "main.branch");
+    const canonPath = join(ctx.dir, ".violette", "canon", "main.branch");
     const raw = await readFile(canonPath, "utf8");
     const lines = raw.split("\n");
     // Frame layout: header, payload, COMMIT, header, payload, COMMIT, ...

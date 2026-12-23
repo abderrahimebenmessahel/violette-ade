@@ -3,7 +3,7 @@ import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   computeSnapshotDigest,
-  novaError,
+  violetteError,
   type CanonLeaseOverrideRequest,
   type CanonSnapshot,
   type CanonVerifyResult,
@@ -17,7 +17,7 @@ import {
   type ToolDefinition,
   type ToolName,
   type ToolState,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   BlobStore,
   DurableTransport,
@@ -28,7 +28,7 @@ import {
   ToolFileMutator,
   type CrashPoint,
   type JsonlCanonOptions,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 import {
   createRuntimeCore,
   type CompileInput,
@@ -39,7 +39,7 @@ import {
 } from "../../src/index.ts";
 import { TestToolGateway } from "./gateway.ts";
 
-export const PROJECT_ID = "novaade-project";
+export const PROJECT_ID = "violette-project";
 export const TASK_ID = "task-1";
 export const BRANCH_ID = "main";
 
@@ -74,7 +74,7 @@ export class HarnessSystem {
   readonly snapshotSource: { attestVerifiedSnapshot(): Promise<CanonSnapshot> };
   readonly hooks: {
     appendCanonBytes?: (bytes: string) => Promise<void>;
-    fsAudit?: () => readonly import("@novaade/conformance").FsAuditEntry[];
+    fsAudit?: () => readonly import("@violette/conformance").FsAuditEntry[];
   };
 
   private readonly internals: {
@@ -103,19 +103,19 @@ export class HarnessSystem {
     this.internals = { canon: input.canon, transport: input.transport };
     this.hooks = {
       appendCanonBytes: async (bytes: string) => {
-        await appendFile(join(input.root, ".novaade", "canon", `${BRANCH_ID}.branch`), bytes, "utf8");
+        await appendFile(join(input.root, ".violette", "canon", `${BRANCH_ID}.branch`), bytes, "utf8");
       },
       fsAudit: () => input.audit.entries,
     };
   }
 
   static async create(options: HarnessOptions): Promise<HarnessSystem> {
-    await mkdir(join(options.dir, ".novaade", "canon"), { recursive: true });
+    await mkdir(join(options.dir, ".violette", "canon"), { recursive: true });
     const audit = new FsAudit();
     const clock = (): string => new Date().toISOString();
     const newId = (): string => randomUUID();
     const canonOptions: JsonlCanonOptions = {
-      dir: join(options.dir, ".novaade", "canon"),
+      dir: join(options.dir, ".violette", "canon"),
       branchId: BRANCH_ID,
       audit,
       clock,
@@ -158,7 +158,7 @@ export class HarnessSystem {
       async attestVerifiedSnapshot(): Promise<CanonSnapshot> {
         const verified = await canon.verify();
         if (!verified.ok) {
-          throw novaError("COMPILE_UNVERIFIED_CANON", "Canon failed verification", {
+          throw violetteError("COMPILE_UNVERIFIED_CANON", "Canon failed verification", {
             details: {
               repairable: verified.repairable,
               rowsRead: verified.rowsRead,

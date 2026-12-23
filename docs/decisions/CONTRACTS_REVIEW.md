@@ -1,4 +1,4 @@
-# NOVAADE v1 Contracts — Independent Adversarial Review
+# Violette ADE v1 Contracts — Independent Adversarial Review
 
 - **Review branch:** `review/contracts-adversarial`
 - **Reviewed commit:** `62c3b2d` (`task/contracts-conformance`)
@@ -423,7 +423,7 @@ Compile's conversation content, RUN-7's "provider turns".
 - `validateCommandEnvelope` is used **only** by
   `packages/conformance/test/contracts.test.ts:237-240`. No runtime receives a
   command envelope; `ReferenceSystem` accepts typed method arguments. There is
-  no JSON-RPC server, no `novaade/initialize`, no `novaade/command` handler, no
+  no JSON-RPC server, no `violette/initialize`, no `violette/command` handler, no
   subscription notification writer. `JsonLineDecoder` is tested as a decoder,
   not as a boundary.
 - `ProviderFrame` is `delta | completed | error`
@@ -649,7 +649,7 @@ The current wording and the code cannot both stand.
   (`envelope.ts:149-151`, `:245-256`).
 - `init()` collapses all verification failures into `CANON_INTEGRITY`
   (`canon.ts:124-134`). `CANON_TRUNCATED_TAIL` and `CANON_MALFORMED_ROW` are
-  declared `NovaErrorCode`s (`errors.ts:40-41`) but are never produced;
+  declared `VioletteErrorCode`s (`errors.ts:40-41`) but are never produced;
   `CanonFailure.kind` uses different snake_case values (`truncated_tail`,
   `malformed_row`; `packages/contracts/src/ports/canon.ts:22-29`).
 - The traceability rows claim ENV-2/ENV-6/CANON-3 are covered; the tests only
@@ -720,7 +720,7 @@ hypothesis mitigates but does not solve it (the supervisor also restarts).
 +- **CANON-1a** "Demonstrably dead" requires more than a PID: the lease records the OS
 +  process creation time and a per-boot identifier, and takeover requires both to
 +  differ. A PID match alone is `CANON_LOCKED`.
-+- **CANON-1b** A local human override (for example `novaade canon unlock --branch`
++- **CANON-1b** A local human override (for example `violette canon unlock --branch`
 +  with an explicit confirmation) is part of the v1 recovery surface. It emits
 +  `canon.lease_broken` (new event; MINOR) with the previous lease contents before
 +  any append.
@@ -1051,8 +1051,8 @@ to the UI". What exists:
   `FRAME_TOO_LARGE` handling (`jsonrpc.ts:102-194`). This part is good and is
   tested.
 - A set of illustrative method names (`jsonrpc.ts:16-24`) with no server.
-- No `initialize`/version negotiation, no `novaade/command` dispatcher, no
-  `novaade/subscribe` writer, no `unsubscribe`, no `shutdown`, no
+- No `initialize`/version negotiation, no `violette/command` dispatcher, no
+  `violette/subscribe` writer, no `unsubscribe`, no `shutdown`, no
   request/notification framing at the process boundary, no error mapping from
   application errors to JSON-RPC responses in a live path (the helper exists,
   but nothing calls it), and no backpressure.

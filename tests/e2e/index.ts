@@ -1,4 +1,4 @@
-import type { VerificationCase } from "@novaade/verification";
+import type { VerificationCase } from "@violette/verification";
 import { automationCases } from "./automation.js";
 import { packagedCases } from "./packaged.js";
 import { packagedMultitaskCases } from "./multitask.js";

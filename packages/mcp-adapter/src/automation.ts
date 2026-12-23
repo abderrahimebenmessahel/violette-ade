@@ -12,7 +12,7 @@ import {
   AutomationClientError,
   automationError,
   type AutomationError,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 
 export interface AutomationConnectionOptions {
   stateDir: string;

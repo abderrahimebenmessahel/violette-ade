@@ -70,7 +70,7 @@ test("createTask allocates isolated per-task storage and enforces limits before 
     assert.notEqual(a.record.taskId, b.record.taskId);
     assert.equal(a.record.baseCommit, fixture.baseCommit);
     assert.equal(a.record.canonBranchId, a.record.taskId);
-    assert.equal(a.record.branchName, `novaade/${a.record.taskId}`);
+    assert.equal(a.record.branchName, `violette/${a.record.taskId}`);
     assert.notEqual(a.record.storageDir, b.record.storageDir);
     assert.notEqual(a.record.worktreePath, b.record.worktreePath);
     assert.equal(a.record.worktreePath.startsWith(fixture.root), false);
@@ -102,7 +102,7 @@ test("createTask allocates isolated per-task storage and enforces limits before 
     );
     const branches = git(limitsFixture.root, ["branch", "--list"]);
     assert.equal(
-      branches.split(/\r?\n/).filter(line => line.includes("novaade/task-")).length,
+      branches.split(/\r?\n/).filter(line => line.includes("violette/task-")).length,
       1,
       "limit enforced before Git branch/worktree creation",
     );

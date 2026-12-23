@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { EMPTY_CONTENT_HASH, sha256Hex } from "@novaade/contracts";
+import { EMPTY_CONTENT_HASH, sha256Hex } from "@violette/contracts";
 import {
   BlobStore,
   blobRefOf,
@@ -18,7 +18,7 @@ class RecordingAudit {
 }
 
 async function tempDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "novaade-a2-blob-"));
+  return mkdtemp(join(tmpdir(), "violette-a2-blob-"));
 }
 
 function errorCode(error: unknown): string | undefined {

@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { TOOL_NAMES, normalizeProjectPath } from "@novaade/contracts";
+import { TOOL_NAMES, normalizeProjectPath } from "@violette/contracts";
 import {
   assertNoSecretLikeStrings,
   findSecretLikeStrings,
@@ -13,7 +13,7 @@ import {
 } from "../src/security/guard.ts";
 import { newFakeProvider, newProviderConfig, startRun } from "../src/kit/helpers.ts";
 import { referenceTarget } from "../src/reference/target.ts";
-import type { ProviderConfig } from "@novaade/contracts";
+import type { ProviderConfig } from "@violette/contracts";
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -99,7 +99,7 @@ test("provider credentials never enter events or Canon", async () => {
 
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
-  const dir = await mkdtemp(join(tmpdir(), "novaade-secret-"));
+  const dir = await mkdtemp(join(tmpdir(), "violette-secret-"));
   try {
     const system = await referenceTarget.create({ dir });
     try {

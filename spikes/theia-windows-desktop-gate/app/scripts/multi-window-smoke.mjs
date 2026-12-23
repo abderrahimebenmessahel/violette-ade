@@ -19,7 +19,7 @@ const evidenceDir = path.resolve(appRoot, '..', 'evidence');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const runDir = path.join(appRoot, '.gate-data', `multi-window-${runId}`);
 const journal = path.join(runDir, 'events.jsonl');
-const port = Number(process.env.NOVA_GATE_MULTI_PORT ?? 3212);
+const port = Number(process.env.VIOLETTE_GATE_MULTI_PORT ?? 3212);
 const baseUrl = `http://127.0.0.1:${port}`;
 fs.mkdirSync(runDir, { recursive: true });
 fs.mkdirSync(evidenceDir, { recursive: true });
@@ -61,8 +61,8 @@ try {
     b = await contextB.newPage();
     await a.goto(`${baseUrl}/?gateTasks=alpha`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     await b.goto(`${baseUrl}/?gateTasks=alpha,beta`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-    await a.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
-    await b.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
+    await a.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
+    await b.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
 
     // A only has alpha; B has alpha and beta.
     const initialA = await snapshot(a);
@@ -71,7 +71,7 @@ try {
     result.checks.clientBHasBothTasks = initialB.tasks.length === 2;
 
     // Alpha events reach both subscribed clients.
-    await a.evaluate(() => window.__novaGate.start('alpha'));
+    await a.evaluate(() => window.__violetteGate.start('alpha'));
     const bothGotAlpha = await waitFor(async () => {
         const sa = await snapshot(a);
         const sb = await snapshot(b);
@@ -85,7 +85,7 @@ try {
     result.checks.approvalVisibleToA = reachedApproval;
     const approval = taskOf(await snapshot(a), 'alpha').pendingApproval;
     if (approval) {
-        await a.evaluate(({ approvalId }) => window.__novaGate.approve('alpha', approvalId), { approvalId: approval.approvalId });
+        await a.evaluate(({ approvalId }) => window.__violetteGate.approve('alpha', approvalId), { approvalId: approval.approvalId });
         await waitFor(async () => taskOf(await snapshot(a), 'alpha').state === 'completed', 30_000, 'alpha completed');
     }
     result.checks.alphaCompletedForBoth = await waitFor(async () => {
@@ -94,7 +94,7 @@ try {
     }, 15_000, 'both clients completed');
 
     // Beta-only events must not create a beta model or transcript in A.
-    await b.evaluate(() => window.__novaGate.start('beta'));
+    await b.evaluate(() => window.__violetteGate.start('beta'));
     await waitFor(async () => taskOf(await snapshot(b), 'beta').lastSeq >= 2, 30_000, 'beta delivered to B');
     const afterBetaA = await snapshot(a);
     const afterBetaB = await snapshot(b);
@@ -102,7 +102,7 @@ try {
     result.checks.clientAStillOnlyAlpha = afterBetaA.tasks.length === 1;
 
     const alphaSeqBeforeOutage = taskOf(afterBetaB, 'alpha').lastSeq;
-    await b.evaluate(() => window.__novaGate.cancel('beta'));
+    await b.evaluate(() => window.__violetteGate.cancel('beta'));
     await waitFor(async () => taskOf(await snapshot(b), 'beta').state === 'cancelled', 15_000, 'beta cancelled');
 
     // Take only client A offline.
@@ -111,7 +111,7 @@ try {
     result.checks.clientBStayedOnlineDuringAOutage = (await snapshot(b)).online === true;
 
     // B starts a new alpha run while A is offline. B must receive it; A must miss it.
-    await b.evaluate(() => window.__novaGate.start('alpha'));
+    await b.evaluate(() => window.__violetteGate.start('alpha'));
     const bSawOfflineAlpha = await waitFor(async () => {
         const sb = await snapshot(b);
         return taskOf(sb, 'alpha').lastSeq > alphaSeqBeforeOutage
@@ -177,7 +177,7 @@ try {
 }
 
 async function snapshot(page) {
-    return page.evaluate(() => window.__novaGate.snapshot());
+    return page.evaluate(() => window.__violetteGate.snapshot());
 }
 
 async function waitFor(predicate, timeoutMs, label) {

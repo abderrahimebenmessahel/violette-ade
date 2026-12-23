@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { sha256Hex } from "@novaade/contracts";
+import { sha256Hex } from "@violette/contracts";
 import {
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   proposeRead,
   proposeWrite,
   startRun,
-} from "@novaade/conformance";
-import type { VerificationCase } from "@novaade/verification";
+} from "@violette/conformance";
+import type { VerificationCase } from "@violette/verification";
 import { isCrashError, writeAtRoot } from "../support/common.js";
 
 const REQUIREMENT = "A6 objective 3 — unknown outcome, task-scoped recovery, crashed read";
@@ -60,7 +60,7 @@ export const recoveryCases: VerificationCase[] = [
         });
         assert.notEqual(second.runId, firstRun);
         assert.equal(system.runState(), "blocked", "a new run starts blocked for mutations");
-        await expectNovaError(
+        await expectVioletteError(
           system.propose({
             toolName: "write",
             args: { path: "doc.txt", content: "x\n", baseContentHash: baseHash },

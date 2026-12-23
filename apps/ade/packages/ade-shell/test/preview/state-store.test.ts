@@ -10,7 +10,7 @@ import {
 import type { PreviewStateFileV1 } from "../../src/common/preview";
 
 function tempEnv(): { stateDir: string; cleanup(): void } {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-preview-state-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-preview-state-"));
   return {
     stateDir: dir,
     cleanup() {

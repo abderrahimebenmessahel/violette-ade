@@ -100,7 +100,7 @@ async function withMockServer(run) {
 }
 
 async function workspace() {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-real-provider-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-real-provider-"));
   const projectRoot = path.join(root, "project");
   const storageRoot = path.join(root, "storage");
   await mkdir(projectRoot, { recursive: true });
@@ -316,7 +316,7 @@ test("keytar adapter resolves a SecretRef via a test double and fails closed whe
     error => error.code === "PROVIDER_CONFIG_REQUIRED",
   );
 
-  const file = path.join(tmpdir(), `novaade-test-keychain-${randomUUID()}.json`);
+  const file = path.join(tmpdir(), `violette-test-keychain-${randomUUID()}.json`);
   await writeFile(
     file,
     JSON.stringify({
@@ -332,7 +332,7 @@ test("keytar adapter resolves a SecretRef via a test double and fails closed whe
     assert.equal(await fileSource.read("provider-file"), "file-secret");
     assert.equal(await fileSource.read("provider-other"), null);
     const viaEnv = createRuntimeSecretBoundary(
-      { NOVAADE_TEST_HOOKS: "1", NOVAADE_TEST_KEYCHAIN_FILE: file },
+      { VIOLETTE_TEST_HOOKS: "1", VIOLETTE_TEST_KEYCHAIN_FILE: file },
       { loadKeytar: () => ({ getPassword: async () => "should-not-use" }) },
     );
     assert.equal(

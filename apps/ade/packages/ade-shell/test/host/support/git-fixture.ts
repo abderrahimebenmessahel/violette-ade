@@ -38,14 +38,14 @@ export interface GitFixture {
 }
 
 export function createGitFixture(name = "mt-host"): GitFixture {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `novaade-${name}-`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `violette-${name}-`));
   const root = path.join(dir, "project");
   const stateDir = path.join(dir, "state");
   fs.mkdirSync(root, { recursive: true });
   fs.mkdirSync(stateDir, { recursive: true });
   git(root, ["init", "-b", "main"]);
-  git(root, ["config", "user.email", "test@novaade.invalid"]);
-  git(root, ["config", "user.name", "Nova Test"]);
+  git(root, ["config", "user.email", "test@violette.invalid"]);
+  git(root, ["config", "user.name", "Violette Test"]);
   git(root, ["config", "core.autocrlf", "false"]);
   fs.writeFileSync(path.join(root, "README.md"), "initial\n", "utf8");
   git(root, ["add", "README.md"]);

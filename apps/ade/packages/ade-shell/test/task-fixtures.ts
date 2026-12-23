@@ -56,7 +56,7 @@ export function makeBackendInfo(): BackendInfo {
     appVersion: "0.1.0",
     electronVersion: null,
     nodeVersion: "22.24.0",
-    userDataPath: "C:/Users/test/AppData/Local/novaade",
+    userDataPath: "C:/Users/test/AppData/Local/violette",
   };
 }
 
@@ -86,14 +86,14 @@ export function makeTaskRecord(overrides: TaskFixtureOverrides = {}): TaskRecord
     taskId,
     title: overrides.title ?? "Task one",
     baseCommit: overrides.baseCommit ?? BASE_COMMIT,
-    branchName: overrides.branchName ?? `novaade/${taskId}`,
+    branchName: overrides.branchName ?? `violette/${taskId}`,
     worktreePath:
       overrides.worktreePath ??
-      `C:/Users/test/AppData/Local/novaade/projects/p/tasks/${taskId}/worktree`,
+      `C:/Users/test/AppData/Local/violette/projects/p/tasks/${taskId}/worktree`,
     canonBranchId: overrides.canonBranchId ?? taskId,
     storageDir:
       overrides.storageDir ??
-      `C:/Users/test/AppData/Local/novaade/projects/p/tasks/${taskId}`,
+      `C:/Users/test/AppData/Local/violette/projects/p/tasks/${taskId}`,
     state: overrides.state ?? "active",
     createdAt: overrides.createdAt ?? "2026-12-18T09:00:00.000Z",
     lastActiveAt: overrides.lastActiveAt ?? "2026-12-18T09:30:00.000Z",

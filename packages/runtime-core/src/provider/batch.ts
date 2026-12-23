@@ -4,7 +4,7 @@ import {
   sha256Hex,
   type ProviderMessage,
   type ToolName,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { RuntimePlatform } from "../types.ts";
 
 /**

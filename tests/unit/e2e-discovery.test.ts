@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   createReferenceComposition,
   discoverPackagedApp,
-} from "@novaade/verification";
+} from "@violette/verification";
 
 test("packaged app discovery is explicit and never throws when no app exists", () => {
   const composition = createReferenceComposition(process.cwd());

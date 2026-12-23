@@ -6,8 +6,8 @@
  * JSON-RPC command/event stream on stdio.
  */
 import { ReferenceSystem } from "./system.ts";
-import { NovaadeRpcServer } from "./rpc-server.ts";
-import { isNovaError } from "@novaade/contracts";
+import { VioletteRpcServer } from "./rpc-server.ts";
+import { isVioletteError } from "@violette/contracts";
 
 interface Args {
   dir: string;
@@ -69,7 +69,7 @@ async function main(): Promise<void> {
       : { sizeWarningBytes: args.sizeWarningBytes }),
   });
   await system.init();
-  const server = new NovaadeRpcServer(system, process.stdin, process.stdout);
+  const server = new VioletteRpcServer(system, process.stdin, process.stdout);
   await server.start();
   await server.stopped;
   await system.dispose();
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  const payload = isNovaError(error)
+  const payload = isVioletteError(error)
     ? { error: { code: error.code, message: error.message, retryable: error.retryable } }
     : { error: { code: "INTERNAL_ERROR", message: error instanceof Error ? error.message : String(error) } };
   process.stderr.write(`${JSON.stringify(payload)}\n`);

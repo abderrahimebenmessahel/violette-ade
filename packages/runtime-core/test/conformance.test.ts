@@ -3,7 +3,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { runConformance, scenarios } from "@novaade/conformance";
+import { runConformance, scenarios } from "@violette/conformance";
 import { runtimeCoreTarget } from "./support/target.ts";
 
 // The JSON-RPC-over-stdio scenario spawns the reference sidecar itself and
@@ -13,7 +13,7 @@ const EXCLUDED = new Set<string>(["jsonrpc-stdio-process-boundary"]);
 
 test("frozen v2 conformance scenarios against RuntimeCore", async () => {
   const only = scenarios.filter((scenario) => !EXCLUDED.has(scenario.id)).map((s) => s.id);
-  const baseDir = await mkdtemp(join(tmpdir(), "novaade-a1-conformance-"));
+  const baseDir = await mkdtemp(join(tmpdir(), "violette-a1-conformance-"));
   const results = await runConformance(runtimeCoreTarget, { only, baseDir });
   const passed = results.filter((result) => result.status === "passed");
   const failed = results.filter((result) => result.status === "failed");

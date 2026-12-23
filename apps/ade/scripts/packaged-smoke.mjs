@@ -3,8 +3,8 @@
  * Packaged Windows E2E drive for the real A1–A4 composition.
  *
  * Every scenario launches the unsigned packaged application, waits for
- * `window.__novaadeE2E` (present only in a designated E2E build launched with
- * NOVAADE_E2E=1), and drives the real runtime through the backend. No test
+ * `window.__violetteE2E` (present only in a designated E2E build launched with
+ * VIOLETTE_E2E=1), and drives the real runtime through the backend. No test
  * runtime, stub, or in-process fake is involved on the product path.
  *
  * Scenarios: launch, loop, approval, sequential, cancel, stale, restart,
@@ -100,9 +100,9 @@ async function main() {
 }
 
 function discoverPackagedApp() {
-  const explicit = process.env.NOVAADE_PACKAGED_APP;
+  const explicit = process.env.VIOLETTE_PACKAGED_APP;
   if (explicit && existsSync(explicit)) return path.resolve(explicit);
-  const candidate = path.join(appRoot, "dist-release2", "win-unpacked", "Nova ADE.exe");
+  const candidate = path.join(appRoot, "dist-release2", "win-unpacked", "Violette ADE.exe");
   if (!existsSync(candidate)) {
     throw new Error(`packaged executable not found at ${candidate}; run packaging first`);
   }
@@ -254,7 +254,7 @@ async function scenarioLoop(driver) {
   check("loop mode is the composer/sidecar path", result.mode === "composer-sidecar", String(result.mode));
   check(
     "provider is the deterministic local model",
-    result.provider.transport === "fake" && result.provider.providerId === "novaade-e2e-local",
+    result.provider.transport === "fake" && result.provider.providerId === "violette-e2e-local",
     JSON.stringify(result.provider),
   );
   check("run completed", result.completedRun === true && result.status === "completed", String(result.status));
@@ -345,7 +345,7 @@ async function sidecarArgvConfiguresProvider(driver) {
   record("sidecar argv", argv);
   return (
     /--provider\b/.test(argv) &&
-    argv.includes("novaade-e2e-local") &&
+    argv.includes("violette-e2e-local") &&
     argv.includes("deterministic-local") &&
     argv.includes("fake") &&
     !/credential|apiKey|secret/i.test(argv)
@@ -576,9 +576,9 @@ async function scenarioTerminal(driver) {
   }
   const opened = await driver.call("openTerminal", []);
   check("user terminal opened", opened.opened === true);
-  const run = await driver.call("terminalRun", ["echo novaade-e2e-marker"]);
+  const run = await driver.call("terminalRun", ["echo violette-e2e-marker"]);
   check("terminal exited 0", run.exitCode === 0, `exit=${String(run.exitCode)}`);
-  check("terminal output is visible", String(run.output).includes("novaade-e2e-marker"), String(run.output).slice(0, 300));
+  check("terminal output is visible", String(run.output).includes("violette-e2e-marker"), String(run.output).slice(0, 300));
   const events = (await driver.call("runtime", [])).events;
   check("the terminal is not a runtime event source", !events.some(event => event.type.includes("terminal")));
   await driver.screenshot(path.join(runRoot, "terminal", "terminal.png"));
@@ -590,8 +590,8 @@ async function runNormalBuildCheck(dir) {
     record(
       "normal build package",
       `NOT_RUN: no normal package at ${
-        process.env.NOVAADE_NORMAL_APP ??
-        path.join(appRoot, "dist-release-normal", "win-unpacked", "Nova ADE.exe")
+        process.env.VIOLETTE_NORMAL_APP ??
+        path.join(appRoot, "dist-release-normal", "win-unpacked", "Violette ADE.exe")
       }`,
     );
     return;
@@ -624,20 +624,20 @@ async function runNormalBuildCheck(dir) {
     : "";
   check(
     "normal composition contains no deterministic E2E provider",
-    normalCompositionText.length > 0 && !/novaade-e2e-local|DeterministicLocalProvider/.test(normalCompositionText),
+    normalCompositionText.length > 0 && !/violette-e2e-local|DeterministicLocalProvider/.test(normalCompositionText),
   );
   const normalAsar = path.join(normalResources, "app.asar");
   const normalAsarBytes = existsSync(normalAsar) ? readFileSync(normalAsar) : Buffer.alloc(0);
   check(
     "normal package has no E2E control surface or in-process model-loop module",
     normalAsarBytes.length > 0 &&
-      !normalAsarBytes.includes(Buffer.from("__novaadeE2E")) &&
+      !normalAsarBytes.includes(Buffer.from("__violetteE2E")) &&
       !normalAsarBytes.includes(Buffer.from("in-process-real-composition")) &&
       !normalAsarBytes.includes(Buffer.from("runPackagedModelLoop")),
   );
   const userData = path.join(dir, "user-data");
   const e2eRoot = path.join(dir, "e2e-root");
-  const stateDir = path.join(userData, "novaade");
+  const stateDir = path.join(userData, "violette");
   mkdirSync(e2eRoot, { recursive: true });
   mkdirSync(stateDir, { recursive: true });
   // The normal product path has no E2E auto-open; restore the last project the
@@ -651,9 +651,9 @@ async function runNormalBuildCheck(dir) {
   const driver = await launch(normalExecutable, userData, e2eRoot, false);
   try {
     const exposed = await driver.page.evaluate(() => {
-      return typeof globalThis.__novaadeE2E !== "undefined";
+      return typeof globalThis.__violetteE2E !== "undefined";
     });
-    check("a normal build never exposes window.__novaadeE2E", exposed === false);
+    check("a normal build never exposes window.__violetteE2E", exposed === false);
     const normalUi = await readComposerUi(driver);
     check(
       "the normal build UI gates the composer with Provider not configured",
@@ -664,14 +664,14 @@ async function runNormalBuildCheck(dir) {
         /not configured/i.test(normalUi.providerStatus ?? ""),
       JSON.stringify(normalUi),
     );
-    const backendLog = path.join(userData, "novaade", "backend.log");
+    const backendLog = path.join(userData, "violette", "backend.log");
     const ready = await waitFor(async () => {
       if (!existsSync(backendLog)) return null;
       const text = readFileSync(backendLog, "utf8");
       return /runtime-start status=ready/.test(text) ? text : null;
     }, 60_000);
     check("the normal path starts the real runtime", ready !== null);
-    const lifecycle = path.join(userData, "novaade", "lifecycle.jsonl");
+    const lifecycle = path.join(userData, "violette", "lifecycle.jsonl");
     if (existsSync(lifecycle)) {
       const text = readFileSync(lifecycle, "utf8");
       check("no --provider on the sidecar command line", !/--provider/.test(text));
@@ -683,9 +683,9 @@ async function runNormalBuildCheck(dir) {
 }
 
 function resolveNormalExecutable() {
-  const explicit = process.env.NOVAADE_NORMAL_APP;
+  const explicit = process.env.VIOLETTE_NORMAL_APP;
   if (explicit && existsSync(explicit)) return path.resolve(explicit);
-  const candidate = path.join(appRoot, "dist-release-normal", "win-unpacked", "Nova ADE.exe");
+  const candidate = path.join(appRoot, "dist-release-normal", "win-unpacked", "Violette ADE.exe");
   return existsSync(candidate) ? candidate : null;
 }
 
@@ -711,7 +711,7 @@ async function runNormalProviderCheck(dir) {
 
   const apiKey = ["local", "mock", "key", randomUUID().replace(/-/g, "")].join("-");
   const responseEcho = ["mock-response-body", randomUUID()].join("-");
-  const keychainDir = mkdtempSync(path.join(os.tmpdir(), "novaade-keychain-"));
+  const keychainDir = mkdtempSync(path.join(os.tmpdir(), "violette-keychain-"));
   const keychainFile = path.join(keychainDir, "keychain.json");
   let totalRequests = 0;
   let testRequests = 0;
@@ -815,7 +815,7 @@ async function runNormalProviderCheck(dir) {
   const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
   const userData = path.join(dir, "user-data");
   const e2eRoot = path.join(dir, "e2e-root");
-  const stateDir = path.join(userData, "novaade");
+  const stateDir = path.join(userData, "violette");
   mkdirSync(e2eRoot, { recursive: true });
   mkdirSync(stateDir, { recursive: true });
   writeFileSync(
@@ -827,8 +827,8 @@ async function runNormalProviderCheck(dir) {
   let driver = null;
   try {
     driver = await launch(normalExecutable, userData, e2eRoot, false, false, {
-      NOVAADE_TEST_HOOKS: "1",
-      NOVAADE_TEST_KEYCHAIN_FILE: keychainFile,
+      VIOLETTE_TEST_HOOKS: "1",
+      VIOLETTE_TEST_KEYCHAIN_FILE: keychainFile,
     });
     const page = driver.page;
     const initialStatus = await waitFor(async () => {
@@ -851,7 +851,7 @@ async function runNormalProviderCheck(dir) {
         totalRequests === 0,
       JSON.stringify(initialStatus),
     );
-    const exposed = await page.evaluate(() => typeof globalThis.__novaadeE2E !== "undefined");
+    const exposed = await page.evaluate(() => typeof globalThis.__violetteE2E !== "undefined");
     check("normal provider app exposes no E2E control surface", exposed === false);
 
     await page.click('[data-testid="provider-settings-toggle"]');
@@ -1123,20 +1123,20 @@ async function launch(
 ) {
   const { _electron } = await import("playwright-core");
   const args = [`--user-data-dir=${userData}`];
-  if (e2e) args.push(`--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1");
-  if (deterministicProvider) args.push("--novaade-e2e-provider=deterministic");
+  if (e2e) args.push(`--violette-e2e-root=${e2eRoot}`, "--violette-e2e=1");
+  if (deterministicProvider) args.push("--violette-e2e-provider=deterministic");
   const env = { ...process.env };
   if (e2e) {
-    env.NOVAADE_E2E = "1";
-    env.NOVAADE_E2E_ROOT = e2eRoot;
+    env.VIOLETTE_E2E = "1";
+    env.VIOLETTE_E2E_ROOT = e2eRoot;
   } else {
-    delete env.NOVAADE_E2E;
-    delete env.NOVAADE_E2E_ROOT;
+    delete env.VIOLETTE_E2E;
+    delete env.VIOLETTE_E2E_ROOT;
   }
   if (e2e && deterministicProvider) {
-    env.NOVAADE_E2E_PROVIDER = "deterministic";
+    env.VIOLETTE_E2E_PROVIDER = "deterministic";
   } else {
-    delete env.NOVAADE_E2E_PROVIDER;
+    delete env.VIOLETTE_E2E_PROVIDER;
   }
   Object.assign(env, extraEnv);
   const application = await _electron.launch({ executablePath: executable, args, env });
@@ -1145,7 +1145,7 @@ async function launch(
   if (e2e) {
     // The surface is installed after the frontend starts and the backend
     // reports E2E mode. Wait for it instead of racing startup.
-    await page.waitForFunction(() => typeof globalThis.__novaadeE2E !== "undefined", undefined, {
+    await page.waitForFunction(() => typeof globalThis.__violetteE2E !== "undefined", undefined, {
       timeout: 120_000,
     });
   }
@@ -1157,10 +1157,10 @@ async function launch(
     async call(method, callArgs) {
       return page.evaluate(
         payload => {
-          const surface = globalThis.__novaadeE2E;
-          if (surface === undefined || surface === null) throw new Error("window.__novaadeE2E is missing");
+          const surface = globalThis.__violetteE2E;
+          if (surface === undefined || surface === null) throw new Error("window.__violetteE2E is missing");
           const fn = surface[payload.method];
-          if (typeof fn !== "function") throw new Error(`__novaadeE2E.${payload.method} is not a function`);
+          if (typeof fn !== "function") throw new Error(`__violetteE2E.${payload.method} is not a function`);
           return fn.apply(surface, payload.args);
         },
         { method, args: callArgs },
@@ -1178,13 +1178,13 @@ async function launch(
       const windowPromise = application.waitForEvent("window", { timeout: 60_000 });
       const child = spawn(
         executable,
-        [`--user-data-dir=${userData}`, `--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1"],
+        [`--user-data-dir=${userData}`, `--violette-e2e-root=${e2eRoot}`, "--violette-e2e=1"],
         { stdio: "ignore", windowsHide: true, shell: false },
       );
       child.unref();
       const pageB = await windowPromise;
       await pageB.waitForLoadState("domcontentloaded").catch(() => undefined);
-      await pageB.waitForFunction(() => typeof globalThis.__novaadeE2E !== "undefined", undefined, {
+      await pageB.waitForFunction(() => typeof globalThis.__violetteE2E !== "undefined", undefined, {
         timeout: 120_000,
       });
       return {
@@ -1192,10 +1192,10 @@ async function launch(
         async call(method, callArgs) {
           return pageB.evaluate(
             payload => {
-              const surface = globalThis.__novaadeE2E;
+              const surface = globalThis.__violetteE2E;
               if (surface === undefined || surface === null) throw new Error("second window has no E2E surface");
               const fn = surface[payload.method];
-              if (typeof fn !== "function") throw new Error(`__novaadeE2E.${payload.method} missing`);
+              if (typeof fn !== "function") throw new Error(`__violetteE2E.${payload.method} missing`);
               return fn.apply(surface, payload.args);
             },
             { method, args: callArgs },

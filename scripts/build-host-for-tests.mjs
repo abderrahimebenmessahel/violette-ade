@@ -3,7 +3,7 @@
  * Compile the M1 multi-task host modules (apps/ade/packages/ade-shell/src/node)
  * for the MT-01..MT-17 verification suite in tests/.
  *
- * The host is commonjs and depends on built @novaade/* workspace packages; the
+ * The host is commonjs and depends on built @violette/* workspace packages; the
  * verification test package is ESM. The compiled copy lives under
  * tests/host-build (gitignored) with its own package.json so ESM tests load it
  * through createRequire. No product source is copied or modified.

@@ -64,7 +64,7 @@ const summary = {
     packageJsonSha256: sha256(path.join(appRoot, 'package.json')),
     toolchain: {
         node: process.version,
-        npm: process.env.NOVA_GATE_NPM_VERSION ?? 'npm 10.9.9 (Node 22.24.0)',
+        npm: process.env.VIOLETTE_GATE_NPM_VERSION ?? 'npm 10.9.9 (Node 22.24.0)',
         electron: '45.4.1',
         theia: '1.77.1',
         typescript: '5.9.3',

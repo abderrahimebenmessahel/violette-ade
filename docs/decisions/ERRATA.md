@@ -48,7 +48,7 @@ numbers differ from its own artifact by 7 bytes and should not be quoted as meas
 [independent review §3.5, D1, and D2](FEASIBILITY_REVIEW.md).
 
 **Downstream rule:** Compile needs an explicit budget argument and trim policy in the
-NOVAADE runtime. Until then, “bounded” is not a supported claim.
+Violette ADE runtime. Until then, “bounded” is not a supported claim.
 
 ---
 

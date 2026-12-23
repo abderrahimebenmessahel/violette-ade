@@ -1,11 +1,11 @@
-import type { StreamFrame } from "@novaade/contracts";
+import type { StreamFrame } from "@violette/contracts";
 
 /**
  * Ephemeral stream fan-out for one runtime instance.
  *
  * StreamFrames are not durable events: they have no `seq`, are never replayed,
  * and are never written to Canon. The sidecar forwards them over the existing
- * `novaade/event` notification with `event.durable: false`; the durable path is
+ * `violette/event` notification with `event.durable: false`; the durable path is
  * unchanged. Delivery is bounded at the server (it drops frames on overflow)
  * and the durable `provider.message_completed` row remains the completion
  * fallback.

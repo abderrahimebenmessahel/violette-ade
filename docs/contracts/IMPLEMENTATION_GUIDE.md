@@ -118,7 +118,7 @@ former adversarial concurrency tests.
 - Atomic rename of a temp file in the target directory. A production implementation may
   use a different atomic primitive if the order and barriers are equivalent.
 - The diff is a simple common-prefix/suffix display diff, not a minimal patch.
-- Temp file name is `.novaade-tmp-<toolCallId>`.
+- Temp file name is `.violette-tmp-<toolCallId>`.
 - Directory sync records `unsupported_platform` on Windows; the reference performs no
   native flush.
 - The pre-image/diff blob store is a local content-addressed directory.
@@ -223,7 +223,7 @@ former adversarial concurrency tests.
   physical multi-connection transport is out of scope (RPC-8).
 - The server dispatches requests concurrently; the runtime's mutex provides serialization.
 - Backpressure is exercised at the transport queue; the server maps it to a
-  `novaade/subscription_failed` notification, which the reference client surfaces as a
+  `violette/subscription_failed` notification, which the reference client surfaces as a
   typed error.
 
 ### Test first

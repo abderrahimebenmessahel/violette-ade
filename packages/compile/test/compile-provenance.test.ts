@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sha256Hex } from "@novaade/contracts";
+import { sha256Hex } from "@violette/contracts";
 import { PureCompiler } from "../dist/index.js";
 import {
   baseRequest,
@@ -52,7 +52,7 @@ test("the header records the snapshot binding and the selection mode", () => {
   const canon = snapshot(rows);
   const result = new PureCompiler().compile(baseRequest({ canon }));
   assert.equal(
-    result.prompt.startsWith("[novaade compile-packet v2.0.0]"),
+    result.prompt.startsWith("[violette compile-packet v2.0.0]"),
     true,
   );
   assert.equal(result.prompt.includes(`canon_branch: ${canon.branchId}`), true);

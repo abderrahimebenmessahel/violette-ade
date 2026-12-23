@@ -1,13 +1,15 @@
-# @novaade/review
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
+
+# @violette/review
 
 Read-only review data for completed `write`/`edit` mutations. It is built on
-`@novaade/execution` (path confinement, exact blob access, diff primitives) and
+`@violette/execution` (path confinement, exact blob access, diff primitives) and
 the frozen contract `2.0.0`. It performs no mutations.
 
 ## Composition
 
 ```ts
-import { ReviewService, mutationRecordFrom } from "@novaade/review";
+import { ReviewService, mutationRecordFrom } from "@violette/review";
 
 const review = new ReviewService({ projectRoot, blobs }); // blobs: BlobReaderPort
 const record = mutationRecordFrom(toolStartedPayload, toolFinishedPayload);

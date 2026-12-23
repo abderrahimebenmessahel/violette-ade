@@ -34,11 +34,11 @@ try {
         cwd: appRoot,
         env: {
             ...process.env,
-            NOVA_GATE_JOURNAL: journal,
-            NOVA_GATE_PORT: '3100',
-            NOVA_GATE_SELFTEST: '0',
+            VIOLETTE_GATE_JOURNAL: journal,
+            VIOLETTE_GATE_PORT: '3100',
+            VIOLETTE_GATE_SELFTEST: '0',
             THEIA_CONFIG_DIR: path.join(runDir, 'theia-config'),
-            NOVA_ADE_SAMPLE_ROOT: path.join(appRoot, 'sample-workspace')
+            VIOLETTE_ADE_SAMPLE_ROOT: path.join(appRoot, 'sample-workspace')
         },
         timeout: 120_000
     });
@@ -50,10 +50,10 @@ try {
         }
     });
     page.on('pageerror', error => consoleErrors.push(String(error)));
-    await page.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
-    await page.evaluate(() => window.__novaGate.acceptWorkspaceTrust());
+    await page.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
+    await page.evaluate(() => window.__violetteGate.acceptWorkspaceTrust());
     await delay(2000);
-    await page.evaluate(() => window.__novaGate.openConsole());
+    await page.evaluate(() => window.__violetteGate.openConsole());
     await delay(1000);
 
     result.checks.workbenchWindowOpened = true;
@@ -62,40 +62,40 @@ try {
     result.evidence.taskConsoleText = await page.evaluate(() =>
         (document.querySelector('[data-testid="task-console"]')?.innerText ?? '').slice(0, 1500));
     result.checks.customCommandContributionLoaded = await page.evaluate(() =>
-        Boolean(window.__novaGate) && typeof window.__novaGate.openConsole === 'function');
+        Boolean(window.__violetteGate) && typeof window.__violetteGate.openConsole === 'function');
 
-    const gateInfo = await page.evaluate(() => window.__novaGate.gateInfo());
+    const gateInfo = await page.evaluate(() => window.__violetteGate.gateInfo());
     result.evidence.gateInfo = gateInfo;
     result.checks.backendForkedUnderElectron = gateInfo?.versions?.electron === '45.4.1';
 
-    await page.evaluate(() => window.__novaGate.start('alpha'));
+    await page.evaluate(() => window.__violetteGate.start('alpha'));
     const reachedApproval = await waitFor(async () => {
-        const snapshot = await page.evaluate(() => window.__novaGate.snapshot());
+        const snapshot = await page.evaluate(() => window.__violetteGate.snapshot());
         return snapshot.tasks.find(task => task.taskId === 'alpha')?.state === 'waiting-approval';
     }, 30_000);
     result.checks.alphaRunReachedApproval = reachedApproval;
     const approval = await page.evaluate(() => {
-        const snapshot = window.__novaGate.snapshot();
+        const snapshot = window.__violetteGate.snapshot();
         return snapshot.tasks.find(task => task.taskId === 'alpha')?.pendingApproval;
     });
     if (approval) {
-        await page.evaluate(({ approvalId }) => window.__novaGate.approve('alpha', approvalId), { approvalId: approval.approvalId });
+        await page.evaluate(({ approvalId }) => window.__violetteGate.approve('alpha', approvalId), { approvalId: approval.approvalId });
     }
     result.checks.alphaRunCompleted = await waitFor(async () => {
-        const snapshot = await page.evaluate(() => window.__novaGate.snapshot());
+        const snapshot = await page.evaluate(() => window.__violetteGate.snapshot());
         return snapshot.tasks.find(task => task.taskId === 'alpha')?.state === 'completed';
     }, 30_000);
 
-    const native = await page.evaluate(() => window.__novaGate.nativeInfo());
+    const native = await page.evaluate(() => window.__violetteGate.nativeInfo());
     result.evidence.native = native;
     result.checks.nativeModulesLoadedInElectron = ['node-pty', 'keytar', 'drivelist', 'native-keymap']
         .every(name => (native?.modules ?? []).some(module => module.name === name && module.loaded));
 
-    const pty = await page.evaluate(() => window.__novaGate.ptyProbe());
+    const pty = await page.evaluate(() => window.__violetteGate.ptyProbe());
     result.evidence.pty = pty;
     result.checks.nodePtyInElectron = pty?.ok === true;
 
-    await page.evaluate(() => window.__novaGate.openTerminal());
+    await page.evaluate(() => window.__violetteGate.openTerminal());
     await delay(1200);
     result.checks.theiaTerminalRenderedInElectron = await page.waitForSelector('.xterm', { state: 'attached', timeout: 30_000 })
         .then(() => true, () => false);

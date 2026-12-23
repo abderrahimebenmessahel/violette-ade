@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
   "generatedAt": "2026-12-18T19:31:47.267Z",
-  "generator": "@novaade/verification 0.1.0",
+  "generator": "@violette/verification 0.1.0",
   "toolchain": {
     "node": "22.24.0",
     "npm": "10.9.9",
@@ -9,85 +9,85 @@
     "arch": "x64"
   },
   "workspace": {
-    "root": "D:\\Nova ADE",
+    "root": "<workspace>",
     "packages": [
       {
-        "name": "@novaade/automation-api",
+        "name": "@violette/automation-api",
         "version": "0.1.0",
         "path": "packages/automation-api"
       },
       {
-        "name": "@novaade/blob-store",
+        "name": "@violette/blob-store",
         "version": "2.0.0",
         "path": "packages/blob-store"
       },
       {
-        "name": "@novaade/canon",
+        "name": "@violette/canon",
         "version": "2.0.0",
         "path": "packages/canon"
       },
       {
-        "name": "@novaade/client-sdk",
+        "name": "@violette/client-sdk",
         "version": "0.1.0",
         "path": "packages/client-sdk"
       },
       {
-        "name": "@novaade/compile",
+        "name": "@violette/compile",
         "version": "2.0.0",
         "path": "packages/compile"
       },
       {
-        "name": "@novaade/conformance",
+        "name": "@violette/conformance",
         "version": "2.0.0",
         "path": "packages/conformance"
       },
       {
-        "name": "@novaade/conformance-adversarial",
+        "name": "@violette/conformance-adversarial",
         "version": "2.0.0",
         "path": "packages/conformance-adversarial"
       },
       {
-        "name": "@novaade/contracts",
+        "name": "@violette/contracts",
         "version": "2.0.0",
         "path": "packages/contracts"
       },
       {
-        "name": "@novaade/execution",
+        "name": "@violette/execution",
         "version": "0.1.0",
         "path": "packages/execution"
       },
       {
-        "name": "@novaade/mcp-adapter",
+        "name": "@violette/mcp-adapter",
         "version": "0.1.0",
         "path": "packages/mcp-adapter"
       },
       {
-        "name": "@novaade/review",
+        "name": "@violette/review",
         "version": "0.1.0",
         "path": "packages/review"
       },
       {
-        "name": "@novaade/runtime-core",
+        "name": "@violette/runtime-core",
         "version": "0.1.0",
         "path": "packages/runtime-core"
       },
       {
-        "name": "@novaade/runtime-host",
+        "name": "@violette/runtime-host",
         "version": "0.1.0",
         "path": "packages/runtime-host"
       },
       {
-        "name": "@novaade/skeleton-composition",
+        "name": "@violette/skeleton-composition",
         "version": "0.1.0",
         "path": "packages/skeleton-composition"
       },
       {
-        "name": "@novaade/verification",
+        "name": "@violette/verification",
         "version": "0.1.0",
         "path": "packages/verification"
       },
       {
-        "name": "@novaade/verification-tests",
+        "name": "@violette/verification-tests",
         "version": "0.1.0",
         "path": "tests"
       }
@@ -104,10 +104,10 @@
   },
   "composition": {
     "mode": "real",
-    "name": "novaade-skeleton-composition",
-    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
+    "name": "violette-skeleton-composition",
+    "source": "<workspace>\\packages\\skeleton-composition\\package.json",
     "referenceFakes": false,
-    "targetName": "novaade-real-composition"
+    "targetName": "violette-real-composition"
   },
   "summary": {
     "pass": 50,

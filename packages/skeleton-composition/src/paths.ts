@@ -10,7 +10,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
  * content-addressed blobs.
  *
  * The A6 conformance target intentionally uses the frozen kit's
- * `<dir>/.novaade` fixture layout. It is a test fixture, not the product
+ * `<dir>/.violette` fixture layout. It is a test fixture, not the product
  * composition; production paths are enforced here.
  */
 export interface CompositionPaths {
@@ -43,7 +43,7 @@ export function assertAbsolute(name: string, value: string): void {
  * Validate the production layout. This is deliberately strict:
  *
  * - every path is absolute;
- * - Canon and blobs are outside the project root (never `<project>/.novaade`);
+ * - Canon and blobs are outside the project root (never `<project>/.violette`);
  * - Canon and blobs are separate directories, so a tool cannot confuse a
  *   branch file with a content blob even if confinement were bypassed.
  */
@@ -55,12 +55,12 @@ export function assertProductionStorage(paths: CompositionPaths): void {
 
   if (contains(paths.projectRoot, paths.canonDir)) {
     throw new StorageLayoutError(
-      "canonDir must be outside projectRoot; <project>/.novaade is not a production layout",
+      "canonDir must be outside projectRoot; <project>/.violette is not a production layout",
     );
   }
   if (contains(paths.projectRoot, paths.blobDir)) {
     throw new StorageLayoutError(
-      "blobDir must be outside projectRoot; <project>/.novaade is not a production layout",
+      "blobDir must be outside projectRoot; <project>/.violette is not a production layout",
     );
   }
   if (contains(paths.projectRoot, paths.storageRoot)) {
@@ -73,12 +73,12 @@ export function assertProductionStorage(paths: CompositionPaths): void {
   }
 }
 
-/** The A6 fixture layout, matching the frozen kit's `.novaade` expectation. */
+/** The A6 fixture layout, matching the frozen kit's `.violette` expectation. */
 export function fixturePaths(dir: string): CompositionPaths {
   return {
     storageRoot: dir,
-    canonDir: resolve(dir, ".novaade", "canon"),
-    blobDir: resolve(dir, ".novaade", "blobs"),
+    canonDir: resolve(dir, ".violette", "canon"),
+    blobDir: resolve(dir, ".violette", "blobs"),
     projectRoot: dir,
   };
 }

@@ -22,12 +22,12 @@ test("MCP adapter is a thin Automation API client and never imports runtime or C
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
   };
-  assert.equal(manifest.bin?.["novaade-mcp"], "./dist/bin.js");
+  assert.equal(manifest.bin?.["violette-mcp"], "./dist/bin.js");
   assert.equal(manifest.dependencies?.["@modelcontextprotocol/sdk"], "1.32.3");
-  assert.equal(manifest.dependencies?.["@novaade/automation-api"], "file:../automation-api");
+  assert.equal(manifest.dependencies?.["@violette/automation-api"], "file:../automation-api");
   assert.deepEqual(
     Object.keys(manifest.dependencies ?? {}).sort(),
-    ["@modelcontextprotocol/sdk", "@novaade/automation-api"],
+    ["@modelcontextprotocol/sdk", "@violette/automation-api"],
   );
 
   const files = [
@@ -43,7 +43,7 @@ test("MCP adapter is a thin Automation API client and never imports runtime or C
     assert.equal(existsSync(path.join(repoRoot, relative)), true, `${relative} must exist`);
     const text = stripComments(read(relative));
     assert.equal(
-      /(?:from|require\(|import\()\s*["'][^"']*(?:runtime-core|runtime-host|skeleton-composition|@novaade\/execution|@novaade\/canon|@novaade\/contracts)["']/i.test(
+      /(?:from|require\(|import\()\s*["'][^"']*(?:runtime-core|runtime-host|skeleton-composition|@violette\/execution|@violette\/canon|@violette\/contracts)["']/i.test(
         text,
       ),
       false,
@@ -76,11 +76,11 @@ test("MCP adapter is a developer/automation package not shipped in the desktop a
     ["apps/ade/packages/ade-shell/package.json", shellManifest],
   ] as const) {
     assert.equal(
-      text.includes("@novaade/mcp-adapter"),
+      text.includes("@violette/mcp-adapter"),
       false,
-      `${label} must not depend on or package @novaade/mcp-adapter`,
+      `${label} must not depend on or package @violette/mcp-adapter`,
     );
   }
   const packageReadme = read("packages/mcp-adapter/DEPENDENCY_LICENSE_INVENTORY.md");
-  assert.match(packageReadme, /not\s+shipped inside the Nova ADE desktop application/i);
+  assert.match(packageReadme, /not\s+shipped inside the Violette ADE desktop application/i);
 });

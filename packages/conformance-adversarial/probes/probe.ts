@@ -5,14 +5,14 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { referenceTarget, ReferenceSystem } from "@novaade/conformance";
+import { referenceTarget, ReferenceSystem } from "@violette/conformance";
 import {
   EMPTY_CONTENT_HASH,
   sha256Hex,
   type ProviderFrame,
   type ProviderPort,
   type ProviderRequest,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { randomUUID } from "node:crypto";
 
 const target = referenceTarget;
@@ -37,7 +37,7 @@ async function step(name: string, fn: () => Promise<void>): Promise<void> {
 }
 
 async function main() {
-  base = await mkdtemp(join(tmpdir(), "novaade-probe-"));
+  base = await mkdtemp(join(tmpdir(), "violette-probe-"));
 
   await step("1", async () => {
     const { system } = await fresh("double-approve");

@@ -33,7 +33,7 @@
 | MT-11..MT-17 real-composition cases (worktree anomalies, FF merge, manual merge/terminal, archive/removal policy, limits/metrics, Automation 1.1, wire neutrality) | `tests/integration/multitask-delivery.ts` |
 | Shared real-host harness (short-path Git fixture, real `TaskSupervisor`, real A3 sidecar + real A1–A4 composition with the designated deterministic provider, Canon scan, lease/process helpers) | `tests/support/multitask.ts`, `tests/tsconfig.host.json`, `scripts/build-host-for-tests.mjs` |
 | Host build for tests (compiles `apps/ade/packages/ade-shell/src/node/{tasks,runtime,review-service,automation/task-automation-backend}` + pure common modules into gitignored `tests/host-build`, commonjs) | `scripts/build-host-for-tests.mjs`, `tests/package.json` |
-| Packaged multi-task E2E cases (E2E-MT-01..E2E-MT-04) over the designated E2E package, real sidecars, Automation API 1.1 and the M2 `window.__novaadeE2E` hooks | `tests/e2e/multitask.ts`, `tests/e2e/index.ts` |
+| Packaged multi-task E2E cases (E2E-MT-01..E2E-MT-04) over the designated E2E package, real sidecars, Automation API 1.1 and the M2 `window.__violetteE2E` hooks | `tests/e2e/multitask.ts`, `tests/e2e/index.ts` |
 | Verification driver additions (multi-task E2E hook types/methods on `PackagedAppDriver`; `ImplementationOwner` includes `M1`/`M2`/`M3`; CLI `--case` / `--exclude-case`) | `packages/verification/src/e2e.ts`, `packages/verification/src/types.ts`, `packages/verification/src/cli/verify.ts` |
 | MT-17 wire-neutrality gate + deterministic SHA-256 baseline | `packages/verification/src/wire-neutrality.ts`, `scripts/wire-neutrality.mjs`, `tests/fixtures/wire-neutrality-baseline.json` |
 | CI: wire-neutrality step in workspace verification and the packaged job; real integration step now includes MT-01..MT-17; packaged job runs E2E-MT-01..E2E-MT-04 in a dedicated step with its own manifest and upload | `.github/workflows/walking-skeleton-verification.yml` |
@@ -79,7 +79,7 @@ node packages/verification/dist/cli/verify.js --only integration --mode real \
 
 | ID | Result | Owners | Assertions / notes |
 |---|---|---|---|
-| MT-01 Task creation and layout | PASS | M1 | Distinct `task-<16 hex>` ids, `novaade/<taskId>` branches, `canonBranchId = taskId`, distinct worktrees/canon/blobs outside project root, clean worktree at `baseCommit`, registry persisted, `listTasks` contains both, titles never leak into paths/refs. |
+| MT-01 Task creation and layout | PASS | M1 | Distinct `task-<16 hex>` ids, `violette/<taskId>` branches, `canonBranchId = taskId`, distinct worktrees/canon/blobs outside project root, clean worktree at `baseCommit`, registry persisted, `listTasks` contains both, titles never leak into paths/refs. |
 | MT-02 Independent seq and branches | PASS | M1, M2 | Two tasks run concurrently with deterministic provider; each sidecar writes its own `review-target.txt`; branch-local seq starts at 0 and is contiguous; per-task subscriptions see all and only own events; Canon branch files distinct and `scanBranchBytes` valid; no cross-task event/run ids. |
 | MT-03 Agent/tool confinement | PASS | M1, A4 | Real A-scoped sidecar (`TaskRuntimeHostImpl` + real composition): read/write/edit attempts escaping to B worktree, own canon/blobs, absolute paths, and a Windows directory junction + file symlink into B are rejected (`PATH_ESCAPE`/path policy) with no file read/write, no blobs created for rejected traversal proposals (accepted symlink proposals only store the frozen proposal-metadata blob), no event/Canon/blob contains B's private marker, B worktree/Canon unchanged. |
 | MT-04 One writer per task | **FAIL** | **M1**, A2, COORDINATOR | Lease/single-writer mechanics pass (second opener refused by Canon lease, unique lease owner pid, crash restarts one replacement, old child exits before replacement, interrupted run `run.failed`/`INTERNAL_ERROR`/`{reason:"app_closed"}` once, contiguous seq, lease released on `stopAll`, reopen replays). **Fails at the host error-mapping assertion:** a live external Canon lease is reported as `runtime_failed` + `lastError = "INTERNAL_ERROR: sidecar process exited"` instead of `canon_locked`/`CANON_LOCKED`. See [F-1](#f-1-m1--locked-canon-lease-not-surfaced-as-canon_locked). |
@@ -110,9 +110,9 @@ unchanged for the build path). Both packages used the real staged runtime manife
 Command:
 
 ```bash
-NOVAADE_PACKAGED_APP=<dist-release2-e2e/win-unpacked/Nova ADE.exe> \
-NOVAADE_NORMAL_APP=<dist-release2/win-unpacked/Nova ADE.exe> \
-NOVAADE_REQUIRE_PACKAGED_APP=1 \
+VIOLETTE_PACKAGED_APP=<dist-release2-e2e/win-unpacked/Violette ADE.exe> \
+VIOLETTE_NORMAL_APP=<dist-release2/win-unpacked/Violette ADE.exe> \
+VIOLETTE_REQUIRE_PACKAGED_APP=1 \
 node packages/verification/dist/cli/verify.js --only e2e --mode real \
   --case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04 \
   --reporter human --out artifacts/verification/multitask/packaged
@@ -120,10 +120,10 @@ node packages/verification/dist/cli/verify.js --only e2e --mode real \
 
 | ID | Result | Owners | Notes |
 |---|---|---|---|
-| E2E-MT-01 Two tasks, UI create, background switching, same-path edits, approval binding | **FAIL** | **M1, M2** | Fails immediately at `window.__novaadeE2E.mtState()`: `Error: This backend does not expose the multi-task shell state.` Screenshot: `artifacts/verification/multitask/screenshots/E2E-MT-01-failure.png`. Routed as F-2. |
+| E2E-MT-01 Two tasks, UI create, background switching, same-path edits, approval binding | **FAIL** | **M1, M2** | Fails immediately at `window.__violetteE2E.mtState()`: `Error: This backend does not expose the multi-task shell state.` Screenshot: `artifacts/verification/multitask/screenshots/E2E-MT-01-failure.png`. Routed as F-2. |
 | E2E-MT-02 Backend restart restore/replay/interrupted run | **FAIL** | **M1, M2** | Same failure at `mtState()` before task creation (F-2). Screenshot: `E2E-MT-02-failure.png`. |
 | E2E-MT-03 FF merge via UI, divergence → `manual_merge_required` | **FAIL** | **M1, M2** | Same failure at `mtState()` (F-2). Screenshot: `E2E-MT-03-failure.png`. |
-| E2E-MT-04 Normal package unchanged + no test runtime/in-process loop | PASS | A5, M1, M2, M3 | Both packages: no `in-process-real-composition`, `runPackagedModelLoop`, `novaade-test-runtime` markers; no `test-resources`/`test-runtime`; manifest variant matches; automation surface separation markers valid. Normal package launches single-task (`task.taskId="main"`, contract 2.0.0, real separate sidecar/backend pids, provider not configured), read-only only, no `createTask`/controls, `window.__novaadeE2E` undefined, `listTasks` reports the legacy active task. |
+| E2E-MT-04 Normal package unchanged + no test runtime/in-process loop | PASS | A5, M1, M2, M3 | Both packages: no `in-process-real-composition`, `runPackagedModelLoop`, `violette-test-runtime` markers; no `test-resources`/`test-runtime`; manifest variant matches; automation surface separation markers valid. Normal package launches single-task (`task.taskId="main"`, contract 2.0.0, real separate sidecar/backend pids, provider not configured), read-only only, no `createTask`/controls, `window.__violetteE2E` undefined, `listTasks` reports the legacy active task. |
 
 The packaged cases are written against the documented interface and will exercise the
 full flow once F-2 is fixed; they fail at the first multi-task call today. The
@@ -180,14 +180,14 @@ rejection, restart restore/replay, and UI merge FF/divergence blocker.
   the automation adapter stays legacy (no `createTask`/`archiveTask` in E2E profile, no
   task-scoped `taskId` reads). M2 added UI/controller/common files and the browser E2E
   hooks, but did not modify `server.ts`. In the designated E2E package,
-  `window.__novaadeE2E.mtState()` calls `service.getState()` and rejects the legacy
+  `window.__violetteE2E.mtState()` calls `service.getState()` and rejects the legacy
   `ShellState` with `Error: This backend does not expose the multi-task shell state.`
 - **Reproduction:**
   1. Merge `task/mt-host` (`8532ed8`) and `task/mt-ui` (`84696b5`) over `ab7f2b7`.
   2. `grep -n "TaskSupervisor\|taskSupervisor\|listTasks\|createTask\|selectTask\|mergeTask" apps/ade/packages/ade-shell/src/node/server.ts` → no matches.
   3. Build the E2E package (`apps/ade`: `build:e2e`, `package:win`) and run
      `verify.js --only e2e --mode real --case E2E-MT-01` with
-     `NOVAADE_PACKAGED_APP=<E2E exe>`: the launch succeeds, backend log shows
+     `VIOLETTE_PACKAGED_APP=<E2E exe>`: the launch succeeds, backend log shows
      `subscribe task=main`, and the case fails with the message above (~10 s). Same for
      E2E-MT-02 and E2E-MT-03. Screenshots captured.
   4. Integration-layer evidence that the M1 pieces work when composed directly:

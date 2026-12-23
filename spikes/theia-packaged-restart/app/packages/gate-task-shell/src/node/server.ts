@@ -44,8 +44,8 @@ export class GateRuntimeServer {
 
     constructor() {
         this.journalPath = resolveJournalPath();
-        this.selftest = process.env.NOVA_GATE_SELFTEST === '1';
-        this.port = Number(process.env.NOVA_GATE_PORT ?? process.env.PORT ?? 0);
+        this.selftest = process.env.VIOLETTE_GATE_SELFTEST === '1';
+        this.port = Number(process.env.VIOLETTE_GATE_PORT ?? process.env.PORT ?? 0);
         this.sampleRoot = resolveSampleRoot();
         this.engine = new GateRuntimeEngine({
             journal: new TaskEventJournal(this.journalPath)
@@ -158,9 +158,9 @@ export class GateRuntimeServer {
     }
 
     writeGateResult(result: unknown): string {
-        const target = process.env.NOVA_GATE_RESULT;
+        const target = process.env.VIOLETTE_GATE_RESULT;
         if (!target) {
-            throw new Error('NOVA_GATE_RESULT is not set; this hook is test-only.');
+            throw new Error('VIOLETTE_GATE_RESULT is not set; this hook is test-only.');
         }
         const absolute = path.resolve(target);
         fs.mkdirSync(path.dirname(absolute), { recursive: true });
@@ -169,9 +169,9 @@ export class GateRuntimeServer {
     }
 
     writeGateArtifact(name: string, result: unknown): string {
-        const directory = process.env.NOVA_GATE_ARTIFACT_DIR;
+        const directory = process.env.VIOLETTE_GATE_ARTIFACT_DIR;
         if (!directory) {
-            throw new Error('NOVA_GATE_ARTIFACT_DIR is not set; this hook is test-only.');
+            throw new Error('VIOLETTE_GATE_ARTIFACT_DIR is not set; this hook is test-only.');
         }
         const safe = name.replace(/[^A-Za-z0-9._-]/g, '_');
         const absolute = path.join(path.resolve(directory), safe.endsWith('.json') ? safe : `${safe}.json`);
@@ -299,7 +299,7 @@ export class GateConnectionSession implements GateRuntimeService {
 }
 
 function resolveJournalPath(): string {
-    const override = process.env.NOVA_GATE_JOURNAL;
+    const override = process.env.VIOLETTE_GATE_JOURNAL;
     if (override) {
         return path.resolve(override);
     }
@@ -311,7 +311,7 @@ function resolveJournalPath(): string {
  * workspace in `resources/` so Monaco can read it through a real file URI.
  */
 function resolveSampleRoot(): string {
-    const override = process.env.NOVA_ADE_SAMPLE_ROOT;
+    const override = process.env.VIOLETTE_ADE_SAMPLE_ROOT;
     if (override) {
         return path.resolve(override);
     }
@@ -338,7 +338,7 @@ function resolveSampleRoot(): string {
  */
 function logBackend(message: string): void {
     console.info(message);
-    const target = process.env.NOVA_GATE_BACKEND_LOG;
+    const target = process.env.VIOLETTE_GATE_BACKEND_LOG;
     if (!target) {
         return;
     }

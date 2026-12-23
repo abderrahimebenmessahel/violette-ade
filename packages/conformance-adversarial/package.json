@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/conformance-adversarial",
+  "name": "@violette/conformance-adversarial",
   "version": "2.0.0",
   "private": true,
-  "description": "Adversarial conformance tests for the NOVAADE contracts 2.0.0. Review artefact, not production code.",
+  "description": "Adversarial conformance tests for the Violette ADE contracts 2.0.0. Review artefact, not production code.",
   "type": "module",
   "engines": {
     "node": ">=22.24.0"
@@ -13,11 +13,12 @@
     "probe": "node probes/probe.ts"
   },
   "dependencies": {
-    "@novaade/conformance": "file:../conformance",
-    "@novaade/contracts": "file:../contracts"
+    "@violette/conformance": "file:../conformance",
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.8.3"
-  }
+  },
+  "license": "MIT"
 }

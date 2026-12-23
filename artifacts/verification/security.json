@@ -1179,7 +1179,7 @@
       "artifact": {
         "id": "artifact",
         "status": "PASS",
-        "executable": "apps/ade/dist-release2b/win-unpacked/Nova ADE.exe",
+        "executable": "apps/ade/dist-release2b/win-unpacked/Violette ADE.exe",
         "executableSha256": "5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887",
         "resourcesRoot": "apps/ade/dist-release2b/win-unpacked/resources",
         "appAsar": {

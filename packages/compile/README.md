@@ -1,4 +1,6 @@
-# `@novaade/compile` — pure Compile 2.0.0
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
+
+# `@violette/compile` — pure Compile 2.0.0
 
 Pure, read-only packet assembly implementing `CompilePort`. Contract:
 `docs/contracts/CONTRACTS.md` §13, `docs/contracts/IMPLEMENTATION_GUIDE.md` A5.

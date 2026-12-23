@@ -57,7 +57,7 @@ async function waitForFile(path: string, timeoutMs: number): Promise<void> {
 }
 
 test("real process contention: a live child writer is refused, and a killed writer is reclaimed", async () => {
-  const dir = await tempDir("novaade-a2-lease-process-");
+  const dir = await tempDir("violette-a2-lease-process-");
   const readyFile = join(dir, "ready.marker");
   let holder: ChildProcess | null = null;
   try {
@@ -90,7 +90,7 @@ test("real process contention: a live child writer is refused, and a killed writ
 });
 
 test("a real child process reports CANON_LOCKED against a live parent writer", async () => {
-  const dir = await tempDir("novaade-a2-lease-child-");
+  const dir = await tempDir("violette-a2-lease-child-");
   const store = await openStore(dir);
   try {
     const child = spawnChild(["try", dir, "main"]);
@@ -107,7 +107,7 @@ test("a real child process reports CANON_LOCKED against a live parent writer", a
 });
 
 test("a real process that exits with a torn append is repairable by the next writer", async () => {
-  const dir = await tempDir("novaade-a2-torn-process-");
+  const dir = await tempDir("violette-a2-torn-process-");
   const store = await openStore(dir);
   await seedRows(store);
   await store.close();
@@ -123,7 +123,7 @@ test("a real process that exits with a torn append is repairable by the next wri
   try {
     const ticket = repairStore.takeRepairTicket();
     assert.ok(ticket !== null);
-    assert.equal(ticket.payload.discardedSuffixBytes, "NOVAADE-CANON-FRAME 2 42 ".length);
+    assert.equal(ticket.payload.discardedSuffixBytes, "VIOLETTE-CANON-FRAME 2 42 ".length);
   } finally {
     await repairStore.close();
   }

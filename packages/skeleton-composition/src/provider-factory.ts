@@ -1,4 +1,4 @@
-import type { HostProviderFactory } from "@novaade/runtime-core";
+import type { HostProviderFactory } from "@violette/runtime-core";
 
 /**
  * Build-time injection point for the explicitly designated E2E bundle.

@@ -302,7 +302,7 @@ test("real sidecar: PROVIDER_CONFIG_REQUIRED propagates sanitized and typed from
       sidecarPath,
       compositionPath: normalCompositionPath,
       provider: {
-        providerId: "novaade-e2e-local",
+        providerId: "violette-e2e-local",
         model: "deterministic-local",
         transport: "fake",
       },
@@ -342,7 +342,7 @@ test("real sidecar: PROVIDER_CONFIG_REQUIRED propagates sanitized and typed from
 });
 
 test("crafted sidecar startup diagnostic is sanitized and never retried", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-fake-sidecar-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-fake-sidecar-"));
   try {
     const logPath = path.join(dir, "spawns.log");
     const scriptPath = path.join(dir, "fake-sidecar.cjs");

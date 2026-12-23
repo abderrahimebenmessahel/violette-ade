@@ -14,7 +14,7 @@
 import type { PreviewPickCancelReason } from "../../common/preview";
 
 export const PICKER_WORLD_ID = 1001;
-export const PICKER_CANCEL_GLOBAL = "__novaadePickerCancel";
+export const PICKER_CANCEL_GLOBAL = "__violettePickerCancel";
 
 export function buildPickerCancelScript(reason: PreviewPickCancelReason): string {
   const safeReason = JSON.stringify(reason);
@@ -26,7 +26,7 @@ export function buildPickerScript(): string {
 }
 
 const PICKER_SCRIPT = `(function () {
-  if (globalThis.__novaadePickerActive === true) {
+  if (globalThis.__violettePickerActive === true) {
     return Promise.resolve({ status: "cancelled", reason: "error" });
   }
   var doc = document;
@@ -72,7 +72,7 @@ const PICKER_SCRIPT = `(function () {
   }
 
   var host = doc.createElement("div");
-  host.setAttribute("data-novaade-picker-host", "");
+  host.setAttribute("data-violette-picker-host", "");
   host.style.cssText = "all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none;display:block;";
   var shadow = host.attachShadow({ mode: "closed" });
   var highlight = doc.createElement("div");
@@ -454,8 +454,8 @@ const PICKER_SCRIPT = `(function () {
     } catch (e) {}
   }
   function cleanup() {
-    globalThis.__novaadePickerActive = false;
-    try { delete globalThis.__novaadePickerCancel; } catch (e) { globalThis.__novaadePickerCancel = undefined; }
+    globalThis.__violettePickerActive = false;
+    try { delete globalThis.__violettePickerCancel; } catch (e) { globalThis.__violettePickerCancel = undefined; }
     for (var i = 0; i < listeners.length; i++) {
       try { window.removeEventListener(listeners[i][0], listeners[i][1], true); } catch (e) {}
     }
@@ -518,8 +518,8 @@ const PICKER_SCRIPT = `(function () {
     settle(result);
   }
 
-  globalThis.__novaadePickerActive = true;
-  globalThis.__novaadePickerCancel = function (reason) {
+  globalThis.__violettePickerActive = true;
+  globalThis.__violettePickerCancel = function (reason) {
     settle({ status: "cancelled", reason: typeof reason === "string" ? reason : "user" });
   };
   listeners.push(["pointermove", onMove]);

@@ -24,7 +24,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, '..');
 const evidenceDir = path.resolve(appRoot, '..', 'evidence');
 const unpacked = path.join(appRoot, 'dist', 'win-unpacked');
-const exe = path.join(unpacked, 'Nova ADE Packaged Restart Gate.exe');
+const exe = path.join(unpacked, 'Violette ADE Packaged Restart Gate.exe');
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require('playwright-core');
 const { readJournal } = require(path.join(appRoot, 'packages', 'gate-task-shell', 'lib', 'common', 'journal.js'));
@@ -123,7 +123,7 @@ async function restartScenario(result) {
     try {
         await waitReady(page, result, launchAt);
         await prepareConsole(page);
-        await page.evaluate(() => window.__novaGate.start('alpha'));
+        await page.evaluate(() => window.__violetteGate.start('alpha'));
         const armed = await waitFor(page, snapshot => task(snapshot, 'alpha')?.state === 'waiting-approval', 45_000, 'alpha waiting-approval');
         if (!armed) {
             throw new Error('alpha never reached waiting-approval before the kill');
@@ -134,7 +134,7 @@ async function restartScenario(result) {
         const preInfo = await info(page);
         const preBoot = await boot(page);
         const preAlpha = task(pre, 'alpha');
-        const preDomEvents = await page.evaluate(() => window.__novaGate.renderedEventCount());
+        const preDomEvents = await page.evaluate(() => window.__violetteGate.renderedEventCount());
         result.evidence.pre = {
             gateInfo: preInfo,
             boot: preBoot,
@@ -185,10 +185,10 @@ async function restartScenario(result) {
         const postInfo = await info(page);
         const postBoot = await boot(page);
         const postAlpha = task(post, 'alpha');
-        const postDomEvents = await page.evaluate(() => window.__novaGate.renderedEventCount());
-        const postSeqs = await page.evaluate(() => window.__novaGate.renderedMessageSeqs());
-        const postInterruptedDom = await page.evaluate(() => window.__novaGate.renderedInterruptedCount());
-        const bodyText = await page.evaluate(() => window.__novaGate.bodyText());
+        const postDomEvents = await page.evaluate(() => window.__violetteGate.renderedEventCount());
+        const postSeqs = await page.evaluate(() => window.__violetteGate.renderedMessageSeqs());
+        const postInterruptedDom = await page.evaluate(() => window.__violetteGate.renderedInterruptedCount());
+        const bodyText = await page.evaluate(() => window.__violetteGate.bodyText());
         const journal = readJournal(result.journal);
         const lifecycle = readJsonl(result.lifecycle);
         const backendLines = readLines(result.backendLog);
@@ -207,7 +207,7 @@ async function restartScenario(result) {
             reconnect: post.lastReconnect,
             authMode: post.authMode,
             lastTokenRefresh: post.lastTokenRefresh,
-            transport: await page.evaluate(() => window.__novaGate.transport()),
+            transport: await page.evaluate(() => window.__violetteGate.transport()),
             journalValidEvents: journal.validEvents,
             journalCorruptLines: journal.corruptLines,
             pageErrors,
@@ -274,7 +274,7 @@ async function multiWindowScenario(result) {
     try {
         await waitReady(pageA, result, launchAt);
         await prepareConsole(pageA);
-        await pageA.evaluate(() => window.__novaGate.start('alpha'));
+        await pageA.evaluate(() => window.__violetteGate.start('alpha'));
         if (!await waitFor(pageA, snapshot => task(snapshot, 'alpha')?.state === 'waiting-approval', 45_000, 'alpha waiting-approval')) {
             throw new Error('alpha never reached waiting-approval');
         }
@@ -310,7 +310,7 @@ async function multiWindowScenario(result) {
         result.checks.windowBSeesAlphaJournal = (task(preB, 'alpha')?.lastSeq ?? 0) === preA.tasks[0].lastSeq;
 
 
-        await pageB.evaluate(() => window.__novaGate.start('beta'));
+        await pageB.evaluate(() => window.__violetteGate.start('beta'));
         const betaCompleted = await waitFor(pageB, snapshot => task(snapshot, 'beta')?.state === 'completed', 45_000, 'beta completed');
         result.checks.betaCompletedInWindowB = betaCompleted;
         const afterBetaB = await snapshot(pageB);
@@ -328,14 +328,14 @@ async function multiWindowScenario(result) {
             downloadThroughput: 0,
             uploadThroughput: 0
         });
-        const socketClosed = await pageA.evaluate(() => window.__novaGate.dropTransport());
+        const socketClosed = await pageA.evaluate(() => window.__violetteGate.dropTransport());
         result.checks.windowAClosedItsSocket = socketClosed === true;
         const aWentOffline = await waitFor(pageA, snapshot => snapshot.online === false, 30_000, 'window A offline');
         result.checks.windowADroppedTransport = aWentOffline;
         result.checks.windowBStayedOnline = (await snapshot(pageB)).online === true;
 
         const betaSeqBeforeIsolation = task(await snapshot(pageB), 'beta')?.lastSeq ?? 0;
-        await pageB.evaluate(() => window.__novaGate.start('beta'));
+        await pageB.evaluate(() => window.__violetteGate.start('beta'));
         const betaLiveWhileAOffline = await waitFor(pageB, snapshot => {
             const beta = task(snapshot, 'beta');
             return snapshot.online === true
@@ -350,7 +350,7 @@ async function multiWindowScenario(result) {
             downloadThroughput: -1,
             uploadThroughput: -1
         });
-        await pageA.evaluate(() => window.__novaGate.restoreTransport());
+        await pageA.evaluate(() => window.__violetteGate.restoreTransport());
         const aReconnected = await waitFor(pageA, snapshot => snapshot.online === true && Boolean(snapshot.lastReconnect), 60_000, 'window A reconnect');
         const bStillLive = await snapshot(pageB);
         result.checks.windowAReconnected = aReconnected;
@@ -381,15 +381,15 @@ async function multiWindowScenario(result) {
         const finalB = await snapshot(pageB);
         const finalBootA = await boot(pageA);
         const finalBootB = await boot(pageB);
-        const bodyA = await pageA.evaluate(() => window.__novaGate.bodyText());
-        const domA = await pageA.evaluate(() => window.__novaGate.renderedEventCount());
-        await pageB.evaluate(() => window.__novaGate.setActiveTask('alpha'));
-        await pageB.evaluate(() => window.__novaGate.wait(500));
-        const bodyBAlpha = await pageB.evaluate(() => window.__novaGate.bodyText());
-        const domBAlpha = await pageB.evaluate(() => window.__novaGate.renderedEventCount());
-        await pageB.evaluate(() => window.__novaGate.setActiveTask('beta'));
-        await pageB.evaluate(() => window.__novaGate.wait(500));
-        const bodyBBeta = await pageB.evaluate(() => window.__novaGate.bodyText());
+        const bodyA = await pageA.evaluate(() => window.__violetteGate.bodyText());
+        const domA = await pageA.evaluate(() => window.__violetteGate.renderedEventCount());
+        await pageB.evaluate(() => window.__violetteGate.setActiveTask('alpha'));
+        await pageB.evaluate(() => window.__violetteGate.wait(500));
+        const bodyBAlpha = await pageB.evaluate(() => window.__violetteGate.bodyText());
+        const domBAlpha = await pageB.evaluate(() => window.__violetteGate.renderedEventCount());
+        await pageB.evaluate(() => window.__violetteGate.setActiveTask('beta'));
+        await pageB.evaluate(() => window.__violetteGate.wait(500));
+        const bodyBBeta = await pageB.evaluate(() => window.__violetteGate.bodyText());
 
         result.checks.noCrossTaskLeakageIntoA = finalA.tasks.length === 1
             && finalA.tasks[0].taskId === 'alpha'
@@ -431,7 +431,7 @@ async function reopenScenario(result) {
     try {
         await waitReady(page, result, launchAt);
         await prepareConsole(page);
-        await page.evaluate(() => window.__novaGate.start('alpha'));
+        await page.evaluate(() => window.__violetteGate.start('alpha'));
         if (!await waitFor(page, snapshot => task(snapshot, 'alpha')?.state === 'waiting-approval', 45_000, 'alpha waiting-approval')) {
             throw new Error('alpha never reached waiting-approval');
         }
@@ -494,8 +494,8 @@ async function reopenScenario(result) {
         const post = await snapshot(reopened);
         const postInfo = await info(reopened);
         const postAlpha = task(post, 'alpha');
-        const body = await reopened.evaluate(() => window.__novaGate.bodyText());
-        const domEvents = await reopened.evaluate(() => window.__novaGate.renderedEventCount());
+        const body = await reopened.evaluate(() => window.__violetteGate.bodyText());
+        const domEvents = await reopened.evaluate(() => window.__violetteGate.renderedEventCount());
         const journal = readJournal(result.journal);
         const lifecycle = readJsonl(result.lifecycle);
         const backendLines = readLines(result.backendLog);
@@ -543,12 +543,12 @@ async function reopenScenario(result) {
 function appEnv(runDir) {
     return {
         ...process.env,
-        NOVA_GATE_RUN_DIR: runDir,
-        NOVA_GATE_JOURNAL: path.join(runDir, 'events.jsonl'),
-        NOVA_GATE_BACKEND_LOG: path.join(runDir, 'backend.log'),
-        NOVA_GATE_ARTIFACT_DIR: runDir,
-        NOVA_GATE_RESTART_DELAY_MS: '1500',
-        NOVA_GATE_KEEP_ALIVE: '1',
+        VIOLETTE_GATE_RUN_DIR: runDir,
+        VIOLETTE_GATE_JOURNAL: path.join(runDir, 'events.jsonl'),
+        VIOLETTE_GATE_BACKEND_LOG: path.join(runDir, 'backend.log'),
+        VIOLETTE_GATE_ARTIFACT_DIR: runDir,
+        VIOLETTE_GATE_RESTART_DELAY_MS: '1500',
+        VIOLETTE_GATE_KEEP_ALIVE: '1',
         THEIA_CONFIG_DIR: path.join(runDir, 'theia-config')
     };
 }
@@ -572,7 +572,7 @@ function electronUserData(runDir) {
 }
 
 async function waitReady(page, result, launchAt) {
-    await page.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
+    await page.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
     result.metrics.launchToReadyMs = Date.now() - launchAt;
     const lifecycle = readJsonl(result.lifecycle);
     const spawnEntry = lifecycle.find(entry => entry.event === 'backend-spawn');
@@ -583,22 +583,22 @@ async function waitReady(page, result, launchAt) {
 }
 
 async function prepareConsole(page) {
-    await page.evaluate(() => window.__novaGate.acceptWorkspaceTrust());
+    await page.evaluate(() => window.__violetteGate.acceptWorkspaceTrust());
     await page.waitForTimeout(1200);
-    await page.evaluate(() => window.__novaGate.openConsole());
+    await page.evaluate(() => window.__violetteGate.openConsole());
     await page.waitForTimeout(600);
 }
 
 async function snapshot(page) {
-    return page.evaluate(() => window.__novaGate.snapshot());
+    return page.evaluate(() => window.__violetteGate.snapshot());
 }
 
 async function info(page) {
-    return page.evaluate(() => window.__novaGate.gateInfo());
+    return page.evaluate(() => window.__violetteGate.gateInfo());
 }
 
 async function boot(page) {
-    return page.evaluate(() => window.__novaGate.bootMarker());
+    return page.evaluate(() => window.__violetteGate.bootMarker());
 }
 
 function task(snapshotValue, taskId) {
@@ -726,7 +726,7 @@ function summarizeWindow(snapshotValue, bootValue, body, errors) {
 
 function sampleProcesses() {
     const script = `
-$p = Get-Process -Name 'Nova ADE Packaged Restart Gate' -ErrorAction SilentlyContinue
+$p = Get-Process -Name 'Violette ADE Packaged Restart Gate' -ErrorAction SilentlyContinue
 if ($p) {
   $sum = ($p | Measure-Object WorkingSet64 -Sum).Sum
   $privateSum = ($p | Measure-Object PrivateMemorySize64 -Sum).Sum
@@ -791,7 +791,7 @@ async function closeApp(app) {
     }
     // A keep-alive process can leave Chromium children behind. They would
     // hold the next scenario's cache/lock, so terminate the whole image.
-    spawnSync('taskkill', ['/IM', 'Nova ADE Packaged Restart Gate.exe', '/T', '/F'], { stdio: 'ignore' });
+    spawnSync('taskkill', ['/IM', 'Violette ADE Packaged Restart Gate.exe', '/T', '/F'], { stdio: 'ignore' });
     await delay(500);
 }
 

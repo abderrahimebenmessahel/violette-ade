@@ -1,5 +1,5 @@
-import type { EventEnvelope } from "@novaade/contracts";
-import { novaError, type EventTransport } from "@novaade/contracts";
+import type { EventEnvelope } from "@violette/contracts";
+import { violetteError, type EventTransport } from "@violette/contracts";
 import type { JsonlCanon } from "./canon.ts";
 
 type Next<T> =
@@ -74,7 +74,7 @@ export class DurableTransport implements EventTransport {
   }
 
   async append(draft: Parameters<EventTransport["append"]>[0]): Promise<EventEnvelope> {
-    if (this.closed) throw novaError("INTERNAL_ERROR", "transport is closed");
+    if (this.closed) throw violetteError("INTERNAL_ERROR", "transport is closed");
     return this.serialize(async () => {
       const envelope = await this.canon.append(draft);
       for (const subscriber of this.subscribers) {
@@ -90,10 +90,10 @@ export class DurableTransport implements EventTransport {
 
   async *subscribe(afterSeq: number): AsyncGenerator<EventEnvelope> {
     if (!Number.isSafeInteger(afterSeq) || afterSeq < -1) {
-      throw novaError("INVALID_PARAMS", "afterSeq must be an integer >= -1");
+      throw violetteError("INVALID_PARAMS", "afterSeq must be an integer >= -1");
     }
     if (afterSeq + 1 < this.retainFromSeq) {
-      throw novaError(
+      throw violetteError(
         "EVENT_GAP",
         "requested position predates retained history; a full resync is required",
         {
@@ -114,7 +114,7 @@ export class DurableTransport implements EventTransport {
         if (event.seq < this.retainFromSeq) continue;
         if (event.seq <= last) continue;
         if (event.seq !== last + 1) {
-          throw novaError("EVENT_GAP", "durable log has a hole during replay", {
+          throw violetteError("EVENT_GAP", "durable log has a hole during replay", {
             details: { expectedSeq: last + 1, receivedSeq: event.seq },
           });
         }
@@ -126,7 +126,7 @@ export class DurableTransport implements EventTransport {
         const next = await queue.next();
         if (next.kind === "done") return;
         if (next.kind === "overflow") {
-          throw novaError(
+          throw violetteError(
             "BACKPRESSURE",
             "subscriber queue overflowed; resynchronize with subscribe(afterSeq)",
             {
@@ -140,7 +140,7 @@ export class DurableTransport implements EventTransport {
         const event = next.value;
         if (event.seq <= last) continue;
         if (event.seq !== last + 1) {
-          throw novaError("EVENT_GAP", "live event arrived out of order", {
+          throw violetteError("EVENT_GAP", "live event arrived out of order", {
             details: { expectedSeq: last + 1, receivedSeq: event.seq },
           });
         }

@@ -2,13 +2,13 @@
  * REFERENCE-ONLY CHARACTERIZATION.
  *
  * These tests execute or read `vendor/polycode-reference/` to record what the
- * upstream implementation actually does. They are NOT NOVAADE requirements and
+ * upstream implementation actually does. They are NOT Violette ADE requirements and
  * must never be treated as production behavior: the upstream modules use
  * uncanonical JSON, unbounded/undeclared framing, no lease, no fsync, and the
  * compiler module imports a network SDK.
  *
  * Reuse decision for A2: REIMPLEMENT. No upstream code is copied or adapted
- * into `@novaade/canon`, `@novaade/compile`, or `@novaade/blob-store`, so the
+ * into `@violette/canon`, `@violette/compile`, or `@violette/blob-store`, so the
  * MIT notice obligation is not triggered for product code. Provenance is
  * recorded in docs/implementation/A2_CANON_COMPILE.md.
  *
@@ -32,7 +32,7 @@ const vendorCompilerPath = fileURLToPath(
 );
 
 async function tempDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "novaade-a2-vendor-"));
+  return mkdtemp(join(tmpdir(), "violette-a2-vendor-"));
 }
 
 test("reference-only: upstream Canon is JSONL with a JSON.stringify hash chain and no framing", async () => {
@@ -61,7 +61,7 @@ test("reference-only: upstream Canon is JSONL with a JSON.stringify hash chain a
     const raw = await readFile(canonPath, "utf8");
     assert.equal(raw.endsWith("\n"), true);
     assert.equal(raw.includes("COMMIT"), false, "upstream has no commit marker");
-    assert.equal(/NOVAADE-CANON-FRAME/.test(raw), false, "upstream has no length-prefixed frame");
+    assert.equal(/VIOLETTE-CANON-FRAME/.test(raw), false, "upstream has no length-prefixed frame");
     assert.deepEqual(canon.verify(), {
       valid: true,
       rows: 1,
@@ -82,7 +82,7 @@ test("reference-only: upstream silently skips malformed lines, including a torn 
     await writeFile(canonPath, '{not json}\n', { flag: "a" });
 
     // A fresh instance parses the file and drops the unparsable line without a
-    // typed failure. This is the behavior NOVAADE rejects: CANON-10 requires a
+    // typed failure. This is the behavior Violette ADE rejects: CANON-10 requires a
     // torn append to be detectable, and CANON-9 requires an explicit human
     // repair rather than silent loss.
     const reopened = createCanon(canonPath);
@@ -94,7 +94,7 @@ test("reference-only: upstream silently skips malformed lines, including a torn 
   }
 });
 
-test("reference-only: upstream loads sibling .jsonl files, the layout NOVAADE must not inherit", async () => {
+test("reference-only: upstream loads sibling .jsonl files, the layout Violette ADE must not inherit", async () => {
   const dir = await tempDir();
   try {
     const first = join(dir, "a.jsonl");
@@ -108,7 +108,7 @@ test("reference-only: upstream loads sibling .jsonl files, the layout NOVAADE mu
     const loaded = createCanon(join(dir, "c.jsonl"));
     assert.equal(loaded.size(), 2, "sibling journals are concatenated");
     assert.equal(loaded.verify().valid, true, "only the current file's chain is verified");
-    // NOVAADE CANON-13 verifies exactly `<branchId>.branch` and ignores
+    // Violette ADE CANON-13 verifies exactly `<branchId>.branch` and ignores
     // sibling files; this upstream behavior is not inherited.
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -138,6 +138,6 @@ test("reference-only: the upstream compiler is impure, network-enabled, unbudget
   assert.equal(source.includes("maxPromptBytes"), false, "observed: no byte budget");
   assert.equal(source.includes("snapshotDigest"), false, "observed: no attested snapshot");
 
-  // NOVAADE's CMP-1/CMP-6/CMP-13 require the opposite. The product compiler is
+  // Violette ADE's CMP-1/CMP-6/CMP-13 require the opposite. The product compiler is
   // a separate implementation with a source guard (compile-purity.test.ts).
 });

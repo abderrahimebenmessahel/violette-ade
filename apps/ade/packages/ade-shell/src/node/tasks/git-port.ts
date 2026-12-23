@@ -103,7 +103,7 @@ export class NodeGitPort implements TaskGitPort {
   protected readonly timeoutMs: number;
 
   constructor(options: NodeGitPortOptions = {}) {
-    this.executable = options.gitExecutable ?? process.env["NOVAADE_GIT_EXECUTABLE"] ?? "git";
+    this.executable = options.gitExecutable ?? process.env["VIOLETTE_GIT_EXECUTABLE"] ?? "git";
     this.timeoutMs = options.timeoutMs ?? 30_000;
   }
 

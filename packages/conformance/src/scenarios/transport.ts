@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { OrderedEventConsumer } from "@novaade/contracts";
-import { assertContiguous, expectNovaError, scenario, startRun } from "../kit/helpers.ts";
+import { OrderedEventConsumer } from "@violette/contracts";
+import { assertContiguous, expectVioletteError, scenario, startRun } from "../kit/helpers.ts";
 
 export const reconnectGapScenario = scenario(
   "reconnect-with-gap-and-out-of-order",
@@ -61,7 +61,7 @@ export const reconnectGapScenario = scenario(
     await system.dispose();
     system = await ctx.newSystem({ retainFromSeq: 3 });
     const gapIterator = system.subscribe(0)[Symbol.asyncIterator]();
-    await expectNovaError(gapIterator.next(), "EVENT_GAP");
+    await expectVioletteError(gapIterator.next(), "EVENT_GAP");
     await system.dispose();
   },
 );
@@ -116,7 +116,7 @@ export const restartReplayScenario = scenario(
     await consumer.accept(firstNew as never);
     assert.equal(applied.length, after.length - before.length, "duplicate replay applied once");
 
-    await expectNovaError(
+    await expectVioletteError(
       system.execute({
         toolCallId: "99999999-9999-4999-8999-999999999999",
         proposalHash: "0".repeat(64),

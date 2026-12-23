@@ -7,7 +7,7 @@ import type {
   CompileResult,
   DecisionResult,
   EventEnvelope,
-  NovaError,
+  VioletteError,
   ProviderPort,
   ProposalResult,
   ReconcileResult,
@@ -19,7 +19,7 @@ import type {
   ToolName,
   ToolState,
   TurnResult,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 export type { TurnResult };
 
@@ -103,8 +103,8 @@ export interface ConformanceSystem {
   startTurn(
     provider: ProviderPort,
     options?: {
-      messages?: readonly import("@novaade/contracts").ProviderMessage[];
-      tools?: readonly import("@novaade/contracts").ToolDefinition[];
+      messages?: readonly import("@violette/contracts").ProviderMessage[];
+      tools?: readonly import("@violette/contracts").ToolDefinition[];
       iteration?: number;
     },
   ): Promise<TurnResult>;
@@ -113,7 +113,7 @@ export interface ConformanceSystem {
   subscribe(afterSeq: number): AsyncIterable<EventEnvelope>;
   events(): Promise<readonly EventEnvelope[]>;
   verifyCanon(): Promise<CanonVerifyResult>;
-  attestCanonSnapshot(): Promise<import("@novaade/contracts").CanonSnapshot>;
+  attestCanonSnapshot(): Promise<import("@violette/contracts").CanonSnapshot>;
   sizeMetric(): Promise<CanonSizeMetric>;
   verificationCost(): Promise<{ bytes: number; rows: number; durationMs: number }>;
   unresolvedToolCallIds(): readonly string[];
@@ -223,4 +223,4 @@ export function scenarioRequirementsMet(
   return null;
 }
 
-export type { NovaError };
+export type { VioletteError };

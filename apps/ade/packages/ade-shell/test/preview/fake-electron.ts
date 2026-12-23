@@ -141,12 +141,12 @@ export class FakeWebContents implements PreviewWebContentsLike {
   ): Promise<unknown> {
     const code = scripts[0]?.code ?? "";
     this.isolatedCalls.push({ worldId, code });
-    if (code.includes("__novaadePickerActive === true")) {
+    if (code.includes("__violettePickerActive === true")) {
       return new Promise(resolve => {
         this.pickerResolvers.push(resolve);
       });
     }
-    if (code.includes("__novaadePickerCancel(")) {
+    if (code.includes("__violettePickerCancel(")) {
       this.cancelScripts.push(code);
       return Promise.resolve(true);
     }

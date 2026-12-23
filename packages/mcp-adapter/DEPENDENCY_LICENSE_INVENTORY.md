@@ -1,16 +1,16 @@
 # MCP Adapter Dependency and License Inventory
 
 This inventory covers the runtime dependency closure of
-`@novaade/mcp-adapter` (`packages/mcp-adapter`), resolved from the root
+`@violette/mcp-adapter` (`packages/mcp-adapter`), resolved from the root
 `package-lock.json`. The adapter is a developer/automation surface and is not
-shipped inside the Nova ADE desktop application.
+shipped inside the Violette ADE desktop application.
 
 ## Direct dependencies
 
 | Package | Pinned version | License | Notes |
 |---|---:|---|---|
 | `@modelcontextprotocol/sdk` | `1.32.3` | MIT | Official MCP TypeScript SDK, pinned exactly; integrity `sha512-S6tReHTa9RR8WYYnofFPnLG4nqKWAQV6Oso4565HRMaPf0UwwMnfjM1SM+7wwVWhnleXTxuf0C1C6CAqUjE90w==` |
-| `@novaade/automation-api` | `workspace` | UNLICENSED | Local NOVAADE workspace package (canonical Automation API client/protocol) |
+| `@violette/automation-api` | `workspace` | MIT | Local Violette ADE workspace package (canonical Automation API client/protocol) |
 
 The SDK is a MIT-licensed official package. Its declared runtime dependencies
 (including `zod` as a required peer/dependency and HTTP transport libraries
@@ -22,8 +22,7 @@ below.
 - BSD-2-Clause: 1
 - BSD-3-Clause: 2
 - ISC: 7
-- MIT: 82
-- UNLICENSED: 1
+- MIT: 83
 
 ## Full runtime dependency closure
 
@@ -31,7 +30,7 @@ below.
 |---|---:|---|
 | `@hono/node-server` | 2.1.13 | MIT |
 | `@modelcontextprotocol/sdk` | 1.32.3 | MIT |
-| `@novaade/automation-api` | packages/automation-api | UNLICENSED |
+| `@violette/automation-api` | packages/automation-api | MIT |
 | `accepts` | 2.0.0 | MIT |
 | `ajv` | 8.17.1 | MIT |
 | `ajv-formats` | 3.0.1 | MIT |
@@ -128,10 +127,10 @@ below.
 - Only the runtime dependency closure is listed. Development-only tools
   (`typescript`, `@types/node`, and the verification tests' devDependencies)
   are not part of the adapter's runtime dependency tree.
-- `@novaade/automation-api` is a private workspace package with license
-  `UNLICENSED` in its manifest; all third-party packages in the closure are
-  permissive (MIT, ISC, BSD-2-Clause, or BSD-3-Clause).
+- `@violette/automation-api` is a workspace package with license `MIT` in its
+  manifest; all third-party packages in the closure are permissive (MIT, ISC,
+  BSD-2-Clause, or BSD-3-Clause).
 - No GPL, LGPL, AGPL, MPL, or other copyleft license is present in the closure.
 - The SDK's HTTP server/client transports are never started by this adapter:
-  `novaade-mcp` uses only MCP over stdio and the local Automation API named
+  `violette-mcp` uses only MCP over stdio and the local Automation API named
   pipe/Unix socket.

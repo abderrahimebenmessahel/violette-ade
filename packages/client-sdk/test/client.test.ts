@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import type { RpcMessage } from "@novaade/contracts";
+import type { RpcMessage } from "@violette/contracts";
 import { SidecarClient } from "../src/index.ts";
 import type { SidecarIo } from "../src/transport.ts";
 
@@ -66,7 +66,7 @@ function initializeResult() {
     headSeq: -1,
     runState: "idle",
     runId: null,
-    methods: ["novaade/initialize"],
+    methods: ["violette/initialize"],
   };
 }
 
@@ -83,7 +83,7 @@ describe("typed sidecar client", () => {
     try {
       const initPromise = client.initialize();
       const [initializeRequest] = c.requests();
-      assert.equal(initializeRequest?.method, "novaade/initialize");
+      assert.equal(initializeRequest?.method, "violette/initialize");
       assert.deepEqual(
         (initializeRequest?.params as { contractVersion?: string }).contractVersion,
         "2.0.0",
@@ -151,7 +151,7 @@ describe("typed sidecar client", () => {
     const client = SidecarClient.attach(c.io, { requestTimeoutMs: 5_000 });
     await assert.rejects(
       (async () => {
-        const pending = client.request("novaade/command", {});
+        const pending = client.request("violette/command", {});
         c.exit();
         return pending;
       })(),
@@ -194,7 +194,7 @@ describe("typed sidecar client", () => {
       };
       c.respond({
         jsonrpc: "2.0",
-        method: "novaade/event",
+        method: "violette/event",
         params: {
           subscriptionId: "sub-term",
           event: {
@@ -212,7 +212,7 @@ describe("typed sidecar client", () => {
       const terminalPromise = client.waitForRunTerminal();
       c.respond({
         jsonrpc: "2.0",
-        method: "novaade/event",
+        method: "violette/event",
         params: {
           subscriptionId: "sub-term",
           event: {
@@ -268,7 +268,7 @@ describe("typed sidecar client", () => {
       };
       first.respond({
         jsonrpc: "2.0",
-        method: "novaade/event",
+        method: "violette/event",
         params: { subscriptionId: "sub-1", event },
       });
       const received = await subscription.next();
@@ -304,13 +304,13 @@ describe("typed sidecar client", () => {
         for (const request of second.requests()) {
           if (answered.has(request.id)) continue;
           answered.add(request.id);
-          if (request.method === "novaade/initialize") {
+          if (request.method === "violette/initialize") {
             second.respond({
               jsonrpc: "2.0",
               id: request.id,
               result: { ...initializeResult(), headSeq: 0, runState: "running", runId: "run-1" },
             });
-          } else if (request.method === "novaade/subscribe") {
+          } else if (request.method === "violette/subscribe") {
             subscribeAfter = (request.params as { afterSeq: number }).afterSeq;
             second.respond({
               jsonrpc: "2.0",
@@ -332,7 +332,7 @@ describe("typed sidecar client", () => {
 
       second.respond({
         jsonrpc: "2.0",
-        method: "novaade/event",
+        method: "violette/event",
         params: {
           subscriptionId: "sub-2",
           event: { ...event, eventId: "00000000-0000-4000-8000-0000000000ab", seq: 1 },

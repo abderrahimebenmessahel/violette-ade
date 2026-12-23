@@ -3,7 +3,7 @@ import {
   sha256Hex,
   type ToolName,
   type ToolResultProjectedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { sliceUtf8Range } from "./read-range.ts";
 import type { ToolExecutionOutcome } from "./types.ts";
 

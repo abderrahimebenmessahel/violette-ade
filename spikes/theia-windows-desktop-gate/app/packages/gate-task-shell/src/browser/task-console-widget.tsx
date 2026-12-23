@@ -263,7 +263,7 @@ function delay(ms: number): Promise<void> {
 @injectable()
 export class TaskConsoleWidget extends ReactWidget {
 
-    static readonly ID = 'nova-ade-gate-task-console';
+    static readonly ID = 'violette-ade-gate-task-console';
 
     constructor(
         @inject(TaskRuntimeClient) protected readonly runtime: TaskRuntimeClient,
@@ -273,9 +273,9 @@ export class TaskConsoleWidget extends ReactWidget {
         super();
         this.id = TaskConsoleWidget.ID;
         this.title.label = 'Task Console';
-        this.title.caption = 'Nova ADE desktop gate: journal-backed task console';
+        this.title.caption = 'Violette ADE desktop gate: journal-backed task console';
         this.title.closable = true;
-        this.addClass('nova-ade-gate-task-console');
+        this.addClass('violette-ade-gate-task-console');
         this.toDispose.push(this.runtime.onDidChange(() => this.update()));
     }
 
@@ -303,7 +303,7 @@ export class TaskConsoleWidget extends ReactWidget {
                     fontSize: 12
                 }}
             >
-                <div style={{ fontWeight: 'bold', fontSize: 13 }}>Nova ADE - Desktop Gate Task Console</div>
+                <div style={{ fontWeight: 'bold', fontSize: 13 }}>Violette ADE - Desktop Gate Task Console</div>
                 <div style={{ color: colors.muted, fontSize: 11, marginBottom: 6 }}>
                     Journal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.
                 </div>

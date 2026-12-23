@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { isAbsolute } from "node:path";
 import { parseSidecarArgs } from "../../src/config/host-config.ts";
 
-const ROOT = process.platform === "win32" ? "C:\\novaade-data" : "/var/lib/novaade";
+const ROOT = process.platform === "win32" ? "C:\\violette-data" : "/var/lib/violette";
 
 function base(extra: string[] = []): string[] {
   return [

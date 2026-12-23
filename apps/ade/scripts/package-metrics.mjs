@@ -12,7 +12,7 @@ if (!fs.existsSync(unpacked)) {
   console.error(`Unpacked package not found: ${unpacked}`);
   process.exit(2);
 }
-const exe = path.join(unpacked, "Nova ADE.exe");
+const exe = path.join(unpacked, "Violette ADE.exe");
 const asar = path.join(unpacked, "resources", "app.asar");
 const files = walk(unpacked);
 const report = {

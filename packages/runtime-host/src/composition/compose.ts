@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isAbsolute } from "node:path";
-import type { CanonPort } from "@novaade/contracts";
-import { isSlugId, novaError } from "@novaade/contracts";
+import type { CanonPort } from "@violette/contracts";
+import { isSlugId, violetteError } from "@violette/contracts";
 import { HostEventTransport } from "../transport/durable-transport.ts";
 import type {
   BlobStorePort,
@@ -41,7 +41,7 @@ export function composeRuntime(
   return {
     async open(config: RuntimeHostConfig): Promise<OpenRuntime> {
       if (opened) {
-        throw novaError(
+        throw violetteError(
           "INTERNAL_ERROR",
           "a runtime is already open for this host; one sidecar is one writer",
         );
@@ -72,7 +72,7 @@ export function composeRuntime(
         });
         canon = canonOpen.canon;
         if (typeof canon.append !== "function" || typeof canon.verify !== "function") {
-          throw novaError("INTERNAL_ERROR", "Canon factory returned an invalid CanonPort");
+          throw violetteError("INTERNAL_ERROR", "Canon factory returned an invalid CanonPort");
         }
 
         const hostTransport = new HostEventTransport(canon, {
@@ -120,7 +120,7 @@ export function composeRuntime(
         // sidecar could serve commands on a branch it never attested.
         const head = await hostTransport.headSeq();
         if (!Number.isSafeInteger(head) || head < 0) {
-          throw novaError(
+          throw violetteError(
             "INTERNAL_ERROR",
             "runtime initialization completed without a durable startup row",
           );
@@ -211,7 +211,7 @@ function assertComposableConfig(config: RuntimeHostConfig): void {
     ["projectRoot", config.projectRoot],
   ] as const) {
     if (typeof value !== "string" || !isAbsolute(value)) {
-      throw novaError("INVALID_PARAMS", `${name} must be an injected absolute path`);
+      throw violetteError("INVALID_PARAMS", `${name} must be an injected absolute path`);
     }
   }
   for (const [name, value] of [
@@ -220,7 +220,7 @@ function assertComposableConfig(config: RuntimeHostConfig): void {
     ["branchId", config.scope.branchId],
   ] as const) {
     if (!isSlugId(value)) {
-      throw novaError("INVALID_PARAMS", `${name} must be a valid slug`);
+      throw violetteError("INVALID_PARAMS", `${name} must be a valid slug`);
     }
   }
   assertNonNegativeInteger(config.subscriptionQueue, "subscriptionQueue", 1);
@@ -234,20 +234,20 @@ function assertProviderUsable(
   const provider = config.provider;
   if (provider === null) return;
   if (provider.config.providerId.length === 0 || provider.config.model.length === 0) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "provider must be explicitly configured");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "provider must be explicitly configured");
   }
   if (provider.config.transport === "http") {
     if (!provider.networkEnabled) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "network access is not enabled");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "network access is not enabled");
     }
     if (provider.config.baseUrl === undefined) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires an explicit baseUrl");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires an explicit baseUrl");
     }
     if (provider.config.credential === undefined) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires a SecretRef credential");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires a SecretRef credential");
     }
     if (secrets === null) {
-      throw novaError(
+      throw violetteError(
         "PROVIDER_CONFIG_REQUIRED",
         "http provider requires an injected credential boundary",
       );
@@ -257,19 +257,19 @@ function assertProviderUsable(
 
 function assertStartup(startup: RuntimeCoreInitResult): void {
   if (typeof startup !== "object" || startup === null) {
-    throw novaError("INTERNAL_ERROR", "runtime init returned no startup state");
+    throw violetteError("INTERNAL_ERROR", "runtime init returned no startup state");
   }
   if (typeof startup.runState !== "string") {
-    throw novaError("INTERNAL_ERROR", "runtime init returned no run state");
+    throw violetteError("INTERNAL_ERROR", "runtime init returned no run state");
   }
   if (startup.runId !== null && typeof startup.runId !== "string") {
-    throw novaError("INTERNAL_ERROR", "runtime init returned an invalid run id");
+    throw violetteError("INTERNAL_ERROR", "runtime init returned an invalid run id");
   }
 }
 
 function assertNonNegativeInteger(value: number, name: string, minimum = 0): void {
   if (!Number.isSafeInteger(value) || value < minimum) {
-    throw novaError("INVALID_PARAMS", `${name} must be an integer >= ${minimum}`);
+    throw violetteError("INVALID_PARAMS", `${name} must be an integer >= ${minimum}`);
   }
 }
 

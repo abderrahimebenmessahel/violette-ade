@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/runtime-host",
+  "name": "@violette/runtime-host",
   "version": "0.1.0",
   "private": true,
-  "description": "NOVAADE runtime host: out-of-process sidecar, JSON-RPC 2.0 over stdio, durable subscriptions, restart orchestration.",
+  "description": "Violette ADE runtime host: out-of-process sidecar, JSON-RPC 2.0 over stdio, durable subscriptions, restart orchestration.",
   "type": "module",
   "exports": {
     ".": {
@@ -11,7 +11,7 @@
     }
   },
   "bin": {
-    "novaade-runtime-sidecar": "./dist/bin/sidecar.js"
+    "violette-runtime-sidecar": "./dist/bin/sidecar.js"
   },
   "engines": {
     "node": ">=22.18.0"
@@ -23,11 +23,12 @@
     "test:unit": "node --test \"test/unit/**/*.test.ts\""
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
-    "@novaade/conformance": "file:../conformance",
+    "@violette/conformance": "file:../conformance",
     "@types/node": "22.20.8",
     "typescript": "5.9.3"
-  }
+  },
+  "license": "MIT"
 }

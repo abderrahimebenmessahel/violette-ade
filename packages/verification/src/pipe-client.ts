@@ -15,7 +15,7 @@ import {
   type EventEnvelope,
   type JsonValue,
   type RpcMessage,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { SidecarSpawnSpec } from "./types.js";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -255,11 +255,11 @@ export class PipeRpcClient {
   }
 
   async initialize(): Promise<PipeInitializeResult> {
-    return this.request<PipeInitializeResult>("novaade/initialize", {});
+    return this.request<PipeInitializeResult>("violette/initialize", {});
   }
 
   async subscribe(afterSeq: number): Promise<PipeSubscription> {
-    const result = await this.request<{ subscriptionId: string }>("novaade/subscribe", {
+    const result = await this.request<{ subscriptionId: string }>("violette/subscribe", {
       afterSeq,
     });
     const subscription = new PipeSubscription(result.subscriptionId);
@@ -268,14 +268,14 @@ export class PipeRpcClient {
   }
 
   async unsubscribe(subscriptionId: string): Promise<void> {
-    await this.request("novaade/unsubscribe", { subscriptionId });
+    await this.request("violette/unsubscribe", { subscriptionId });
     this.subscriptions.delete(subscriptionId);
   }
 
   async close(timeoutMs = 5_000): Promise<void> {
     if (this.exited) return;
     try {
-      await this.request("novaade/shutdown", {}, 2_000);
+      await this.request("violette/shutdown", {}, 2_000);
     } catch {
       // fall through to a bounded kill
     }
@@ -327,11 +327,11 @@ export class PipeRpcClient {
         typeof record["params"] === "object" && record["params"] !== null
           ? (record["params"] as Record<string, unknown>)
           : undefined;
-      if (method === "novaade/event") {
+      if (method === "violette/event") {
         const subscriptionId = params?.["subscriptionId"];
         if (typeof subscriptionId !== "string" || params?.["event"] === undefined) continue;
         this.subscriptions.get(subscriptionId)?.push(params["event"] as EventEnvelope);
-      } else if (method === "novaade/subscription_failed") {
+      } else if (method === "violette/subscription_failed") {
         const subscriptionId = params?.["subscriptionId"];
         if (typeof subscriptionId !== "string") continue;
         const error = params?.["error"];
@@ -349,7 +349,7 @@ export class PipeRpcClient {
               record2["details"] ?? null,
             ),
           );
-      } else if (method === "novaade/subscription_ended") {
+      } else if (method === "violette/subscription_ended") {
         const subscriptionId = params?.["subscriptionId"];
         if (typeof subscriptionId === "string") {
           this.subscriptions.get(subscriptionId)?.end();
@@ -375,7 +375,7 @@ export function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boo
 }
 
 export interface SubscriberBackpressureProbeResult {
-  /** Typed failure code carried by `novaade/subscription_failed` over stdio. */
+  /** Typed failure code carried by `violette/subscription_failed` over stdio. */
   failureCode: string;
   failureMessage: string;
   failureRetryable: boolean | null;
@@ -443,7 +443,7 @@ export interface SubscriberBackpressureProbeInput {
  * it, so the sidecar's bounded durable queue — not the OS pipe — is the only
  * pressure point. When the burst outruns the paced subscriber the queue
  * overflows, the subscription fails with typed `BACKPRESSURE` carrying
- * `lastDeliveredSeq` over `novaade/subscription_failed`, and a resync from
+ * `lastDeliveredSeq` over `violette/subscription_failed`, and a resync from
  * `lastDeliveredSeq` must replay the rest exactly once.
  *
  * What this does NOT prove: OS-level stdio write backpressure. Pausing the
@@ -470,7 +470,7 @@ export async function probeSubscriberBackpressure(
   sampler.unref?.();
   try {
     const init = await client.initialize();
-    const start = await client.request<{ runId: string }>("novaade/command", {
+    const start = await client.request<{ runId: string }>("violette/command", {
       envelope: envelope({
         type: "command.task.start",
         payload: { objective: "paced subscriber backpressure probe", message: "generate events" },
@@ -503,7 +503,7 @@ export async function probeSubscriberBackpressure(
     for (let index = 0; index < eventCount; index += 1) {
       burst.push(
         client.request(
-          "novaade/command",
+          "violette/command",
           {
             envelope: envelope({
               type: "command.session.note",
@@ -698,8 +698,8 @@ export function withPacedComposition(
       args,
       env: {
         ...(spec.env ?? {}),
-        NOVAADE_TEST_REAL_COMPOSITION: realCompositionModule,
-        NOVAADE_TEST_SUBSCRIBER_PACING_MS: String(pacingMs),
+        VIOLETTE_TEST_REAL_COMPOSITION: realCompositionModule,
+        VIOLETTE_TEST_SUBSCRIBER_PACING_MS: String(pacingMs),
       },
     },
   };
@@ -715,7 +715,7 @@ async function waitForSubscriptionFailure(
     if (failure !== null) return failure;
     if (Date.now() >= deadline) {
       throw new Error(
-        "no novaade/subscription_failed notification arrived; the paced subscriber did not overflow the bounded queue",
+        "no violette/subscription_failed notification arrived; the paced subscriber did not overflow the bounded queue",
       );
     }
     await new Promise((resolve) => setTimeout(resolve, 50));

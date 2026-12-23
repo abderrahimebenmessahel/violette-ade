@@ -752,7 +752,7 @@ const Shell: React.FC<ShellProps> = ({
 
   return (
     <div
-      data-testid="nova-shell"
+      data-testid="violette-shell"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -766,7 +766,7 @@ const Shell: React.FC<ShellProps> = ({
     >
       <div style={{ padding: "8px 10px 4px" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 14, fontWeight: "bold" }}>Nova ADE</span>
+          <span style={{ fontSize: 14, fontWeight: "bold" }}>Violette ADE</span>
           <span style={{ fontSize: 10, color: colors.muted }}>walking skeleton · contract 2.0.0</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
@@ -1370,7 +1370,7 @@ function pillStyle(active: boolean, color = colors.border): React.CSSProperties 
 
 @injectable()
 export class AdeShellWidget extends ReactWidget {
-  static readonly ID = "novaade-shell";
+  static readonly ID = "violette-shell";
 
   constructor(
     @inject(AdeRuntimeClient) protected readonly client: AdeRuntimeClient,
@@ -1381,11 +1381,11 @@ export class AdeShellWidget extends ReactWidget {
   ) {
     super();
     this.id = AdeShellWidget.ID;
-    this.title.label = "Nova ADE";
-    this.title.caption = "NOVAADE: isolated tasks, background runs, approvals, and fast-forward merges";
+    this.title.label = "Violette ADE";
+    this.title.caption = "Violette ADE: isolated tasks, background runs, approvals, and fast-forward merges";
     this.title.iconClass = "codicon codicon-comment-discussion";
     this.title.closable = false;
-    this.addClass("novaade-shell-widget");
+    this.addClass("violette-shell-widget");
     this.toDispose.push(this.client.onDidChange(() => this.update()));
     this.toDispose.push(this.multiTask.onChange(() => this.update()));
   }
@@ -1430,7 +1430,7 @@ export class AdeShellWidget extends ReactWidget {
     if (project === null) return;
     const normalized = safeProjectRelative(targetPath);
     if (normalized === null) {
-      console.error("[novaade-shell] refused an unsafe project-relative path", targetPath);
+      console.error("[violette-shell] refused an unsafe project-relative path", targetPath);
       return;
     }
     await this.editor.openFile(`${project.root}/${normalized}`);
@@ -1445,7 +1445,7 @@ export class AdeShellWidget extends ReactWidget {
         throw new Error(`${document.note}`);
       }
     } catch (error) {
-      console.error("[novaade-shell] review failed", error);
+      console.error("[violette-shell] review failed", error);
     }
   }
 
@@ -1454,7 +1454,7 @@ export class AdeShellWidget extends ReactWidget {
   }
 
   installTestHooks(): void {
-    if (readQuery("novaTest") !== "1") return;
+    if (readQuery("violetteTest") !== "1") return;
     const client = this.client;
     const hooks = {
       ready: true,
@@ -1540,7 +1540,7 @@ export class AdeShellWidget extends ReactWidget {
         document.querySelectorAll('[data-testid="transcript"] [data-testid^="event-"]').length,
       wait: (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms)),
     };
-    (window as unknown as { __novaAde?: unknown }).__novaAde = hooks;
+    (window as unknown as { __violetteAde?: unknown }).__violetteAde = hooks;
   }
 }
 

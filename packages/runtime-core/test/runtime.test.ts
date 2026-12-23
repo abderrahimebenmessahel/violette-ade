@@ -7,13 +7,13 @@ import {
   EMPTY_CONTENT_HASH,
   sha256Hex,
   type EventEnvelope,
-} from "@novaade/contracts";
-import { SimulatedCrash, eventsOfType } from "@novaade/conformance";
+} from "@violette/contracts";
+import { SimulatedCrash, eventsOfType } from "@violette/conformance";
 import { ScriptedProvider } from "../src/index.ts";
 import { HarnessSystem } from "./support/harness.ts";
 
 async function makeRoot(name: string): Promise<string> {
-  return mkdtemp(join(tmpdir(), `novaade-a1-${name}-`));
+  return mkdtemp(join(tmpdir(), `violette-a1-${name}-`));
 }
 
 async function externalWrite(root: string, path: string, content: string): Promise<string> {
@@ -84,7 +84,7 @@ test("cancelling as the provider completes yields exactly one terminal outcome",
     const provider = {
       providerId: "completion-gate",
       model: "completion-gate-1",
-      async *stream(): AsyncIterable<import("@novaade/contracts").ProviderFrame> {
+      async *stream(): AsyncIterable<import("@violette/contracts").ProviderFrame> {
         yield { type: "delta" as const, text };
         release();
         yield { type: "completed" as const, message: text, frameCount: 1 };

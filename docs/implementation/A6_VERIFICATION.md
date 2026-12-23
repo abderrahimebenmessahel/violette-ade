@@ -2,7 +2,7 @@
 
 - **Track:** A6 — `agent/a6-verification`
 - **Baseline:** `1185dda` (`contracts-v2.0.0`, frozen)
-- **Contract under test:** NOVAADE runtime contracts `2.0.0`
+- **Contract under test:** Violette ADE runtime contracts `2.0.0`
 - **Toolchain used for every recorded result:** Node `22.24.0`, npm `10.9.9`, Windows `10.0.26300 x64`
 - **Machine-readable result:** `artifacts/verification/manifest.json` (`manifestVersion: 1.0.0`)
 - **Status:** build and verification infrastructure implemented and self-checked against the
@@ -112,10 +112,10 @@ tied to a revision.
 A6 never imports A1–A5 directly. Discovery order:
 
 1. `--composition <path>` CLI flag;
-2. `NOVAADE_COMPOSITION_MODULE` environment variable;
+2. `VIOLETTE_COMPOSITION_MODULE` environment variable;
 3. any workspace package whose `package.json` declares:
    ```json
-   { "novaade": { "walkingSkeletonComposition": "./dist/composition.js" } }
+   { "violette": { "walkingSkeletonComposition": "./dist/composition.js" } }
    ```
    or `{ "module": "./dist/composition.js", "export": "createComposition" }`.
 
@@ -205,7 +205,7 @@ committed auto run the real-composition gate fails first, so the manifest record
 `REAL:E2E-COMPOSITION` and each case as `NOT_RUN` for “no real composition module”. Once
 a composition exists, the same cases report the packaged-app discovery reason. When an
 unsigned packaged app appears under `apps/**/**/win-unpacked/*.exe` (or
-`NOVAADE_PACKAGED_APP` is set), they execute:
+`VIOLETTE_PACKAGED_APP` is set), they execute:
 
 | Case | Assertion | Owners |
 |---|---|---|
@@ -218,7 +218,7 @@ unsigned packaged app appears under `apps/**/**/win-unpacked/*.exe` (or
 | E2E-07 | User terminal works; the agent tool catalog still excludes shell/terminal | A5, A6 |
 | E2E-08 | Every durable event reports a sidecar `writerPid`, never the shell backend; no shell-allocated seq | A5, A6 |
 
-Required test-only window surface (`window.__novaadeE2E`, name configurable):
+Required test-only window surface (`window.__violetteE2E`, name configurable):
 `ready`, `runtime`, `boot`, `startTask`, `proposeWrite`, `decide`, `execute`, `events`,
 `canonHead`, `tools`, `openTerminal`, `terminalRun`. `runtime()` must report
 `{kind, contractVersion, sidecarPid, backendPid, canonPath, events, tools}` and each event
@@ -275,7 +275,7 @@ it is data, not scattered conditionals.
 Static security checks on the current tree:
 
 - **No default egress**: scanned 16 source files in the only present production root
-  (`@novaade/verification`); no HTTP/TLS/DNS/net import, `fetch`, `WebSocket`, absolute
+  (`@violette/verification`); no HTTP/TLS/DNS/net import, `fetch`, `WebSocket`, absolute
   endpoint, credential-environment read, `@theia/`/vendor import, or `shell: true`. The
   frozen pack’s own static guard also passes in its suite. A1–A5 packages are absent;
   this is not evidence about code that does not exist yet.
@@ -441,7 +441,7 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
    or `agentLoop`, the corresponding cases are `NOT_RUN`, not passes. Process-kill crash
    coverage is not substituted for a missing capability.
 5. **R5 — packaged E2E requires a documented test surface.** A packaged app without
-   `window.__novaadeE2E` fails E2E (A5 routing), not skips. E2E-08 requires `writerPid` on
+   `window.__violetteE2E` fails E2E (A5 routing), not skips. E2E-08 requires `writerPid` on
    every event and `canonPath`; without these the shell-write claim cannot be tested.
 6. **R6 — multi-window is two packaged processes sharing one user-data dir.** E2E-05
    assumes the single-instance lock forwards to the running process and Playwright sees the
@@ -475,7 +475,7 @@ node packages/verification/dist/cli/verify.js --composition <path> --strict
 14. **R14 — ambiguous discovery is an error, not a guess.** More than one workspace
     composition declaration, more than one packaged executable, or a declared packaged
     path that does not exist is reported as an error reason. Set
-    `NOVAADE_COMPOSITION_MODULE` / `NOVAADE_PACKAGED_APP` explicitly in that case.
+    `VIOLETTE_COMPOSITION_MODULE` / `VIOLETTE_PACKAGED_APP` explicitly in that case.
 15. **R15 — timeouts fail the entry; they do not kill target work.** Per-case timeouts
     (default 300 s) and the per-scenario timeout (default 180 s) prevent an eternal
     pass-less run by recording FAIL, but they cannot unwind an arbitrary hung target or

@@ -3,7 +3,7 @@ import type { CommandPayloads, CommandType } from "./commands.ts";
 import { isCommandType } from "./commands.ts";
 import type { EventPayloads, EventType } from "./events.ts";
 import { RUNTIME_SCOPED_EVENT_TYPES, isEventType } from "./events.ts";
-import type { NovaError } from "./errors.ts";
+import type { VioletteError } from "./errors.ts";
 import { isSha256Hex, isSlugId, isUuid } from "./ids.ts";
 import { CONTRACT_VERSION, isSupportedContractVersion } from "./version.ts";
 
@@ -261,7 +261,7 @@ export function validateEventEnvelope(value: unknown): ValidationResult {
   return { ok: issues.length === 0, issues };
 }
 
-export function envelopeError(issues: ValidationIssue[]): NovaError {
+export function envelopeError(issues: ValidationIssue[]): VioletteError {
   return {
     code: "ENVELOPE_INVALID",
     message: "envelope failed contract validation",
@@ -277,7 +277,7 @@ export function envelopeError(issues: ValidationIssue[]): NovaError {
  * names (F12): SCHEMA_VERSION_UNSUPPORTED for a version mismatch,
  * EVENT_TOO_LARGE for the size cap, ENVELOPE_INVALID otherwise.
  */
-export function eventEnvelopeError(value: unknown, issues: ValidationIssue[]): NovaError {
+export function eventEnvelopeError(value: unknown, issues: ValidationIssue[]): VioletteError {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     const envelope = value as Record<string, unknown>;
     if (!isSupportedContractVersion(envelope["schemaVersion"])) {

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { FsAudit, JsonlCanon, referenceTarget } from "@novaade/conformance";
+import { FsAudit, JsonlCanon, referenceTarget } from "@violette/conformance";
 import {
   buildEventDraft,
   sha256Hex,
   type DurableEventDraft,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { CONFIG, newDir } from "./util.ts";
 
 /**
@@ -78,7 +78,7 @@ test("CANON-3: a torn final frame reports CANON_TRUNCATED_TAIL and is repairable
   const dir = await newDir("tail-code");
   const system = await referenceTarget.create({ dir });
   await system.startTask(CONFIG);
-  await system.hooks.appendCanonBytes?.("NOVAADE-CANON-FRAME 2 40 ");
+  await system.hooks.appendCanonBytes?.("VIOLETTE-CANON-FRAME 2 40 ");
   await system.dispose();
 
   const error = await referenceTarget.create({ dir }).then(
@@ -120,7 +120,7 @@ test("CANON-9: repair quarantines the original file and discards only the torn s
   await system.hooks.appendCanonBytes?.('{"canonVersion":"2.0.0",');
   await system.dispose();
 
-  const branchPath = join(dir, ".novaade", "canon", "main.branch");
+  const branchPath = join(dir, ".violette", "canon", "main.branch");
   const tornBytes = await readFile(branchPath);
   assert.equal(tornBytes.toString("utf8").endsWith("\n"), false);
 
@@ -141,7 +141,7 @@ test("CANON-9: repair quarantines the original file and discards only the torn s
     assert.equal(repairedEvent.payload.originalFileDigest, sha256Hex(tornBytes));
     assert.ok(repairedEvent.payload.discardedSuffixBytes > 0);
 
-    const quarantineDir = join(dir, ".novaade", "canon", "quarantine");
+    const quarantineDir = join(dir, ".violette", "canon", "quarantine");
     await mkdir(quarantineDir, { recursive: true });
     const files = await readdir(quarantineDir);
     const frame = files.find((name) => name.endsWith(".frame"));

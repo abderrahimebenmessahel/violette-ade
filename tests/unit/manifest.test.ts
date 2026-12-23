@@ -5,8 +5,8 @@ import {
   makeEntry,
   summarize,
   validateManifest,
-} from "@novaade/verification";
-import type { VerificationEntry } from "@novaade/verification";
+} from "@violette/verification";
+import type { VerificationEntry } from "@violette/verification";
 
 function entry(id: string, status: VerificationEntry["status"], blocking = false): VerificationEntry {
   return makeEntry({

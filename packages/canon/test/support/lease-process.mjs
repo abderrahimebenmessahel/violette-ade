@@ -35,7 +35,7 @@ if (mode === "hold") {
     await store.close();
     await appendFile(
       join(dir, `${encodeURIComponent(branchId)}.branch`),
-      "NOVAADE-CANON-FRAME 2 42 ",
+      "VIOLETTE-CANON-FRAME 2 42 ",
       "utf8",
     );
     process.stdout.write(JSON.stringify({ ok: true, torn: true }) + "\n");

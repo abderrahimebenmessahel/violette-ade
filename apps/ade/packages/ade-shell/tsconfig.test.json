@@ -5,12 +5,12 @@
     "moduleResolution": "node",
     "baseUrl": ".",
     "paths": {
-      "@novaade/automation-api": ["../../../../packages/automation-api/dist/index.d.ts"],
-      "@novaade/automation-api/protocol": ["../../../../packages/automation-api/dist/protocol.d.ts"],
-      "@novaade/automation-api/server": ["../../../../packages/automation-api/dist/server/index.d.ts"],
-      "@novaade/client-sdk": ["../../../../packages/client-sdk/dist/index.d.ts"],
-      "@novaade/execution": ["../../../../packages/execution/dist/src/index.d.ts"],
-      "@novaade/review": ["../../../../packages/review/dist/src/index.d.ts"]
+      "@violette/automation-api": ["../../../../packages/automation-api/dist/index.d.ts"],
+      "@violette/automation-api/protocol": ["../../../../packages/automation-api/dist/protocol.d.ts"],
+      "@violette/automation-api/server": ["../../../../packages/automation-api/dist/server/index.d.ts"],
+      "@violette/client-sdk": ["../../../../packages/client-sdk/dist/index.d.ts"],
+      "@violette/execution": ["../../../../packages/execution/dist/src/index.d.ts"],
+      "@violette/review": ["../../../../packages/review/dist/src/index.d.ts"]
     },
     "lib": ["ES2022", "DOM"],
     "jsx": "react",

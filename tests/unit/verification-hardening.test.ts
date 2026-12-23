@@ -8,8 +8,8 @@ import {
   readStoredCanonRows,
   runStaticSecurityChecks,
   withPacedComposition,
-} from "@novaade/verification";
-import type { SidecarSpawnSpec } from "@novaade/verification";
+} from "@violette/verification";
+import type { SidecarSpawnSpec } from "@violette/verification";
 
 const PACED = path.join(process.cwd(), "tests", "dist", "support", "paced-subscriber-composition.js");
 
@@ -45,8 +45,8 @@ test("INT-14 spawn rewriting replaces only the composition module", () => {
     paced.args.filter((_, position) => position !== index + 1),
     original.args.filter((_, position) => position !== index + 1),
   );
-  assert.equal(paced.env?.["NOVAADE_TEST_REAL_COMPOSITION"], realCompositionModule);
-  assert.equal(paced.env?.["NOVAADE_TEST_SUBSCRIBER_PACING_MS"], "20");
+  assert.equal(paced.env?.["VIOLETTE_TEST_REAL_COMPOSITION"], realCompositionModule);
+  assert.equal(paced.env?.["VIOLETTE_TEST_SUBSCRIBER_PACING_MS"], "20");
   assert.equal(paced.capabilities?.backpressureOverPipe, true);
 });
 
@@ -66,13 +66,13 @@ test("INT-14 spawn rewriting supports --composition=... and refuses a missing mo
 });
 
 test("stored Canon reader is the authority and does not treat writerPid as a field", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-canon-read-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-canon-read-"));
   try {
     const file = path.join(dir, "main.branch");
     await writeFile(
       file,
       [
-        "NOVAADE-CANON-FRAME 2 1 aaa",
+        "VIOLETTE-CANON-FRAME 2 1 aaa",
         '{"branchId":"main","canonVersion":"2.0.0","envelope":{"seq":0,"eventId":"e0","type":"runtime.started","runId":null,"payload":{}},"rowIndex":0}',
         "COMMIT bbb",
         '{"branchId":"main","canonVersion":"2.0.0","envelope":{"seq":1,"eventId":"e1","type":"run.started","runId":"r1","payload":{"writerPid":42}},"rowIndex":1}',

@@ -1,6 +1,8 @@
-# @novaade/client-sdk
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
 
-Typed client for the NOVAADE runtime sidecar (A3). It maps exactly to the frozen
+# @violette/client-sdk
+
+Typed client for the Violette ADE runtime sidecar (A3). It maps exactly to the frozen
 JSON-RPC methods and event catalogs; it never allocates durable `seq` values and
 never defines a second wire protocol. Cancellation is the durable
 `command.run.cancel` command, never `$/cancelRequest`.
@@ -11,7 +13,7 @@ stdio; it does not spawn processes.
 ## Usage
 
 ```ts
-import { SidecarClient } from "@novaade/client-sdk";
+import { SidecarClient } from "@violette/client-sdk";
 
 const client = SidecarClient.attach(childIo, { requestTimeoutMs: 30_000 });
 const session = await client.initialize();

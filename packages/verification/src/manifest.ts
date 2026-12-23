@@ -10,7 +10,7 @@ import type {
 import type { WorkspacePackage } from "./workspaces.js";
 
 export const MANIFEST_VERSION = "1.0.0" as const;
-export const GENERATOR = "@novaade/verification 0.1.0";
+export const GENERATOR = "@violette/verification 0.1.0";
 
 export function summarize(entries: readonly VerificationEntry[]): ManifestSummary {
   const summary: ManifestSummary = {

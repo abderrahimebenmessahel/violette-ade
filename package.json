@@ -1,9 +1,9 @@
 {
-  "name": "novaade",
+  "name": "violette",
   "version": "0.1.0",
   "private": true,
-  "description": "NOVAADE walking-skeleton workspace: frozen contracts 2.0.0, the reference conformance kit, and the A6 verification system.",
-  "license": "UNLICENSED",
+  "description": "Violette ADE walking-skeleton workspace: frozen contracts 2.0.0, the reference conformance kit, and the A6 verification system.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": "22.24.0",
@@ -20,7 +20,7 @@
     "typecheck": "node scripts/run-workspaces.mjs typecheck",
     "build": "node scripts/run-workspaces.mjs build",
     "test:unit": "npm run build && node --test \"tests/dist/unit/*.test.js\"",
-    "test:conformance": "npm run -w @novaade/conformance test && npm run -w @novaade/conformance-adversarial test",
+    "test:conformance": "npm run -w @violette/conformance test && npm run -w @violette/conformance-adversarial test",
     "test:integration": "npm run build && node packages/verification/dist/cli/verify.js --only integration --reporter human",
     "test:e2e": "npm run build && node packages/verification/dist/cli/verify.js --only e2e --reporter human",
     "package": "node scripts/run-workspaces.mjs package",

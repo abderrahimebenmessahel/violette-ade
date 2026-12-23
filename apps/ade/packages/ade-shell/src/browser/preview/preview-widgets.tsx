@@ -718,7 +718,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = props => {
           <div style={{ color: colors.foreground, fontSize: 12, marginBottom: 4 }}>
             Nothing loaded yet
           </div>
-          {`Enter a URL or a local port to preview a page (for example http://localhost:5173 or 5173). Start your dev server in the task terminal first — Nova ADE does not start it for you.`}
+          {`Enter a URL or a local port to preview a page (for example http://localhost:5173 or 5173). Start your dev server in the task terminal first — Violette ADE does not start it for you.`}
         </div>
       ) : null}
 

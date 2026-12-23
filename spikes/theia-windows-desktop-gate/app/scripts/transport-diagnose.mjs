@@ -22,11 +22,11 @@ try {
     const logs = [];
     page.on('console', message => logs.push(`${message.type()}: ${message.text()}`));
     await page.goto(`http://127.0.0.1:${port}/?gateTasks=alpha`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
+    await page.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
     const state = async label => {
         const value = await page.evaluate(() => ({
-            transport: window.__novaGate.transport(),
-            snapshotOnline: window.__novaGate.snapshot().online,
+            transport: window.__violetteGate.transport(),
+            snapshotOnline: window.__violetteGate.snapshot().online,
             fetchStatus: null
         }));
         console.log(label, JSON.stringify(value));

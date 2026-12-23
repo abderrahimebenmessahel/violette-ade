@@ -1,5 +1,5 @@
 /**
- * NOVAADE typed client for the runtime sidecar (A3).
+ * Violette ADE typed client for the runtime sidecar (A3).
  *
  * This package knows only the frozen JSON-RPC methods and event schemas. It
  * does not spawn the sidecar: the Theia backend owns process lifetime (A5) and

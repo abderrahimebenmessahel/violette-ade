@@ -88,7 +88,7 @@
       2
     ],
     "provenance_gap": true,
-    "packet_excerpt": "[polycode compile-packet · compiler: groq:llama-3.3-70b-versatile]\nworking_directory: D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p7-compile\\work\ncanon_size: 32 rows\ncanon_last_hash: c9692c393078e2f6...\n\nACTIVE INTENT (intent_p7):\n  Build the P7 synthetic project.\n\nSELECTED CANON ROWS (2, compiler-selected by relevance):\n  #2 [VERIFIED] [tool=read_file] Synthetic commitment 0: preserved claim text for compile sizing.\n      result: snippet-0\n\nCURRENT USER MESSAGE:\nProvenance check.",
+    "packet_excerpt": "[polycode compile-packet · compiler: groq:llama-3.3-70b-versatile]\nworking_directory: <workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p7-compile\\work\ncanon_size: 32 rows\ncanon_last_hash: c9692c393078e2f6...\n\nACTIVE INTENT (intent_p7):\n  Build the P7 synthetic project.\n\nSELECTED CANON ROWS (2, compiler-selected by relevance):\n  #2 [VERIFIED] [tool=read_file] Synthetic commitment 0: preserved claim text for compile sizing.\n      result: snippet-0\n\nCURRENT USER MESSAGE:\nProvenance check.",
     "note": "selectedRows is returned to the caller, but only selected rows of type user_turn / witnessed_commitment are rendered. Other selected row types are silently omitted from the packet text."
   },
   "budget": {
@@ -103,7 +103,7 @@
   "packet_headers": {
     "first_lines": [
       "[polycode compile-packet · compiler: groq:llama-3.3-70b-versatile]",
-      "working_directory: D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p7-compile\\work",
+      "working_directory: <workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p7-compile\\work",
       "canon_size: 202 rows",
       "canon_last_hash: 1d4ca5bc2fc398fe...",
       "",

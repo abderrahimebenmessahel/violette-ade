@@ -8,7 +8,7 @@ import { computeCanonRowHash } from "./canon-row.ts";
  *
  * One frame is three LF-terminated lines:
  *
- *   NOVAADE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
+ *   VIOLETTE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
  *   <canonical JSON row, exactly payloadBytes bytes>
  *   COMMIT <frameDigest>
  *
@@ -19,10 +19,10 @@ import { computeCanonRowHash } from "./canon-row.ts";
  * not the same as recoverable; only an incomplete *final* frame is repairable,
  * and repair requires a human decision (see CONTRACTS.md §11).
  */
-export const CANON_FRAME_MAGIC = "NOVAADE-CANON-FRAME";
+export const CANON_FRAME_MAGIC = "VIOLETTE-CANON-FRAME";
 export const CANON_FRAME_VERSION = "2";
 
-const HEADER_PATTERN = /^NOVAADE-CANON-FRAME 2 (\d+) ([0-9a-f]{64})$/;
+const HEADER_PATTERN = /^VIOLETTE-CANON-FRAME 2 (\d+) ([0-9a-f]{64})$/;
 const COMMIT_PATTERN = /^COMMIT ([0-9a-f]{64})$/;
 const LF = 0x0a;
 

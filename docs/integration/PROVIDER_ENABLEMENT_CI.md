@@ -5,8 +5,8 @@
 - **Branch:** `task/real-provider-enablement`
 - **Workflow run:** `49999903988`, attempt `1`, conclusion **success**
   (`workflow_dispatch`, `run_packaged=true`, `strict=false`)
-  — <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49999903988>
-- **Private repository:** `abderrahimebenmessahel/nova-ade-ci` (private, unchanged)
+  — <https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/49999903988>
+- **Repository:** `abderrahimebenmessahel/violette-ade` (public after the Violette ADE rename)
 - **Toolchain:** Node `22.24.0`, npm `10.9.9`, MSVC `14.44.35207`,
   Windows SDK `10.0.26100.0`, Electron `45.4.1`, Theia `1.77.1`
 
@@ -43,16 +43,16 @@ d57280e fix(provider): keep timeout timers referenced until cleared
   method/version, Canon framing, or durable event catalog changed. The shell-side
   contract-parity checks ("the shell did not add a JSON-RPC method") pass.
 - **Normal composition bundle:** `packages/skeleton-composition/build.mjs` builds
-  `dist/index.js` with `--define:__NOVAADE_E2E_PROVIDER__=false`; the E2E provider
+  `dist/index.js` with `--define:__VIOLETTE_E2E_PROVIDER__=false`; the E2E provider
   module is only in `dist-e2e/index.js` via `src/index.e2e.ts`, staged solely by
   `stage-runtime.mjs --e2e` from `build-e2e.mjs`. Normal `stage-runtime` writes
   `variant: "production"`. The normal composition refuses a `fake` provider
   configuration; the normal bundle contains no deterministic E2E provider, no
   in-process model loop, and no test runtime. Packaged artifact profile for the
   normal package: variant `production`, read-only automation adapter marker
-  present, `__novaadeAutomationE2E`/`armNamedFault`/`restartBackend`/
+  present, `__violetteAutomationE2E`/`armNamedFault`/`restartBackend`/
   `restartSidecar`/`sidecar.crash` absent, `testRuntimeInPackage: false`.
-- **Automation package dependency:** `@novaade/automation-api` is a
+- **Automation package dependency:** `@violette/automation-api` is a
   **devDependency** of `apps/ade` (`apps/ade/package.json` devDependencies;
   `apps/ade/package-lock.json` link entry `dev: true`). It is not shipped in the
   normal `app.asar`; the packaged artifact marker scan and
@@ -74,10 +74,10 @@ outside the repository; CI run `49999903988` is the authoritative record.
 | `npm run test:conformance` (frozen main + adversarial) | **71/71 + 30/30 PASS** |
 | `node packages/verification/dist/cli/verify.js --only conformance --mode real --reporter human --out artifacts/verification/tmp/local-conformance` | **Real 46/46 PASS**, 0 fail |
 | `node packages/verification/dist/cli/verify.js --only integration --mode real --reporter human --out artifacts/verification/tmp/local-integration` | **Real 16/16 PASS**, 0 fail (including corrected INT-14) |
-| `npm run -w @novaade/runtime-core test` | **41/41 PASS** |
-| `npm run -w @novaade/runtime-host test` | 38 tests: **37 pass**, 1 skip, 0 fail (Electron-env skip) |
-| `npm run -w @novaade/skeleton-composition test` | 31 tests: **30 pass**, 1 skip, 0 fail; **13/13 provider-batch cases PASS** |
-| `npm run -w @novaade/client-sdk test` | **9/9 PASS** |
+| `npm run -w @violette/runtime-core test` | **41/41 PASS** |
+| `npm run -w @violette/runtime-host test` | 38 tests: **37 pass**, 1 skip, 0 fail (Electron-env skip) |
+| `npm run -w @violette/skeleton-composition test` | 31 tests: **30 pass**, 1 skip, 0 fail; **13/13 provider-batch cases PASS** |
+| `npm run -w @violette/client-sdk test` | **9/9 PASS** |
 | `npm --prefix apps/ade run test:unit` | **38/38 PASS** on this exact commit |
 | `node packages/verification/dist/cli/verify.js --only security --reporter human --out artifacts/verification/tmp/local-security` | runtime-production PASS (101 files / 32 exclusions / 0 findings); shell-production PASS (54 files / 13 exclusions / 142 allowances / 0 findings); `SEC-SECRET-HYGIENE` PASS; artifact initially FAIL against a stale pre-automation local package (see below) |
 | `node packages/verification/dist/cli/verify.js --only conformance,integration,security,performance --out artifacts/verification/tmp/local-full --reporter human` | **139 PASS, 0 FAIL, 2 NOT_RUN (0 blocking), 1 NOT_APPLICABLE**; `TRACEABILITY-REPORT` PASS: 153 frozen rows, 10 partial/uncovered recorded, **103 verified by real evidence**, 0 failed |
@@ -112,7 +112,7 @@ This is **not** standard-toolchain evidence; the standard-toolchain compile is
 proven by CI below. Two locked stale `app.asar` files under old ignored output
 directories were left untouched, so local packages were written to fresh
 `dist-local-e2e` and `dist-local-normal` output directories and selected with
-`NOVAADE_PACKAGED_APP` / `NOVAADE_NORMAL_APP`.
+`VIOLETTE_PACKAGED_APP` / `VIOLETTE_NORMAL_APP`.
 
 Commands (run in `apps/ade` unless noted):
 
@@ -139,20 +139,20 @@ Local packaged results:
   `restart`, `sidecar`, `race`, `replay`, `terminal`, `normal` 9/9,
   `normal-provider` 36/36).
 - **Packaged E2E + security** (`verify.js --only e2e,security --mode real
-  --strict` with both `NOVAADE_PACKAGED_APP` and `NOVAADE_NORMAL_APP` set, plus
-  `NOVAADE_REQUIRE_PACKAGED_APP=1` / `NOVAADE_REQUIRE_ARTIFACT_SCAN=1`):
+  --strict` with both `VIOLETTE_PACKAGED_APP` and `VIOLETTE_NORMAL_APP` set, plus
+  `VIOLETTE_REQUIRE_PACKAGED_APP=1` / `VIOLETTE_REQUIRE_ARTIFACT_SCAN=1`):
   **22 PASS, 0 FAIL, 1 NOT_RUN (0 blocking)**. 15 real PASS =
   `E2E-01..E2E-09` + `E2E-AUTO-01..05` + `E2E-AUTO-ARTIFACT`.
 - **Artifact profile, E2E package:** PASS — variant `e2e`, 12,263 `app.asar`
   entries (12,265 scanned), 0 findings, read-only + E2E markers present, no
   test runtime, manifest hash-bound.
 - **Artifact profile, normal package**
-  (`NOVAADE_PACKAGED_APP=<normal exe> verify.js --only security`): PASS —
+  (`VIOLETTE_PACKAGED_APP=<normal exe> verify.js --only security`): PASS —
   variant `production`, 12,263 `app.asar` entries (12,265 scanned), 0 findings,
   read-only marker present, E2E markers absent, no test runtime, manifest
   hash-bound.
 
-Note: the local E2E verification requires `NOVAADE_NORMAL_APP` because the
+Note: the local E2E verification requires `VIOLETTE_NORMAL_APP` because the
 normal package is at `dist-local-normal` rather than the default
 `dist-release2` discovery path used in CI.
 
@@ -162,9 +162,9 @@ normal package is at `dist-local-normal` rather than the default
 
 Workflow `.github/workflows/walking-skeleton-verification.yml`, dispatched on
 `task/real-provider-enablement` at
-`7fd29c3132bb43a6ab64d9c521207ed69027a1c2` with `run_packaged=true`. Private
-repository remained private. No prebuilt fallback, shim, or gate variable was
-used.
+`7fd29c3132bb43a6ab64d9c521207ed69027a1c2` with `run_packaged=true`. The
+repository was private at the time of this run (it is public after the Violette
+ADE rename). No prebuilt fallback, shim, or gate variable was used.
 
 | Job | Result | Window (UTC) | Detail |
 |---|---|---|---|
@@ -215,8 +215,8 @@ used.
   successfully`; all four addons present as PE binaries (`drivelist`,
   `native-keymap`, `@theia/ffmpeg`, `keytar`); Electron `45.4.1`.
 - `verify:no-gate-hacks` passed with all prebuilt/gate variables explicitly
-  empty (`NOVA_GATE_ALLOW_PREBUILT`, `NOVA_GATE_NATIVE_PREBUILT`,
-  `NOVA_ALLOW_PREBUILT`, `NOVA_ENFORCE_NATIVE_TOOLCHAIN=1`).
+  empty (`VIOLETTE_GATE_ALLOW_PREBUILT`, `VIOLETTE_GATE_NATIVE_PREBUILT`,
+  `VIOLETTE_ALLOW_PREBUILT`, `VIOLETTE_ENFORCE_NATIVE_TOOLCHAIN=1`).
 - Both packages were built from the same commit, unsigned (`authenticodeStatus:
   NotSigned`, `signed: false`), and hash-bound in
   `packaged-artifact.json` (`commit=7fd29c3`, `runId=49999903988`,
@@ -226,8 +226,8 @@ used.
 - Packaged smoke regression: **172/172 checks pass** across all 14 scenarios,
   including `normal` 9/9 and `normal-provider` 36/36.
 - Packaged verification (`verify.js --only e2e,security --mode real --strict`,
-  with `NOVAADE_PACKAGED_APP`, `NOVAADE_REQUIRE_PACKAGED_APP=1`,
-  `NOVAADE_REQUIRE_ARTIFACT_SCAN=1`): run id
+  with `VIOLETTE_PACKAGED_APP`, `VIOLETTE_REQUIRE_PACKAGED_APP=1`,
+  `VIOLETTE_REQUIRE_ARTIFACT_SCAN=1`): run id
   `21ac3b49-ee82-4a4a-9cce-aee3385886ba`; **22 PASS, 0 FAIL, 1 NOT_RUN
   (0 blocking)**. Real cases **15/15**: `E2E-01..E2E-09`,
   `E2E-AUTO-01..05`, `E2E-AUTO-ARTIFACT`. Static/security entries PASS:
@@ -237,10 +237,10 @@ used.
   `e2e`, 12,314 `app.asar` entries, 12,316 scanned, 0 findings, read-only +
   E2E markers present, no test runtime, manifest hash-bound); traceability
   report PASS.
-- CI package hashes are recorded in `packaged-artifact.json` (private
-  `packaged-e2e-evidence` artifact, id `17091457970`). Private package artifacts
-  retained 7 days: `nova-ade-normal-unsigned-package` (id `17092142849`,
-  216,031,100 bytes), `nova-ade-e2e-unsigned-package` (id `17092321137`,
+- CI package hashes are recorded in `packaged-artifact.json`
+  (`packaged-e2e-evidence` CI artifact, id `17091457970`). Package artifacts
+  retained 7 days: `violette-ade-normal-unsigned-package` (id `17092142849`,
+  216,031,100 bytes), `violette-ade-e2e-unsigned-package` (id `17092321137`,
   216,037,993 bytes).
 
 **CI-built package hashes:**
@@ -285,7 +285,7 @@ CI-tested commit.
 | `SEC-REAL-PROVIDER-SMOKE` | Workspace and packaged manifests | `LIVE_PROVIDER_SMOKE=NOT_RUN` — no external-provider credentials supplied; deterministic local mock provider only. Non-blocking. External-provider verification is not claimed and the live smoke was not run in this task. |
 | `SEC-PROFILE:artifact` | Workspace job only | No packaged Windows artifact is built in the workspace job; the artifact profile is run and PASS in the packaged job against the E2E package, and locally against both packages. Non-blocking in the workspace job. |
 | `REAL:E2E-01..09`, `REAL:E2E-AUTO-01..05`, `REAL:E2E-AUTO-ARTIFACT`, `E2E-PACKAGED-APP` | Workspace job only | No packaged executable in the workspace job; all 15 E2E cases run and PASS in the packaged job. Non-blocking in the workspace job. |
-| Skeleton-composition Electron embedded-Node test and runtime-host Electron embedded-Node test | Workspace job (1 skip each; also local) | `NOVAADE_ELECTRON_BIN` is not set in the workspace job; skipped, not failed. Packaged Electron coverage is provided by the packaged E2E and smoke jobs. |
+| Skeleton-composition Electron embedded-Node test and runtime-host Electron embedded-Node test | Workspace job (1 skip each; also local) | `VIOLETTE_ELECTRON_BIN` is not set in the workspace job; skipped, not failed. Packaged Electron coverage is provided by the packaged E2E and smoke jobs. |
 | `BASE:INT-14` | Workspace job | `NOT_APPLICABLE` — frozen reference server has no bounded subscriber queue (unchanged from Verification Hardening). |
 
 No FAIL entries remain. Product-defect ownership is unchanged; the accepted
@@ -318,10 +318,10 @@ npm run build
 
 npm run test:conformance          # 71 + 30
 npm run test:unit                 # 41
-npm run -w @novaade/runtime-core test
-npm run -w @novaade/runtime-host test
-npm run -w @novaade/skeleton-composition test
-npm run -w @novaade/client-sdk test
+npm run -w @violette/runtime-core test
+npm run -w @violette/runtime-host test
+npm run -w @violette/skeleton-composition test
+npm run -w @violette/client-sdk test
 npm --prefix apps/ade run test:unit   # 38
 
 node packages/verification/dist/cli/verify.js --only conformance --mode real --reporter human
@@ -333,13 +333,13 @@ node packages/verification/dist/cli/verify.js --only conformance,integration,sec
 #   apps/ade: npm run build:e2e && npm run package:win
 #   apps/ade: npm run build:prod && npm run package:win
 # packaged verification:
-NOVAADE_PACKAGED_APP="<e2e>/win-unpacked/Nova ADE.exe" \
-NOVAADE_NORMAL_APP="<normal>/win-unpacked/Nova ADE.exe" \
-NOVAADE_REQUIRE_PACKAGED_APP=1 NOVAADE_REQUIRE_ARTIFACT_SCAN=1 \
+VIOLETTE_PACKAGED_APP="<e2e>/win-unpacked/Violette ADE.exe" \
+VIOLETTE_NORMAL_APP="<normal>/win-unpacked/Violette ADE.exe" \
+VIOLETTE_REQUIRE_PACKAGED_APP=1 VIOLETTE_REQUIRE_ARTIFACT_SCAN=1 \
 node packages/verification/dist/cli/verify.js --only e2e,security --mode real --strict --reporter human
 
 # CI dispatch:
 gh workflow run walking-skeleton-verification.yml \
-  --repo abderrahimebenmessahel/nova-ade-ci \
+  --repo abderrahimebenmessahel/violette-ade \
   --ref task/real-provider-enablement -f run_packaged=true
 ```

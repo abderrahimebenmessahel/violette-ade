@@ -23,7 +23,7 @@ function eventDraft(type, payload) {
     eventId: randomUUID(),
     commandId: null,
     seq: null,
-    projectId: "novaade-project",
+    projectId: "violette-project",
     taskId: null,
     runId: null,
     causationId: null,
@@ -55,7 +55,7 @@ function restarted() {
 }
 
 test("the real durable transport bounds a slow subscriber and resyncs from the last seq", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-backpressure-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-backpressure-"));
   try {
     const opened = await openCanon(
       {
@@ -106,13 +106,13 @@ test("the real durable transport bounds a slow subscriber and resyncs from the l
 });
 
 test("a sidecar exits on stdin EOF and releases its Canon lease", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-eof-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-eof-"));
   const storage = `${dir}-storage`;
   try {
     const composition = createComposition({ workspaceRoot: WORKSPACE });
     const spec = await composition.createSidecar({
       dir,
-      projectId: "novaade-project",
+      projectId: "violette-project",
       taskId: "task-1",
     });
     const client = PipeRpcClient.spawn(spec);

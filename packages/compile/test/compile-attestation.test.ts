@@ -11,8 +11,8 @@ import {
   type DurableEventDraft,
   type EventPayloads,
   type EventType,
-} from "@novaade/contracts";
-import { CanonStore } from "@novaade/canon";
+} from "@violette/contracts";
+import { CanonStore } from "@violette/canon";
 import { PureCompiler } from "../dist/index.js";
 import {
   COMPILE_ID,
@@ -24,7 +24,7 @@ import {
 } from "./support/helpers.ts";
 
 async function tempDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "novaade-a2-compile-canon-"));
+  return mkdtemp(join(tmpdir(), "violette-a2-compile-canon-"));
 }
 
 function event<T extends EventType>(
@@ -152,7 +152,7 @@ test("attestation over a torn branch refuses to produce a compile snapshot", asy
   );
   await store.close();
   const { appendFile } = await import("node:fs/promises");
-  await appendFile(join(dir, "main.branch"), "NOVAADE-CANON-FRAME 2 12 ", "utf8");
+  await appendFile(join(dir, "main.branch"), "VIOLETTE-CANON-FRAME 2 12 ", "utf8");
 
   const reader = new CanonStore({ dir, branchId: "main", lock: false });
   try {

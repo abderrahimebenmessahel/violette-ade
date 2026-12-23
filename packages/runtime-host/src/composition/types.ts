@@ -13,7 +13,7 @@ import type {
   StreamFrame,
   ToolGateway,
   ToolName,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 /**
  * Host composition surface (A3).
@@ -34,9 +34,9 @@ export interface RuntimeScope {
 export interface RuntimeHostPaths {
   /** Injected application data root. Never derived from the repository. */
   storageRoot: string;
-  /** Injected Canon directory (normally `<storageRoot>/.novaade/canon`). */
+  /** Injected Canon directory (normally `<storageRoot>/.violette/canon`). */
   canonDir: string;
-  /** Injected blob directory (normally `<storageRoot>/.novaade/blobs`). */
+  /** Injected blob directory (normally `<storageRoot>/.violette/blobs`). */
   blobDir: string;
   /** Root the `read`/`write`/`edit` tools are confined to. */
   projectRoot: string;
@@ -269,7 +269,7 @@ export interface SecretSource {
 
 /**
  * Ephemeral stream source. Frames are delivered over the existing
- * `novaade/event` notification with `event.durable: false`, have no durable
+ * `violette/event` notification with `event.durable: false`, have no durable
  * seq, and are never replayed. A producer is optional.
  */
 export interface StreamSource {

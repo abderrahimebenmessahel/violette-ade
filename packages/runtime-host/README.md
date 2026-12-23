@@ -1,10 +1,12 @@
-# @novaade/runtime-host
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
 
-Out-of-process NOVAADE runtime host (A3). Owns the sidecar process entry, the
+# @violette/runtime-host
+
+Out-of-process Violette ADE runtime host (A3). Owns the sidecar process entry, the
 JSON-RPC 2.0 stdio boundary, the durable publish-after-fsync transport with
 bounded subscriber queues, run hosting, and shutdown/restart orchestration.
 
-The frozen ports and envelopes are imported from `@novaade/contracts` 2.0.0 and
+The frozen ports and envelopes are imported from `@violette/contracts` 2.0.0 and
 are not redefined here.
 
 ## Build
@@ -15,7 +17,7 @@ npm run build
 ```
 
 `dist/` is self-contained JavaScript: the frozen contracts source is compiled
-into `dist/node_modules/@novaade/contracts`, so the sidecar runs on a stock Node
+into `dist/node_modules/@violette/contracts`, so the sidecar runs on a stock Node
 and on Electron's embedded Node (`ELECTRON_RUN_AS_NODE=1`) without TypeScript
 type stripping. `dist/` is git-ignored.
 
@@ -44,5 +46,5 @@ so an `http` provider fails closed with `PROVIDER_CONFIG_REQUIRED`.
 
 ```
 npm test                         # build + unit + real child-process e2e
-NOVAADE_ELECTRON_BIN=<electron> npm test   # also runs the embedded-Node check
+VIOLETTE_ELECTRON_BIN=<electron> npm test   # also runs the embedded-Node check
 ```

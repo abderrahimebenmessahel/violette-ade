@@ -6,7 +6,7 @@ import type {
   ToolFinishedPayload,
   ToolName,
   ToolStartedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { FailureStage } from "./errors.ts";
 
 /** The ordered filesystem operations a conformance target can audit. */
@@ -171,7 +171,7 @@ export interface ToolExecutionOutcome {
   targetPath: string;
   status: ToolExecutionStatus;
   postContentHash: string | null;
-  error: import("@novaade/contracts").NovaError | null;
+  error: import("@violette/contracts").VioletteError | null;
   sideEffectPossible: boolean;
   stage: FailureStage | null;
   read: ReadResultSummary | null;

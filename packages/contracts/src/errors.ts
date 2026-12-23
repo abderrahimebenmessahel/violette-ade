@@ -10,7 +10,7 @@ import type { JsonObject } from "./canonical-json.ts";
  * (`APPROVAL_EXPIRED`, `APPROVAL_CONSUMED`, `EVENT_TRUNCATED`,
  * `COMMAND_CONFLICT`, `NOT_IMPLEMENTED`) were removed rather than left dead.
  */
-export type NovaErrorCode =
+export type VioletteErrorCode =
   | "SCHEMA_VERSION_UNSUPPORTED"
   | "ENVELOPE_INVALID"
   | "EVENT_TOO_LARGE"
@@ -69,19 +69,19 @@ export type NovaErrorCode =
  * retried because the operation is idempotent and no side effect occurred.
  * It never authorizes retrying a side effect under a new commandId.
  */
-export interface NovaError {
-  code: NovaErrorCode;
+export interface VioletteError {
+  code: VioletteErrorCode;
   message: string;
   retryable: boolean;
   details?: JsonObject;
 }
 
-export function novaError(
-  code: NovaErrorCode,
+export function violetteError(
+  code: VioletteErrorCode,
   message: string,
   options: { retryable?: boolean; details?: JsonObject } = {},
-): NovaError {
-  const error: NovaError = {
+): VioletteError {
+  const error: VioletteError = {
     code,
     message,
     retryable: options.retryable ?? false,
@@ -90,9 +90,9 @@ export function novaError(
   return error;
 }
 
-export function isNovaError(value: unknown): value is NovaError {
+export function isVioletteError(value: unknown): value is VioletteError {
   if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Partial<NovaError>;
+  const candidate = value as Partial<VioletteError>;
   return (
     typeof candidate.code === "string" &&
     typeof candidate.message === "string" &&
@@ -105,7 +105,7 @@ export function isNovaError(value: unknown): value is NovaError {
  * occur on a mutating command: the handler rejected before any durable side
  * effect or the command was not admitted at all.
  */
-export const IDEMPOTENT_RETRY_CODES: ReadonlySet<NovaErrorCode> = new Set([
+export const IDEMPOTENT_RETRY_CODES: ReadonlySet<VioletteErrorCode> = new Set([
   "SCHEMA_VERSION_UNSUPPORTED",
   "ENVELOPE_INVALID",
   "EVENT_TOO_LARGE",

@@ -9,7 +9,7 @@
       "args": {
         "path": "README.md"
       },
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work"
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work"
     }
   ],
   "tool_result_event": {
@@ -17,7 +17,7 @@
     "phase": "act",
     "kind": "tool_result",
     "name": "read_file",
-    "result": "HOST_GATEWAY:read_file:README.md:D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work",
+    "result": "HOST_GATEWAY:read_file:README.md:<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work",
     "iteration": 1
   },
   "finalMessage": "HOST_GATEWAY read_file result was returned to the loop.",

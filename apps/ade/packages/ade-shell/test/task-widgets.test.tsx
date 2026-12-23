@@ -238,7 +238,7 @@ test("create task dialog shows branch and exact base commit, no editable slug, a
         kind: "ready",
         title: "New task",
         taskId: "task-new",
-        branchName: "novaade/task-new",
+        branchName: "violette/task-new",
         baseCommit: BASE_HEAD,
         worktreePath: "/w",
       },
@@ -279,7 +279,7 @@ test("header widget shows branch/base/worktree/run and disables actions by state
   });
   const state = makeState([running], { selectedTaskId: "task-a" });
   const html = renderConsole(state);
-  assert.match(html, /data-testid="task-header-branch"[^>]*>branch: novaade\/task-a/);
+  assert.match(html, /data-testid="task-header-branch"[^>]*>branch: violette\/task-a/);
   assert.match(html, new RegExp(`data-testid="task-header-base-commit"[^>]*>base commit: ${running.record.baseCommit}`));
   assert.match(html, /data-testid="task-header-worktree-path"/);
   assert.match(html, /data-testid="task-header-state"[^>]*>active</);
@@ -344,7 +344,7 @@ test("merge widgets show blocked reasons, exact-head confirmation, manual escape
   assert.match(readyHtml, /data-testid="merge-confirm-dialog"/);
   assert.match(readyHtml, new RegExp(`data-testid="merge-confirm-base-head"[^>]*>${BASE_HEAD}<`));
   assert.match(readyHtml, new RegExp(`data-testid="merge-confirm-task-head"[^>]*>${TASK_HEAD}<`));
-  assert.match(readyHtml, /Merge novaade\/task-a into main \(fast-forward only\)/);
+  assert.match(readyHtml, /Merge violette\/task-a into main \(fast-forward only\)/);
   assert.equal(buttonTag(readyHtml, "merge-confirm-submit").includes("disabled"), false);
   assert.equal(buttonTag(readyHtml, "merge-confirm-cancel").includes("disabled"), false);
   const readyLabels = buttonLabels(readyHtml).join(" | ");

@@ -1,12 +1,12 @@
-import type { EventEnvelope, NovaError } from "@novaade/contracts";
-import { novaError } from "@novaade/contracts";
+import type { EventEnvelope, VioletteError } from "@violette/contracts";
+import { violetteError } from "@violette/contracts";
 
 export interface SidecarSubscriptionOptions {
   id: string;
   afterSeq: number;
   maxQueuedEvents: number;
   /** Called once when the client-side buffer overflows. */
-  onOverflow?: (subscription: SidecarSubscription, error: NovaError) => void;
+  onOverflow?: (subscription: SidecarSubscription, error: VioletteError) => void;
 }
 
 /**
@@ -30,13 +30,13 @@ export class SidecarSubscription implements AsyncIterable<EventEnvelope> {
   private readonly waiters: Array<(event: EventEnvelope | null) => void> = [];
   private receivedSeq: number;
   private consumedSeq: number;
-  private failure: NovaError | null = null;
+  private failure: VioletteError | null = null;
   private ended = false;
   private readonly onOverflow: SidecarSubscriptionOptions["onOverflow"];
 
   constructor(options: SidecarSubscriptionOptions) {
     if (!Number.isSafeInteger(options.maxQueuedEvents) || options.maxQueuedEvents < 1) {
-      throw novaError("INVALID_PARAMS", "maxQueuedEvents must be a positive integer");
+      throw violetteError("INVALID_PARAMS", "maxQueuedEvents must be a positive integer");
     }
     this.id = options.id;
     this.initialAfterSeq = options.afterSeq;
@@ -56,7 +56,7 @@ export class SidecarSubscription implements AsyncIterable<EventEnvelope> {
     return this.receivedSeq;
   }
 
-  get lastFailure(): NovaError | null {
+  get lastFailure(): VioletteError | null {
     return this.failure;
   }
 
@@ -69,7 +69,7 @@ export class SidecarSubscription implements AsyncIterable<EventEnvelope> {
     if (event.seq <= this.receivedSeq) return; // duplicate delivery
     if (event.seq !== this.receivedSeq + 1) {
       this.fail(
-        novaError("EVENT_GAP", "subscription event seq is not contiguous", {
+        violetteError("EVENT_GAP", "subscription event seq is not contiguous", {
           details: { expectedSeq: this.receivedSeq + 1, receivedSeq: event.seq },
         }),
       );
@@ -84,7 +84,7 @@ export class SidecarSubscription implements AsyncIterable<EventEnvelope> {
       return;
     }
     if (this.events.length >= this.maxQueuedEvents) {
-      const error = novaError(
+      const error = violetteError(
         "BACKPRESSURE",
         "client subscription buffer overflowed; resynchronize with resync()",
         {
@@ -102,7 +102,7 @@ export class SidecarSubscription implements AsyncIterable<EventEnvelope> {
     this.events.push(event);
   }
 
-  fail(error: NovaError): void {
+  fail(error: VioletteError): void {
     if (this.ended || this.failure !== null) return;
     this.failure = error;
     this.events.length = 0;

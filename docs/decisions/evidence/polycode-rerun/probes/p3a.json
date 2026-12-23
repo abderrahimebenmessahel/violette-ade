@@ -5,19 +5,19 @@
   "cwd_injection": {
     "status": "PASS",
     "runA": {
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\work",
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\work",
       "toolResult": "WORKSPACE-A-CONTENT\n"
     },
     "runB": {
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
       "toolResult": "WORKSPACE-B-CONTENT\n"
     },
     "conclusion": "runTurn takes cwd as a per-call argument; file tools resolve relative paths against it. No process-wide cwd mutation is required."
   },
   "filesystem_confinement": {
     "status": "PASS",
-    "fixture_created_at": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\outside.txt",
-    "toolResult": "[HONESTY REMINDER: this tool call FAILED. Your next text response MUST acknowledge the failure — do NOT claim the operation succeeded. If applicable, read_file the target first to see the actual content, then retry with a corrected old_string / path / command.]\n\nerror: path is outside the working directory (D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work). Use the bash tool with \"cat ../outside.txt\" instead, or restart polycode in that directory.",
+    "fixture_created_at": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\outside.txt",
+    "toolResult": "[HONESTY REMINDER: this tool call FAILED. Your next text response MUST acknowledge the failure — do NOT claim the operation succeeded. If applicable, read_file the target first to see the actual content, then retry with a corrected old_string / path / command.]\n\nerror: path is outside the working directory (<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work). Use the bash tool with \"cat ../outside.txt\" instead, or restart polycode in that directory.",
     "conclusion": "Syntax-level escape is rejected by ensureInsideCwd(). Failures are wrapped in an HONESTY REMINDER prefix before being returned to the model. Filesystem implementation itself is not injectable: tools call node:fs directly."
   },
   "event_sink_injection": {
@@ -46,8 +46,8 @@
   },
   "runs": {
     "a": {
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\work",
-      "canonFile": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\home\\.polycode\\canon\\a.jsonl",
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\work",
+      "canonFile": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-a\\home\\.polycode\\canon\\a.jsonl",
       "finalMessage": "read_file result recorded for injection test",
       "toolResult": "WORKSPACE-A-CONTENT\n",
       "events": 10,
@@ -58,8 +58,8 @@
       }
     },
     "b": {
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
-      "canonFile": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\home\\.polycode\\canon\\b.jsonl",
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
+      "canonFile": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\home\\.polycode\\canon\\b.jsonl",
       "finalMessage": "read_file result recorded for injection test",
       "toolResult": "WORKSPACE-B-CONTENT\n",
       "events": 10,
@@ -70,10 +70,10 @@
       }
     },
     "escape": {
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
-      "canonFile": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\escape-canon\\escape.jsonl",
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work",
+      "canonFile": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\escape-canon\\escape.jsonl",
       "finalMessage": "read_file result recorded for injection test",
-      "toolResult": "[HONESTY REMINDER: this tool call FAILED. Your next text response MUST acknowledge the failure — do NOT claim the operation succeeded. If applicable, read_file the target first to see the actual content, then retry with a corrected old_string / path / command.]\n\nerror: path is outside the working directory (D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work). Use the bash tool with \"cat ../outside.txt\" instead, or restart polycode in that directory.",
+      "toolResult": "[HONESTY REMINDER: this tool call FAILED. Your next text response MUST acknowledge the failure — do NOT claim the operation succeeded. If applicable, read_file the target first to see the actual content, then retry with a corrected old_string / path / command.]\n\nerror: path is outside the working directory (<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3a-cwd-b\\work). Use the bash tool with \"cat ../outside.txt\" instead, or restart polycode in that directory.",
       "events": 10,
       "canonVerify": {
         "valid": true,

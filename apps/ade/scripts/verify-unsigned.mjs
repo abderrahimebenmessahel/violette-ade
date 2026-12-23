@@ -13,7 +13,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const productName = "Nova ADE";
+const productName = "Violette ADE";
 const exe = path.resolve("dist-release2", "win-unpacked", `${productName}.exe`);
 if (!fs.existsSync(exe)) {
   console.error(`Packaged executable not found: ${exe}`);

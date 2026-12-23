@@ -21,7 +21,7 @@ import {
   automationError,
   type AutomationError,
   type AutomationProfile,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   connectWithAbort,
   toAutomationError,
@@ -31,7 +31,7 @@ import {
 import { findTool, toolsForProfile, type ToolDefinition } from "./tools.ts";
 import { ToolValidationError, validateToolArguments } from "./validate.ts";
 
-export const MCP_SERVER_NAME = "novaade-mcp";
+export const MCP_SERVER_NAME = "violette-mcp";
 export const MCP_SERVER_VERSION = "0.2.0";
 export const DEFAULT_CONNECT_TIMEOUT_MS = 5_000;
 export const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
@@ -126,17 +126,17 @@ async function probeServerProfile(
  * profile. Connect it to `StdioServerTransport` in the bin entry point or to a
  * test transport.
  */
-export function createNovaAdeMcpServer(options: McpAdapterOptions): Server {
+export function createVioletteAdeMcpServer(options: McpAdapterOptions): Server {
   const server = new Server(
     { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
     {
       capabilities: { tools: {} },
       instructions:
-        "NOVAADE Automation API 1.1 adapter with task-scoped tools. Read-only diagnostics " +
-        "by default, including novaade_list_tasks. Task-scoped read tools accept an " +
+        "Violette ADE Automation API 1.1 adapter with task-scoped tools. Read-only diagnostics " +
+        "by default, including violette_list_tasks. Task-scoped read tools accept an " +
         "optional taskId that defaults to the focused/default task reported by getStatus; " +
         "control tools require an explicit taskId. Control tools are exposed only when " +
-        "both this adapter is launched with --profile e2e and the connected Nova ADE app " +
+        "both this adapter is launched with --profile e2e and the connected Violette ADE app " +
         "reports the E2E automation profile. Results are sanitized by the Automation API; " +
         "failures are typed { error: { code, message, retryable } } tool results.",
     },

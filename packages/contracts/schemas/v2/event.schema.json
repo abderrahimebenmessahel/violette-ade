@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE durable event schema v2",
+  "title": "Violette ADE durable event schema v2",
   "description": "Durable Canon event envelope and payloads. Contract version 2.0.0.",
   "allOf": [
     {
@@ -875,7 +875,7 @@
       ],
       "properties": {
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         }
       },
       "additionalProperties": false
@@ -1013,7 +1013,7 @@
           ]
         },
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         }
       },
       "additionalProperties": false
@@ -1425,7 +1425,7 @@
           "$ref": "common.schema.json#/$defs/sha256"
         },
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         },
         "sideEffectPossible": {
           "type": "boolean"

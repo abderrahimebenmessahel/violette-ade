@@ -1,5 +1,5 @@
 import { isAbsolute, join } from "node:path";
-import { isSlugId, novaError } from "@novaade/contracts";
+import { isSlugId, violetteError } from "@violette/contracts";
 import type {
   HostProviderConfiguration,
   RuntimeHostConfig,
@@ -45,8 +45,8 @@ export function parseSidecarArgs(argv: readonly string[]): ParsedSidecarArgs {
   const raw = parseFlags(argv);
 
   const storageRoot = requiredPath(raw, "storage-root");
-  const canonDir = optionalPath(raw, "canon-dir") ?? join(storageRoot, ".novaade", "canon");
-  const blobDir = optionalPath(raw, "blob-dir") ?? join(storageRoot, ".novaade", "blobs");
+  const canonDir = optionalPath(raw, "canon-dir") ?? join(storageRoot, ".violette", "canon");
+  const blobDir = optionalPath(raw, "blob-dir") ?? join(storageRoot, ".violette", "blobs");
   const projectRoot = optionalPath(raw, "project-root") ?? storageRoot;
 
   const projectId = requiredSlug(raw, "project");
@@ -302,13 +302,13 @@ function providerValue(
 
   if (transport === "http") {
     if (networkEnabled !== true) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires networkEnabled: true");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires networkEnabled: true");
     }
     if (baseUrl === undefined) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires an explicit baseUrl");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires an explicit baseUrl");
     }
     if (credential === undefined) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires a SecretRef credential");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires a SecretRef credential");
     }
   }
 
@@ -339,6 +339,6 @@ function requireNonEmptyString(record: Record<string, unknown>, field: string): 
   return value;
 }
 
-function invalidParams(message: string, details?: Record<string, string>): import("@novaade/contracts").NovaError {
-  return novaError("INVALID_PARAMS", message, details === undefined ? {} : { details });
+function invalidParams(message: string, details?: Record<string, string>): import("@violette/contracts").VioletteError {
+  return violetteError("INVALID_PARAMS", message, details === undefined ? {} : { details });
 }

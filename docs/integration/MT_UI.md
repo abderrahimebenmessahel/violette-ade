@@ -1,7 +1,7 @@
 # Multi-Task UI (task/mt-ui)
 
 - **Status:** UI implementation record for milestone M2 (v0.3.0 multi-task).
-- **Owner:** M2 (NOVAADE multi-task UI).
+- **Owner:** M2 (Violette ADE multi-task UI).
 - **Baseline:** `integration/multitask-base` at `ab7f2b7`.
 - **Binding inputs:** [ADR-0004](../adr/ADR-0004-task-isolation-and-worktrees.md),
   [MULTITASK_INTERFACE](MULTITASK_INTERFACE.md),
@@ -39,7 +39,7 @@ single-task backend the existing console is rendered unchanged.
 ### 2.1 Sidebar
 
 - **Active list** (sorted `lastActiveAt` desc, tie `taskId`): sanitized/truncated title,
-  state badge, branch name (`novaade/<taskId>`), last-activity timestamp (UTC),
+  state badge, branch name (`violette/<taskId>`), last-activity timestamp (UTC),
   background-running indicator, unread dot.
 - **State badges** (`data-badge`):
 
@@ -211,7 +211,7 @@ Representative copy:
 
 > The task branch and the project base branch have diverged (or the base is not an
 > ancestor of the task head). A fast-forward merge is impossible. Open the terminal in
-> the task worktree and resolve the merge manually. NOVAADE does not create a merge
+> the task worktree and resolve the merge manually. Violette ADE does not create a merge
 > commit, rebase, force-update a branch, or auto-resolve conflicts.
 
 The panel/outcome offers the terminal escape hatch (`merge-terminal-escape` /
@@ -281,7 +281,7 @@ auto-resolution fields/actions (tests assert no such button labels and that the
   sequence (and never decreases). A second window refreshes from the backend and sees
   the cleared state; events after the cursor mark it unread again.
 - **Multi-window:** each window owns one controller, its own `selectedTaskId`, and one
-  `TaskStore` per task keyed by `taskId`. Selections are per-window. A `novaTask` query
+  `TaskStore` per task keyed by `taskId`. Selections are per-window. A `violetteTask` query
   parameter is honored as an initial selection when that task exists. Events are routed
   by `event.taskId` / explicit subscription task id, validated against the task record
   (project, task id, `canonRef.branchId === canonBranchId`, contiguous branch-local
@@ -314,7 +314,7 @@ UI adapts.**
    the create dialog disables creation with an explicit message because it cannot show
    the exact base commit. *Request:* populate `limits` and `baseHead` in `getState()`.
 4. **Multi-task RPC placement.** The UI calls `AdeMultiTaskService` methods through the
-   existing `/services/novaade/ade` proxy (reusing `AdeRuntimeClient` callbacks and
+   existing `/services/violette/ade` proxy (reusing `AdeRuntimeClient` callbacks and
    `backend` proxy), distinguishing multi-task state from legacy state by the presence
    of the `tasks` array. If M1 binds a separate service path, the interface must say so
    and this probe must be updated.
@@ -346,7 +346,7 @@ Multi-task hooks were added only to the E2E build template
 `apps/ade/packages/ade-shell/e2e/browser/e2e-control.ts` (copied over
 `src/browser/e2e-control.ts` by `scripts/build-e2e.mjs`; the normal build's
 `src/browser/e2e-contribution.ts`/`e2e-build.ts` stubs are unchanged). They appear on
-`window.__novaadeE2E` only when `E2E_BUILD === true` and the backend reports E2E
+`window.__violetteE2E` only when `E2E_BUILD === true` and the backend reports E2E
 enabled:
 
 - `mtState()`, `mtListTasks()`, `mtCreateTask(title)`;

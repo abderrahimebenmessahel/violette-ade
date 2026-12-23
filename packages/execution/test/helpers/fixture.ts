@@ -7,7 +7,7 @@ import {
   type ToolFinishedPayload,
   type ToolName,
   type ToolStartedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   ExecutionAudit,
   ExecutionGateway,
@@ -35,7 +35,7 @@ export interface Workspace {
 }
 
 export async function makeWorkspace(): Promise<Workspace> {
-  const root = await mkdtemp(join(tmpdir(), "novaade-a4-"));
+  const root = await mkdtemp(join(tmpdir(), "violette-a4-"));
   const projectRoot = join(root, "project");
   const outsideRoot = join(root, "outside");
   await mkdir(projectRoot, { recursive: true });
@@ -44,7 +44,7 @@ export async function makeWorkspace(): Promise<Workspace> {
     root,
     projectRoot,
     outsideRoot,
-    blobDir: join(projectRoot, ".novaade", "blobs"),
+    blobDir: join(projectRoot, ".violette", "blobs"),
     logPath: join(root, "tool-log.jsonl"),
     cleanup: async () => {
       await rm(root, { recursive: true, force: true });

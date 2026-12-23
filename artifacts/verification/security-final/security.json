@@ -1442,9 +1442,9 @@
         "productionRuntimeResource": false,
         "testRuntimeInPackage": false,
         "findings": [],
-        "reason": "4 packaged executables found; set NOVAADE_PACKAGED_APP to scan one"
+        "reason": "4 packaged executables found; set VIOLETTE_PACKAGED_APP to scan one"
       },
-      "reason": "4 packaged executables found; set NOVAADE_PACKAGED_APP to scan one"
+      "reason": "4 packaged executables found; set VIOLETTE_PACKAGED_APP to scan one"
     }
   ],
   "findings": []

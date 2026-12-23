@@ -3,7 +3,7 @@ import {
   type ConformanceTarget,
   type CreateSystemOptions,
   type CrashPoint,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 import { HarnessSystem } from "./harness.ts";
 
 /**
@@ -15,7 +15,7 @@ import { HarnessSystem } from "./harness.ts";
  * by A3/A6, not by this package.
  */
 export const runtimeCoreTarget: ConformanceTarget = {
-  name: "novaade-runtime-core",
+  name: "violette-runtime-core",
   capabilities: {
     crashInjection: true,
     retentionSimulation: true,

@@ -1,8 +1,8 @@
 /**
- * @novaade/automation-api public entry point.
+ * @violette/automation-api public entry point.
  *
  * Canonical typed client and protocol for deterministic, sanitized inspection
- * and E2E control of the real NOVAADE application. A future MCP server must be
+ * and E2E control of the real Violette ADE application. A future MCP server must be
  * a thin adapter over this package, never a second runtime/control path.
  */
 export {

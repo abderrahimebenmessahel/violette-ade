@@ -1,4 +1,4 @@
-import { novaError } from "./errors.ts";
+import { violetteError } from "./errors.ts";
 import type { CompileBudget } from "./ports/compile.ts";
 
 /**
@@ -34,7 +34,7 @@ export function measurePrompt(prompt: string): PromptMeasurement {
  */
 export function assertWithinBudget(measurement: PromptMeasurement, budget: CompileBudget): void {
   if (measurement.bytes > budget.maxPromptBytes) {
-    throw novaError(
+    throw violetteError(
       "COMPILE_BUDGET_EXCEEDED",
       `prompt is ${measurement.bytes} bytes, budget is ${budget.maxPromptBytes}`,
       {

@@ -5,32 +5,32 @@ import type {
   EventType,
   JsonObject,
   JsonValue,
-  NovaError,
+  VioletteError,
   RpcMessage,
   RpcRequest,
   RunState,
   StreamFrame,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   CONTRACT_VERSION,
   JsonLineDecoder,
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
   eventEnvelopeError,
-  isNovaError,
+  isVioletteError,
   isRpcRequest,
   isSha256Hex,
   isSlugId,
   isToolName,
-  novaError,
+  violetteError,
   rpcErrorResponse,
   validateCommandEnvelope,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { HostedRuntime, ProviderSummary, RuntimeScope } from "../composition/types.ts";
 import { FrameWriter, type WritableLike } from "../transport/frame-writer.ts";
 
-const SUBSCRIPTION_FAILED = "novaade/subscription_failed";
-const SUBSCRIPTION_ENDED = "novaade/subscription_ended";
+const SUBSCRIPTION_FAILED = "violette/subscription_failed";
+const SUBSCRIPTION_ENDED = "violette/subscription_ended";
 
 const DEFAULT_MAX_FRAME_BYTES = 1024 * 1024;
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 1024;
@@ -77,7 +77,7 @@ interface InitializeResult {
  * JSON-RPC 2.0 over newline-delimited UTF-8 on the sidecar's stdio.
  *
  * This is the real command boundary (RPC-1..RPC-8):
- * - `novaade/command` validates the command envelope with the frozen validator
+ * - `violette/command` validates the command envelope with the frozen validator
  *   at receipt; a rejected envelope writes no Canon row.
  * - Subscriptions replay from `afterSeq`, then deliver live events. Seq
  *   continuity and duplicate suppression are enforced before a frame reaches
@@ -85,7 +85,7 @@ interface InitializeResult {
  * - Subscriber pressure flows to the durable transport's bounded queue; on
  *   overflow the subscription fails with `BACKPRESSURE` and the last delivered
  *   seq.
- * - `novaade/shutdown` responds, drains in-flight work, ends subscriptions,
+ * - `violette/shutdown` responds, drains in-flight work, ends subscriptions,
  *   and lets the host dispose the runtime (releasing the Canon lease).
  *
  * Multiple logical clients may share one pipe (`initialize` returns a session
@@ -163,7 +163,7 @@ export class SidecarServer {
   }
 
   /**
-   * Queue one ephemeral StreamFrame on the existing `novaade/event`
+   * Queue one ephemeral StreamFrame on the existing `violette/event`
    * notification. Frames carry `durable: false`, have no durable seq, and are
    * never replayed. The queue is bounded: overflow drops frames rather than
    * growing memory, and the durable provider.message_completed event remains
@@ -188,7 +188,7 @@ export class SidecarServer {
       await this.writer
         .write({
           jsonrpc: "2.0",
-          method: "novaade/event",
+          method: "violette/event",
           params: { subscriptionId: null, event: frame },
         } as unknown as RpcMessage)
         .catch(() => undefined);
@@ -222,20 +222,20 @@ export class SidecarServer {
   private accept(message: RpcMessage): void {
     if (!isRpcRequest(message)) return; // responses from a client are ignored
     if (!this.running && message.method !== RPC_METHODS.shutdown) {
-      void this.sendError(message.id, novaError("INTERNAL_ERROR", "sidecar is shutting down"));
+      void this.sendError(message.id, violetteError("INTERNAL_ERROR", "sidecar is shutting down"));
       return;
     }
     if (this.inFlight.size >= this.maxConcurrentRequests) {
       void this.sendError(
         message.id,
-        novaError("BACKPRESSURE", "too many concurrent requests", {
+        violetteError("BACKPRESSURE", "too many concurrent requests", {
           details: { maxConcurrentRequests: this.maxConcurrentRequests },
         }),
       );
       return;
     }
     const work = this.handle(message)
-      .catch((error: unknown) => this.sendError(message.id, toNovaError(error)))
+      .catch((error: unknown) => this.sendError(message.id, toVioletteError(error)))
       .catch(() => undefined) // output already closed; nothing left to report
       .finally(() => {
         this.inFlight.delete(work);
@@ -328,7 +328,7 @@ export class SidecarServer {
         const subscriptionId = extractSubscriptionId(message.params);
         const subscription = this.subscriptions.get(subscriptionId);
         if (subscription === undefined) {
-          throw novaError("INVALID_PARAMS", "unknown subscriptionId", {
+          throw violetteError("INVALID_PARAMS", "unknown subscriptionId", {
             details: { subscriptionId },
           });
         }
@@ -338,7 +338,7 @@ export class SidecarServer {
         return;
       }
       default:
-        throw novaError("METHOD_NOT_FOUND", `unknown method ${message.method}`);
+        throw violetteError("METHOD_NOT_FOUND", `unknown method ${message.method}`);
     }
   }
 
@@ -366,7 +366,7 @@ export class SidecarServer {
         if (!isToolName(toolName)) {
           // TOOL-1: only read/write/edit exist; bash and friends never reach
           // the runtime.
-          throw novaError("TOOL_NOT_ALLOWED", "the only tools are read, write, and edit", {
+          throw violetteError("TOOL_NOT_ALLOWED", "the only tools are read, write, and edit", {
             details: { toolName: String(toolName) },
           });
         }
@@ -426,7 +426,7 @@ export class SidecarServer {
       default:
         // The envelope validator already rejected unknown types; this is a
         // type-narrowing guard, not a wire path.
-        throw novaError("METHOD_NOT_FOUND", "unsupported command type");
+        throw violetteError("METHOD_NOT_FOUND", "unsupported command type");
     }
   }
 
@@ -453,7 +453,7 @@ export class SidecarServer {
         const event = next.value;
         if (event.seq <= last) continue; // duplicate suppression
         if (event.seq !== last + 1) {
-          throw novaError("EVENT_GAP", "live event arrived out of order", {
+          throw violetteError("EVENT_GAP", "live event arrived out of order", {
             details: { expectedSeq: last + 1, receivedSeq: event.seq },
           });
         }
@@ -469,7 +469,7 @@ export class SidecarServer {
         });
       }
     } catch (error) {
-      const normalized = toNovaError(error);
+      const normalized = toVioletteError(error);
       if (!subscription.running) return;
       // Enrich BACKPRESSURE with this pump's last delivered seq even if the
       // transport reported its own (they agree by construction).
@@ -515,11 +515,11 @@ export class SidecarServer {
     } catch (error) {
       // A result too large for one frame becomes a typed failure rather than
       // a silently missing response.
-      await this.sendError(id, toNovaError(error)).catch(() => undefined);
+      await this.sendError(id, toVioletteError(error)).catch(() => undefined);
     }
   }
 
-  private async sendError(id: string | number | null, error: NovaError): Promise<void> {
+  private async sendError(id: string | number | null, error: VioletteError): Promise<void> {
     await this.writer.write(rpcErrorResponse(id, error));
   }
 
@@ -531,13 +531,13 @@ export class SidecarServer {
     const record = params as Record<string, unknown>;
     const contractVersion = record["contractVersion"];
     if (contractVersion !== undefined && contractVersion !== CONTRACT_VERSION) {
-      throw novaError("SCHEMA_VERSION_UNSUPPORTED", "unsupported contract version", {
+      throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "unsupported contract version", {
         details: { expected: CONTRACT_VERSION, received: String(contractVersion) },
       });
     }
     const protocolVersion = record["protocolVersion"];
     if (protocolVersion !== undefined && protocolVersion !== RPC_PROTOCOL_VERSION) {
-      throw novaError("SCHEMA_VERSION_UNSUPPORTED", "unsupported RPC protocol version", {
+      throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "unsupported RPC protocol version", {
         details: { expected: RPC_PROTOCOL_VERSION, received: String(protocolVersion) },
       });
     }
@@ -556,18 +556,18 @@ export class SidecarServer {
 
 function extractEnvelope(params: JsonValue | undefined): unknown {
   if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw invalidParams("novaade/command requires { envelope }");
+    throw invalidParams("violette/command requires { envelope }");
   }
   const envelope = (params as Record<string, unknown>)["envelope"];
   if (typeof envelope !== "object" || envelope === null) {
-    throw invalidParams("novaade/command requires { envelope }");
+    throw invalidParams("violette/command requires { envelope }");
   }
   return envelope;
 }
 
 function extractAfterSeq(params: JsonValue | undefined): number {
   if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw invalidParams("novaade/subscribe requires { afterSeq }");
+    throw invalidParams("violette/subscribe requires { afterSeq }");
   }
   const afterSeq = (params as Record<string, unknown>)["afterSeq"];
   if (typeof afterSeq !== "number" || !Number.isSafeInteger(afterSeq) || afterSeq < -1) {
@@ -578,7 +578,7 @@ function extractAfterSeq(params: JsonValue | undefined): number {
 
 function extractSubscriptionId(params: JsonValue | undefined): string {
   if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw invalidParams("novaade/unsubscribe requires { subscriptionId }");
+    throw invalidParams("violette/unsubscribe requires { subscriptionId }");
   }
   const subscriptionId = (params as Record<string, unknown>)["subscriptionId"];
   if (typeof subscriptionId !== "string" || subscriptionId.length === 0) {
@@ -587,8 +587,8 @@ function extractSubscriptionId(params: JsonValue | undefined): string {
   return subscriptionId;
 }
 
-function invalidParams(message: string, details?: JsonObject): NovaError {
-  return novaError("INVALID_PARAMS", message, details === undefined ? {} : { details });
+function invalidParams(message: string, details?: JsonObject): VioletteError {
+  return violetteError("INVALID_PARAMS", message, details === undefined ? {} : { details });
 }
 
 function field(payload: unknown, name: string): unknown {
@@ -628,9 +628,9 @@ function requireSha(payload: unknown, name: string): string {
   return value;
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
-  return novaError(
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
+  return violetteError(
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
   );

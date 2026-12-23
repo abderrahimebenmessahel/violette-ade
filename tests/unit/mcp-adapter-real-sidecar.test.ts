@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import test from "node:test";
-import { createAutomationServer } from "@novaade/automation-api/server";
-import { readStoredCanonRows } from "@novaade/verification";
+import { createAutomationServer } from "@violette/automation-api/server";
+import { readStoredCanonRows } from "@violette/verification";
 import {
   adapterArgs,
   connectMcpAdapter,
@@ -25,7 +25,7 @@ test(
   "MCP adapter drives a real E2E Automation API server backed by a real A3 sidecar",
   { timeout: 120_000 },
   async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-mcp-real-sidecar-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-mcp-real-sidecar-"));
     let backend: RealSidecarTestBackend | null = null;
     let server: ReturnType<typeof createAutomationServer> | null = null;
     let adapter: Awaited<ReturnType<typeof connectMcpAdapter>> | null = null;
@@ -36,7 +36,7 @@ test(
         stateDir,
         profile: "e2e",
         build: { e2e: true },
-        adapter: "novaade-automation-adapter-readonly",
+        adapter: "violette-automation-adapter-readonly",
         backend: backend.readBackend(),
         control: backend.controlBinding(),
       });
@@ -51,21 +51,21 @@ test(
       );
       const listed = await adapter.client.listTools();
       assert.equal(listed.tools.length, 16, "10 read-only + 6 gated control tools");
-      assert.equal(listed.tools.some(tool => tool.name === "novaade_start_task"), true);
-      assert.equal(listed.tools.some(tool => tool.name === "novaade_restart_sidecar"), true);
-      assert.equal(listed.tools.some(tool => tool.name === "novaade_restart_backend"), false);
-      assert.equal(listed.tools.some(tool => tool.name === "novaade_arm_fault"), false);
+      assert.equal(listed.tools.some(tool => tool.name === "violette_start_task"), true);
+      assert.equal(listed.tools.some(tool => tool.name === "violette_restart_sidecar"), true);
+      assert.equal(listed.tools.some(tool => tool.name === "violette_restart_backend"), false);
+      assert.equal(listed.tools.some(tool => tool.name === "violette_arm_fault"), false);
 
       // status
       const statusResult = await adapter.client.callTool({
-        name: "novaade_status",
+        name: "violette_status",
         arguments: {},
       });
       assert.notEqual(statusResult.isError, true, toolText(statusResult));
       const status = toolStructured<Record<string, unknown>>(statusResult);
       assert.equal(status["profile"], "e2e");
       assert.deepEqual(status["build"], { e2e: true });
-      assert.equal(status["adapter"], "novaade-automation-adapter-readonly");
+      assert.equal(status["adapter"], "violette-automation-adapter-readonly");
       const runtime = asRecord(status["runtime"]);
       assert.equal(runtime["state"], "ready");
       assert.equal(runtime["contractVersion"], "2.0.0");
@@ -76,7 +76,7 @@ test(
 
       // provider status (sanitized read-only surface)
       const providerResult = await adapter.client.callTool({
-        name: "novaade_provider_status",
+        name: "violette_provider_status",
         arguments: {},
       });
       assert.notEqual(providerResult.isError, true, toolText(providerResult));
@@ -84,7 +84,7 @@ test(
 
       // processes
       const processesResult = await adapter.client.callTool({
-        name: "novaade_processes",
+        name: "violette_processes",
         arguments: {},
       });
       assert.notEqual(processesResult.isError, true, toolText(processesResult));
@@ -96,7 +96,7 @@ test(
       const target = path.join(backend.projectRoot, "review-target.txt");
       fs.writeFileSync(target, "alpha\nbeta\n", "utf8");
       const statusBeforeStart = toolStructured<Record<string, unknown>>(
-        await adapter.client.callTool({ name: "novaade_status", arguments: {} }),
+        await adapter.client.callTool({ name: "violette_status", arguments: {} }),
       );
       const taskBeforeStart = asRecord(statusBeforeStart["task"]);
       const headBeforeStart = Number(taskBeforeStart["lastSeq"] ?? -1);
@@ -104,7 +104,7 @@ test(
       // The one control flow: start_task -> wait_event (approval) -> decide_tool
       // -> execute_tool -> wait_event (run.completed).
       const startedResult = await adapter.client.callTool({
-        name: "novaade_start_task",
+        name: "violette_start_task",
         arguments: {
           taskId: "main",
           message: "Update review-target.txt from its current content",
@@ -124,7 +124,7 @@ test(
       assert.equal(fs.readFileSync(target, "utf8"), "alpha\nbeta\n");
 
       const approvalEventResult = await adapter.client.callTool({
-        name: "novaade_wait_event",
+        name: "violette_wait_event",
         arguments: {
           afterSeq: headBeforeStart,
           runId,
@@ -152,7 +152,7 @@ test(
       assert.equal(fs.readFileSync(target, "utf8"), "alpha\nbeta\n");
 
       const taskResult = await adapter.client.callTool({
-        name: "novaade_task",
+        name: "violette_task",
         arguments: {},
       });
       assert.notEqual(taskResult.isError, true, toolText(taskResult));
@@ -171,7 +171,7 @@ test(
       assert.equal(JSON.stringify(taskData).includes(token), false);
 
       const decidedResult = await adapter.client.callTool({
-        name: "novaade_decide_tool",
+        name: "violette_decide_tool",
         arguments: {
           taskId: "main",
           toolCallId: safeToolCallId,
@@ -188,14 +188,14 @@ test(
       );
 
       const statusBeforeExecute = toolStructured<Record<string, unknown>>(
-        await adapter.client.callTool({ name: "novaade_status", arguments: {} }),
+        await adapter.client.callTool({ name: "violette_status", arguments: {} }),
       );
       const preExecuteSeq = Number(
         asRecord(statusBeforeExecute["task"])["lastSeq"] ?? -1,
       );
 
       const executedResult = await adapter.client.callTool({
-        name: "novaade_execute_tool",
+        name: "violette_execute_tool",
         arguments: {
           taskId: "main",
           toolCallId: safeToolCallId,
@@ -207,7 +207,7 @@ test(
       assert.equal(fs.readFileSync(target, "utf8"), "alpha\nBETA\ngamma\n");
 
       const completedEventResult = await adapter.client.callTool({
-        name: "novaade_wait_event",
+        name: "violette_wait_event",
         arguments: {
           afterSeq: preExecuteSeq,
           runId,
@@ -226,7 +226,7 @@ test(
 
       // run detail
       const runResult = await adapter.client.callTool({
-        name: "novaade_run",
+        name: "violette_run",
         arguments: { runId, eventLimit: 1_000 },
       });
       assert.notEqual(runResult.isError, true, toolText(runResult));
@@ -261,7 +261,7 @@ test(
 
       // events + durable Canon authority
       const eventsResult = await adapter.client.callTool({
-        name: "novaade_events",
+        name: "violette_events",
         arguments: { afterSeq: -1, limit: 1_000 },
       });
       assert.notEqual(eventsResult.isError, true, toolText(eventsResult));
@@ -293,7 +293,7 @@ test(
 
       // errors
       const errorsResult = await adapter.client.callTool({
-        name: "novaade_errors",
+        name: "violette_errors",
         arguments: { limit: 50 },
       });
       assert.notEqual(errorsResult.isError, true, toolText(errorsResult));
@@ -304,7 +304,7 @@ test(
 
       // Sanity: the adapter surfaces a real server domain error unchanged.
       const missingRun = await adapter.client.callTool({
-        name: "novaade_run",
+        name: "violette_run",
         arguments: { runId: "missing-run" },
       });
       assert.equal(missingRun.isError, true);

@@ -27,12 +27,12 @@ import {
   READ_DEFAULT_LIMIT_BYTES,
   READ_MAX_LIMIT_BYTES,
   TOOL_NAMES,
-  novaError,
+  violetteError,
   sha256Hex,
   type CommandType,
   type EventPayloads,
   type EventType,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { newFakeProvider, startRun } from "../src/kit/helpers.ts";
 import { referenceTarget } from "../src/reference/target.ts";
 
@@ -120,7 +120,7 @@ const payloadSamples: Record<EventType, unknown> = {
   "run.cancel_requested": { requestedBy: "user", reason: null },
   "run.cancelled": { reason: null, stage: "provider", framesEmitted: 0 },
   "run.completed": { turnsCompleted: 1 },
-  "run.failed": { error: novaError("INTERNAL_ERROR", "boom") },
+  "run.failed": { error: violetteError("INTERNAL_ERROR", "boom") },
   "provider.started": {
     providerId: "fake",
     model: "model",
@@ -142,7 +142,7 @@ const payloadSamples: Record<EventType, unknown> = {
     finishReason: "stop",
   },
   "provider.aborted": { requestHash: hash, reason: "run_cancelled", framesEmitted: 1 },
-  "provider.failed": { requestHash: hash, error: novaError("PROVIDER_FAILED", "nope") },
+  "provider.failed": { requestHash: hash, error: violetteError("PROVIDER_FAILED", "nope") },
   "session.summary_appended": { summary: "summary", summaryHash: hash, bytes: 7 },
   "tool.proposed": {
     toolCallId,
@@ -184,7 +184,7 @@ const payloadSamples: Record<EventType, unknown> = {
     baseContentHash: hash,
     plannedPostContentHash: otherHash,
     preImageRef: hash,
-    tempFileName: ".novaade-tmp-x",
+    tempFileName: ".violette-tmp-x",
     raceDoctrine: "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas",
   },
   "tool.finished": {
@@ -205,7 +205,7 @@ const payloadSamples: Record<EventType, unknown> = {
     commandId,
     toolName: "write",
     proposalHash: hash,
-    error: novaError("STALE_BASE", "stale"),
+    error: violetteError("STALE_BASE", "stale"),
     sideEffectPossible: false,
     stage: "preflight",
   },
@@ -455,7 +455,7 @@ test("port schemas validate provider, tool-call, execute result, and compile req
   const proposalCore = compileDef("proposalCore");
   assert.equal(
     proposalCore({
-      kind: "novaade.tool-proposal",
+      kind: "violette.tool-proposal",
       contractVersion: CONTRACT_VERSION,
       projectId: "project-1",
       taskId: "task-1",
@@ -577,7 +577,7 @@ test("manifest enums match the TypeScript contract", async () => {
 test("events produced by the reference runtime validate against the event schema", async () => {
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
-  const dir = await mkdtemp(join(tmpdir(), "novaade-schema-"));
+  const dir = await mkdtemp(join(tmpdir(), "violette-schema-"));
   try {
     const system = await referenceTarget.create({ dir });
     try {

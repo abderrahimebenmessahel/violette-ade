@@ -8,7 +8,7 @@ import {
   type ReadResultSummary,
   type StoredProposal,
   type ToolStartedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { countDiffLines, simpleDisplayDiff } from "./diff.ts";import { protocolFailure, ToolProtocolFailure } from "./errors.ts";
 import {
   fsyncDirectory,
@@ -92,7 +92,7 @@ function tempNameFor(toolCallId: string): string {
       false,
     );
   }
-  return `.novaade-tmp-${toolCallId}`;
+  return `.violette-tmp-${toolCallId}`;
 }
 
 /**

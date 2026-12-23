@@ -1,6 +1,6 @@
 # Browser Preview Product Decisions
 
-- **Status:** Binding product decisions for the NOVAADE browser-preview milestone (v0.4.0).
+- **Status:** Binding product decisions for the Violette ADE browser-preview milestone (v0.4.0).
 - **Date:** 2026-12-20
 - **Authority:** Manager decisions recorded for the v0.4.0 preview implementation milestone.
 - **Baseline:** tag `walking-skeleton-v0.3.0` (`main` `caa62dc`) plus the MCP adapter v0.2.0 task scoping (`e46c35d`) and the browser-preview design (`fc7f335`).
@@ -66,7 +66,7 @@ JSON-escaped unwrapping block.
 **Decision:** The wire contract stays **`2.0.0` / RPC `2.0` / Canon `2.0.0`; no schema
 change.**
 
-- No new durable command or event, payload field, schema field, runtime `NovaError`
+- No new durable command or event, payload field, schema field, runtime `VioletteError`
   code, runtime RPC, or Automation API protocol method is introduced.
 - Preview errors remain shell/Electron-main-internal UI errors off the wire.
 - Any later change to contract `2.0.0`, RPC `2.0`, Canon `2.0.0`, schemas, durable

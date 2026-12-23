@@ -95,7 +95,7 @@ export async function collectNativeProbe(): Promise<NativeProbeResult> {
     }));
 
     modules.push(await probeModule('keytar', async module => {
-        const service = 'nova-ade-desktop-gate';
+        const service = 'violette-ade-desktop-gate';
         const account = `probe-${process.pid}`;
         try {
             await module.setPassword(service, account, 'gate-ok');

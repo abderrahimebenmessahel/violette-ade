@@ -11,9 +11,9 @@ import { AdeShellWidget } from "./widget";
 import { AdeRuntimeClient } from "./client";
 import { MultiTaskUiService } from "./task-ui-service";
 
-export const OPEN_SHELL_COMMAND = "novaade:open";
-export const OPEN_TERMINAL_COMMAND = "novaade:terminal";
-export const OPEN_PROJECT_COMMAND = "novaade:open-project";
+export const OPEN_SHELL_COMMAND = "violette:open";
+export const OPEN_TERMINAL_COMMAND = "violette:terminal";
+export const OPEN_PROJECT_COMMAND = "violette:open-project";
 
 @injectable()
 export class AdeContribution implements FrontendApplicationContribution, CommandContribution {
@@ -27,15 +27,15 @@ export class AdeContribution implements FrontendApplicationContribution, Command
 
   registerCommands(commands: CommandRegistry): void {
     commands.registerCommand(
-      { id: OPEN_SHELL_COMMAND, label: "Nova ADE: Open Task Console" },
+      { id: OPEN_SHELL_COMMAND, label: "Violette ADE: Open Task Console" },
       { execute: () => this.showWidget() },
     );
     commands.registerCommand(
-      { id: OPEN_PROJECT_COMMAND, label: "Nova ADE: Open Project Folder" },
+      { id: OPEN_PROJECT_COMMAND, label: "Violette ADE: Open Project Folder" },
       { execute: () => this.widget.openProject() },
     );
     commands.registerCommand(
-      { id: OPEN_TERMINAL_COMMAND, label: "Nova ADE: Open User Terminal" },
+      { id: OPEN_TERMINAL_COMMAND, label: "Violette ADE: Open User Terminal" },
       { execute: () => this.widget.openTerminal() },
     );
   }
@@ -55,18 +55,18 @@ export class AdeContribution implements FrontendApplicationContribution, Command
     try {
       await this.showWidget();
     } catch (error) {
-      console.error("[novaade-shell] failed to reveal shell", error);
+      console.error("[violette-shell] failed to reveal shell", error);
     }
   }
 
   async onStart(app: FrontendApplication): Promise<void> {
     // A page reload replaces this marker. The packaged restart evidence uses
     // it to prove recovery without a reload.
-    (window as unknown as { __novaAdeBoot?: unknown }).__novaAdeBoot = {
+    (window as unknown as { __violetteAdeBoot?: unknown }).__violetteAdeBoot = {
       at: Date.now(),
       timeOrigin: performance.timeOrigin,
       href: window.location.href,
-      task: new URLSearchParams(window.location.search).get("novaTask") ?? null,
+      task: new URLSearchParams(window.location.search).get("violetteTask") ?? null,
     };
     this.widget.installTestHooks();
     try {
@@ -75,12 +75,12 @@ export class AdeContribution implements FrontendApplicationContribution, Command
       // not run against the multi-task state shape.
       await this.multiTask.initialize();
     } catch (error) {
-      console.error("[novaade-shell] multi-task probe failed", error);
+      console.error("[violette-shell] multi-task probe failed", error);
     }
     try {
       await this.client.initialize();
     } catch (error) {
-      console.error("[novaade-shell] startup failed", error);
+      console.error("[violette-shell] startup failed", error);
     }
   }
 

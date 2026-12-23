@@ -37,7 +37,7 @@ export const PREVIEW_DEVICE_ORDER: readonly PreviewDevicePreset[] = [
 ];
 
 export const PREVIEW_EMPTY_HINT =
-  "Enter a URL or a local port to preview a page (for example http://localhost:5173 or 5173). Start your dev server in the task terminal first — Nova ADE does not start it for you.";
+  "Enter a URL or a local port to preview a page (for example http://localhost:5173 or 5173). Start your dev server in the task terminal first — Violette ADE does not start it for you.";
 
 export const PREVIEW_PICKER_HINT =
   "Element picker active: click an element in the page. Press Esc or the picker button to cancel. Page content is untrusted data.";

@@ -10,14 +10,14 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   JsonLineDecoder,
-  isNovaError,
+  isVioletteError,
   isRpcResponse,
-  novaError,
+  violetteError,
   type EventEnvelope,
   type JsonValue,
-  type NovaError,
+  type VioletteError,
   type RpcMessage,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 const SIDECAR_PATH = fileURLToPath(new URL("./sidecar.ts", import.meta.url));
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -49,7 +49,7 @@ export class RpcSubscription implements AsyncIterable<EventEnvelope> {
   private readonly events: EventEnvelope[] = [];
   private readonly waiters: Array<(result: IteratorResult<EventEnvelope>) => void> = [];
   private ended = false;
-  private failure: NovaError | null = null;
+  private failure: VioletteError | null = null;
 
   constructor(subscriptionId: string) {
     this.subscriptionId = subscriptionId;
@@ -69,7 +69,7 @@ export class RpcSubscription implements AsyncIterable<EventEnvelope> {
     for (const waiter of this.waiters.splice(0)) waiter({ value: undefined, done: true });
   }
 
-  fail(error: NovaError): void {
+  fail(error: VioletteError): void {
     this.failure = error;
     for (const waiter of this.waiters.splice(0)) {
       // The iterator surfaces the failure on the next call.
@@ -77,7 +77,7 @@ export class RpcSubscription implements AsyncIterable<EventEnvelope> {
     }
   }
 
-  get lastFailure(): NovaError | null {
+  get lastFailure(): VioletteError | null {
     return this.failure;
   }
 
@@ -85,16 +85,16 @@ export class RpcSubscription implements AsyncIterable<EventEnvelope> {
     const queued = this.events.shift();
     if (queued !== undefined) return Promise.resolve(queued);
     if (this.failure !== null) return Promise.reject(this.failure);
-    if (this.ended) return Promise.reject(novaError("EVENT_GAP", "subscription ended"));
+    if (this.ended) return Promise.reject(violetteError("EVENT_GAP", "subscription ended"));
     return new Promise<EventEnvelope>((resolve, reject) => {
       const timer = setTimeout(() => {
-        reject(novaError("INTERNAL_ERROR", "timed out waiting for a subscription event"));
+        reject(violetteError("INTERNAL_ERROR", "timed out waiting for a subscription event"));
       }, timeoutMs);
       this.waiters.push((result) => {
         clearTimeout(timer);
         if (result.done === true) {
           if (this.failure !== null) reject(this.failure);
-          else reject(novaError("EVENT_GAP", "subscription ended"));
+          else reject(violetteError("EVENT_GAP", "subscription ended"));
           return;
         }
         resolve(result.value);
@@ -114,7 +114,7 @@ export class StdioRpcClient {
   private readonly decoder = new JsonLineDecoder({ maxFrameBytes: 4 * 1024 * 1024 });
   private readonly pending = new Map<
     string | number,
-    { resolve: (value: unknown) => void; reject: (error: NovaError) => void; timer: NodeJS.Timeout }
+    { resolve: (value: unknown) => void; reject: (error: VioletteError) => void; timer: NodeJS.Timeout }
   >();
   private readonly subscriptions = new Map<string, RpcSubscription>();
   private nextId = 1;
@@ -133,7 +133,7 @@ export class StdioRpcClient {
       for (const [id, entry] of this.pending) {
         clearTimeout(entry.timer);
         this.pending.delete(id);
-        entry.reject(novaError("INTERNAL_ERROR", "sidecar exited"));
+        entry.reject(violetteError("INTERNAL_ERROR", "sidecar exited"));
       }
     });
   }
@@ -144,7 +144,7 @@ export class StdioRpcClient {
       "--dir",
       options.dir,
       "--project",
-      options.projectId ?? "novaade-project",
+      options.projectId ?? "violette-project",
       "--task",
       options.taskId ?? "task-1",
     ];
@@ -176,7 +176,7 @@ export class StdioRpcClient {
     params?: JsonValue,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   ): Promise<T> {
-    if (this.exited) throw novaError("INTERNAL_ERROR", "sidecar is not running");
+    if (this.exited) throw violetteError("INTERNAL_ERROR", "sidecar is not running");
     const id = this.nextId;
     this.nextId += 1;
     const message: RpcMessage = {
@@ -189,7 +189,7 @@ export class StdioRpcClient {
     const result = new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(novaError("INTERNAL_ERROR", `RPC request ${method} timed out`));
+        reject(violetteError("INTERNAL_ERROR", `RPC request ${method} timed out`));
       }, timeoutMs);
       this.pending.set(id, {
         resolve: (value) => resolve(value as T),
@@ -202,12 +202,12 @@ export class StdioRpcClient {
   }
 
   async initialize(): Promise<InitializeResult> {
-    return this.request<InitializeResult>("novaade/initialize", {});
+    return this.request<InitializeResult>("violette/initialize", {});
   }
 
   async subscribe(afterSeq: number): Promise<RpcSubscription> {
     const result = await this.request<{ subscriptionId: string; afterSeq: number }>(
-      "novaade/subscribe",
+      "violette/subscribe",
       { afterSeq },
     );
     const subscription = new RpcSubscription(result.subscriptionId);
@@ -216,14 +216,14 @@ export class StdioRpcClient {
   }
 
   async unsubscribe(subscriptionId: string): Promise<void> {
-    await this.request("novaade/unsubscribe", { subscriptionId });
+    await this.request("violette/unsubscribe", { subscriptionId });
     this.subscriptions.delete(subscriptionId);
   }
 
   async close(timeoutMs = 5_000): Promise<void> {
     if (this.exited) return;
     try {
-      await this.request("novaade/shutdown", {}, 2_000);
+      await this.request("violette/shutdown", {}, 2_000);
     } catch {
       // fall through to a bounded kill
     }
@@ -242,14 +242,14 @@ export class StdioRpcClient {
         this.pending.delete(message.id);
         clearTimeout(entry.timer);
         if ("error" in message) {
-          entry.reject(rpcErrorToNovaError(message.error));
+          entry.reject(rpcErrorToVioletteError(message.error));
         } else {
           entry.resolve(message.result);
         }
         continue;
       }
       if (!("method" in message)) continue;
-      if (message.method === "novaade/event") {
+      if (message.method === "violette/event") {
         const params = message.params as
           | { subscriptionId?: unknown; event?: unknown }
           | undefined;
@@ -262,7 +262,7 @@ export class StdioRpcClient {
         }
         continue;
       }
-      if (message.method === "novaade/subscription_failed") {
+      if (message.method === "violette/subscription_failed") {
         const params = message.params as
           | { subscriptionId?: unknown; error?: unknown }
           | undefined;
@@ -271,11 +271,11 @@ export class StdioRpcClient {
             ? this.subscriptions.get(params.subscriptionId)
             : undefined;
         if (subscription !== undefined) {
-          subscription.fail(rpcErrorToNovaError(params?.error));
+          subscription.fail(rpcErrorToVioletteError(params?.error));
         }
         continue;
       }
-      if (message.method === "novaade/subscription_ended") {
+      if (message.method === "violette/subscription_ended") {
         const params = message.params as { subscriptionId?: unknown } | undefined;
         const subscription =
           typeof params?.subscriptionId === "string"
@@ -287,8 +287,8 @@ export class StdioRpcClient {
   }
 }
 
-function rpcErrorToNovaError(value: unknown): NovaError {
-  if (isNovaError(value)) return value;
+function rpcErrorToVioletteError(value: unknown): VioletteError {
+  if (isVioletteError(value)) return value;
   if (typeof value === "object" && value !== null) {
     const candidate = value as {
       code?: unknown;
@@ -299,7 +299,7 @@ function rpcErrorToNovaError(value: unknown): NovaError {
     // on the transport error object.
     if (candidate.data !== undefined && typeof candidate.data.code === "string") {
       return {
-        code: candidate.data.code as NovaError["code"],
+        code: candidate.data.code as VioletteError["code"],
         message:
           typeof candidate.message === "string" && candidate.message.length > 0
             ? candidate.message
@@ -313,7 +313,7 @@ function rpcErrorToNovaError(value: unknown): NovaError {
       };
     }
   }
-  return novaError("INTERNAL_ERROR", "malformed RPC error object");
+  return violetteError("INTERNAL_ERROR", "malformed RPC error object");
 }
 
 function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {

@@ -29,7 +29,7 @@ const TASK_A = "task-a";
 const TASK_B = "task-b";
 
 function tempEnv(): { stateDir: string; cleanup(): void } {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-preview-manager-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-preview-manager-"));
   return {
     stateDir: dir,
     cleanup() {

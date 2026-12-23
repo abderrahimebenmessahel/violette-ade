@@ -37,7 +37,7 @@
   uses multi-task: it asserts read-only task-mode Automation 1.1 (`listTasks`
   with default 2/20/100 limits and no legacy `main` task), the rendered
   multi-task shell (`mt-console`, `task-sidebar`, `new-task-button`, empty
-  state, `base branch main`), no legacy `nova-shell`, no E2E control surface,
+  state, `base branch main`), no legacy `violette-shell`, no E2E control surface,
   and the existing artifact scans (no test runtime / in-process loop markers,
   variant separation, automation surface markers).
 - **Secret-hygiene false positives:** the scanner now skips generated
@@ -68,12 +68,12 @@ Toolchain: Node `22.24.0` / npm `10.9.9`, Windows x64.
 | Multi-task real integration | `node packages/verification/dist/cli/verify.js --only integration --mode real --case MT-01,...,MT-17 --reporter human --out artifacts/verification/multitask/integration` | **17/17 PASS** (+2 static PASS) |
 | Wire-neutrality gate | `node scripts/wire-neutrality.mjs` | **PASS — 96 frozen files unchanged** |
 | Shell unit/host | `npm --prefix apps/ade run test:unit` | **115/115 PASS** |
-| Packaged smoke | `NOVAADE_PACKAGED_APP=…e2e… NOVAADE_NORMAL_APP=…normal… npm --prefix apps/ade run test:packaged` | **172/172 checks PASS** across 14 scenarios |
+| Packaged smoke | `VIOLETTE_PACKAGED_APP=…e2e… VIOLETTE_NORMAL_APP=…normal… npm --prefix apps/ade run test:packaged` | **172/172 checks PASS** across 14 scenarios |
 | Packaged E2E-MT | `node packages/verification/dist/cli/verify.js --only e2e --mode real --strict --case E2E-MT-01,E2E-MT-02,E2E-MT-03,E2E-MT-04 --out artifacts/verification/tmp/mtf` | **4/4 PASS** (+2 static PASS) |
 | Security | `node packages/verification/dist/cli/verify.js --only security --reporter human --out artifacts/verification/security-final` | **PASS** (6 static PASS, 1 optional real-provider smoke NOT_RUN) |
-| Runtime-core | `npm run -w @novaade/runtime-core test` | **44/44 PASS** |
-| Skeleton-composition | `npm run -w @novaade/skeleton-composition test` | **30 PASS, 1 SKIP (Electron env), 0 FAIL** |
-| Runtime-host | `npm run -w @novaade/runtime-host test` | **37 PASS, 1 SKIP (Electron env), 0 FAIL** |
+| Runtime-core | `npm run -w @violette/runtime-core test` | **44/44 PASS** |
+| Skeleton-composition | `npm run -w @violette/skeleton-composition test` | **30 PASS, 1 SKIP (Electron env), 0 FAIL** |
+| Runtime-host | `npm run -w @violette/runtime-host test` | **37 PASS, 1 SKIP (Electron env), 0 FAIL** |
 | E2E template typecheck | copy templates + `E2E_BUILD=true` + `tsc -p packages/ade-shell/tsconfig.json --noEmit` (then restored) | PASS |
 
 ### 2.1 Local packaged artifacts (unsigned, locally built)

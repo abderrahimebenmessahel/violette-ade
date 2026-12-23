@@ -1,13 +1,13 @@
 # A1 — RuntimeCore implementation report
 
-- **Owner:** A1 (NOVAADE Runtime Core)
+- **Owner:** A1 (Violette ADE Runtime Core)
 - **Branch / worktree:** `agent/a1-runtime-core`
 - **Baseline:** `contracts-v2.0.0` (`1185ddae75b41862954d04aceeb2e302698ec850`)
 - **Owned paths:** `packages/runtime-core/**`, `docs/implementation/A1_RUNTIME_CORE.md`
 - **Frozen paths touched:** none. `packages/contracts`, `packages/conformance`,
   `packages/conformance-adversarial`, `docs/contracts`, `vendor`, `spikes`, root/CI
   files are unchanged. (`packages/conformance/node_modules` was installed locally
-  with `npm ci` so its TypeScript package can resolve `@novaade/contracts`; that
+  with `npm ci` so its TypeScript package can resolve `@violette/contracts`; that
   directory is gitignored.)
 
 ## 1. Implemented behavior
@@ -31,10 +31,10 @@ mutable state and no Theia / Node-RPC / Electron / Polycode imports.
 
 ## 2. Public API and composition
 
-Package `@novaade/runtime-core` (ESM, `dist/index.js` + declarations):
+Package `@violette/runtime-core` (ESM, `dist/index.js` + declarations):
 
 ```ts
-import { createRuntimeCore } from "@novaade/runtime-core";
+import { createRuntimeCore } from "@violette/runtime-core";
 
 const core = createRuntimeCore({
   scope: { projectId, taskId, branchId },
@@ -195,9 +195,9 @@ evidence adapter for Compile and automatic hash reconciliation to work.
    into `dist/index.js` with esbuild and emits declarations with `tsc`
    (rewriting `.ts` specifiers to `.js`). A6's root build must either call this
    script or compile the contracts sources into the package's own dist; runtime
-   resolution of `@novaade/contracts`'s TypeScript entry is not supported.
+   resolution of `@violette/contracts`'s TypeScript entry is not supported.
 8. **Reference-fake install.** Running the offline tests requires `npm ci` in
-   `packages/conformance` so its `@novaade/contracts` import resolves. The
+   `packages/conformance` so its `@violette/contracts` import resolves. The
    frozen package and its tests are unmodified.
 9. **REC-14 divergence.** The reference `reconcile` admission rejects terminal
    runs; A1 intentionally admits reconciliation for unknown tools regardless of

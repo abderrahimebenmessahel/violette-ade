@@ -27,7 +27,7 @@ create parallel shell copies.
 ```ts
 export type TaskId = string; // `task-<16 lowercase hex>`; contract slug
 export type CanonBranchId = string; // v1: equal to taskId
-export type GitBranchName = string; // `novaade/<taskId>`
+export type GitBranchName = string; // `violette/<taskId>`
 
 export type TaskState = "active" | "archived";
 
@@ -743,7 +743,7 @@ Task-scoped event semantics:
 - `archiveTask` stops the sidecar and leaves worktree/branch/Canon/blobs intact; it is
   E2E-only because it mutates task/process state.
 
-New internal Automation error codes (not runtime wire `NovaError` codes):
+New internal Automation error codes (not runtime wire `VioletteError` codes):
 
 ```ts
 export type AutomationTaskErrorCode =
@@ -808,7 +808,7 @@ write Canon directly.
 ### 6.1 Fixtures and layers
 
 - **Fixture repository:** a temporary Git repository with a `main` base branch and
-  committed files, opened in an isolated `NOVAADE_STATE_DIR`. Tests create tasks only
+  committed files, opened in an isolated `VIOLETTE_STATE_DIR`. Tests create tasks only
   through the host API; they never hand-edit the registry to bypass creation checks.
 - **Runtime:** the real A1–A4 sidecar composition with the deterministic
   `FakeProvider` or scripted provider turns; no in-process `RuntimeCore` substitute on
@@ -845,7 +845,7 @@ write Canon directly.
 | **MT-14 Archive, removal, branch deletion** | Archive a task; attempt removal of a dirty task; remove a clean task with default branch retention; then request branch deletion before and after merge. | Archive stops sidecar and preserves worktree/branch/Canon/blobs; dirty removal is refused with no file deletion; clean removal keeps branch by default and deletes task storage only with explicit confirmation; unmerged branch delete is refused even with confirmation; merged branch delete uses safe `branch -d` only with separate confirmation and expected head; no force/remote command is ever issued. |
 | **MT-15 Limits, metrics, diagnostics** | Create tasks past active/total limits; inspect metrics; grow a task Canon past 64 MiB in a synthetic fixture; request per-task diagnostics. | Creation fails before Git mutation at limits; archive/remove affect counts as specified; disk usage reports worktree/canon/blobs/total with partial/timestamp; Canon warning appears per task at 64 MiB without a new event; `listTasks`/errors/review for A never contain B's title/content/paths; logs include taskId and sanitize paths. |
 | **MT-16 Automation 1.1 scopes and events** | Connect with read-only and E2E profiles; call new methods and task-scoped reads/controls with/without `taskId`. | Read-only allows `listTasks` and task-scoped reads/subscriptions; rejects `createTask`, `archiveTask`, and all control methods with `METHOD_FORBIDDEN`; E2E routes `taskId` exactly or defaults to focused for 1.0; per-task subscriptions deliver branch-local seq with subscription task tag; no mixed-task seq; `TASK_NOT_FOUND`/`TASK_CONCURRENCY_LIMIT` are internal automation errors, not new wire codes. |
-| **MT-17 Wire-neutrality gate** | Inspect compiled/emitted contracts and Canon output across all cases. | `@novaade/contracts` versions remain `2.0.0`/RPC `2.0`/Canon `2.0.0`; command and event type sets are unchanged; no new runtime RPC method/payload field/error code; Canon rows verify under the existing `scanBranchBytes`/verification rules; `git diff` over contract schemas and frozen catalogs is empty. |
+| **MT-17 Wire-neutrality gate** | Inspect compiled/emitted contracts and Canon output across all cases. | `@violette/contracts` versions remain `2.0.0`/RPC `2.0`/Canon `2.0.0`; command and event type sets are unchanged; no new runtime RPC method/payload field/error code; Canon rows verify under the existing `scanBranchBytes`/verification rules; `git diff` over contract schemas and frozen catalogs is empty. |
 
 ### 6.3 Gate criteria
 

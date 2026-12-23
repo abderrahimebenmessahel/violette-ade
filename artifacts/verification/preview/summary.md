@@ -2,7 +2,7 @@
 
 - Generated: 2026-12-20T09:18:57.520Z
 - Baseline commit: da57bcd4eff6997da9800606398464c514626688
-- Generator: @novaade/verification preview evidence (B3)
+- Generator: @violette/verification preview evidence (B3)
 - Result: 17 PASS, 10 FAIL, 0 NOT_RUN, 0 NOT_APPLICABLE
 
 | Case | Status | Owners |

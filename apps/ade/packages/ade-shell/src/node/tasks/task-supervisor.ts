@@ -23,7 +23,7 @@ import type {
   CommandPayloads,
   CommandType,
   EventEnvelope,
-  NovaError,
+  VioletteError,
   StreamFrame,
 } from "../../common/contracts";
 import type {
@@ -154,7 +154,7 @@ interface WaitQueueEntry {
   requestedAt: number;
 }
 
-function localError(code: NovaError["code"], message: string): CommandOutcome {
+function localError(code: VioletteError["code"], message: string): CommandOutcome {
   return {
     ok: false,
     commandId: null,
@@ -811,7 +811,7 @@ export class TaskSupervisor {
     let record: TaskRecord | null = null;
     for (let attempt = 0; attempt < 16; attempt += 1) {
       const candidate = `task-${randomBytes(8).toString("hex")}`;
-      const branchName = `novaade/${candidate}`;
+      const branchName = `violette/${candidate}`;
       if (this.tasks.has(candidate)) continue;
       if (await this.git.branchExists(this.projectRecord.root, branchName)) continue;
       const storageDir = this.layout.taskRoot(candidate);

@@ -10,7 +10,7 @@
  * signature is absent, and records every phase duration.
  *
  * Native compilation needs Visual Studio 2022 Build Tools. On a machine
- * without it, set NOVA_GATE_ALLOW_PREBUILT=1 and NOVA_GATE_NATIVE_PREBUILT to
+ * without it, set VIOLETTE_GATE_ALLOW_PREBUILT=1 and VIOLETTE_GATE_NATIVE_PREBUILT to
  * real PE addons; the report then records mode=prebuilt-fallback and
  * nativeToolchainReproducible=false. That is local lifecycle evidence, not a
  * pass of the standard-toolchain gate.
@@ -23,20 +23,20 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultAppRoot = path.resolve(here, '..');
-const appRoot = process.env.NOVA_GATE_BUILD_ROOT
-    ? path.resolve(process.env.NOVA_GATE_BUILD_ROOT)
+const appRoot = process.env.VIOLETTE_GATE_BUILD_ROOT
+    ? path.resolve(process.env.VIOLETTE_GATE_BUILD_ROOT)
     : defaultAppRoot;
-const sourceRoot = process.env.NOVA_GATE_SOURCE_ROOT
-    ? path.resolve(process.env.NOVA_GATE_SOURCE_ROOT)
+const sourceRoot = process.env.VIOLETTE_GATE_SOURCE_ROOT
+    ? path.resolve(process.env.VIOLETTE_GATE_SOURCE_ROOT)
     : appRoot;
-const evidenceDir = process.env.NOVA_GATE_EVIDENCE_DIR
-    ? path.resolve(process.env.NOVA_GATE_EVIDENCE_DIR)
+const evidenceDir = process.env.VIOLETTE_GATE_EVIDENCE_DIR
+    ? path.resolve(process.env.VIOLETTE_GATE_EVIDENCE_DIR)
     : path.resolve(appRoot, '..', 'evidence');
 const withSmoke = process.argv.includes('--with-smoke');
 if (process.argv.includes('--allow-prebuilt')) {
-    process.env.NOVA_GATE_ALLOW_PREBUILT = '1';
+    process.env.VIOLETTE_GATE_ALLOW_PREBUILT = '1';
 }
-const allowPrebuilt = process.env.NOVA_GATE_ALLOW_PREBUILT === '1';
+const allowPrebuilt = process.env.VIOLETTE_GATE_ALLOW_PREBUILT === '1';
 const report = {
     startedAt: new Date().toISOString(),
     withSmoke,
@@ -84,7 +84,7 @@ try {
     phase('package-metrics', () => runNode(['scripts/package-metrics.mjs']));
 
     const unpacked = path.join(appRoot, 'dist', 'win-unpacked');
-    const exe = path.join(unpacked, 'Nova ADE Packaged Restart Gate.exe');
+    const exe = path.join(unpacked, 'Violette ADE Packaged Restart Gate.exe');
     const asar = path.join(unpacked, 'resources', 'app.asar');
     report.package = {
         unpackedBytes: directorySize(unpacked),
@@ -178,7 +178,7 @@ function toolVersions() {
 
 function killPackagedProcesses() {
     if (process.platform === 'win32') {
-        spawnSync('taskkill', ['/IM', 'Nova ADE Packaged Restart Gate.exe', '/T', '/F'], { stdio: 'ignore' });
+        spawnSync('taskkill', ['/IM', 'Violette ADE Packaged Restart Gate.exe', '/T', '/F'], { stdio: 'ignore' });
     }
 }
 

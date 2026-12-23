@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { EventEnvelope, RpcMessage } from "@novaade/contracts";
+import type { EventEnvelope, RpcMessage } from "@violette/contracts";
 import { SidecarClient, type SidecarSubscription } from "../../../client-sdk/src/index.ts";
 import { createLineReader } from "../support/child-lines.ts";
 import { spawnSidecar, waitForExit } from "../support/spawn-sidecar.ts";
@@ -24,14 +24,14 @@ function idOf(message: RpcMessage): unknown {
 
 describe("real stdio framing and process death", () => {
   it("survives split, malformed, and oversized frames on the real pipe", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "novaade-a3-frames-"));
+    const dir = await mkdtemp(join(tmpdir(), "violette-a3-frames-"));
     const spawned = spawnSidecar({ dir, maxFrameBytes: 2_048 });
     const stdout = spawned.child.stdout;
     const stdin = spawned.child.stdin;
     assert.ok(stdout !== null && stdin !== null);
     const reader = createLineReader(stdout);
     try {
-      const ping = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "novaade/ping" });
+      const ping = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "violette/ping" });
       stdin.write(ping.slice(0, 11));
       await delay(150);
       assert.equal(reader.pending(), 0, "a partial frame produces no response");
@@ -49,13 +49,13 @@ describe("real stdio framing and process death", () => {
       assert.equal(errorCode(oversized), "FRAME_TOO_LARGE");
 
       // The decoder is still usable after both failures.
-      stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "novaade/ping" })}\n`);
+      stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "violette/ping" })}\n`);
       const after = await reader.next();
       assert.equal(idOf(after), 2);
       assert.ok("result" in after);
 
       // An unterminated final frame is reported, then the host stops cleanly.
-      stdin.write('{"jsonrpc":"2.0","id":3,"method":"novaade/ping"}');
+      stdin.write('{"jsonrpc":"2.0","id":3,"method":"violette/ping"}');
       stdin.end();
       const eof = await reader.next();
       assert.equal(errorCode(eof), "PARSE_ERROR");
@@ -68,7 +68,7 @@ describe("real stdio framing and process death", () => {
   });
 
   it("detects process death, reconnects to a new sole writer, and resumes the subscription", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "novaade-a3-death-"));
+    const dir = await mkdtemp(join(tmpdir(), "violette-a3-death-"));
     const first = spawnSidecar({ dir });
     const client = SidecarClient.attach(first.io, { requestTimeoutMs: 20_000 });
     let second = null as ReturnType<typeof spawnSidecar> | null;

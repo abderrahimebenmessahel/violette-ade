@@ -1,14 +1,14 @@
-import type { CanonPort, StreamFrame } from "@novaade/contracts";
+import type { CanonPort, StreamFrame } from "@violette/contracts";
 import {
   createRuntimeCore,
   type RuntimeCore,
   type RuntimeCoreOptions,
-} from "@novaade/runtime-core";
+} from "@violette/runtime-core";
 import type {
   RuntimeCore as HostRuntimeCore,
   RuntimeCoreOptions as HostRuntimeCoreOptions,
-} from "@novaade/runtime-host";
-import type { ToolGateway } from "@novaade/contracts";
+} from "@violette/runtime-host";
+import type { ToolGateway } from "@violette/contracts";
 import { realCanonFor } from "./canon.ts";
 import type { RealToolGateway } from "./gateway.ts";
 import type { CompositionFaults } from "./faults.ts";

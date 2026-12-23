@@ -117,7 +117,7 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     }
 
     protected spawnBackend(portOverride: number | undefined): Promise<number> {
-        const readinessTimeoutMs = Number(process.env.NOVA_GATE_BACKEND_READY_TIMEOUT_MS ?? 60_000);
+        const readinessTimeoutMs = Number(process.env.VIOLETTE_GATE_BACKEND_READY_TIMEOUT_MS ?? 60_000);
         return new Promise<number>((resolve, reject) => {
             this.getForkOptions().then((forkOptions: ForkOptions) => {
                 if (this.quitting) {
@@ -370,27 +370,27 @@ export class SupervisedElectronMainApplication extends ElectronMainApplication {
     }
 
     protected get restartDelayMs(): number {
-        const raw = Number(process.env.NOVA_GATE_RESTART_DELAY_MS ?? 1500);
+        const raw = Number(process.env.VIOLETTE_GATE_RESTART_DELAY_MS ?? 1500);
         return Number.isFinite(raw) && raw >= 0 ? raw : 1500;
     }
 
     protected isKeepAlive(): boolean {
-        return process.argv.includes('--gate-keep-alive') || process.env.NOVA_GATE_KEEP_ALIVE === '1';
+        return process.argv.includes('--gate-keep-alive') || process.env.VIOLETTE_GATE_KEEP_ALIVE === '1';
     }
 
     protected prepareRuntimeDirectory(): void {
-        this.runDir = process.env.NOVA_GATE_RUN_DIR
+        this.runDir = process.env.VIOLETTE_GATE_RUN_DIR
             ?? path.join(app.getPath('userData'), 'gate-runtime');
         fs.mkdirSync(this.runDir, { recursive: true });
         this.lifecyclePath = path.join(this.runDir, 'lifecycle.jsonl');
-        if (!process.env.NOVA_GATE_JOURNAL) {
-            process.env.NOVA_GATE_JOURNAL = path.join(this.runDir, 'events.jsonl');
+        if (!process.env.VIOLETTE_GATE_JOURNAL) {
+            process.env.VIOLETTE_GATE_JOURNAL = path.join(this.runDir, 'events.jsonl');
         }
-        if (!process.env.NOVA_GATE_ARTIFACT_DIR) {
-            process.env.NOVA_GATE_ARTIFACT_DIR = this.runDir;
+        if (!process.env.VIOLETTE_GATE_ARTIFACT_DIR) {
+            process.env.VIOLETTE_GATE_ARTIFACT_DIR = this.runDir;
         }
-        if (!process.env.NOVA_GATE_BACKEND_LOG) {
-            process.env.NOVA_GATE_BACKEND_LOG = path.join(this.runDir, 'backend.log');
+        if (!process.env.VIOLETTE_GATE_BACKEND_LOG) {
+            process.env.VIOLETTE_GATE_BACKEND_LOG = path.join(this.runDir, 'backend.log');
         }
     }
 

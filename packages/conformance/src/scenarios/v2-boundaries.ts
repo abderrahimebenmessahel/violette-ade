@@ -8,10 +8,10 @@ import {
   computeSnapshotDigest,
   newUuid,
   sha256Hex,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   newFakeProvider,
   proposeRead,
@@ -59,7 +59,7 @@ export const readByteRangesScenario = scenario(
         nextOffset: 3,
       });
       assert.ok(finished.payload.result !== null);
-      const blob = await readFile(join(system.root, ".novaade", "blobs", finished.payload.result.ref));
+      const blob = await readFile(join(system.root, ".violette", "blobs", finished.payload.result.ref));
       assert.deepEqual(blob, Buffer.from("é", "utf8"), "the multibyte character is whole");
 
       // An offset inside a multibyte sequence advances to the next boundary.
@@ -72,7 +72,7 @@ export const readByteRangesScenario = scenario(
       assert.ok(finished !== undefined && finished.type === "tool.finished");
       assert.equal(finished.payload.read?.offset, 3);
       assert.ok(finished.payload.result !== null);
-      const second = await readFile(join(system.root, ".novaade", "blobs", finished.payload.result.ref));
+      const second = await readFile(join(system.root, ".violette", "blobs", finished.payload.result.ref));
       assert.deepEqual(second, Buffer.from("€\r\n", "utf8"), "CRLF is preserved byte-for-byte");
 
       // A limit above the hard maximum is clamped, not rejected.
@@ -424,7 +424,7 @@ export const compileAttestationAndBudgetScenario = scenario(
       const compiler = new LocalCompiler();
       const base = {
         compileId: newUuid(),
-        projectId: "novaade-project",
+        projectId: "violette-project",
         taskId: "task-1",
         runId: snapshot.rows.find((row) => row.type === "run.started")?.runId ?? "run",
         canon: snapshot,
@@ -478,12 +478,12 @@ export const compileAttestationAndBudgetScenario = scenario(
     // Compile on a fresh runtime does not initialize or append.
     const fresh = new ReferenceSystem({
       dir: join(ctx.dir, "fresh-compile"),
-      projectId: "novaade-project",
+      projectId: "violette-project",
       taskId: "task-1",
     });
     try {
       const before = (await fresh.events()).length;
-      await expectNovaError(
+      await expectVioletteError(
         fresh.compile({
           compileId: newUuid(),
           userMessage: "x",
@@ -525,7 +525,7 @@ export const stdioRpcScenario = scenario(
         runId: null,
         timestamp: new Date().toISOString(),
       });
-      const started = await client.request<{ runId: string; seq: number }>("novaade/command", {
+      const started = await client.request<{ runId: string; seq: number }>("violette/command", {
         envelope: startEnvelope as never,
       });
       firstRunId = started.runId;
@@ -550,12 +550,12 @@ export const stdioRpcScenario = scenario(
         toolCallId: string;
         proposalHash: string;
         state: string;
-      }>("novaade/command", { envelope: proposeEnvelope as never });
+      }>("violette/command", { envelope: proposeEnvelope as never });
       proposal = { toolCallId: proposed.toolCallId, proposalHash: proposed.proposalHash };
       assert.equal(proposed.state, "approved", "read is policy-approved at the boundary");
 
       const executeResult = await client.request<{ status: string; error: { code: string } | null }>(
-        "novaade/command",
+        "violette/command",
         {
           envelope: buildCommandEnvelope({
             type: "command.tool.execute",
@@ -583,7 +583,7 @@ export const stdioRpcScenario = scenario(
       const secondSession = await client.initialize();
       assert.notEqual(secondSession.sessionId, init.sessionId);
       const duplicate = await client.request<{ runId: string; replayed: boolean }>(
-        "novaade/command",
+        "violette/command",
         { envelope: startEnvelope as never },
       );
       assert.equal(duplicate.runId, firstRunId);
@@ -592,7 +592,7 @@ export const stdioRpcScenario = scenario(
       // A malformed envelope is rejected at receipt with the typed code.
       const invalid = { ...startEnvelope, schemaVersion: "1.0.0" };
       const error = await client
-        .request("novaade/command", { envelope: invalid as never })
+        .request("violette/command", { envelope: invalid as never })
         .then(() => null)
         .catch((reason: unknown) => reason as { code?: string });
       assert.equal(error?.code, "SCHEMA_VERSION_UNSUPPORTED");
@@ -609,7 +609,7 @@ export const stdioRpcScenario = scenario(
       const init = await restarted.initialize();
       assert.ok(init.headSeq >= headAfterProposal, "no seq reuse after restart");
       const replay = await restarted.request<{ toolCallId: string; replayed: boolean }>(
-        "novaade/command",
+        "violette/command",
         {
           envelope: buildCommandEnvelope({
             type: "command.tool.propose",
@@ -639,7 +639,7 @@ export const oneOutstandingToolScenario = scenario(
     try {
       await startRun(system);
       await proposeWrite(system, "a.txt", "a\n", EMPTY_CONTENT_HASH);
-      await expectNovaError(
+      await expectVioletteError(
         system.propose({ toolName: "read", args: { path: "a.txt" } }),
         "TOOL_IN_PROGRESS",
       );

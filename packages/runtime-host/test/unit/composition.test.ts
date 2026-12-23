@@ -10,8 +10,8 @@ import type {
   EventEnvelope,
   EventTransport,
   ToolGateway,
-} from "@novaade/contracts";
-import { buildEventDraft } from "@novaade/contracts";
+} from "@violette/contracts";
+import { buildEventDraft } from "@violette/contracts";
 import { composeRuntime } from "../../src/composition/compose.ts";
 import type {
   BlobStorePort,

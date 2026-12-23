@@ -1,4 +1,4 @@
-# NOVAADE Runtime Contracts
+# Violette ADE Runtime Contracts
 
 - **Contract version:** `2.0.0`
 - **Status:** **Frozen** at `2.0.0` for the walking skeleton (freeze record:
@@ -251,7 +251,7 @@ proposed ──tool.approval_requested──▶ awaiting_approval ──tool.app
   no second mutation.
 - **TEX-3** A new command ID for a terminal tool is `TOOL_ALREADY_FINISHED`; never a retry.
 - **TEX-4** A tool has exactly one terminal outcome. Results are structured and errors
-  use the closed `NovaError` code set.
+  use the closed `VioletteError` code set.
 - **TEX-5** After `tool.outcome_unknown`, `execute` is refused with
   `TOOL_OUTCOME_UNKNOWN` (or `RUN_BLOCKED` at run admission) until reconciliation.
 - **TEX-6** A stale base is rejected before any mutation. If the file's current hash
@@ -404,7 +404,7 @@ A branch is one append-only file of framed rows plus a fenced writer lease.
 ### 11.1 Frame
 
 ```
-NOVAADE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
+VIOLETTE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
 <canonical JSON row, exactly payloadBytes bytes>
 COMMIT <frameDigest>
 ```
@@ -654,31 +654,31 @@ The sidecar boundary is JSON-RPC 2.0, one JSON value per line, UTF-8.
 - **RPC-3** JSON-RPC `id` correlates the request/response. The durable idempotency key is
   the envelope `commandId`; retries may use a new JSON-RPC id with the same `commandId`.
 - **RPC-4** Cancellation is the `command.run.cancel` command, not `$/cancelRequest`.
-- **RPC-5** Application errors map to JSON-RPC error `data` with the stable `NovaError`
+- **RPC-5** Application errors map to JSON-RPC error `data` with the stable `VioletteError`
   `code` and `retryable`; messages/details must not contain secrets or file content.
-- **RPC-6** `novaade/command` validates the command envelope **at receipt** with the same
+- **RPC-6** `violette/command` validates the command envelope **at receipt** with the same
   validator used by tests. An invalid version is `SCHEMA_VERSION_UNSUPPORTED`; an
   oversized or malformed envelope is `ENVELOPE_INVALID`/`EVENT_TOO_LARGE`. A rejected
   envelope writes no Canon row.
-- **RPC-7** `novaade/subscribe` returns a subscription id and streams `novaade/event`
-  notifications from `afterSeq`; `novaade/unsubscribe` ends one; `novaade/shutdown`
+- **RPC-7** `violette/subscribe` returns a subscription id and streams `violette/event`
+  notifications from `afterSeq`; `violette/unsubscribe` ends one; `violette/shutdown`
   responds, drains in-flight requests, and stops the sidecar. On `BACKPRESSURE` the server
-  sends `novaade/subscription_failed` with the error; the client resyncs with a new
+  sends `violette/subscription_failed` with the error; the client resyncs with a new
   subscription.
 - **RPC-8** The reference harness spawns a real child process over stdio. It models
   multiple **logical** clients with `initialize` session ids on one pipe; a physical
   multi-connection transport is out of scope for this pack. Duplicate `commandId`
   delivery from two sessions is absorbed by the runtime ledger.
 
-Suggested methods: `novaade/initialize`, `novaade/command`, `novaade/subscribe`,
-`novaade/unsubscribe`, `novaade/ping`, `novaade/shutdown`; server notifications use
-`novaade/event`, `novaade/subscription_failed`, `novaade/subscription_ended`.
+Suggested methods: `violette/initialize`, `violette/command`, `violette/subscribe`,
+`violette/unsubscribe`, `violette/ping`, `violette/shutdown`; server notifications use
+`violette/event`, `violette/subscription_failed`, `violette/subscription_ended`.
 
 ---
 
 ## 17. Conformance kit
 
-`@novaade/conformance` exports:
+`@violette/conformance` exports:
 
 - `ConformanceTarget` / `ConformanceSystem`: an adapter surface for future implementations.
 - `scenarios`: the main suite, including the former adversarial findings as normative
@@ -688,7 +688,7 @@ Suggested methods: `novaade/initialize`, `novaade/command`, `novaade/subscribe`,
 - `runConformance(target)` / `runScenario(...)`: run the suite and return structured
   results.
 - Reference fakes: `ReferenceSystem`, `JsonlCanon`, `DurableTransport`, `FakeProvider`,
-  `ToolFileMutator`, `ReferenceCompiler`, `BlobStore`, `NovaadeRpcServer`,
+  `ToolFileMutator`, `ReferenceCompiler`, `BlobStore`, `VioletteRpcServer`,
   `StdioRpcClient`, `redactProjection`.
 - `scanSourceFiles` / `findSecretLikeStrings`: the security guard.
 

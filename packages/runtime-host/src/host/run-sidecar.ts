@@ -10,7 +10,7 @@ export interface RunSidecarHostOptions {
 }
 
 /**
- * Run one sidecar until `novaade/shutdown` (or the command channel closes).
+ * Run one sidecar until `violette/shutdown` (or the command channel closes).
  *
  * The runtime is opened before the server accepts a single request: lease
  * acquisition, Canon verification/repair, replay, the startup event, and crash

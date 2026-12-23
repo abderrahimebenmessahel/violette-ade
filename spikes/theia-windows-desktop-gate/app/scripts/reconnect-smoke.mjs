@@ -25,7 +25,7 @@ const { readJournal } = require(path.join(appRoot, 'packages', 'gate-task-shell'
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const runDir = path.join(appRoot, '.gate-data', `reconnect-${runId}`);
 const journal = path.join(runDir, 'events.jsonl');
-const port = Number(process.env.NOVA_GATE_RECONNECT_PORT ?? 3211);
+const port = Number(process.env.VIOLETTE_GATE_RECONNECT_PORT ?? 3211);
 const baseUrl = `http://127.0.0.1:${port}`;
 fs.mkdirSync(runDir, { recursive: true });
 fs.mkdirSync(evidenceDir, { recursive: true });
@@ -73,16 +73,16 @@ try {
     });
 
     await page.goto(`${baseUrl}/?gateTasks=alpha`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-    await page.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
+    await page.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
 
-    const gateInfoBefore = await page.evaluate(() => window.__novaGate.gateInfo());
-    await page.evaluate(() => window.__novaGate.start('alpha'));
+    const gateInfoBefore = await page.evaluate(() => window.__violetteGate.gateInfo());
+    await page.evaluate(() => window.__violetteGate.start('alpha'));
     await waitSnapshot(page, snapshot => {
         const task = taskOf(snapshot, 'alpha');
         return Boolean(task) && task.lastSeq >= 2;
     }, 30_000, 'alpha events before drop');
 
-    const beforeDrop = await page.evaluate(() => window.__novaGate.snapshot());
+    const beforeDrop = await page.evaluate(() => window.__violetteGate.snapshot());
     const journalBeforeDrop = readJournal(journal);
     result.evidence.beforeDrop = {
         state: taskOf(beforeDrop, 'alpha').state,
@@ -98,7 +98,7 @@ try {
     killTree(backend.pid);
     const offlineObserved = await waitSnapshot(page, snapshot => snapshot.online === false, 30_000, 'transport offline');
     result.checks.transportWentOffline = offlineObserved;
-    result.evidence.offlineSnapshot = await page.evaluate(() => window.__novaGate.snapshot());
+    result.evidence.offlineSnapshot = await page.evaluate(() => window.__violetteGate.snapshot());
 
     // A real process boundary: the shell backend is gone. The runtime side
     // keeps publishing to the durable journal.
@@ -143,8 +143,8 @@ try {
         return Boolean(task) && task.events.some(event => event.origin === 'offline-runtime');
     }, 30_000, 'offline runtime events replayed');
 
-    const after = await page.evaluate(() => window.__novaGate.snapshot());
-    const gateInfoAfter = await page.evaluate(() => window.__novaGate.gateInfo());
+    const after = await page.evaluate(() => window.__violetteGate.snapshot());
+    const gateInfoAfter = await page.evaluate(() => window.__violetteGate.gateInfo());
     const alpha = taskOf(after, 'alpha');
     const seqs = alpha.events.map(event => event.seq);
     const uniqueSeqs = new Set(seqs);
@@ -209,7 +209,7 @@ async function waitSnapshot(page, predicate, timeoutMs, label) {
     let last;
     while (Date.now() < deadline) {
         try {
-            last = await page.evaluate(() => window.__novaGate.snapshot());
+            last = await page.evaluate(() => window.__violetteGate.snapshot());
             if (predicate(last)) {
                 return true;
             }

@@ -1,8 +1,8 @@
 /**
- * @novaade/mcp-adapter public entry point.
+ * @violette/mcp-adapter public entry point.
  *
- * Thin MCP stdio adapter over `@novaade/automation-api`. This package is a
- * developer/automation surface; it is not shipped inside the Nova ADE desktop
+ * Thin MCP stdio adapter over `@violette/automation-api`. This package is a
+ * developer/automation surface; it is not shipped inside the Violette ADE desktop
  * application.
  */
 export {
@@ -37,6 +37,6 @@ export {
   LIST_PROBE_TIMEOUT_MS,
   MCP_SERVER_NAME,
   MCP_SERVER_VERSION,
-  createNovaAdeMcpServer,
+  createVioletteAdeMcpServer,
   type McpAdapterOptions,
 } from "./server.ts";

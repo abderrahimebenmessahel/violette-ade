@@ -19,7 +19,7 @@ const evidenceDir = path.resolve(appRoot, '..', 'evidence');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const runDir = path.join(appRoot, '.gate-data', `terminal-${runId}`);
 const journal = path.join(runDir, 'events.jsonl');
-const port = Number(process.env.NOVA_GATE_TERMINAL_PORT ?? 3213);
+const port = Number(process.env.VIOLETTE_GATE_TERMINAL_PORT ?? 3213);
 const baseUrl = `http://127.0.0.1:${port}`;
 fs.mkdirSync(runDir, { recursive: true });
 fs.mkdirSync(evidenceDir, { recursive: true });
@@ -49,11 +49,11 @@ try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto(`${baseUrl}/?gateTasks=alpha`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
-    await page.waitForFunction(() => Boolean(window.__novaGate?.ready), null, { timeout: 120_000 });
+    await page.waitForFunction(() => Boolean(window.__violetteGate?.ready), null, { timeout: 120_000 });
 
     // Drive the real Theia TerminalWidget: create/start, send text, read its
     // xterm buffer, close it, and create a second terminal.
-    const ui = await page.evaluate(() => window.__novaGate.terminalUiProbe());
+    const ui = await page.evaluate(() => window.__violetteGate.terminalUiProbe());
     result.evidence.terminalUi = ui;
     const uiSteps = new Map((ui?.steps ?? []).map(step => [step.name, step.ok]));
     result.checks.theiaTerminalOpened = uiSteps.get('create-terminal') === true;
@@ -62,7 +62,7 @@ try {
     result.checks.theiaTerminalReopened = uiSteps.get('reopen-terminal') === true
         && uiSteps.get('reopened-command-output') === true;
 
-    const pty = await page.evaluate(() => window.__novaGate.ptyProbe());
+    const pty = await page.evaluate(() => window.__violetteGate.ptyProbe());
     result.evidence.pty = pty;
     result.checks.nodePtyLoaded = pty?.nodePtyVersion === '1.2.0-beta.12';
     result.checks.ptyCommandOutput = pty?.steps?.find(step => step.name === 'verify-command-output')?.ok === true;
@@ -71,10 +71,10 @@ try {
     result.checks.ptyReopen = pty?.steps?.find(step => step.name === 'reopen-terminal')?.ok === true;
 
     // Leave a terminal open for the screenshot.
-    await page.evaluate(() => window.__novaGate.openTerminal());
+    await page.evaluate(() => window.__violetteGate.openTerminal());
     await page.waitForSelector('.xterm, .terminal-container', { state: 'attached', timeout: 30_000 }).catch(() => undefined);
 
-    const native = await page.evaluate(() => window.__novaGate.nativeInfo());
+    const native = await page.evaluate(() => window.__violetteGate.nativeInfo());
     result.evidence.native = native;
     const required = ['node-pty', 'keytar', 'drivelist', 'native-keymap'];
     const modules = native?.modules ?? [];
@@ -83,7 +83,7 @@ try {
     }
     result.checks.nativeFfmpegResolved = modules.some(module => module.name === '@theia/ffmpeg' && module.loaded);
 
-    const gateInfo = await page.evaluate(() => window.__novaGate.gateInfo());
+    const gateInfo = await page.evaluate(() => window.__violetteGate.gateInfo());
     result.evidence.gateInfo = gateInfo;
 
     await page.screenshot({ path: path.join(evidenceDir, 'terminal.png'), fullPage: false });

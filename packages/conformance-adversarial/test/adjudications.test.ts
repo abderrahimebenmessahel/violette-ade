@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { referenceTarget } from "@novaade/conformance";
-import { EVENT_TYPES, sha256Hex, type ToolArguments } from "@novaade/contracts";
+import { referenceTarget } from "@violette/conformance";
+import { EVENT_TYPES, sha256Hex, type ToolArguments } from "@violette/contracts";
 import { CONFIG, newDir } from "./util.ts";
 
 const selection = {
@@ -98,7 +98,7 @@ test("adjudication 3: canonical blobs are exact and separate from provider proje
     const finished = (await system.events()).find((event) => event.type === "tool.finished");
     assert.ok(finished !== undefined && finished.type === "tool.finished");
     assert.ok(finished.payload.result !== null);
-    const blob = await readFile(join(system.root, ".novaade", "blobs", finished.payload.result.ref));
+    const blob = await readFile(join(system.root, ".violette", "blobs", finished.payload.result.ref));
     assert.equal(
       blob.toString("utf8"),
       `token=${syntheticKey}\n`,
@@ -189,8 +189,8 @@ test("adjudication 9: maxEstimatedTokens is advisory and never enforced", async 
  */
 test("adjudication 7: the lease carries ownership identity and requires an override for legacy locks", async () => {
   const dir = await newDir("pid-reuse");
-  await mkdir(join(dir, ".novaade", "canon"), { recursive: true });
-  const lockPath = join(dir, ".novaade", "canon", "main.lock");
+  await mkdir(join(dir, ".violette", "canon"), { recursive: true });
+  const lockPath = join(dir, ".violette", "canon", "main.lock");
   await writeFile(
     lockPath,
     JSON.stringify({ pid: process.pid, branchId: "main", startedAt: new Date().toISOString() }),

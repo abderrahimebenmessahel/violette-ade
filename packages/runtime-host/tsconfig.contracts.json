@@ -12,7 +12,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "rootDir": "../contracts/src",
-    "outDir": "dist/node_modules/@novaade/contracts/src",
+    "outDir": "dist/node_modules/@violette/contracts/src",
     "declaration": false,
     "sourceMap": false,
     "types": ["node"]

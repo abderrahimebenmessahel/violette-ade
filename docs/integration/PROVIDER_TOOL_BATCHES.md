@@ -20,7 +20,7 @@ over-limit call fails the turn before any proposal or execution.
 
 - **Maximum calls per assistant batch:** `MAX_PROVIDER_BATCH_TOOL_CALLS = 8`
   (`packages/runtime-core/src/provider/batch.ts`, re-exported by
-  `@novaade/runtime-core`).
+  `@violette/runtime-core`).
 - Exceeding the bound fails with `PROVIDER_FAILED`, sanitized reason
   `batch_too_large`, before any tool proposal or filesystem side effect.
 - The existing `RunPolicy.maxToolIterations` limit still bounds provider turns.

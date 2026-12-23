@@ -1,18 +1,18 @@
 # A2 storage layout
 
 - **Canon format:** `2.0.0` (frozen; `CANON_VERSION`, frame prefix
-  `NOVAADE-CANON-FRAME 2`)
-- **Applies to:** `@novaade/canon`, `@novaade/blob-store`
+  `VIOLETTE-CANON-FRAME 2`)
+- **Applies to:** `@violette/canon`, `@violette/blob-store`
 - **Rule:** every root is **injected**. These packages never append a hidden
-  `.novaade`, `data`, or home-directory path. The composition root chooses the
+  `.violette`, `data`, or home-directory path. The composition root chooses the
   roots; a conventional product layout is shown only as an example.
 
 ## 1. Injected roots
 
 | Consumer | Constructor | Example composition root |
 |---|---|---|
-| Canon | `new CanonStore({ dir, branchId })` | `<project>/.novaade/canon` |
-| Blobs | `new BlobStore({ dir })` | `<project>/.novaade/blobs` |
+| Canon | `new CanonStore({ dir, branchId })` | `<project>/.violette/canon` |
+| Blobs | `new BlobStore({ dir })` | `<project>/.violette/blobs` |
 
 `branchId` must match `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}` (the frozen slug
 rule). It is percent-encoded (`encodeURIComponent`) only inside file names.
@@ -39,7 +39,7 @@ and never silently merged.
 One frame is three LF-terminated lines:
 
 ```
-NOVAADE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
+VIOLETTE-CANON-FRAME 2 <payloadBytes> <payloadDigest>
 <canonical JSON row, exactly payloadBytes UTF-8 bytes>
 COMMIT <frameDigest>
 ```
@@ -54,7 +54,7 @@ COMMIT <frameDigest>
 - `prevRowHash` is `null` for row 0 and the previous row's hash afterwards.
 - The envelope inside the row carries the complete durable event; `seq ===
   canonRef.rowIndex === rowIndex`, and `canonRef.branchId === branchId`.
-- The implementation reuses the frozen codec in `@novaade/contracts`
+- The implementation reuses the frozen codec in `@violette/contracts`
   (`encodeCanonFrame`, `decodeCanonFrames`, `computeCanonRowHash`) so the wire
   definition cannot drift, then adds full envelope validation and branch
   identity to verification.
@@ -225,7 +225,7 @@ is no GC.
   final name, then fsyncs the directory where supported. An existing final file
   is re-verified and never overwritten with different content.
 - `get` re-verifies the content address on every read and fails closed with
-  `INTERNAL_ERROR` on a missing or corrupt blob. The closed `NovaError` catalog
+  `INTERNAL_ERROR` on a missing or corrupt blob. The closed `VioletteError` catalog
   has no blob-specific code; inventing one would be a contract change.
 - There is no redaction, truncation, encryption, or GC API. Canonical
   pre-images stay exact; provider-bound projections are produced elsewhere and

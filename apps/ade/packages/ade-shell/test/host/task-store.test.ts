@@ -9,7 +9,7 @@ import { TaskHostError, TaskStoreCorruptionError } from "../../src/node/tasks/er
 import type { TaskRecord } from "../../src/node/tasks/types";
 
 function makeEnv() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-task-store-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-task-store-"));
   const projectRoot = path.join(dir, "project");
   const stateDir = path.join(dir, "state");
   fs.mkdirSync(projectRoot, { recursive: true });
@@ -40,7 +40,7 @@ function makeTask(
     taskId,
     title: `Task ${taskId}`,
     baseCommit: "a".repeat(40),
-    branchName: `novaade/${taskId}`,
+    branchName: `violette/${taskId}`,
     worktreePath: path.join(storageDir, "worktree"),
     canonBranchId: taskId,
     storageDir,
@@ -160,7 +160,7 @@ test("TaskStore rejects invalid transitions, immutable changes and task deletion
       env.store.update(env.projectId, file => ({
         ...file,
         tasks: file.tasks.map(task =>
-          task.taskId === TASK_A ? { ...task, branchName: "novaade/task-cccccccccccccccc" } : task,
+          task.taskId === TASK_A ? { ...task, branchName: "violette/task-cccccccccccccccc" } : task,
         ),
       })),
       (error: unknown) => error instanceof TaskHostError && error.code === "TASK_STATE_CONFLICT",

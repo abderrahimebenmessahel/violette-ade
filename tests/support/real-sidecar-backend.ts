@@ -8,25 +8,25 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { automationError } from "@novaade/automation-api";
+import { automationError } from "@violette/automation-api";
 import {
   sanitizeCommandOutcome,
   type AutomationBackendSnapshot,
   type AutomationControlBinding,
   type AutomationReadBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 import {
   buildCommandEnvelope,
   type CommandPayloads,
   type CommandType,
   type JsonValue,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   PipeRpcClient,
   type PipeInitializeResult,
   type PipeSubscription,
   type SidecarSpawnSpec,
-} from "@novaade/verification";
+} from "@violette/verification";
 
 const repoRoot = path.resolve(process.cwd());
 const sidecarPath = path.join(repoRoot, "packages", "runtime-host", "dist", "bin", "sidecar.js");
@@ -101,7 +101,7 @@ export class RealSidecarTestBackend {
     fs.mkdirSync(this.canonDir, { recursive: true });
     fs.mkdirSync(this.blobDir, { recursive: true });
     const provider = JSON.stringify({
-      providerId: "novaade-e2e-local",
+      providerId: "violette-e2e-local",
       model: "deterministic-local",
       transport: "fake",
       maxOutputBytes: 65_536,
@@ -490,7 +490,7 @@ export class RealSidecarTestBackend {
       timestamp: new Date().toISOString(),
     });
     try {
-      const result = await this.client.request("novaade/command", {
+      const result = await this.client.request("violette/command", {
         envelope: envelope as unknown as JsonValue,
       });
       const replayed =

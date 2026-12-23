@@ -370,7 +370,7 @@ These are the reasons this report does not recommend a freeze.
    TRANS-1/CANON-5. Each must be either tested or explicitly accepted as a documented
    limit.
 6. **RPC backpressure is tested at the transport, not end-to-end through the pipe.** The
-   server maps overflow to `novaade/subscription_failed`, but no scenario forces a slow
+   server maps overflow to `violette/subscription_failed`, but no scenario forces a slow
    subscriber across the child process and observes the notification.
 7. **Physical multi-connection transport is not modeled.** The harness proves a real
    process boundary with multiple logical sessions on one pipe. If the product needs two
@@ -385,8 +385,8 @@ These are the reasons this report does not recommend a freeze.
     find contract gaps the fakes cannot.
 11. **Native-toolchain CI: `RESOLVED_IN_SEPARATE_WORKSTREAM`.** Closed in the CI
     workstream, not in this pack. Evidence: `docs/spikes/theia-packaged-restart/CI_RESULT.md`
-    on branch `task/ci-standard-toolchain` (tip `c775f87`), private GitHub Actions run
-    [48980277777](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48980277777)
+    on branch `task/ci-standard-toolchain` (tip `c775f87`), GitHub Actions run
+    [48980277777](https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48980277777)
     at commit `db2726a` — attempts 1 and 2 both succeeded. Standard MSVC/SDK compilation
     succeeded with no prebuilt fallback; **12/12 unit tests** and **58/58 packaged checks**
     (restart 24, multi-window 21, reopen 13) passed. Bit-for-bit rebuild identity was

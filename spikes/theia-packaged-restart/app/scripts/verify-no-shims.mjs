@@ -14,10 +14,10 @@ fs.mkdirSync(evidenceDir, { recursive: true });
 
 const forbidden = [
     { id: 'global-module-load-patch', pattern: /Module\s*\.\s*_load\s*=/ },
-    { id: 'drivelist-shim-env', pattern: /NOVA_ADE_DRIVELIST_SHIM/ },
+    { id: 'drivelist-shim-env', pattern: /VIOLETTE_ADE_DRIVELIST_SHIM/ },
     { id: 'drivelist-shim-file', pattern: /drivelist-shim/ },
     { id: 'prepare-native-stub', pattern: /prepare-native-stub/ },
-    { id: 'spike-placeholder-text', pattern: /Nova ADE spike placeholder/ }
+    { id: 'spike-placeholder-text', pattern: /Violette ADE spike placeholder/ }
 ];
 
 const roots = [

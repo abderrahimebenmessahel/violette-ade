@@ -35,13 +35,13 @@ test("the shell did not add a JSON-RPC method", () => {
   assert.deepEqual(
     Object.values(RPC_METHODS).sort(),
     [
-      "novaade/command",
-      "novaade/event",
-      "novaade/initialize",
-      "novaade/ping",
-      "novaade/shutdown",
-      "novaade/subscribe",
-      "novaade/unsubscribe",
+      "violette/command",
+      "violette/event",
+      "violette/initialize",
+      "violette/ping",
+      "violette/shutdown",
+      "violette/subscribe",
+      "violette/unsubscribe",
     ].sort(),
   );
 });

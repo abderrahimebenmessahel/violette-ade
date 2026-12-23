@@ -80,7 +80,7 @@ Order implemented and audited:
 2. exact pre-image persisted through the injected `BlobStorePort` (the shipped
    `FileBlobStore` fsyncs the temp file and the blob directory where supported);
 3. `tool.started` appended and fsynced through the host callback;
-4. temp file (`.novaade-tmp-<toolCallId>`) created with `O_CREAT|O_EXCL` in the
+4. temp file (`.violette-tmp-<toolCallId>`) created with `O_CREAT|O_EXCL` in the
    target's own directory (an existing temp path is refused, never followed or
    overwritten) and fsynced through the same open handle;
 5. realpath/link policy/base hash revalidated immediately before rename;
@@ -173,7 +173,7 @@ cd packages/review && npm test
 
 The Node 22.24.0 run also exercises the real child-process crash tests with
 `process.execPath` pointing at that binary, and confirms that the compiled
-packages can load the frozen `@novaade/contracts` TypeScript source through
+packages can load the frozen `@violette/contracts` TypeScript source through
 Node's enabled-by-default type stripping.
 
 The three skips are file-symlink creation (`EPERM`) on this Windows host without
@@ -230,7 +230,7 @@ names (`blob.*`, `target.read`, `temp.*`, `target.revalidate/rename/fsync_dir`,
 
 ## 4. Integration exports and expected composition
 
-`@novaade/execution` (built to `dist/src/index.js`, types in `dist/src/index.d.ts`):
+`@violette/execution` (built to `dist/src/index.js`, types in `dist/src/index.d.ts`):
 
 - `ExecutionGateway` (`execute`)
 - `FileMutator`, `PathGuard`, `readRegularFile`, `readUtf8Range`,
@@ -248,7 +248,7 @@ names (`blob.*`, `target.read`, `temp.*`, `target.revalidate/rename/fsync_dir`,
   `ToolExecutionHost`, `ToolExecutionOutcome`, `ToolProtocolFailure`,
   `ProtocolHooks` (test seam; leave unset in production)
 
-`@novaade/review`:
+`@violette/review`:
 
 - `ReviewService` (`getMutationReview`, `getPreImage`, `buildUndoRequest`,
   `getCurrentState`)
@@ -313,7 +313,7 @@ store.
 
 ## 7. Exact integration risks for the coordinator
 
-1. **Runtime dependency on TypeScript sources.** `@novaade/contracts` exports
+1. **Runtime dependency on TypeScript sources.** `@violette/contracts` exports
    `./src/index.ts`. The packages here compile to JavaScript but import the
    frozen package at runtime. This was exercised successfully on Node 22.24.0
    (type stripping is enabled by default there) and on Node 26.13.1. The
@@ -340,7 +340,7 @@ store.
    / `tool.reconciled` and must not re-read it later to change a decision.
 6. **Reconciliation cleanup.** `cleanupTempForNotApplied` needs the exact
    `toolCallId`; call it after recording `not_applied`, never for `applied`.
-7. **Blob location.** Tests place blobs under `<project>/.novaade/blobs`. They
+7. **Blob location.** Tests place blobs under `<project>/.violette/blobs`. They
    are inside the tool-confined root, so a model with a known ref can read a
    pre-image. The blob directory is injected; move it outside the project root
    if the product wants to deny model access. Retention/encryption remain
@@ -358,13 +358,13 @@ store.
 12. **Real crash test hygiene.** Crash tests kill the child with `SIGKILL`; on
     Windows that maps to forceful termination. The tests assert non-zero exit and
     inspect the durable log/target rather than a specific signal.
-13. **Node engine declaration conflict.** The frozen `@novaade/contracts`
+13. **Node engine declaration conflict.** The frozen `@violette/contracts`
     package declares `"node": ">=24.0.0"`, while the A4 production toolchain is
     pinned to Node 22.24.0. npm's default `engine-strict=false` treats this as a
     warning, but a CI job with `engine-strict=true` would fail installation. The
     coordinator must either relax that declaration in a future contract MINOR/
     PATCH decision or set the CI policy explicitly; A4 did not modify the frozen
-    package. `@novaade/execution`/`review` declare `>=22.24.0` and emit ES2022.
+    package. `@violette/execution`/`review` declare `>=22.24.0` and emit ES2022.
 14. **Tool-call id shape.** The gateway requires
     `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` because the id becomes a temp file
     name. The reference runtime uses UUIDs, which satisfy it. A host proposal

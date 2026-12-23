@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { computeSnapshotDigest } from "@novaade/contracts";
+import { computeSnapshotDigest } from "@violette/contracts";
 import {
   appendRaw,
   disposeDir,
@@ -85,7 +85,7 @@ test("attestation refuses a torn branch with COMPILE_UNVERIFIED_CANON", async ()
   const store = await openStore(dir);
   await seedRows(store);
   await store.close();
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 10 deadbeef", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 10 deadbeef", "main");
 
   const reader = newStore(dir);
   try {

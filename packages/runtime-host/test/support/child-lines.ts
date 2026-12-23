@@ -1,5 +1,5 @@
 import type { Readable } from "node:stream";
-import type { RpcMessage } from "@novaade/contracts";
+import type { RpcMessage } from "@violette/contracts";
 
 export interface ChildLineReader {
   next(timeoutMs?: number): Promise<RpcMessage>;

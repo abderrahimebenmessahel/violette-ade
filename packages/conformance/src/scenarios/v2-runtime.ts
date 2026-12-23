@@ -6,11 +6,11 @@ import {
   sha256Hex,
   type ProviderFrame,
   type ProviderPort,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   appendFramedRow,
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   newFakeProvider,
   proposeRead,
@@ -35,7 +35,7 @@ export const sequentialRunsScenario = scenario(
     assert.notEqual(second.runId, first);
     assert.equal(system.runState(), "running");
     // At most one active run per task.
-    await expectNovaError(
+    await expectVioletteError(
       system.startTask({ objective: "overlap", message: "overlap" }),
       "RUN_ALREADY_ACTIVE",
     );
@@ -137,7 +137,7 @@ export const oneProviderTurnScenario = scenario(
       const second = newFakeProvider({ text: "second output" });
       const firstTurn = system.startTurn(first);
       await first.waitForFrame(1);
-      await expectNovaError(system.startTurn(second), "TURN_IN_PROGRESS");
+      await expectVioletteError(system.startTurn(second), "TURN_IN_PROGRESS");
       first.releaseGate();
       const result = await firstTurn;
       assert.equal(result.message, "first output");
@@ -146,7 +146,7 @@ export const oneProviderTurnScenario = scenario(
       // One outstanding tool call: a second proposal is refused until the
       // first reaches a terminal or parked state.
       const write = await proposeWrite(system, "one.txt", "x\n", EMPTY_CONTENT_HASH);
-      await expectNovaError(
+      await expectVioletteError(
         system.propose({
           toolName: "write",
           args: { path: "two.txt", content: "y\n", baseContentHash: EMPTY_CONTENT_HASH },
@@ -199,7 +199,7 @@ export const taskScopedUnresolvedScenario = scenario(
     const runB = await system.startTask({ objective: "run B", message: "try again" });
     assert.notEqual(runB.runId, runA);
     assert.equal(system.runState(), "blocked");
-    await expectNovaError(
+    await expectVioletteError(
       system.propose({
         toolName: "write",
         args: { path: "other.txt", content: "x", baseContentHash: EMPTY_CONTENT_HASH },
@@ -329,7 +329,7 @@ export const canonRepairScenario = scenario(
   async (ctx) => {
     let system = await ctx.newSystem();
     await startRun(system);
-    await system.hooks.appendCanonBytes?.("NOVAADE-CANON-FRAME 2 42 ");
+    await system.hooks.appendCanonBytes?.("VIOLETTE-CANON-FRAME 2 42 ");
     const torn = await system.verifyCanon();
     assert.equal(torn.ok, false);
     if (torn.ok) throw new Error("expected a torn frame");
@@ -337,7 +337,7 @@ export const canonRepairScenario = scenario(
     await system.dispose();
 
     const { readFile: read, readdir } = await import("node:fs/promises");
-    const branchPath = join(ctx.dir, ".novaade", "canon", "main.branch");
+    const branchPath = join(ctx.dir, ".violette", "canon", "main.branch");
     const originalBytes = await read(branchPath);
 
     await assert.rejects(
@@ -359,10 +359,10 @@ export const canonRepairScenario = scenario(
       const verify = await system.verifyCanon();
       assert.equal(verify.ok, true);
 
-      const quarantine = await readdir(join(ctx.dir, ".novaade", "canon", "quarantine"));
+      const quarantine = await readdir(join(ctx.dir, ".violette", "canon", "quarantine"));
       const frameFile = quarantine.find((name) => name.endsWith(".frame"));
       assert.ok(frameFile !== undefined, "the original bytes are preserved");
-      const preserved = await read(join(ctx.dir, ".novaade", "canon", "quarantine", frameFile));
+      const preserved = await read(join(ctx.dir, ".violette", "canon", "quarantine", frameFile));
       assert.deepEqual(preserved, originalBytes, "quarantine holds the original file bytes");
       // Normal operation resumed.
       const next = await proposeWrite(system, "after-repair.txt", "ok\n", EMPTY_CONTENT_HASH);
@@ -401,8 +401,8 @@ export const leaseOverrideScenario = scenario(
   async (ctx) => {
     const { mkdir, writeFile } = await import("node:fs/promises");
     const project = join(ctx.dir, "legacy-project");
-    await mkdir(join(project, ".novaade", "canon"), { recursive: true });
-    const lockPath = join(project, ".novaade", "canon", "main.lock");
+    await mkdir(join(project, ".violette", "canon"), { recursive: true });
+    const lockPath = join(project, ".violette", "canon", "main.lock");
     await writeFile(
       lockPath,
       JSON.stringify({ pid: process.pid, branchId: "main", startedAt: new Date().toISOString() }),

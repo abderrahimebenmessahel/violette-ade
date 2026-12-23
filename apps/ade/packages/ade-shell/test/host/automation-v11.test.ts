@@ -11,13 +11,13 @@ import {
   READ_ONLY_METHODS,
   automationError,
   resolveAutomationPaths,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   createAutomationServer,
   type AutomationBackendSnapshot,
   type AutomationReadBackend,
   type AutomationTaskBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 
 const PROJECT_ID = "project-v11";
 const TASK_A = "task-aaaaaaaaaaaaaaaa";
@@ -117,7 +117,7 @@ class FakeTaskBackend implements AutomationReadBackend {
       title: task.title,
       state: task.state,
       baseCommit: "a".repeat(40),
-      branchName: `novaade/${task.taskId}`,
+      branchName: `violette/${task.taskId}`,
       worktreePath: `/state/tasks/${task.taskId}/worktree`,
       canonBranchId: task.taskId,
       storageDir: `/state/tasks/${task.taskId}`,
@@ -276,7 +276,7 @@ async function startServer(
     stateDir: dir,
     profile,
     build: { e2e: profile === "e2e" },
-    adapter: "novaade-automation-adapter-readonly",
+    adapter: "violette-automation-adapter-readonly",
     backend,
     ...(profile === "e2e" ? { control: { methods: {} } } : {}),
   });
@@ -285,7 +285,7 @@ async function startServer(
 }
 
 function tempStateDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "novaade-auto-v11-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "violette-auto-v11-"));
 }
 
 class RawAutomationClient {

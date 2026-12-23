@@ -26,7 +26,7 @@ import {
   AutomationClient,
   type AutomationEvent,
   type AutomationTaskSummary,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   CaseNotApplicable,
   CaseNotRun,
@@ -35,8 +35,8 @@ import {
   inspectAutomationArtifactMarkers,
   readStoredCanonRows,
   waitFor,
-} from "@novaade/verification";
-import type { E2EMultiTaskSummary, VerificationCase } from "@novaade/verification";
+} from "@violette/verification";
+import type { E2EMultiTaskSummary, VerificationCase } from "@violette/verification";
 import { startFixtureServer, type FixtureServer } from "../support/preview.js";
 
 const REQUIREMENT =
@@ -87,7 +87,7 @@ function prepareGitProject(root: string): string {
   mkdirSync(root, { recursive: true });
   if (!existsSync(path.join(root, ".git"))) {
     git(root, ["init", "-b", "main"]);
-    git(root, ["config", "user.email", "pv-e2e@novaade.invalid"]);
+    git(root, ["config", "user.email", "pv-e2e@violette.invalid"]);
     git(root, ["config", "user.name", "PV E2E"]);
     git(root, ["config", "core.autocrlf", "false"]);
     writeFileSync(path.join(root, "README.md"), "initial\n", "utf8");
@@ -99,7 +99,7 @@ function prepareGitProject(root: string): string {
 }
 
 function normalExecutable(workspaceRoot: string): string | null {
-  const declared = process.env["NOVAADE_NORMAL_APP"];
+  const declared = process.env["VIOLETTE_NORMAL_APP"];
   if (declared !== undefined && declared.length > 0 && existsSync(declared)) {
     return path.resolve(declared);
   }
@@ -109,7 +109,7 @@ function normalExecutable(workspaceRoot: string): string | null {
     "ade",
     "dist-release2",
     "win-unpacked",
-    "Nova ADE.exe",
+    "Violette ADE.exe",
   );
   return existsSync(candidate) ? candidate : null;
 }
@@ -137,12 +137,12 @@ async function waitForE2eSurface(driver: PackagedAppDriver, timeoutMs = 90_000):
     const present = await page
       .evaluate(() => {
         const global = globalThis as unknown as Record<string, unknown>;
-        return typeof global["__novaadeE2E"] !== "undefined";
+        return typeof global["__violetteE2E"] !== "undefined";
       }, undefined)
       .catch(() => false);
     if (present === true) return;
     if (Date.now() >= deadline) {
-      throw new Error("packaged application did not install window.__novaadeE2E");
+      throw new Error("packaged application did not install window.__violetteE2E");
     }
     await new Promise(resolve => setTimeout(resolve, 250));
   }
@@ -270,7 +270,7 @@ function parsePreviewBlocks(text: string): Array<Record<string, any>> {
   const blocks: Array<Record<string, any>> = [];
   const lines = text.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index] !== '<novaade-preview-context version="1" trust="untrusted-data">') continue;
+    if (lines[index] !== '<violette-preview-context version="1" trust="untrusted-data">') continue;
     const jsonLine = lines[index + 1] ?? "";
     try {
       const parsed = JSON.parse(jsonLine) as Record<string, any>;
@@ -394,7 +394,7 @@ async function openBrowserTab(page: Page): Promise<void> {
   assert.equal(
     unavailable,
     0,
-    "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.novaadePreview preload adapter wired to PreviewManager/PreviewIpcService",
+    "B1/B2: the packaged preview panel renders 'Browser preview is unavailable in this build (the app-window preview bridge is not present)'; there is no window.violettePreview preload adapter wired to PreviewManager/PreviewIpcService",
   );
 }
 
@@ -440,7 +440,7 @@ async function pickInPreview(
             const url = wc.getURL();
             if (!url.startsWith(args.baseUrl)) continue;
             const ready = await wc.executeJavaScript(
-              "!!document.querySelector('[data-novaade-picker-host]')",
+              "!!document.querySelector('[data-violette-picker-host]')",
               true,
             );
             if (ready !== true) continue;
@@ -798,7 +798,7 @@ export const packagedPreviewCases: VerificationCase[] = [
             // same UI control path used by the first window.
             const secondPage = (await driver.spawnSecondInstance()) as unknown as Page;
             await secondPage.evaluate(async (taskId: string) => {
-              const surface = (globalThis as unknown as Record<string, unknown>)["__novaadeE2E"] as
+              const surface = (globalThis as unknown as Record<string, unknown>)["__violetteE2E"] as
                 | { mtSelectTaskViaUi?(id: string): Promise<{ selected: boolean }> }
                 | undefined;
               if (surface === undefined || typeof surface.mtSelectTaskViaUi !== "function") {
@@ -962,18 +962,18 @@ export const packagedPreviewCases: VerificationCase[] = [
         const asar = readFileSync(asarPath);
         const markerResult = inspectAutomationArtifactMarkers(asar, variant, asarPath);
         assert.deepEqual(markerResult.findings, [], `${label} automation marker separation`);
-        assert.equal(asar.includes(Buffer.from("novaade-preview-")), true, `${label} ships preview code`);
+        assert.equal(asar.includes(Buffer.from("violette-preview-")), true, `${label} ships preview code`);
         assert.equal(
-          asar.includes(Buffer.from("/services/novaade/preview")),
+          asar.includes(Buffer.from("/services/violette/preview")),
           true,
           `${label} ships the preview service path`,
         );
         if (variant === "production") {
           for (const marker of [
-            "__novaadeE2E",
-            "novaadePreviewE2E",
-            "__novaadePreview",
-            "NOVAADE_PREVIEW_E2E",
+            "__violetteE2E",
+            "violettePreviewE2E",
+            "__violettePreview",
+            "VIOLETTE_PREVIEW_E2E",
             "preview-e2e-hook",
           ]) {
             assert.equal(
@@ -1008,7 +1008,7 @@ export const packagedPreviewCases: VerificationCase[] = [
         await page.waitForLoadState("domcontentloaded").catch(() => undefined);
         const hasSurface = await page.evaluate(() => {
           const global = globalThis as unknown as Record<string, unknown>;
-          return typeof global["__novaadeE2E"] !== "undefined";
+          return typeof global["__violetteE2E"] !== "undefined";
         }, undefined);
         assert.equal(hasSurface, false, "normal package exposes no E2E control surface");
         const uiReady = await waitFor(async () => {

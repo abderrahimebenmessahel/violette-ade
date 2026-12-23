@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { eventsOfType, expectNovaError, startRun } from "@novaade/conformance";
-import type { VerificationCase } from "@novaade/verification";
+import { eventsOfType, expectVioletteError, startRun } from "@violette/conformance";
+import type { VerificationCase } from "@violette/verification";
 
 /**
  * CANON-1c: the fencing token is verified before appends. The frozen pack
@@ -18,7 +18,7 @@ export const canonFencingCases: VerificationCase[] = [
     async run(ctx) {
       const steal = ctx.composition.extensions?.stealWriterLease;
       if (steal === undefined) {
-        const { CaseNotRun } = await import("@novaade/verification");
+        const { CaseNotRun } = await import("@violette/verification");
         throw new CaseNotRun(
           "composition does not expose extensions.stealWriterLease(); the on-disk lease format is implementation-defined",
         );
@@ -31,7 +31,7 @@ export const canonFencingCases: VerificationCase[] = [
         const stolen = await steal(system.root);
         restore = stolen.restore;
         assert.ok(stolen.stolenToken.length > 0);
-        await expectNovaError(
+        await expectVioletteError(
           system.appendSessionSummary({ summary: "must not be written" }),
           "CANON_LOCKED",
         );

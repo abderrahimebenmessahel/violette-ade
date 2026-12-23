@@ -2,7 +2,7 @@
  * Installs the packaged E2E control surface after the frontend starts.
  *
  * In a normal build `E2E_BUILD` is `false`, so `installE2EControl` returns
- * immediately and `window.__novaadeE2E` never exists.
+ * immediately and `window.__violetteE2E` never exists.
  */
 import { inject, injectable } from "inversify";
 import { FrontendApplicationContribution } from "@theia/core/lib/browser/frontend-application-contribution";

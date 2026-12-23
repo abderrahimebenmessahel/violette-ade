@@ -3,7 +3,7 @@
 - Run: 05bbeea3-5b0e-42b3-9329-f1c236acd113 (mode real; layers integration; git 28b3d932f9fa20aaddd96708143ec6444ecbed9b, dirty)
 - Generated: 2026-12-18T20:11:14.392Z
 - Node/npm: 22.24.0 / 10.9.9
-- Composition: novaade-skeleton-composition (real; target novaade-real-composition; reference fakes: false)
+- Composition: violette-skeleton-composition (real; target violette-real-composition; reference fakes: false)
 - Result: 19 PASS, 0 FAIL, 0 NOT_RUN (0 blocking), 0 NOT_APPLICABLE
 
 | Status | Mode | ID | Owners | Detail |

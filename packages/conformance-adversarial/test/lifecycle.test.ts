@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { referenceTarget } from "@novaade/conformance";
-import type { ProviderFrame, ProviderPort } from "@novaade/contracts";
+import { referenceTarget } from "@violette/conformance";
+import type { ProviderFrame, ProviderPort } from "@violette/contracts";
 import { CONFIG, newDir, tryReopen } from "./util.ts";
 
 /**

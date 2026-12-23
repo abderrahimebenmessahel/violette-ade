@@ -1,5 +1,5 @@
-import type { CompilePort, ToolGateway } from "@novaade/contracts";
-import { PureCompiler } from "@novaade/compile";
+import type { CompilePort, ToolGateway } from "@violette/contracts";
+import { PureCompiler } from "@violette/compile";
 import {
   composeRuntime,
   type BlobStoreFactory,
@@ -9,7 +9,7 @@ import {
   type RuntimeComposition,
   type SecretBoundary,
   type ToolGatewayFactory,
-} from "@novaade/runtime-host";
+} from "@violette/runtime-host";
 import { CompositionAudit } from "./audit.ts";
 import { createBlobStore, type CompositionBlobs } from "./blobs.ts";
 import { openCanon } from "./canon.ts";

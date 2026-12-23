@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
-import { isNovaError } from "@novaade/contracts";
+import { isVioletteError } from "@violette/contracts";
 import { parseSidecarArgs } from "../config/host-config.ts";
 import type {
   RuntimeComposition,
@@ -56,7 +56,7 @@ main()
     process.exit(0);
   })
   .catch((error: unknown) => {
-    const payload = isNovaError(error)
+    const payload = isVioletteError(error)
       ? {
           error: {
             code: error.code,

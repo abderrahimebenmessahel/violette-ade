@@ -45,7 +45,7 @@ export type TaskId = string;
 export const PREVIEW_TASK_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 /** Theia Electron main <-> renderer IPC RPC path for the preview service. */
-export const PREVIEW_IPC_PATH = "/services/novaade/preview";
+export const PREVIEW_IPC_PATH = "/services/violette/preview";
 
 export interface PreviewTaskGate {
   taskExists(taskId: TaskId): Promise<boolean>;
@@ -184,7 +184,7 @@ export interface PreviewPickResultEvent {
 export interface PreviewError {
   /**
    * Shell/Electron-main-internal UI error codes. These are not runtime
-   * `NovaError` codes, are never sent over the runtime wire, and do not change
+   * `VioletteError` codes, are never sent over the runtime wire, and do not change
    * the frozen error-code catalog.
    */
   code: PreviewErrorCode;

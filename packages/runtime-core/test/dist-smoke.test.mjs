@@ -1,7 +1,7 @@
 // Plain-JavaScript smoke test for the compiled production artifact.
 //
 // It deliberately imports ONLY `dist/index.js` (no TypeScript source and no
-// @novaade/* source packages), proving the bundled runtime runs without Node
+// @violette/* source packages), proving the bundled runtime runs without Node
 // type stripping on the production toolchain.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

@@ -10,12 +10,12 @@
 import type {
   CommandType,
   EventEnvelope,
-  NovaError,
+  VioletteError,
   StreamFrame,
 } from "./contracts";
 import type { TaskSnapshot } from "./view-model";
 
-export const ADE_BACKEND_PATH = "/services/novaade/ade";
+export const ADE_BACKEND_PATH = "/services/violette/ade";
 
 export interface ProjectInfo {
   root: string;
@@ -69,13 +69,13 @@ export interface ProviderSettingsInput {
 
 export type ProviderSettingsResult =
   | { ok: true; settings: ProviderSettingsView }
-  | { ok: false; settings: ProviderSettingsView; error: NovaError };
+  | { ok: false; settings: ProviderSettingsView; error: VioletteError };
 
 export interface ProviderTestResult {
   ok: boolean;
   status: number | null;
   latencyMs: number | null;
-  error: NovaError | null;
+  error: VioletteError | null;
 }
 
 export interface RuntimeConnectionInfo {
@@ -128,7 +128,7 @@ export interface Backlog {
 
 export type CommandOutcome =
   | { ok: true; commandId: string; result: unknown; replayed: boolean }
-  | { ok: false; commandId: string | null; error: NovaError };
+  | { ok: false; commandId: string | null; error: VioletteError };
 
 export interface ReviewFile {
   /** Exact content, limited to MAX_REVIEW_BYTES; null when unknown. */

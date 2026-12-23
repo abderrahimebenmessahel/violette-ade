@@ -1,6 +1,6 @@
 {
   "mode": "in-process-real-composition",
-  "compositionName": "novaade-skeleton-composition",
+  "compositionName": "violette-skeleton-composition",
   "compositionVersion": "1",
   "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5",
   "status": "completed",
@@ -212,10 +212,10 @@
       "runId": "3fff5590-8c2d-435a-b2b0-dde1f24685a5"
     }
   ],
-  "canonPath": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\loop\\e2e-root\\model-loop\\storage\\canon\\main.branch",
+  "canonPath": "<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\loop\\e2e-root\\model-loop\\storage\\canon\\main.branch",
   "canonSha256": "62c46d80fcf5b7570725548cf701a2963ca875bd06f69c9cf3aa80d51c83c324",
   "provider": {
-    "providerId": "novaade-e2e-local",
+    "providerId": "violette-e2e-local",
     "model": "deterministic-local",
     "transport": "fake"
   },

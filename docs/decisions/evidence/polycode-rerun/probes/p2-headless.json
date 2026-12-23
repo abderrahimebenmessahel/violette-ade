@@ -157,7 +157,7 @@
     "promptTokensUsed": 128
   },
   "canon": {
-    "file": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p2-headless\\home\\.polycode\\canon\\2026-12-11.jsonl",
+    "file": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p2-headless\\home\\.polycode\\canon\\2026-12-11.jsonl",
     "rows": 7,
     "rowTypes": [
       "session_start",

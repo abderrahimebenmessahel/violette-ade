@@ -29,12 +29,12 @@ export class ProjectStore {
   constructor(options: ProjectStoreOptions = {}) {
     const stateDir =
       options.stateDir ??
-      process.env.NOVAADE_STATE_DIR ??
-      path.join(os.homedir(), ".novaade", "ade");
+      process.env.VIOLETTE_STATE_DIR ??
+      path.join(os.homedir(), ".violette", "ade");
     fs.mkdirSync(stateDir, { recursive: true });
     this.stateFile = path.join(stateDir, "last-project.json");
-    this.taskId = options.taskId ?? process.env.NOVAADE_TASK_ID ?? "main";
-    this.branchId = options.branchId ?? process.env.NOVAADE_BRANCH_ID ?? "main";
+    this.taskId = options.taskId ?? process.env.VIOLETTE_TASK_ID ?? "main";
+    this.branchId = options.branchId ?? process.env.VIOLETTE_BRANCH_ID ?? "main";
   }
 
   get project(): ProjectInfo | null {

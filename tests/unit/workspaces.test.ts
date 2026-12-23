@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { referenceTarget } from "@novaade/conformance";
+import { referenceTarget } from "@violette/conformance";
 import {
   createReferenceComposition,
   discoverWorkspaces,
   findWorkspaceRoot,
-} from "@novaade/verification";
+} from "@violette/verification";
 
 test("the workspace root is discovered from a nested directory", () => {
   const root = findWorkspaceRoot(process.cwd());
@@ -16,10 +16,10 @@ test("the workspace root is discovered from a nested directory", () => {
 test("workspace discovery finds the frozen pack and A6 packages without hard-coded paths", () => {
   const workspaces = discoverWorkspaces(process.cwd());
   const names = workspaces.map((workspace) => workspace.name);
-  assert.ok(names.includes("@novaade/contracts"));
-  assert.ok(names.includes("@novaade/conformance"));
-  assert.ok(names.includes("@novaade/verification"));
-  assert.ok(names.includes("@novaade/verification-tests"));
+  assert.ok(names.includes("@violette/contracts"));
+  assert.ok(names.includes("@violette/conformance"));
+  assert.ok(names.includes("@violette/verification"));
+  assert.ok(names.includes("@violette/verification-tests"));
   for (const workspace of workspaces) {
     assert.ok(workspace.version.length > 0);
     assert.ok(workspace.relativeDir.length > 0);

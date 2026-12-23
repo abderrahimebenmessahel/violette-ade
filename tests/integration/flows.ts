@@ -5,8 +5,8 @@ import {
   newFakeProvider,
   proposeWrite,
   startRun,
-} from "@novaade/conformance";
-import type { VerificationCase } from "@novaade/verification";
+} from "@violette/conformance";
+import type { VerificationCase } from "@violette/verification";
 import {
   assertSeqContiguous,
   commandEnvelope,
@@ -165,16 +165,16 @@ export const flowCases: VerificationCase[] = [
       assert.ok(createSidecar !== undefined, "composition must expose createSidecar");
       const spec = await createSidecar({
         dir: ctx.tempDir,
-        projectId: "novaade-project",
+        projectId: "violette-project",
         taskId: "task-1",
       });
-      const { PipeRpcClient } = await import("@novaade/verification");
+      const { PipeRpcClient } = await import("@violette/verification");
       const client = PipeRpcClient.spawn(spec);
       try {
         const firstSession = await client.initialize();
         const secondSession = await client.initialize();
         assert.notEqual(firstSession.sessionId, secondSession.sessionId);
-        const started = await client.request<{ runId: string }>("novaade/command", {
+        const started = await client.request<{ runId: string }>("violette/command", {
           envelope: commandDocument("command.task.start", {
             objective: "concurrent approval",
             message: "one file",
@@ -184,7 +184,7 @@ export const flowCases: VerificationCase[] = [
           toolCallId: string;
           proposalHash: string;
           state: string;
-        }>("novaade/command", {
+        }>("violette/command", {
           envelope: commandDocument(
             "command.tool.propose",
             {
@@ -224,7 +224,7 @@ export const flowCases: VerificationCase[] = [
         );
         assert.equal(approvals.length, 1, "one approval row, not two");
 
-        const executed = await client.request<{ status: string }>("novaade/command", {
+        const executed = await client.request<{ status: string }>("violette/command", {
           envelope: commandDocument(
             "command.tool.execute",
             { toolCallId: proposal.toolCallId, proposalHash: proposal.proposalHash },
@@ -338,13 +338,13 @@ export const flowCases: VerificationCase[] = [
 ];
 
 async function decide(
-  client: import("@novaade/verification").PipeRpcClient,
+  client: import("@violette/verification").PipeRpcClient,
   session: { projectId: string; taskId: string },
   runId: string,
   proposal: { toolCallId: string; proposalHash: string },
   decision: "approve" | "deny",
 ): Promise<unknown> {
-  return client.request("novaade/command", {
+  return client.request("violette/command", {
     envelope: commandDocument(
       "command.tool.decide",
       {
@@ -365,7 +365,7 @@ function commandDocument(
   projectId: string,
   taskId: string,
   runId: string | null,
-): import("@novaade/contracts").JsonValue {
+): import("@violette/contracts").JsonValue {
   return commandEnvelope({
     type,
     payload: payload as never,
@@ -376,9 +376,9 @@ function commandDocument(
 }
 
 async function collectFrom(
-  client: import("@novaade/verification").PipeRpcClient,
+  client: import("@violette/verification").PipeRpcClient,
   headSeq: number,
-): Promise<import("@novaade/contracts").EventEnvelope[]> {
+): Promise<import("@violette/contracts").EventEnvelope[]> {
   const { collectAll } = await import("../support/common.js");
   return collectAll(client, headSeq);
 }

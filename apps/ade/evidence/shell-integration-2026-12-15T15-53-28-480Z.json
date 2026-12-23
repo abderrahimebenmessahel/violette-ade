@@ -98,19 +98,19 @@
       "scenario": "launch",
       "name": "sidecar is the packaged runtime-host artifact",
       "ok": true,
-      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js"
+      "detail": "<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js"
     },
     {
       "scenario": "launch",
       "name": "composition is the packaged skeleton-composition artifact",
       "ok": true,
-      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js"
+      "detail": "<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js"
     },
     {
       "scenario": "launch",
       "name": "canon path is outside the project root",
       "ok": true,
-      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\\main.branch"
+      "detail": "<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\canon\\main.branch"
     },
     {
       "scenario": "launch",
@@ -141,44 +141,44 @@
       "scenario": "launch",
       "name": "sidecar argv",
       "ok": true,
-      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576",
+      "detail": "\"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Violette ADE.exe\" \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576",
       "informational": true
     },
     {
       "scenario": "launch",
       "name": "sidecar argv carries --composition",
       "ok": true,
-      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+      "detail": "\"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Violette ADE.exe\" \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
     },
     {
       "scenario": "launch",
       "name": "sidecar argv has no --provider",
       "ok": true,
-      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+      "detail": "\"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Violette ADE.exe\" \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
     },
     {
       "scenario": "launch",
       "name": "sidecar argv has no --dir",
       "ok": true,
-      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+      "detail": "\"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Violette ADE.exe\" \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
     },
     {
       "scenario": "launch",
       "name": "storage root is under Electron userData",
       "ok": true,
-      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5"
+      "detail": "<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5"
     },
     {
       "scenario": "launch",
       "name": "storage root is outside the tool-confined project root",
       "ok": true,
-      "detail": "D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5 vs D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root"
+      "detail": "<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5 vs <workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root"
     },
     {
       "scenario": "launch",
       "name": "the composition argument is the packaged resource",
       "ok": true,
-      "detail": "\"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Nova ADE.exe\" \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\novaade\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"D:\\Nova ADE-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
+      "detail": "\"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\Violette ADE.exe\" \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\runtime-host\\dist\\bin\\sidecar.js\" --storage-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\" --canon-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\canon\" --blob-dir \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\user-data\\violette\\projects\\e2e-root-b6f860bbcea5\\blobs\" --project-root \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\evidence\\runs\\2026-12-15T15-53-28-480Z-all\\launch\\e2e-root\" --project e2e-root-b6f860bbcea5 --task main --branch main --composition \"<workspace>-worktrees\\agent-a5-shell-integration\\apps\\ade\\dist-release2\\win-unpacked\\resources\\runtime\\skeleton-composition\\dist\\index.js\" --subscription-queue 512 --max-frame-bytes 1048576"
     },
     {
       "scenario": "loop",
@@ -196,7 +196,7 @@
       "scenario": "loop",
       "name": "composition name",
       "ok": true,
-      "detail": "novaade-skeleton-composition"
+      "detail": "violette-skeleton-composition"
     },
     {
       "scenario": "loop",
@@ -745,7 +745,7 @@
       "scenario": "terminal",
       "name": "terminal output is visible",
       "ok": true,
-      "detail": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\rimob>echo novaade-e2e-marker & echo"
+      "detail": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.\n\nC:\\Users\\user>echo violette-e2e-marker & echo"
     },
     {
       "scenario": "terminal",
@@ -761,7 +761,7 @@
     },
     {
       "scenario": "normal",
-      "name": "a normal build never exposes window.__novaadeE2E",
+      "name": "a normal build never exposes window.__violetteE2E",
       "ok": true,
       "detail": null
     },

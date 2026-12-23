@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { READ_DEFAULT_LIMIT_BYTES, READ_MAX_LIMIT_BYTES, sha256Hex } from "@novaade/contracts";
+import { READ_DEFAULT_LIMIT_BYTES, READ_MAX_LIMIT_BYTES, sha256Hex } from "@violette/contracts";
 import { ToolProtocolFailure, sliceUtf8Range } from "../src/index.ts";
 import {
   blobPath,

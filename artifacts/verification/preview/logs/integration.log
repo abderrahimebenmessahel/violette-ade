@@ -24,7 +24,7 @@
 verification: 19 pass, 5 fail, 0 not-run (0 blocking), 0 not-applicable
 modes: real: 17 pass, 5 fail, 0 not-run (0 blocking), 0 n/a | static: 2 pass, 0 fail, 0 not-run (0 blocking), 0 n/a
 run: bd4f5b3b-f38a-42a1-addd-a1f99390fe61 (real; layers integration; git da57bcd4eff6997da9800606398464c514626688, dirty)
-composition: novaade-skeleton-composition (real; target novaade-real-composition)
+composition: violette-skeleton-composition (real; target violette-real-composition)
 
 failures:
   REAL:PV-FUN-01 [B1, COORDINATOR] AssertionError [ERR_ASSERTION]: B1: showSurface on a blank task crashes Electron 45.4.1 because applyDeviceEmulation calls webContents.enableDeviceEmulation before any page load: preview Electron probe blank-surface produced no result (code=4294930435 timedOut=false)

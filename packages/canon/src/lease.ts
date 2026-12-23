@@ -5,11 +5,11 @@ import { randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import {
   isValidTimestamp,
-  novaError,
+  violetteError,
   type CanonLeaseRecord,
   type CanonLockInspection,
   type LeaseStatus,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { isNotFound, sha256Hex } from "./durability.js";
 
 /**
@@ -226,8 +226,8 @@ export function canonLockedError(
   status: LeaseStatus,
   requiresHumanOverride: boolean,
   message: string,
-): import("@novaade/contracts").NovaError {
-  return novaError("CANON_LOCKED", message, {
+): import("@violette/contracts").VioletteError {
+  return violetteError("CANON_LOCKED", message, {
     details: {
       lockPath,
       status,
