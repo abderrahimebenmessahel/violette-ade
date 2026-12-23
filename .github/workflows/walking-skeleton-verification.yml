@@ -171,6 +171,9 @@ jobs:
       - name: Upload verification manifest and evidence
         if: always()
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
           name: walking-skeleton-verification
           path: |
@@ -373,6 +376,10 @@ jobs:
           "e2e_path=$($e2e.executable)" >> $env:GITHUB_OUTPUT
           "normal_path=$($normal.executable)" >> $env:GITHUB_OUTPUT
 
+      - name: Echo packaged artifact hashes to the job log
+        shell: pwsh
+        run: Get-Content -LiteralPath artifacts/verification/packaged/packaged-artifact.json -Raw
+
       - name: Normal-build checks and packaged product scenarios
         shell: pwsh
         env:
@@ -457,6 +464,9 @@ jobs:
       - name: Upload packaged evidence tied to commit and artifact hash
         if: always()
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
           name: packaged-e2e-evidence
           path: |
@@ -473,6 +483,9 @@ jobs:
       - name: Upload unsigned normal package
         if: always() && steps.artifact.outputs.normal_path != ''
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
           name: violette-ade-normal-unsigned-package
           path: apps/ade/dist-release2/win-unpacked
@@ -482,6 +495,9 @@ jobs:
       - name: Upload unsigned E2E package
         if: always() && steps.artifact.outputs.e2e_path != ''
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
           name: violette-ade-e2e-unsigned-package
           path: apps/ade/dist-release2-e2e/win-unpacked
