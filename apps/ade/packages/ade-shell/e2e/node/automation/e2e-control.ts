@@ -4,8 +4,8 @@
  * `scripts/build-e2e.mjs` copies this template over the normal-build stub
  * before compiling. It is present only in the explicitly designated E2E
  * artifact AND only activated when the backend satisfies both the build-time
- * constant and runtime launch gates (`NOVAADE_E2E=1`, E2E root,
- * `NOVAADE_AUTOMATION=e2e`).
+ * constant and runtime launch gates (`VIOLETTE_E2E=1`, E2E root,
+ * `VIOLETTE_AUTOMATION=e2e`).
  *
  * Every method maps to an existing product backend operation that already
  * drives the real A3 sidecar through the product client. When the backend
@@ -21,15 +21,15 @@ import {
   type AutomationControlBinding,
   type AutomationControlHandler,
   type AutomationHandlerContext,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 import {
   automationError,
   isRecord,
   type AutomationControlOutcome,
-} from "@novaade/automation-api/protocol";
+} from "@violette/automation-api/protocol";
 import type { AutomationE2eControlDeps } from "./e2e-deps";
 
-const E2E_AUTOMATION_MARKER = "__novaadeAutomationE2E";
+const E2E_AUTOMATION_MARKER = "__violetteAutomationE2E";
 const globalRecord = globalThis as unknown as Record<string, unknown>;
 globalRecord[E2E_AUTOMATION_MARKER] = true;
 

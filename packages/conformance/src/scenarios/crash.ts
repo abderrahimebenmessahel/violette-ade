@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { EMPTY_CONTENT_HASH, sha256Hex } from "@novaade/contracts";
+import { EMPTY_CONTENT_HASH, sha256Hex } from "@violette/contracts";
 import {
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   proposeWrite,
   readAt,
@@ -54,7 +54,7 @@ export const crashBeforeStartedScenario = scenario(
     assert.equal(verify.ok, true);
 
     // Retrying the same execute command does not silently run again.
-    await expectNovaError(
+    await expectVioletteError(
       system.execute({
         toolCallId: proposal.toolCallId,
         proposalHash: proposal.proposalHash,
@@ -62,7 +62,7 @@ export const crashBeforeStartedScenario = scenario(
       }),
       "COMMAND_OUTCOME_UNKNOWN",
     );
-    await expectNovaError(
+    await expectVioletteError(
       system.execute({
         toolCallId: proposal.toolCallId,
         proposalHash: proposal.proposalHash,
@@ -130,7 +130,7 @@ export const crashAfterStartedScenario = scenario(
     assert.equal(eventsOfType(events, "run.unblocked").length, 1);
 
     // No automatic retry: the same tool call is terminal.
-    await expectNovaError(
+    await expectVioletteError(
       system.execute({
         toolCallId: proposal.toolCallId,
         proposalHash: proposal.proposalHash,
@@ -193,7 +193,7 @@ export const crashAfterRenameScenario = scenario(
     // Reconciliation did not re-run the mutation.
     const after = await readProjectFile(system, "doc.txt");
     assert.equal(after, next);
-    await expectNovaError(
+    await expectVioletteError(
       system.execute({
         toolCallId: proposal.toolCallId,
         proposalHash: proposal.proposalHash,
@@ -387,7 +387,7 @@ export const symlinkAndStaleBaseScenario = scenario(
       assert.equal(escaped.error?.code, "PATH_ESCAPE");
       assert.equal(await readAt(outsideRoot, "secret.txt"), "outside\n");
 
-      await expectNovaError(
+      await expectVioletteError(
         system.propose({
           toolName: "write",
           args: { path: "../escaped.txt", content: "x", baseContentHash: EMPTY_CONTENT_HASH },

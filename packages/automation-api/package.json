@@ -1,9 +1,9 @@
 {
-  "name": "@novaade/automation-api",
+  "name": "@violette/automation-api",
   "version": "0.1.0",
   "private": true,
-  "description": "NOVAADE Automation API: versioned typed client, CLI and local IPC server primitives for deterministic sanitized inspection and E2E control.",
-  "license": "UNLICENSED",
+  "description": "Violette ADE Automation API: versioned typed client, CLI and local IPC server primitives for deterministic sanitized inspection and E2E control.",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -20,7 +20,7 @@
     }
   },
   "bin": {
-    "novaade-automation": "./dist/cli.js"
+    "violette-automation": "./dist/cli.js"
   },
   "engines": {
     "node": ">=22.24.0"

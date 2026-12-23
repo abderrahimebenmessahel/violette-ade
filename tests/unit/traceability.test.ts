@@ -8,7 +8,7 @@ import {
   ownersForInvariants,
   parseLimitations,
   parseTraceability,
-} from "@novaade/verification";
+} from "@violette/verification";
 
 test("the frozen traceability matrix parses with the expected partial/uncovered rows", () => {
   const rows = loadTraceability(process.cwd());

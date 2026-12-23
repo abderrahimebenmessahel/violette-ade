@@ -7,7 +7,7 @@
  * `ELECTRON_RUN_AS_NODE=1`. There is no shell, no `Module._load` patch, no fake
  * native binary, and no in-process runtime on the product path.
  *
- * Integration (A5): the body below is the real `@novaade/client-sdk`
+ * Integration (A5): the body below is the real `@violette/client-sdk`
  * (`SidecarClient`). The UX-facing port (`RuntimeClientSdk`) is preserved from
  * the walking skeleton; call sites in `host.ts` are unchanged apart from the
  * additional options and lifecycle helpers.
@@ -27,15 +27,15 @@ import {
   type InitializeResult,
   type SidecarIo,
   type SidecarSubscription,
-} from "@novaade/client-sdk";
+} from "@violette/client-sdk";
 import {
   CONTRACT_VERSION,
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
-  isNovaError,
+  isVioletteError,
   type CommandEnvelope,
   type EventEnvelope,
-  type NovaError,
+  type VioletteError,
   type StreamFrame,
 } from "../../common/contracts";
 
@@ -80,7 +80,7 @@ export interface RuntimeInitializeResult {
 export interface SubscriptionHandlers {
   onEvent(event: EventEnvelope): void;
   onStream(frame: StreamFrame): void;
-  onFailure(error: NovaError): void;
+  onFailure(error: VioletteError): void;
   onEnd(): void;
   /** The client transparently resynchronized after backpressure. */
   onResync?(lastSeq: number): void;
@@ -258,7 +258,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
     // in this file, and nothing in the host, pauses that stream.
     this.child.stderr?.on("data", (chunk: Buffer) => this.onStderr(chunk));
     this.child.stderr?.on("error", error => {
-      console.warn(`[novaade-runtime] stderr error: ${error.message}`);
+      console.warn(`[violette-runtime] stderr error: ${error.message}`);
     });
     this.child.once("error", error => {
       this.stderrLines.push(`spawn: ${error.message}`);
@@ -324,7 +324,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
 
   async shutdown(): Promise<void> {
     if (this.exitedInternal) return;
-    // `shutdown` sends `novaade/shutdown`, then `close()` ends stdin. EOF is the
+    // `shutdown` sends `violette/shutdown`, then `close()` ends stdin. EOF is the
     // parent-lifetime signal: the sidecar drains in-flight work, ends the
     // subscriptions, and releases the Canon lease last.
     await this.client.shutdown().catch(() => undefined);
@@ -409,14 +409,14 @@ class StdioRuntimeClient implements RuntimeClientSdk {
         code: "SCHEMA_VERSION_UNSUPPORTED",
         message: `sidecar contractVersion ${result.contractVersion} is not ${CONTRACT_VERSION}`,
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
     if (result.protocolVersion !== RPC_PROTOCOL_VERSION) {
       throw {
         code: "SCHEMA_VERSION_UNSUPPORTED",
         message: `sidecar protocolVersion ${result.protocolVersion} is not ${RPC_PROTOCOL_VERSION}`,
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
     const methods = new Set(result.methods);
     if (
@@ -429,7 +429,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
         message:
           "sidecar initialize did not advertise command, subscribe and shutdown; refusing a partial runtime",
         retryable: false,
-      } satisfies NovaError;
+      } satisfies VioletteError;
     }
     if (result.runtime !== undefined && this.child.pid !== undefined) {
       if (result.runtime.pid !== this.child.pid) {
@@ -437,7 +437,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
           code: "INTERNAL_ERROR",
           message: `sidecar reported runtime pid ${result.runtime.pid} but is process ${this.child.pid}`,
           retryable: false,
-        } satisfies NovaError;
+        } satisfies VioletteError;
       }
     }
   }
@@ -464,7 +464,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
           return;
         } catch (error) {
           if (generation !== this.generation || this.exitedInternal) return;
-          const normalized = toNovaError(error);
+          const normalized = toVioletteError(error);
           if (normalized.code === "BACKPRESSURE") {
             try {
               // Never skip a durable row: resubscribe from the last seq handed
@@ -474,7 +474,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
               handlers.onResync?.(lastSeq);
               continue;
             } catch (failure) {
-              handlers.onFailure(toNovaError(failure));
+              handlers.onFailure(toVioletteError(failure));
               return;
             }
           }
@@ -559,8 +559,8 @@ class StdioRuntimeClient implements RuntimeClientSdk {
   }
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
   return {
     code: "INTERNAL_ERROR",
     message: error instanceof Error ? error.message : String(error),

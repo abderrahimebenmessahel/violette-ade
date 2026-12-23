@@ -6,7 +6,7 @@
  * mapping, so the model's tool-confined project root can never reach Canon
  * frames, the writer lease, or content blobs through read/write/edit.
  *
- * `<project>/.novaade` is refused by the composition's own validator; this
+ * `<project>/.violette` is refused by the composition's own validator; this
  * module never produces it.
  */
 import * as crypto from "node:crypto";

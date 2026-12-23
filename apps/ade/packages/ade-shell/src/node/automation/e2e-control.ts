@@ -6,7 +6,7 @@
  * The normal package therefore contains no E2E control methods, no fault
  * adapter, and no control method names to expose.
  */
-import type { AutomationControlBinding } from "@novaade/automation-api/server";
+import type { AutomationControlBinding } from "@violette/automation-api/server";
 import type { AutomationE2eControlDeps } from "./e2e-deps";
 
 export function createAutomationE2eControl(

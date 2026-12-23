@@ -150,7 +150,7 @@ export class TaskStorageLayout implements TaskStorageLayoutApi {
     if (typeof task.branchName !== "string" || !TASK_BRANCH_PATTERN.test(task.branchName)) {
       throw new StorageLayoutError(`invalid task branch name: ${String(task.branchName)}`);
     }
-    if (task.branchName !== `novaade/${task.taskId}`) {
+    if (task.branchName !== `violette/${task.taskId}`) {
       throw new StorageLayoutError(
         `task branch '${task.branchName}' does not match task id '${task.taskId}'`,
       );

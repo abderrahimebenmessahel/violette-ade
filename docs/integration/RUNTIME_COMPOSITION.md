@@ -10,7 +10,7 @@
 - **Contract pack:** `2.0.0` wire / `2.0` RPC / `2.0.0` Canon; pack erratum `2.0.1`
   ([ERRATA_2_0_1.md](../contracts/ERRATA_2_0_1.md))
 - **Pinned toolchain:** Node `22.24.0`, npm `10.9.9`
-- **Composition package:** `packages/skeleton-composition` (`@novaade/skeleton-composition`)
+- **Composition package:** `packages/skeleton-composition` (`@violette/skeleton-composition`)
 
 This is evidence about the real A1–A4 composition. It is not evidence about a packaged
 Theia app, an external model provider, or the still-open end-to-end product loop through
@@ -22,11 +22,11 @@ the shell.
 
 | Track | Package | Role in the composition |
 |---|---|---|
-| A1 | `@novaade/runtime-core` | `RuntimeCore`: run admission, command ledger, agent loop, run/tool projection, task-scoped unresolved outcomes, crash recovery, Compile entry. |
-| A2 | `@novaade/canon`, `@novaade/compile`, `@novaade/blob-store` | `CanonStore` (lease, verify, repair, `attestSnapshot`, append), `PureCompiler`, content-addressed `BlobStore`. |
-| A3 | `@novaade/runtime-host` | `composeRuntime` open/shutdown order, `HostEventTransport`, JSON-RPC stdio sidecar, subscription pumps, framing. |
-| A4 | `@novaade/execution`, `@novaade/review` | `ExecutionGateway`/`FileMutator`: path confinement, durable mutation protocol, post-rename ambiguity, reconciliation evidence, review data. |
-| — | `@novaade/skeleton-composition` | The only production wiring module. It adapts A2 to A3's open surface, implements the frozen `ToolGateway` over A1/A4, injects A2 snapshots and A4 evidence into A1, and exposes the A6 composition surface. |
+| A1 | `@violette/runtime-core` | `RuntimeCore`: run admission, command ledger, agent loop, run/tool projection, task-scoped unresolved outcomes, crash recovery, Compile entry. |
+| A2 | `@violette/canon`, `@violette/compile`, `@violette/blob-store` | `CanonStore` (lease, verify, repair, `attestSnapshot`, append), `PureCompiler`, content-addressed `BlobStore`. |
+| A3 | `@violette/runtime-host` | `composeRuntime` open/shutdown order, `HostEventTransport`, JSON-RPC stdio sidecar, subscription pumps, framing. |
+| A4 | `@violette/execution`, `@violette/review` | `ExecutionGateway`/`FileMutator`: path confinement, durable mutation protocol, post-rename ambiguity, reconciliation evidence, review data. |
+| — | `@violette/skeleton-composition` | The only production wiring module. It adapts A2 to A3's open surface, implements the frozen `ToolGateway` over A1/A4, injects A2 snapshots and A4 evidence into A1, and exposes the A6 composition surface. |
 
 No frozen reference fake is on the runtime path. The conformance kit is imported only by
 the A6 entry for its `SimulatedCrash` class and target types; the production bundle
@@ -39,7 +39,7 @@ Production entry (`packages/skeleton-composition/dist/index.js`):
 ```ts
 export function createRuntimeComposition(config: RuntimeHostConfig): RuntimeComposition;
 
-export const COMPOSITION_NAME = "novaade-skeleton-composition";
+export const COMPOSITION_NAME = "violette-skeleton-composition";
 export const COMPOSITION_VERSION = "1";
 export const COMPOSITION_PACKAGE_VERSION = "0.1.0";
 export const COMPOSITION_PACKAGES: Readonly<Record<string, string>>;
@@ -61,11 +61,11 @@ export function fixturePaths(dir): CompositionPaths;
 ```
 
 Verification entry (`packages/skeleton-composition/dist/a6/index.js`), declared in
-`package.json` as `novaade.walkingSkeletonComposition`:
+`package.json` as `violette.walkingSkeletonComposition`:
 
 ```ts
 export function createComposition(input: { workspaceRoot: string }): SkeletonComposition;
-export const realConformanceTarget: ConformanceTarget;   // name: novaade-real-composition
+export const realConformanceTarget: ConformanceTarget;   // name: violette-real-composition
 export { createRuntimeComposition, COMPOSITION_NAME, COMPOSITION_VERSION, COMPOSITION_PACKAGES };
 export default createComposition;
 ```
@@ -76,24 +76,24 @@ The A6 composition surface reports:
 {
   "compositionVersion": "1",
   "kind": "real",
-  "name": "novaade-skeleton-composition",
+  "name": "violette-skeleton-composition",
   "packages": {
-    "@novaade/skeleton-composition": "0.1.0",
-    "@novaade/contracts": "2.0.0",
-    "@novaade/runtime-core": "0.1.0",
-    "@novaade/canon": "2.0.0",
-    "@novaade/compile": "2.0.0",
-    "@novaade/blob-store": "2.0.0",
-    "@novaade/execution": "0.1.0",
-    "@novaade/review": "0.1.0",
-    "@novaade/runtime-host": "0.1.0"
+    "@violette/skeleton-composition": "0.1.0",
+    "@violette/contracts": "2.0.0",
+    "@violette/runtime-core": "0.1.0",
+    "@violette/canon": "2.0.0",
+    "@violette/compile": "2.0.0",
+    "@violette/blob-store": "2.0.0",
+    "@violette/execution": "0.1.0",
+    "@violette/review": "0.1.0",
+    "@violette/runtime-host": "0.1.0"
   }
 }
 ```
 
 `createTarget()` returns a target with every frozen capability
 (`crashInjection`, `retentionSimulation`, `canonCorruptionHook`, `fsAudit`, `symlinks`,
-`canonRepair`, `agentLoop`). Its systems use the frozen kit's `<dir>/.novaade` fixture
+`canonRepair`, `agentLoop`). Its systems use the frozen kit's `<dir>/.violette` fixture
 layout because frozen scenarios hard-code it; that is a verification fixture, not the
 product layout.
 
@@ -148,8 +148,8 @@ Flag semantics (A3 parser; all paths must be absolute):
 | Flag | Required | Default / range |
 |---|---|---|
 | `--storage-root` | yes | absolute; no control characters |
-| `--canon-dir` | no | `<storageRoot>/.novaade/canon` — allowed only because the product validator still requires it outside `projectRoot` |
-| `--blob-dir` | no | `<storageRoot>/.novaade/blobs` |
+| `--canon-dir` | no | `<storageRoot>/.violette/canon` — allowed only because the product validator still requires it outside `projectRoot` |
+| `--blob-dir` | no | `<storageRoot>/.violette/blobs` |
 | `--project-root` | no | `storageRoot`; must not contain Canon/blob storage |
 | `--project`, `--task` | yes | slug `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}` |
 | `--branch` | no | `main` |
@@ -190,16 +190,16 @@ the runtime opens.
    (`tool.aborted`, `tool.outcome_unknown`, hash-evidence `tool.reconciled`, `run.blocked`).
 4. The server refuses to serve unless `transport.headSeq() >= 0` (a durable startup row
    exists).
-5. RPC methods are the frozen set: `novaade/initialize`, `novaade/ping`,
-   `novaade/shutdown`, `novaade/command`, `novaade/subscribe`, `novaade/unsubscribe`.
+5. RPC methods are the frozen set: `violette/initialize`, `violette/ping`,
+   `violette/shutdown`, `violette/command`, `violette/subscribe`, `violette/unsubscribe`.
    `initialize` reports `contractVersion 2.0.0`, `protocolVersion 2.0`, scope, head seq,
    run state, and runtime identity.
-6. `novaade/command` validates the envelope at receipt, then dispatches the seven frozen
+6. `violette/command` validates the envelope at receipt, then dispatches the seven frozen
    command types. Rejections write no Canon row.
-7. `novaade/subscribe { afterSeq }` replays from Canon and then follows live events with
+7. `violette/subscribe { afterSeq }` replays from Canon and then follows live events with
    strict seq continuity, duplicate suppression, and a bounded per-subscriber queue.
-   Overflow produces `novaade/subscription_failed` with `BACKPRESSURE` and
-   `details.lastDeliveredSeq`; resync is `novaade/subscribe { afterSeq: lastDeliveredSeq }`.
+   Overflow produces `violette/subscription_failed` with `BACKPRESSURE` and
+   `details.lastDeliveredSeq`; resync is `violette/subscribe { afterSeq: lastDeliveredSeq }`.
    The client SDK exposes this as `resync(subscription)`.
 
 ### 3.1 Ephemeral StreamFrames
@@ -210,7 +210,7 @@ decision for an existing type, not a new durable schema:
 ```json
 {
   "jsonrpc": "2.0",
-  "method": "novaade/event",
+  "method": "violette/event",
   "params": {
     "subscriptionId": null,
     "event": {
@@ -218,7 +218,7 @@ decision for an existing type, not a new durable schema:
       "frameId": "<uuid>",
       "streamId": "runId:providerId",
       "frameSeq": 1,
-      "projectId": "novaade-project",
+      "projectId": "violette-project",
       "taskId": "task-1",
       "runId": "<runId>",
       "timestamp": "RFC3339Z",
@@ -257,7 +257,7 @@ decision for an existing type, not a new durable schema:
   `TOOL_ALREADY_FINISHED`. `RealToolGateway` is the only writer of tool lifecycle events,
   and `ExecutionGateway.execute` is called once per admitted execute.
 - **Thrown versus returned failures:** proposal/approval/scope/path rejections thrown
-  before execution map to typed `NovaError` and emit no tool event. Returned filesystem
+  before execution map to typed `VioletteError` and emit no tool event. Returned filesystem
   failures emit `tool.failed`. Post-rename ambiguity emits `tool.outcome_unknown` and the
   run becomes `blocked`; it is never downgraded to a no-side-effect failure.
 
@@ -272,9 +272,9 @@ decision for an existing type, not a new durable schema:
 - `storageRoot` is outside `projectRoot`;
 - Canon and blob directories are different.
 
-`<project>/.novaade` is refused. The tool-confined project root therefore cannot reach
+`<project>/.violette` is refused. The tool-confined project root therefore cannot reach
 Canon frames, the writer lease, or content blobs through `read`/`write`/`edit`. The A6
-target deliberately uses the frozen kit's `<dir>/.novaade` fixture layout and is not the
+target deliberately uses the frozen kit's `<dir>/.violette` fixture layout and is not the
 product composition.
 
 Recommended product layout (A5 supplies it): an application-data directory outside the
@@ -303,7 +303,7 @@ project, for example
   task has unresolved outcomes, including a terminal owning run with no later run.
   `admitCommand` now admits that command narrowly; cancellation never clears the task set;
   the terminal run record is unchanged.
-- **Append uncertainty:** `RealCanon.append` treats a non-`NovaError` failure as possibly
+- **Append uncertainty:** `RealCanon.append` treats a non-`VioletteError` failure as possibly
   post-durable. It marks the writer degraded, refuses all later appends with
   `CANON_INTEGRITY`, and requires reopen/recovery. The injected post-frame audit-failure
   test proves exactly one frame is durable and no retry duplicates it.
@@ -333,16 +333,16 @@ the repository root on `integration/runtime-composition`.
 | Frozen adversarial suite | `npm run test:conformance` | **30/30** pass |
 | Frozen 46 scenarios, **real composition** | `verify.js --only conformance --mode real` | **46/46** pass; 2 static checks pass |
 | A6 unit self-tests | `npm run test:unit` | **21/21** pass |
-| A1 runtime core | `npm test -w @novaade/runtime-core` | 25/25 pass |
-| A2 canon | `npm test -w @novaade/canon` | 42 pass, 1 skipped, 0 fail |
-| A2 compile | `npm test -w @novaade/compile` | 24/24 pass |
-| A2 blob store | `npm test -w @novaade/blob-store` | 8/8 pass |
-| A4 execution | `npm test -w @novaade/execution` | 57 pass, 3 skipped (Windows symlink EPERM), 0 fail |
-| A4 review | `npm test -w @novaade/review` | 9/9 pass |
-| A3 runtime host | `npm test -w @novaade/runtime-host` | 35 pass, 1 skipped (Electron env absent), 0 fail |
-| A3 client SDK | `npm test -w @novaade/client-sdk` | 9/9 pass |
-| Composition seam tests | `node --test "packages/skeleton-composition/test/*.test.mjs"` | **12/12** pass with `NOVAADE_ELECTRON_BIN` set (11 pass + 1 skip without) |
-| Electron embedded-Node sidecar | same, `NOVAADE_ELECTRON_BIN=<electron 45.4.1>` | **PASS**; `ELECTRON_RUN_AS_NODE=1`, durable rows written |
+| A1 runtime core | `npm test -w @violette/runtime-core` | 25/25 pass |
+| A2 canon | `npm test -w @violette/canon` | 42 pass, 1 skipped, 0 fail |
+| A2 compile | `npm test -w @violette/compile` | 24/24 pass |
+| A2 blob store | `npm test -w @violette/blob-store` | 8/8 pass |
+| A4 execution | `npm test -w @violette/execution` | 57 pass, 3 skipped (Windows symlink EPERM), 0 fail |
+| A4 review | `npm test -w @violette/review` | 9/9 pass |
+| A3 runtime host | `npm test -w @violette/runtime-host` | 35 pass, 1 skipped (Electron env absent), 0 fail |
+| A3 client SDK | `npm test -w @violette/client-sdk` | 9/9 pass |
+| Composition seam tests | `node --test "packages/skeleton-composition/test/*.test.mjs"` | **12/12** pass with `VIOLETTE_ELECTRON_BIN` set (11 pass + 1 skip without) |
+| Electron embedded-Node sidecar | same, `VIOLETTE_ELECTRON_BIN=<electron 45.4.1>` | **PASS**; `ELECTRON_RUN_AS_NODE=1`, durable rows written |
 | Real INT-01..INT-13, INT-15, INT-16 | `verify.js --only integration --mode real` | **15/16 PASS** (INT-14 below) |
 | Frozen baseline INT-01..INT-16 | `verify.js --only integration` (auto) | 16/16 baseline PASS, including INT-12 |
 | Post-rename ambiguity | INT-08 | PASS (reconciles `applied`, never rewrites) |
@@ -362,7 +362,7 @@ the repository root on `integration/runtime-composition`.
 
 | Check | Result | Owner | Analysis |
 |---|---|---|---|
-| `REAL:INT-14` — backpressure crossed the real pipe | **FAIL**: no `novaade/subscription_failed`; `BACKPRESSURE` not observed | A3/A6 | The frozen probe calls `child.stdout.pause()` to model a slow consumer. On this Windows host the child still wrote **10,248,894 bytes** while the parent was paused, with `writableLength = 0`, `writeQueueSize = 0`; the parent buffered everything. No sidecar-side flow signal exists, so the pump never stalls and the transport queue (bound 16) never overflows. The bounded queue + `BACKPRESSURE` + resync **are** proven on the real A3 transport and A2 canon (composition test: bound 2, overflow, `lastDeliveredSeq: 2`, replay from 2 delivers seq 3). The pipe-level claim remains unproven; see §8.2. |
+| `REAL:INT-14` — backpressure crossed the real pipe | **FAIL**: no `violette/subscription_failed`; `BACKPRESSURE` not observed | A3/A6 | The frozen probe calls `child.stdout.pause()` to model a slow consumer. On this Windows host the child still wrote **10,248,894 bytes** while the parent was paused, with `writableLength = 0`, `writeQueueSize = 0`; the parent buffered everything. No sidecar-side flow signal exists, so the pump never stalls and the transport queue (bound 16) never overflows. The bounded queue + `BACKPRESSURE` + resync **are** proven on the real A3 transport and A2 canon (composition test: bound 2, overflow, `lastDeliveredSeq: 2`, replay from 2 delivers seq 3). The pipe-level claim remains unproven; see §8.2. |
 | `TRACEABILITY-REPORT` derived row | **FAIL** for `TRANS-10`, `RPC-7` | A6 | Derived from INT-14; it is not an independent product failure. |
 | `SEC-NETWORK-EGRESS` | **FAIL**: 50 findings | A6 | All findings are in test fixtures (29) and the out-of-scope A5 Theia shell (21): provider HTTP tests, host-config tests that assert rejection, a purity test that asserts no network, and `@theia/*` imports in `apps/ade`. No production runtime source is flagged. The scan must exclude `**/test/**` and `apps/**` (or allowlist the A5 shell); it currently classifies them as production. |
 | `SEC-NO-SHIMS` | **FAIL**: 9 findings | A5/A6 | `apps/ade` test-runtime/reference imports. A5 is explicitly out of this task's runtime evidence; the scan scope must not treat the shell's test stand-in as production. |

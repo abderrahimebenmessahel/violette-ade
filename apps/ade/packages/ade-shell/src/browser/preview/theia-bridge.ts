@@ -9,7 +9,7 @@
  *
  * In a non-Electron frontend the provider is absent and `createBridge()`
  * returns null, so the UI keeps its explicit "unavailable in this build" state.
- * If a dedicated preload global (`window.novaadePreview`) is present it is
+ * If a dedicated preload global (`window.violettePreview`) is present it is
  * preferred, preserving the original PREVIEW_UI fallback contract.
  */
 import { inject, injectable, optional } from "inversify";

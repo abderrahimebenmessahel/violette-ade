@@ -9,8 +9,8 @@ import type {
   EventEnvelope,
   JsonValue,
   RpcMessage,
-} from "@novaade/contracts";
-import { buildCommandEnvelope } from "@novaade/contracts";
+} from "@violette/contracts";
+import { buildCommandEnvelope } from "@violette/contracts";
 import { SidecarClient } from "../../../client-sdk/src/index.ts";
 import { SidecarServer } from "../../src/rpc/sidecar-server.ts";
 import { createLoopback, type Loopback } from "../support/loopback.ts";
@@ -69,7 +69,7 @@ describe("JSON-RPC sidecar server (in-process stdio)", () => {
       assert.equal(init.runState, "idle");
       assert.equal(init.runId, null);
       assert.equal(init.projectId, "project-1");
-      assert.ok(init.methods.includes("novaade/command"));
+      assert.ok(init.methods.includes("violette/command"));
       assert.match(init.sessionId, /^[0-9a-f-]{36}$/);
 
       await assert.rejects(client.initialize({ contractVersion: "1.0.0" }), (error: unknown) => {
@@ -284,7 +284,7 @@ describe("JSON-RPC sidecar server (in-process stdio)", () => {
       await client.unsubscribe(subscription);
       assert.equal(subscription.isEnded, true);
       await assert.rejects(
-        client.request("novaade/unsubscribe", { subscriptionId: "missing" }),
+        client.request("violette/unsubscribe", { subscriptionId: "missing" }),
         (error: unknown) => (error as { code?: string }).code === "INVALID_PARAMS",
       );
     } finally {
@@ -301,7 +301,7 @@ describe("JSON-RPC sidecar server (in-process stdio)", () => {
     const stopped = server.stop();
     await stopped;
     await assert.rejects(
-      client.request("novaade/ping", {}),
+      client.request("violette/ping", {}),
       (error: unknown) => (error as { code?: string }).code === "INTERNAL_ERROR",
     );
   });
@@ -389,7 +389,7 @@ describe("stdio framing", () => {
   it("decodes split frames and multiple frames per chunk", async () => {
     const raw = await rawHarness();
     try {
-      const ping = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "novaade/ping" });
+      const ping = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "violette/ping" });
       raw.write(ping.slice(0, 12));
       await new Promise((resolve) => setImmediate(resolve));
       assert.equal(raw.pendingLines(), 0);
@@ -399,10 +399,10 @@ describe("stdio framing", () => {
       assert.equal(idOf(response), 1);
 
       raw.write(
-        `${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "novaade/ping" })}\n${JSON.stringify({
+        `${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "violette/ping" })}\n${JSON.stringify({
           jsonrpc: "2.0",
           id: 3,
-          method: "novaade/ping",
+          method: "violette/ping",
         })}\n`,
       );
       assert.equal(idOf(await raw.nextLine()), 2);
@@ -425,7 +425,7 @@ describe("stdio framing", () => {
       assert.equal(errorCode(oversized), "FRAME_TOO_LARGE");
 
       // The connection is still usable.
-      raw.write(`${JSON.stringify({ jsonrpc: "2.0", id: 9, method: "novaade/ping" })}\n`);
+      raw.write(`${JSON.stringify({ jsonrpc: "2.0", id: 9, method: "violette/ping" })}\n`);
       const ping = await raw.nextLine();
       assert.ok("result" in ping);
       assert.equal(idOf(ping), 9);
@@ -436,7 +436,7 @@ describe("stdio framing", () => {
 
   it("treats an unterminated final frame as an error, never a request", async () => {
     const raw = await rawHarness();
-    raw.write('{"jsonrpc":"2.0","id":1,"method":"novaade/ping"}');
+    raw.write('{"jsonrpc":"2.0","id":1,"method":"violette/ping"}');
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(raw.pendingLines(), 0);
     raw.end();

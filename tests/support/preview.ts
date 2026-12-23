@@ -259,11 +259,11 @@ export class PreviewTestWebContents {
   ): Promise<unknown> {
     const code = scripts[0]?.code ?? "";
     this.isolatedCalls.push({ worldId, code });
-    if (code.includes("__novaadePickerCancel(")) {
+    if (code.includes("__violettePickerCancel(")) {
       this.cancelScripts.push(code);
       return Promise.resolve(true);
     }
-    if (code.includes("__novaadePickerActive === true")) {
+    if (code.includes("__violettePickerActive === true")) {
       return new Promise(resolve => {
         this.pickerResolvers.push(resolve);
       });
@@ -804,7 +804,7 @@ export function writeTestKeychain(
         version: 1,
         entries: [
           {
-            service: "novaade.ade.provider",
+            service: "violette.ade.provider",
             account: handle,
             secret,
           },
@@ -837,7 +837,7 @@ export function httpProviderConfig(baseUrl: string, handle: string): Record<stri
 // ---------------------------------------------------------------------------
 
 export function electronExecutable(workspaceRoot: string): string | null {
-  const declared = process.env["NOVAADE_ELECTRON_BIN"];
+  const declared = process.env["VIOLETTE_ELECTRON_BIN"];
   if (declared !== undefined && declared.length > 0 && existsSync(declared)) {
     return path.resolve(declared);
   }

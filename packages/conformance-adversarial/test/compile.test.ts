@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { ReferenceCompiler, ReferenceSystem } from "@novaade/conformance";
+import { ReferenceCompiler, ReferenceSystem } from "@violette/conformance";
 import {
   buildEventDraft,
   computeSnapshotDigest,
@@ -9,7 +9,7 @@ import {
   type EventEnvelope,
   type EventPayloads,
   type EventType,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { newDir } from "./util.ts";
 
 function row<T extends EventType>(

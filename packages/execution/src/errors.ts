@@ -1,10 +1,10 @@
 import {
-  isNovaError,
-  novaError,
+  isVioletteError,
+  violetteError,
   type JsonObject,
-  type NovaError,
-  type NovaErrorCode,
-} from "@novaade/contracts";
+  type VioletteError,
+  type VioletteErrorCode,
+} from "@violette/contracts";
 
 /**
  * Where a protocol rejection happened relative to the durable `tool.started`
@@ -25,11 +25,11 @@ export type FailureStage = "preflight" | "pre_start" | "post_start";
  * whether the runtime records `tool.failed` or `tool.outcome_unknown`.
  */
 export class ToolProtocolFailure extends Error {
-  readonly error: NovaError;
+  readonly error: VioletteError;
   readonly stage: FailureStage;
   readonly sideEffectPossible: boolean;
 
-  constructor(error: NovaError, stage: FailureStage, sideEffectPossible: boolean) {
+  constructor(error: VioletteError, stage: FailureStage, sideEffectPossible: boolean) {
     super(`${error.code}: ${error.message}`);
     this.name = "ToolProtocolFailure";
     this.error = error;
@@ -60,7 +60,7 @@ export function protocolFailure(
   details?: JsonObject,
 ): ToolProtocolFailure {
   return new ToolProtocolFailure(
-    novaError(code, message, {
+    violetteError(code, message, {
       retryable: false,
       ...(details === undefined ? {} : { details }),
     }),
@@ -74,28 +74,28 @@ export function isToolProtocolFailure(value: unknown): value is ToolProtocolFail
 }
 
 /**
- * Normalizes a frozen-port `NovaError` (for example from `normalizeProjectPath`)
+ * Normalizes a frozen-port `VioletteError` (for example from `normalizeProjectPath`)
  * into the package's typed protocol failure. Anything else is rethrown
  * unchanged so process-death injection is never swallowed.
  */
 export function rethrowAsProtocolFailure(error: unknown): never {
   if (error instanceof ToolProtocolFailure) throw error;
-  if (isNovaError(error)) {
+  if (isVioletteError(error)) {
     throw new ToolProtocolFailure(error, "preflight", false);
   }
   throw error;
 }
 
 /** Deterministic, non-secret message for an unexpected error. */
-export function unexpectedToolError(value: unknown): NovaError {
-  return novaError(
+export function unexpectedToolError(value: unknown): VioletteError {
+  return violetteError(
     "INTERNAL_ERROR",
     value instanceof Error ? value.message : String(value),
   );
 }
 
 /**
- * Blob-store integrity failure. This is deliberately not a `NovaErrorCode`:
+ * Blob-store integrity failure. This is deliberately not a `VioletteErrorCode`:
  * a corrupted local blob is an implementation fault, and the frozen wire catalog
  * has no blob-specific code. Callers map it to `INTERNAL_ERROR` on the wire.
  */
@@ -111,4 +111,4 @@ export class BlobIntegrityError extends Error {
   }
 }
 
-export type { NovaError, NovaErrorCode };
+export type { VioletteError, VioletteErrorCode };

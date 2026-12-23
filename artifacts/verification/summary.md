@@ -3,7 +3,7 @@
 - Run: fcabd219-1cee-4496-93a8-5925eca0eef1 (mode auto; layers conformance,e2e,integration,performance,security; git 70c23c9869942855cad62514b0ca325859d13871)
 - Generated: 2026-12-16T04:11:30.022Z
 - Node/npm: 22.24.0 / 10.9.9
-- Composition: novaade-skeleton-composition (real; target novaade-real-composition; reference fakes: false)
+- Composition: violette-skeleton-composition (real; target violette-real-composition; reference fakes: false)
 - Result: 149 PASS, 0 FAIL, 1 NOT_RUN (0 blocking), 1 NOT_APPLICABLE
 
 | Status | Mode | ID | Owners | Detail |
@@ -12,7 +12,7 @@
 | PASS | static | SEC-TOOLCHAIN | A6 | node 22.24.0, npm 10.9.9 |
 | PASS | static | SEC-PROFILE:runtime-production | A6 | scanned 100 file(s) in 9 production package(s) [runtime-core, canon, compile, blob-store, runtime-host, client-sdk, execution, review, skeleton-composition]; 31 documented exclusion(s); 0 findings |
 | PASS | static | SEC-PROFILE:shell-production | A5, A6 | scanned 49 file(s) under apps/ade; 121 classified allowance(s) by explicit rule; 14 documented exclusion(s); 0 findings |
-| PASS | static | SEC-PROFILE:artifact | A5, A6 | executable apps/ade/dist-release2b/win-unpacked/Nova ADE.exe; executable sha256 5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887; app.asar sha256 77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa; variant e2e; manifest sha256 076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d6 |
+| PASS | static | SEC-PROFILE:artifact | A5, A6 | executable apps/ade/dist-release2b/win-unpacked/Violette ADE.exe; executable sha256 5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887; app.asar sha256 77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa; variant e2e; manifest sha256 076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d6 |
 | PASS | static | SEC-SECRET-HYGIENE | A6 | scanned 31 file(s) |
 | NOT_RUN | real | SEC-REAL-PROVIDER-SMOKE | A4, A6 | no externally supplied real-provider credentials/adapter; deterministic local mock only |
 | PASS | baseline | FROZEN-SUITE-MAIN | A6 | 71/71 tests passed (0 fail, 0 skipped) |

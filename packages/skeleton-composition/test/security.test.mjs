@@ -12,12 +12,12 @@ const SECRET_LIKE =
   /(api[_-]?key|bearer\s+[a-z0-9._-]{8,}|sk-[a-z0-9]{8,}|password\s*[:=]|token\s*[:=]\s*[a-z0-9]{8,})/i;
 
 test("the sidecar spawn spec carries no provider credential and no secret environment", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-security-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-security-"));
   try {
     const composition = createComposition({ workspaceRoot: WORKSPACE });
     const spec = await composition.createSidecar({
       dir,
-      projectId: "novaade-project",
+      projectId: "violette-project",
       taskId: "task-1",
     });
     const joined = [spec.command, ...spec.args].join(" ");
@@ -36,7 +36,7 @@ test("the sidecar spawn spec carries no provider credential and no secret enviro
 });
 
 test("durable events from the real loop contain no secret-like strings", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-events-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-events-"));
   try {
     await writeFile(path.join(dir, "readme.txt"), "hello\n", "utf8");
     const composition = createComposition({ workspaceRoot: WORKSPACE });

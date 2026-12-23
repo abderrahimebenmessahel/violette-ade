@@ -10,7 +10,7 @@
  * and `packages/skeleton-composition/dist/index.js`). The app fails closed when
  * either is missing; there is no test runtime, stub, or fallback on this path.
  *
- * `NOVAADE_RUNTIME_SIDECAR` / `NOVAADE_RUNTIME_COMPOSITION` may point at the
+ * `VIOLETTE_RUNTIME_SIDECAR` / `VIOLETTE_RUNTIME_COMPOSITION` may point at the
  * same artifacts for integration tests. An override must be absolute and must
  * name an existing file; it does not relax the fail-closed rule.
  */
@@ -68,7 +68,7 @@ export function resolveRuntimeResources(
   let sidecarPath: string;
   let sidecarSource: RuntimeResourcePaths["sidecarSource"];
   if (sidecarOverride !== undefined && sidecarOverride.length > 0) {
-    sidecarPath = requireAbsoluteFile(sidecarOverride, "NOVAADE_RUNTIME_SIDECAR", exists);
+    sidecarPath = requireAbsoluteFile(sidecarOverride, "VIOLETTE_RUNTIME_SIDECAR", exists);
     sidecarSource = "override";
   } else {
     const root = packagedResourcesRoot(options.resourcesPath);
@@ -93,7 +93,7 @@ export function resolveRuntimeResources(
   if (compositionOverride !== undefined && compositionOverride.length > 0) {
     compositionPath = requireAbsoluteFile(
       compositionOverride,
-      "NOVAADE_RUNTIME_COMPOSITION",
+      "VIOLETTE_RUNTIME_COMPOSITION",
       exists,
     );
     compositionSource = "override";
@@ -129,8 +129,8 @@ export function readResourceOverrides(env: NodeJS.ProcessEnv = process.env): {
   sidecarOverride?: string;
   compositionOverride?: string;
 } {
-  const sidecar = env.NOVAADE_RUNTIME_SIDECAR;
-  const composition = env.NOVAADE_RUNTIME_COMPOSITION;
+  const sidecar = env.VIOLETTE_RUNTIME_SIDECAR;
+  const composition = env.VIOLETTE_RUNTIME_COMPOSITION;
   return {
     ...(typeof sidecar === "string" && sidecar.length > 0
       ? { sidecarOverride: sidecar }

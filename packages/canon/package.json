@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/canon",
+  "name": "@violette/canon",
   "version": "2.0.0",
   "private": true,
-  "description": "NOVAADE Canon format 2.0.0 storage: length-prefixed digest-protected frames, chain verification, fenced single-writer lease, human-approved repair and quarantine, and verified snapshots for Compile.",
+  "description": "Violette ADE Canon format 2.0.0 storage: length-prefixed digest-protected frames, chain verification, fenced single-writer lease, human-approved repair and quarantine, and verified snapshots for Compile.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,12 +25,13 @@
     "test": "npm run build && node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
     "ajv": "8.17.1",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
-  }
+  },
+  "license": "MIT"
 }

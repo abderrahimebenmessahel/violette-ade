@@ -1,14 +1,14 @@
 import {
   GENESIS_ROW_HASH,
   decodeCanonFrames,
-  novaError,
+  violetteError,
   validateEventEnvelope,
   type CanonFailure,
   type CanonRow,
   type CanonVerifyResult,
   type JsonValue,
-  type NovaError,
-} from "@novaade/contracts";
+  type VioletteError,
+} from "@violette/contracts";
 
 /** A branch scan succeeded: every frame and every envelope is valid. */
 export interface CanonScanOk {
@@ -111,7 +111,7 @@ function isOnlyIncompleteTail(failures: readonly CanonFailure[]): boolean {
  */
 export function canonVerifyError(
   result: Extract<CanonVerifyResult, { ok: false }>,
-): NovaError {
+): VioletteError {
   const first = result.failures[0];
   const details = {
     failures: result.failures as unknown as JsonValue[],
@@ -120,10 +120,10 @@ export function canonVerifyError(
     repairable: result.repairable,
   };
   if (first === undefined) {
-    return novaError("CANON_INTEGRITY", "Canon failed verification", { details });
+    return violetteError("CANON_INTEGRITY", "Canon failed verification", { details });
   }
   if (result.repairable) {
-    return novaError(
+    return violetteError(
       "CANON_TRUNCATED_TAIL",
       "Canon ends inside an incomplete final frame; a human-approved repair is required",
       { details },
@@ -134,12 +134,12 @@ export function canonVerifyError(
     case "chain_break":
     case "payload_digest_mismatch":
     case "commit_mismatch":
-      return novaError("CANON_HASH_MISMATCH", "Canon chain or frame digest mismatch", {
+      return violetteError("CANON_HASH_MISMATCH", "Canon chain or frame digest mismatch", {
         details,
       });
     case "row_index_gap":
     case "seq_mismatch":
-      return novaError("CANON_ROW_INDEX_GAP", "Canon row indices are not contiguous", {
+      return violetteError("CANON_ROW_INDEX_GAP", "Canon row indices are not contiguous", {
         details,
       });
     case "envelope_invalid":
@@ -148,7 +148,7 @@ export function canonVerifyError(
     case "frame_length_mismatch":
     case "commit_missing":
     default:
-      return novaError("CANON_MALFORMED_ROW", "Canon contains a malformed frame or row", {
+      return violetteError("CANON_MALFORMED_ROW", "Canon contains a malformed frame or row", {
         details,
       });
   }

@@ -7,11 +7,11 @@ import {
   buildEventDraft,
   canonicalJson,
   estimateTokensFromBytes,
-  isNovaError,
+  isVioletteError,
   isProviderAbortError,
   isTerminalRunState,
   isToolName,
-  novaError,
+  violetteError,
   sha256Hex,
   type AgentLoopOptions,
   type AgentLoopResult,
@@ -23,7 +23,7 @@ import {
   type EventEnvelope,
   type EventPayloads,
   type EventType,
-  type NovaError,
+  type VioletteError,
   type ProposalResult,
   type ProviderMessage,
   type ProviderPort,
@@ -38,7 +38,7 @@ import {
   type ToolName,
   type ToolState,
   type TurnResult,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { buildToolResultProjection } from "./provider/tool-result.ts";
 import {
   MAX_PROVIDER_BATCH_DIAGNOSTICS,
@@ -204,7 +204,7 @@ function createDriverSignal(): DriverSignal {
 }
 
 /**
- * Production RuntimeCore for the NOVAADE walking skeleton.
+ * Production RuntimeCore for the Violette ADE walking skeleton.
  *
  * Responsibilities:
  * - serialize every state-changing command (one actor lock);
@@ -372,10 +372,10 @@ export class RuntimeCore {
 
       const active = this.projection.activeRun();
       if (active !== null && !isTerminalRunState(active.state)) {
-        throw novaError("RUN_ALREADY_ACTIVE", "a run is already active for this task");
+        throw violetteError("RUN_ALREADY_ACTIVE", "a run is already active for this task");
       }
       if (input.objective.length === 0 || input.message.length === 0) {
-        throw novaError("INVALID_PARAMS", "objective and message are required");
+        throw violetteError("INVALID_PARAMS", "objective and message are required");
       }
 
       const runId = this.newId();
@@ -464,7 +464,7 @@ export class RuntimeCore {
         return { kind: "replay" as const, value: { ...cached, replayed: true } };
       }
       const active = this.projection.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no run to cancel");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no run to cancel");
       if (isTerminalRunState(active.state)) {
         const value: CancelResult = {
           stage: terminalStage(active),
@@ -561,18 +561,18 @@ export class RuntimeCore {
     await this.ensureReady();
     return this.withLock(async () => {
       const active = this.projection.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no run to complete");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no run to complete");
       if (this.projection.taskUnresolved.size > 0) {
-        throw novaError(
+        throw violetteError(
           "RUN_HAS_UNRESOLVED_OUTCOMES",
           "cannot complete a run while the task has unresolved side effects",
         );
       }
       if (active.turn !== null) {
-        throw novaError("TURN_IN_PROGRESS", "cannot complete a run with a provider turn in flight");
+        throw violetteError("TURN_IN_PROGRESS", "cannot complete a run with a provider turn in flight");
       }
       if (active.state !== "running") {
-        throw novaError("ILLEGAL_TRANSITION", `cannot complete a run in state ${active.state}`);
+        throw violetteError("ILLEGAL_TRANSITION", `cannot complete a run in state ${active.state}`);
       }
       await this.emit(
         "run.completed",
@@ -603,14 +603,14 @@ export class RuntimeCore {
       if (cached !== null) return { ...cached, replayed: true };
 
       if (!isToolName(input.toolName)) {
-        throw novaError("TOOL_NOT_ALLOWED", `tool ${String(input.toolName)} is not in the tool surface`);
+        throw violetteError("TOOL_NOT_ALLOWED", `tool ${String(input.toolName)} is not in the tool surface`);
       }
       this.assertAdmitted("command.tool.propose", input.toolName);
 
       const active = this.projection.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
       if (this.projection.outstandingTool(active.runId) !== null) {
-        throw novaError(
+        throw violetteError(
           "TOOL_IN_PROGRESS",
           "another tool call is outstanding for this run; exactly one is allowed",
         );
@@ -642,7 +642,7 @@ export class RuntimeCore {
             const result = await this.options.tools.propose(gatewayInput);
             await this.syncDurable();
             if (this.projection.tools.get(result.toolCallId) === undefined) {
-              throw novaError(
+              throw violetteError(
                 "CANON_INTEGRITY",
                 "the tool gateway returned a proposal without a durable tool.proposed row",
                 { details: { toolCallId: result.toolCallId } },
@@ -674,14 +674,14 @@ export class RuntimeCore {
       if (cached !== null) return { ...cached, replayed: true };
 
       const tool = this.projection.tools.get(input.toolCallId);
-      if (tool === undefined) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+      if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
       if (tool.proposalHash !== input.proposalHash) {
-        throw novaError("APPROVAL_MISMATCH", "approval does not match the exact proposal hash", {
+        throw violetteError("APPROVAL_MISMATCH", "approval does not match the exact proposal hash", {
           details: { expected: tool.proposalHash, received: input.proposalHash },
         });
       }
       if (tool.state !== "awaiting_approval") {
-        throw novaError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not awaiting approval`);
+        throw violetteError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not awaiting approval`);
       }
       this.assertToolBelongsToActiveRun(tool);
       if (input.decision === "approve") {
@@ -739,15 +739,15 @@ export class RuntimeCore {
         if (cached !== null) return { ...cached, replayed: true };
 
         const tool = this.projection.tools.get(input.toolCallId);
-        if (tool === undefined) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+        if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
         if (tool.proposalHash !== input.proposalHash) {
-          throw novaError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
+          throw violetteError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
         }
         this.assertToolBelongsToActiveRun(tool);
         this.assertAdmitted("command.tool.execute", tool.toolName);
 
         if (tool.state === "outcome_unknown") {
-          throw novaError(
+          throw violetteError(
             "TOOL_OUTCOME_UNKNOWN",
             "tool outcome is unknown; reconcile before any further execution",
           );
@@ -761,10 +761,10 @@ export class RuntimeCore {
           tool.state === "reconciled_applied" ||
           tool.state === "reconciled_not_applied"
         ) {
-          throw novaError("TOOL_ALREADY_FINISHED", `tool is already ${tool.state}`);
+          throw violetteError("TOOL_ALREADY_FINISHED", `tool is already ${tool.state}`);
         }
         if (tool.state !== "approved") {
-          throw novaError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not approved`);
+          throw violetteError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not approved`);
         }
 
         try {
@@ -826,12 +826,12 @@ export class RuntimeCore {
       if (cached !== null) return { ...cached, replayed: true };
 
       const tool = this.projection.tools.get(input.toolCallId);
-      if (tool === undefined) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+      if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
       if (tool.state !== "outcome_unknown") {
-        throw novaError("ILLEGAL_TRANSITION", `tool is ${tool.state}, not outcome_unknown`);
+        throw violetteError("ILLEGAL_TRANSITION", `tool is ${tool.state}, not outcome_unknown`);
       }
       if (typeof input.decisionId !== "string" || input.decisionId.length === 0) {
-        throw novaError("INVALID_PARAMS", "decisionId is required for user reconciliation");
+        throw violetteError("INVALID_PARAMS", "decisionId is required for user reconciliation");
       }
 
       try {
@@ -874,8 +874,8 @@ export class RuntimeCore {
       const cached = this.cached<SummaryResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
       const active = this.projection.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
-      if (input.summary.length === 0) throw novaError("INVALID_PARAMS", "summary is empty");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
+      if (input.summary.length === 0) throw violetteError("INVALID_PARAMS", "summary is empty");
       this.assertAdmitted("command.session.note");
 
       const run = await this.executeCommand<SummaryResult>({
@@ -913,22 +913,22 @@ export class RuntimeCore {
   async compile(input: CompileInput): Promise<CompileResult> {
     this.assertLive();
     if (!this.initialized) {
-      throw novaError("RUN_NOT_FOUND", "runtime is not initialized; no active run to compile");
+      throw violetteError("RUN_NOT_FOUND", "runtime is not initialized; no active run to compile");
     }
     const source = this.options.snapshots;
     if (source === undefined) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNVERIFIED_CANON",
         "no verified snapshot source is injected; RuntimeCore does not fabricate an attestation",
       );
     }
     return this.withLock(async () => {
       const active = this.projection.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
 
       const snapshot = await source.attestVerifiedSnapshot();
       if (snapshot.verified !== true || snapshot.branchId !== this.options.scope.branchId) {
-        throw novaError("COMPILE_UNVERIFIED_CANON", "snapshot is not attested for this branch", {
+        throw violetteError("COMPILE_UNVERIFIED_CANON", "snapshot is not attested for this branch", {
           details: { branchId: snapshot.branchId, expectedBranch: this.options.scope.branchId },
         });
       }
@@ -963,21 +963,21 @@ export class RuntimeCore {
   createProvider(): ProviderPort {
     const configured = this.options.provider;
     if (configured === null) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "no provider is configured");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "no provider is configured");
     }
     const config = configured.config;
     if (config.transport === "http") {
       if (!configured.networkEnabled) {
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "network access is not enabled");
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "network access is not enabled");
       }
       if (config.baseUrl === undefined) {
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires an explicit baseUrl");
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires an explicit baseUrl");
       }
       if (config.credential === undefined) {
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "http provider requires a SecretRef credential");
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "http provider requires a SecretRef credential");
       }
       if (this.options.secrets === null) {
-        throw novaError(
+        throw violetteError(
           "PROVIDER_CONFIG_REQUIRED",
           "http provider requires an injected credential boundary",
         );
@@ -1001,7 +1001,7 @@ export class RuntimeCore {
     if (config.transport === "fake" && this.options.providerFactory !== undefined) {
       return this.options.providerFactory(configured);
     }
-    throw novaError(
+    throw violetteError(
       "PROVIDER_CONFIG_REQUIRED",
       "the fake provider must be supplied explicitly to runAgentLoop",
     );
@@ -1046,7 +1046,7 @@ export class RuntimeCore {
     try {
       provider = this.createProvider();
     } catch (error) {
-      await this.failDrivenRun(runId, toNovaError(error));
+      await this.failDrivenRun(runId, toVioletteError(error));
       return;
     }
     const session: AgentLoopSession = {
@@ -1071,7 +1071,7 @@ export class RuntimeCore {
             {},
           );
         } catch (error) {
-          await this.failDrivenRun(runId, toNovaError(error));
+          await this.failDrivenRun(runId, toVioletteError(error));
           return;
         }
         driver.turnsUsed = session.turnsUsed;
@@ -1178,7 +1178,7 @@ export class RuntimeCore {
     }
   }
 
-  private async failDrivenRun(runId: string, error: NovaError): Promise<void> {
+  private async failDrivenRun(runId: string, error: VioletteError): Promise<void> {
     if (!this.initialized || this.isDisposed) return;
     try {
       await this.withLock(async () => {
@@ -1253,9 +1253,9 @@ export class RuntimeCore {
   ): Promise<AgentLoopResult> {
     await this.ensureReady();
     const active = this.projection.activeRun();
-    if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
+    if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
     if (active.state !== "running") {
-      throw novaError("RUN_BLOCKED", `cannot start a loop while run is ${active.state}`);
+      throw violetteError("RUN_BLOCKED", `cannot start a loop while run is ${active.state}`);
     }
     const selected = provider ?? this.createProvider();
     const maxIterations = Math.max(
@@ -1281,7 +1281,7 @@ export class RuntimeCore {
     options: AgentLoopOptions,
   ): Promise<AgentLoopResult> {
     const runId = this.projection.activeRunIdOrNull();
-    if (runId === null) throw novaError("RUN_NOT_FOUND", "no active run");
+    if (runId === null) throw violetteError("RUN_NOT_FOUND", "no active run");
     const toolCallIds = (): string[] => [...session.toolCallIds];
 
     for (;;) {
@@ -1303,7 +1303,7 @@ export class RuntimeCore {
             status: "failed",
             iterations: session.turnsUsed,
             toolCallIds: toolCallIds(),
-            error: novaError("INTERNAL_ERROR", "batch resume referenced an unknown call order"),
+            error: violetteError("INTERNAL_ERROR", "batch resume referenced an unknown call order"),
           };
         }
         const stopped = await this.consumeBatchExecution(
@@ -1338,12 +1338,12 @@ export class RuntimeCore {
               providerToolCallId: call.call.providerToolCallId,
             });
           } catch (error) {
-            const normalized = toNovaError(error);
+            const normalized = toVioletteError(error);
             const stopped =
               normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL";
             call.status = stopped ? "cancelled" : "failed";
             call.errorCode = normalized.code;
-            call.errorReason = novaErrorReason(normalized);
+            call.errorReason = violetteErrorReason(normalized);
             this.failBatch(session, batch, call.order, normalized);
             if (stopped) {
               return {
@@ -1431,11 +1431,11 @@ export class RuntimeCore {
               proposalHash: proposal.proposalHash,
             });
           } catch (error) {
-            const normalized = toNovaError(error);
+            const normalized = toVioletteError(error);
             if (normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL") {
               call.status = "cancelled";
               call.errorCode = normalized.code;
-              call.errorReason = novaErrorReason(normalized);
+              call.errorReason = violetteErrorReason(normalized);
               this.stopBatch(session, batch, "cancelled");
               return {
                 status: "cancelled",
@@ -1446,7 +1446,7 @@ export class RuntimeCore {
             }
             call.status = "failed";
             call.errorCode = normalized.code;
-            call.errorReason = novaErrorReason(normalized);
+            call.errorReason = violetteErrorReason(normalized);
             this.failBatch(session, batch, call.order, normalized);
             return {
               status: "failed",
@@ -1479,7 +1479,7 @@ export class RuntimeCore {
         }
         const missing = batch.calls.find((call) => call.toolMessage === null);
         if (missing !== undefined) {
-          const error = novaError(
+          const error = violetteError(
             "INTERNAL_ERROR",
             "completed provider batch is missing a tool result",
           );
@@ -1592,7 +1592,7 @@ export class RuntimeCore {
           status: "failed",
           iterations: session.turnsUsed,
           toolCallIds: toolCallIds(),
-          error: novaError(
+          error: violetteError(
             "PROVIDER_FAILED",
             "provider tool-call batch contains conflicting mutations for the same target path",
             {
@@ -1637,7 +1637,7 @@ export class RuntimeCore {
     call.status = executed.status;
     call.resultStatus = executed.status;
     call.errorCode = executed.error?.code ?? null;
-    call.errorReason = novaErrorReason(executed.error);
+    call.errorReason = violetteErrorReason(executed.error);
     this.syncBatchDiagnostic(batch);
     const buildMessage = async (): Promise<void> => {
       const projection = await this.projectToolResult(executed, call.call.providerToolCallId);
@@ -1669,7 +1669,7 @@ export class RuntimeCore {
       await buildMessage();
       const error =
         executed.error ??
-        novaError("PROVIDER_FAILED", "tool execution failed in provider batch", {
+        violetteError("PROVIDER_FAILED", "tool execution failed in provider batch", {
           details: { reason: "batch_tool_failed" },
         });
       this.failBatch(session, batch, call.order, error);
@@ -1687,7 +1687,7 @@ export class RuntimeCore {
       }
       batch.diagnostic.status = "blocked";
       batch.diagnostic.failureCode = executed.error?.code ?? null;
-      batch.diagnostic.failureReason = novaErrorReason(executed.error) ?? "outcome_unknown";
+      batch.diagnostic.failureReason = violetteErrorReason(executed.error) ?? "outcome_unknown";
       this.syncBatchDiagnostic(batch);
       session.batch = null;
       return {
@@ -1702,7 +1702,7 @@ export class RuntimeCore {
     }
     batch.diagnostic.status = "cancelled";
     batch.diagnostic.failureCode = executed.error?.code ?? null;
-    batch.diagnostic.failureReason = novaErrorReason(executed.error);
+    batch.diagnostic.failureReason = violetteErrorReason(executed.error);
     this.syncBatchDiagnostic(batch);
     session.batch = null;
     return {
@@ -1743,14 +1743,14 @@ export class RuntimeCore {
     session: AgentLoopSession,
     batch: ActiveProviderBatch,
     failedOrder: number,
-    error: NovaError,
+    error: VioletteError,
   ): void {
     for (const call of batch.calls) {
       if (call.order > failedOrder && call.status === "pending") call.status = "not_executed";
     }
     batch.diagnostic.status = "failed";
     batch.diagnostic.failureCode = error.code;
-    batch.diagnostic.failureReason = novaErrorReason(error) ?? "batch_failed";
+    batch.diagnostic.failureReason = violetteErrorReason(error) ?? "batch_failed";
     this.syncBatchDiagnostic(batch);
     session.batch = null;
   }
@@ -1795,18 +1795,18 @@ export class RuntimeCore {
     const plan = await this.withLock(async () => {
       const active = this.projection.activeRun();
       if (active === null || active.state !== "running") {
-        throw novaError(
+        throw violetteError(
           "RUN_BLOCKED",
           `cannot start a turn while run is ${active?.state ?? "idle"}`,
         );
       }
       if (active.turn !== null) {
-        throw novaError("TURN_IN_PROGRESS", "a provider turn is already in flight for this run");
+        throw violetteError("TURN_IN_PROGRESS", "a provider turn is already in flight for this run");
       }
       const messages =
         options.messages === undefined ? this.buildMessages(active.runId) : [...options.messages];
       if (messages.length === 0) {
-        throw novaError("INVALID_PARAMS", "no messages for provider");
+        throw violetteError("INVALID_PARAMS", "no messages for provider");
       }
       const tools = options.tools ?? TOOL_DEFINITIONS;
       const iteration = options.iteration ?? 1;
@@ -1865,7 +1865,7 @@ export class RuntimeCore {
     const rawToolCalls: ProviderToolCall[] = [];
     let toolCalls: ProviderBatchToolCall[] = [];
     let completed: { message: string; frameCount: number } | null = null;
-    let failure: NovaError | null = null;
+    let failure: VioletteError | null = null;
     let aborted = false;
 
     try {
@@ -1873,7 +1873,7 @@ export class RuntimeCore {
         if (frame.type === "delta") {
           accumulated += frame.text;
           if (Buffer.byteLength(accumulated, "utf8") > request.maxOutputBytes) {
-            throw novaError(
+            throw violetteError(
               "PROVIDER_OUTPUT_TOO_LARGE",
               "provider output exceeded the runtime cap",
             );
@@ -1908,7 +1908,7 @@ export class RuntimeCore {
           }
           const toolCall = frame.toolCall;
           if (!isToolName(toolCall.toolName)) {
-            throw novaError(
+            throw violetteError(
               "TOOL_NOT_ALLOWED",
               `tool ${String(toolCall.toolName)} is not in the tool surface`,
             );
@@ -1917,14 +1917,14 @@ export class RuntimeCore {
             typeof toolCall.providerToolCallId !== "string" ||
             toolCall.providerToolCallId.length === 0
           ) {
-            failure = novaError("PROVIDER_FAILED", "provider returned a tool call without an id", {
+            failure = violetteError("PROVIDER_FAILED", "provider returned a tool call without an id", {
               details: { reason: "missing_tool_call_id", callIndex: rawToolCalls.length },
             });
             break;
           }
           rawToolCalls.push(toolCall);
           if (rawToolCalls.length > MAX_PROVIDER_BATCH_TOOL_CALLS) {
-            failure = novaError(
+            failure = violetteError(
               "PROVIDER_FAILED",
               "provider tool-call batch exceeded the maximum call count",
               {
@@ -1965,7 +1965,7 @@ export class RuntimeCore {
           continue;
         }
         if (rawToolCalls.length > 0) {
-          failure = novaError(
+          failure = violetteError(
             "PROVIDER_FAILED",
             "provider mixed completion and tool-call frames in one turn",
             { details: { reason: "mixed_terminal_frames" } },
@@ -1973,7 +1973,7 @@ export class RuntimeCore {
           break;
         }
         if (frame.message !== accumulated) {
-          throw novaError(
+          throw violetteError(
             "PROVIDER_FAILED",
             "provider completion message does not match its streamed deltas",
           );
@@ -1990,7 +1990,7 @@ export class RuntimeCore {
         completed === null &&
         rawToolCalls.length === 0
       ) {
-        throw novaError("PROVIDER_FAILED", "provider stream ended without a terminal frame");
+        throw violetteError("PROVIDER_FAILED", "provider stream ended without a terminal frame");
       }
     } catch (error) {
       if (this.unrecoverable(error)) {
@@ -2000,7 +2000,7 @@ export class RuntimeCore {
       if (isProviderAbortError(error) || controller.signal.aborted) {
         aborted = true;
       } else {
-        failure = toNovaError(error);
+        failure = toVioletteError(error);
       }
     }
 
@@ -2009,7 +2009,7 @@ export class RuntimeCore {
       for (let order = 0; order < rawToolCalls.length; order += 1) {
         const call = rawToolCalls[order]!;
         if (seen.has(call.providerToolCallId)) {
-          failure = novaError(
+          failure = violetteError(
             "PROVIDER_FAILED",
             "provider returned duplicate tool call ids",
             { details: { reason: "duplicate_provider_tool_call_id", callOrder: order } },
@@ -2111,7 +2111,7 @@ export class RuntimeCore {
           };
         }
         if (completed === null) {
-          const error = novaError("PROVIDER_FAILED", "provider produced no terminal frame");
+          const error = violetteError("PROVIDER_FAILED", "provider produced no terminal frame");
           await this.emit("provider.failed", { requestHash: turn.requestHash, error }, { runId });
           await this.emit("run.failed", { error }, { runId });
           return {
@@ -2383,7 +2383,7 @@ export class RuntimeCore {
     if (this.options.recovery?.interruptNonTerminalRunsOnInit ?? true) {
       const current = this.projection.activeRun();
       if (current !== null && (current.state === "running" || current.state === "blocked")) {
-        const error = novaError(
+        const error = violetteError(
           "INTERNAL_ERROR",
           "The run was interrupted because the application closed; it was not resumed.",
           { retryable: false, details: { reason: "app_closed" } },
@@ -2586,12 +2586,12 @@ export class RuntimeCore {
   private async ensureReady(): Promise<void> {
     this.assertLive();
     if (!this.initialized) {
-      throw novaError("INTERNAL_ERROR", "runtime core is not initialized; call init() first");
+      throw violetteError("INTERNAL_ERROR", "runtime core is not initialized; call init() first");
     }
   }
 
   private assertLive(): void {
-    if (this.isDisposed) throw novaError("INTERNAL_ERROR", "runtime core is disposed");
+    if (this.isDisposed) throw violetteError("INTERNAL_ERROR", "runtime core is disposed");
   }
 
   private async syncDurable(): Promise<void> {
@@ -2620,7 +2620,7 @@ export class RuntimeCore {
     commandId: string,
     result: unknown,
     outcome: "succeeded" | "failed" | "unknown",
-    error: NovaError | null = null,
+    error: VioletteError | null = null,
   ): void {
     const entry = this.projection.ledger.get(commandId);
     if (entry === undefined) return;
@@ -2637,7 +2637,7 @@ export class RuntimeCore {
     if (entry.result !== null) return entry.result as T;
     const reconstructed = this.projection.recorded(commandId);
     if (reconstructed === null) {
-      throw novaError(
+      throw violetteError(
         "COMMAND_OUTCOME_UNKNOWN",
         "command was received before restart and its result cannot be reconstructed",
         { details: { commandId } },
@@ -2659,13 +2659,13 @@ export class RuntimeCore {
     const existing = this.projection.ledger.get(params.commandId);
     if (existing !== undefined) {
       if (existing.state === "in_progress") {
-        throw novaError("COMMAND_IN_PROGRESS", "the same commandId is already in progress", {
+        throw violetteError("COMMAND_IN_PROGRESS", "the same commandId is already in progress", {
           details: { commandId: params.commandId },
         });
       }
       const cached = this.cached<T>(params.commandId);
       if (cached === null) {
-        throw novaError("COMMAND_OUTCOME_UNKNOWN", "command has no recorded result");
+        throw violetteError("COMMAND_OUTCOME_UNKNOWN", "command has no recorded result");
       }
       return { value: cached, replayed: true };
     }
@@ -2701,7 +2701,7 @@ export class RuntimeCore {
         this.projection.ledger.delete(params.commandId);
         throw error;
       }
-      const normalized = toNovaError(error);
+      const normalized = toVioletteError(error);
       if (normalized.retryable) {
         this.projection.ledger.delete(params.commandId);
         throw normalized;
@@ -2731,29 +2731,29 @@ export class RuntimeCore {
     runId: string | null,
   ): void {
     if (type === "run.started") {
-      if (runId === null) throw novaError("INTERNAL_ERROR", "run.started requires a runId");
+      if (runId === null) throw violetteError("INTERNAL_ERROR", "run.started requires a runId");
       if (this.projection.runs.has(runId)) {
-        throw novaError("RUN_TERMINAL", "runId already has a run record", {
+        throw violetteError("RUN_TERMINAL", "runId already has a run record", {
           details: { runId },
         });
       }
       return;
     }
     if (type.startsWith("run.")) {
-      if (runId === null) throw novaError("RUN_NOT_FOUND", "run event requires a runId");
+      if (runId === null) throw violetteError("RUN_NOT_FOUND", "run event requires a runId");
       const record = this.projection.runs.get(runId);
-      if (record === undefined) throw novaError("RUN_NOT_FOUND", "run event requires an existing run");
+      if (record === undefined) throw violetteError("RUN_NOT_FOUND", "run event requires an existing run");
       const result = applyRunEvent(record.state, type as Parameters<typeof applyRunEvent>[1]);
-      if (!result.ok) throw novaError(result.code, result.message, { details: { runId } });
+      if (!result.ok) throw violetteError(result.code, result.message, { details: { runId } });
       return;
     }
     if (type === "tool.proposed") {
       const toolCallId = (payload as { toolCallId?: unknown }).toolCallId;
       if (typeof toolCallId !== "string") {
-        throw novaError("INTERNAL_ERROR", "tool.proposed requires a toolCallId");
+        throw violetteError("INTERNAL_ERROR", "tool.proposed requires a toolCallId");
       }
       if (this.projection.tools.has(toolCallId)) {
-        throw novaError("TOOL_IN_PROGRESS", "toolCallId already exists", {
+        throw violetteError("TOOL_IN_PROGRESS", "toolCallId already exists", {
           details: { toolCallId },
         });
       }
@@ -2763,11 +2763,11 @@ export class RuntimeCore {
     if (type.startsWith("tool.")) {
       const toolCallId = (payload as { toolCallId?: unknown }).toolCallId;
       if (typeof toolCallId !== "string") {
-        throw novaError("INTERNAL_ERROR", `${type} requires a toolCallId`);
+        throw violetteError("INTERNAL_ERROR", `${type} requires a toolCallId`);
       }
       const tool = this.projection.tools.get(toolCallId);
       if (tool === undefined) {
-        throw novaError("TOOL_NOT_FOUND", `${type} references an unknown tool`, {
+        throw violetteError("TOOL_NOT_FOUND", `${type} references an unknown tool`, {
           details: { toolCallId },
         });
       }
@@ -2780,7 +2780,7 @@ export class RuntimeCore {
         type as Parameters<typeof applyToolEvent>[1],
         resolution === undefined ? undefined : { reconciliationResolution: resolution },
       );
-      if (!result.ok) throw novaError(result.code, result.message, { details: { toolCallId } });
+      if (!result.ok) throw violetteError(result.code, result.message, { details: { toolCallId } });
     }
   }
 
@@ -2828,14 +2828,14 @@ export class RuntimeCore {
   private assertToolBelongsToActiveRun(tool: ToolRecord): void {
     const activeRunId = this.projection.activeRunIdOrNull();
     if (activeRunId === null || tool.runId !== activeRunId) {
-      throw novaError(
+      throw violetteError(
         "RUN_TERMINAL",
         "tool belongs to a run that is no longer active",
         { details: { toolRunId: tool.runId, activeRunId } },
       );
     }
     if (isTerminalRunState(this.projection.runState())) {
-      throw novaError("RUN_TERMINAL", "the active run is already terminal");
+      throw violetteError("RUN_TERMINAL", "the active run is already terminal");
     }
   }
 
@@ -2874,7 +2874,7 @@ export class RuntimeCore {
     return [...this.projection.events];
   }
 
-  verifyCanon(): Promise<import("@novaade/contracts").CanonVerifyResult> {
+  verifyCanon(): Promise<import("@violette/contracts").CanonVerifyResult> {
     return this.options.canon.verify();
   }
 
@@ -2888,15 +2888,15 @@ export class RuntimeCore {
   }
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
-  return novaError(
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
+  return violetteError(
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
   );
 }
 
-function novaErrorReason(error: NovaError | null | undefined): string | null {
+function violetteErrorReason(error: VioletteError | null | undefined): string | null {
   const reason = error?.details?.["reason"];
   return typeof reason === "string" ? reason : null;
 }

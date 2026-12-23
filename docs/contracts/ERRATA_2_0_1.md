@@ -108,7 +108,7 @@ result is forbidden.
 | Contract **pack** erratum version (documentation identity) | `2.0.1` | yes, documentation only |
 | Wire `contractVersion` / envelope `schemaVersion` | `2.0.0` | no |
 | RPC `protocolVersion` | `2.0` | no |
-| Canon `canonVersion` / frame prefix | `2.0.0` / `NOVAADE-CANON-FRAME 2` | no |
+| Canon `canonVersion` / frame prefix | `2.0.0` / `VIOLETTE-CANON-FRAME 2` | no |
 | Event and command catalogs | closed, unchanged | no |
 | JSON Schema bytes and schema-set digest | unchanged, `a8da6464…` | no |
 | Envelope, payload, or error-code shapes | unchanged | no |
@@ -140,15 +140,15 @@ skeleton. The root workspace pins it exactly (`engines.node: "22.24.0"`,
 
 The frozen contract-pack manifests previously declared `node >= 24.0.0` while the mandated
 runtime was 22.24.0. That produced `EBADENGINE` warnings on every clean install. The
-manifests of `@novaade/contracts`, `@novaade/conformance`, and
-`@novaade/conformance-adversarial` now declare `node >= 22.24.0`.
+manifests of `@violette/contracts`, `@violette/conformance`, and
+`@violette/conformance-adversarial` now declare `node >= 22.24.0`.
 
 This was done **only after** the frozen suites ran on Node 22.24.0:
 
 | Suite | Result on Node 22.24.0 |
 |---|---|
-| `@novaade/conformance` main suite (includes the frozen 46 scenarios) | 71/71 pass, 0 fail, 0 skipped |
-| `@novaade/conformance-adversarial` regression suite | 30/30 pass, 0 fail, 0 skipped |
+| `@violette/conformance` main suite (includes the frozen 46 scenarios) | 71/71 pass, 0 fail, 0 skipped |
+| `@violette/conformance-adversarial` regression suite | 30/30 pass, 0 fail, 0 skipped |
 
 No runtime code was changed to silence an engine warning. `engine-strict=false` remains in
 `.npmrc` so a future host with a different Node reports a warning rather than blocking an

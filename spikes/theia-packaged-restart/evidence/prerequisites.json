@@ -18,7 +18,7 @@
     "visualStudio": null,
     "msvcVersion": null,
     "electronHeaders": null,
-    "prebuiltFallback": "C:/Users/rimob/AppData/Local/Temp/nova-native-prebuilt"
+    "prebuiltFallback": "C:/Users/user/AppData/Local/Temp/violette-native-prebuilt"
   },
   "checks": {
     "nodePinned": true,

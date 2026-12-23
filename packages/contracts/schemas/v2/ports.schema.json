@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE port schemas v2",
+  "title": "Violette ADE port schemas v2",
   "description": "Provider, tool, Canon snapshot, and Compile port shapes. Contract version 2.0.0.",
   "$defs": {
     "providerConfig": {
@@ -208,7 +208,7 @@
               "const": "error"
             },
             "error": {
-              "$ref": "common.schema.json#/$defs/novaError"
+              "$ref": "common.schema.json#/$defs/violetteError"
             }
           },
           "additionalProperties": false
@@ -250,7 +250,7 @@
       ],
       "properties": {
         "kind": {
-          "const": "novaade.tool-proposal"
+          "const": "violette.tool-proposal"
         },
         "contractVersion": {
           "const": "2.0.0"
@@ -374,7 +374,7 @@
       ],
       "properties": {
         "kind": {
-          "const": "novaade.tool-proposal"
+          "const": "violette.tool-proposal"
         },
         "contractVersion": {
           "const": "2.0.0"
@@ -533,7 +533,7 @@
         "error": {
           "anyOf": [
             {
-              "$ref": "common.schema.json#/$defs/novaError"
+              "$ref": "common.schema.json#/$defs/violetteError"
             },
             {
               "type": "null"

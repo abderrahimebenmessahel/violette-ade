@@ -214,7 +214,7 @@ function parseOptions(argv: readonly string[]): Options {
 
 function printHelp(): void {
   process.stdout.write(
-    `NOVAADE A6 verification
+    `Violette ADE A6 verification
 
   --only conformance,integration,e2e,security,performance   (default: all)
   --mode auto|baseline|real                                 (default: auto)
@@ -298,7 +298,7 @@ async function main(): Promise<void> {
   const baselineComposition = createReferenceComposition(workspaceRoot);
   let realComposition: SkeletonComposition | null = null;
   let realCompositionSource: string | null = null;
-  let realTarget: import("@novaade/conformance").ConformanceTarget | null = null;
+  let realTarget: import("@violette/conformance").ConformanceTarget | null = null;
   let realTargetName: string | null = null;
   let compositionError: string | null = null;
   if (options.mode !== "baseline") {
@@ -398,7 +398,7 @@ async function main(): Promise<void> {
           requirement: "A6 objective 2 — real implementation conformance",
           reason:
             compositionError ??
-            "no real composition module was discovered (set NOVAADE_COMPOSITION_MODULE or declare novaade.walkingSkeletonComposition in a workspace package)",
+            "no real composition module was discovered (set VIOLETTE_COMPOSITION_MODULE or declare violette.walkingSkeletonComposition in a workspace package)",
           blocking: true,
           evidence: ["docs/contracts/TRACEABILITY.md"],
         }),
@@ -551,10 +551,10 @@ async function main(): Promise<void> {
       const windows = process.platform === "win32";
       // Before Shell Integration there is no packaged app, so the packaged
       // cases are honestly NOT_RUN. The final packaged CI job sets
-      // NOVAADE_REQUIRE_PACKAGED_APP=1, which makes the absence blocking. An
+      // VIOLETTE_REQUIRE_PACKAGED_APP=1, which makes the absence blocking. An
       // app that exists but lacks the control surface FAILS in the case body;
       // it is never skipped.
-      const requireApp = process.env["NOVAADE_REQUIRE_PACKAGED_APP"] === "1";
+      const requireApp = process.env["VIOLETTE_REQUIRE_PACKAGED_APP"] === "1";
       for (const testCase of e2eCases) {
         entries.push(notRunCaseEntry(testCase, "real", discovery.reason, requireApp));
       }

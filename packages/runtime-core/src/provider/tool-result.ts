@@ -4,7 +4,7 @@ import {
   type EventEnvelope,
   type ToolExecuteResult,
   type ToolFinishedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { BlobStorePort } from "../types.ts";
 
 /**

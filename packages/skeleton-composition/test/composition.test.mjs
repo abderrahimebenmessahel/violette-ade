@@ -12,7 +12,7 @@ const WORKSPACE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const sha = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 
 async function withSystem(work) {
-  const dir = await mkdtemp(path.join(tmpdir(), "novaade-composition-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "violette-composition-"));
   const storage = `${dir}-storage`;
   const composition = createComposition({ workspaceRoot: WORKSPACE });
   const target = composition.createTarget();

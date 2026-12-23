@@ -2,8 +2,8 @@
   "startedAt": "2026-12-12T05:12:26.720Z",
   "withSmoke": false,
   "allowPrebuilt": true,
-  "buildRoot": "D:/nova-cleanroom/app",
-  "sourceRoot": "D:/Nova ADE-worktrees/build-repro/spikes/theia-packaged-restart/app",
+  "buildRoot": "<cleanroom>/app",
+  "sourceRoot": "<workspace>-worktrees/build-repro/spikes/theia-packaged-restart/app",
   "cleanRoomCopy": true,
   "phases": {
     "clean": {

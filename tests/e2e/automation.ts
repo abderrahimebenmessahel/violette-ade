@@ -2,7 +2,7 @@
  * Packaged automation E2E cases.
  *
  * These cases drive the actual packaged application exclusively through the
- * canonical `@novaade/automation-api` client/CLI (local named pipe + capability
+ * canonical `@violette/automation-api` client/CLI (local named pipe + capability
  * token). They verify:
  *   - automation is disabled by default in the normal package;
  *   - the normal package exposes only read-only diagnostics and rejects every
@@ -23,7 +23,7 @@ import {
   AutomationClientError,
   READ_ONLY_METHODS,
   type AutomationEvent,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   CaseNotApplicable,
   CaseNotRun,
@@ -33,8 +33,8 @@ import {
   isProcessAlive,
   readStoredCanonRows,
   waitFor,
-} from "@novaade/verification";
-import type { VerificationCase } from "@novaade/verification";
+} from "@violette/verification";
+import type { VerificationCase } from "@violette/verification";
 
 const REQUIREMENT = "AUTOMATION_API — deterministic sanitized inspection and E2E control";
 const CONTROL_METHODS = [
@@ -50,7 +50,7 @@ const CONTROL_METHODS = [
 const CAPABILITY_FILE = path.join("automation", "capability-token");
 
 function normalExecutable(workspaceRoot: string): string | null {
-  const declared = process.env["NOVAADE_NORMAL_APP"];
+  const declared = process.env["VIOLETTE_NORMAL_APP"];
   if (declared !== undefined && declared.length > 0 && existsSync(declared)) {
     return path.resolve(declared);
   }
@@ -60,7 +60,7 @@ function normalExecutable(workspaceRoot: string): string | null {
     "ade",
     "dist-release2",
     "win-unpacked",
-    "Nova ADE.exe",
+    "Violette ADE.exe",
   );
   return existsSync(candidate) ? candidate : null;
 }
@@ -74,7 +74,7 @@ function waitForBoot(driver: PackagedAppDriver, timeoutMs = 60_000): Promise<boo
     const page = await driver.page();
     const booted = await page.evaluate(() => {
       const global = globalThis as unknown as Record<string, unknown>;
-      return global["__novaAdeBoot"] !== undefined;
+      return global["__violetteAdeBoot"] !== undefined;
     }, undefined);
     return booted === true ? true : null;
   }, timeoutMs).then(value => value === true);
@@ -255,7 +255,7 @@ export const automationCases: VerificationCase[] = [
             const status = await client.getStatus();
             assert.equal(status.profile, "read-only");
             assert.equal(status.build.e2e, false);
-            assert.equal(status.adapter, "novaade-automation-adapter-readonly");
+            assert.equal(status.adapter, "violette-automation-adapter-readonly");
             assert.equal(status.runtime.state, "ready");
             assert.equal(status.runtime.contractVersion, "2.0.0");
             assert.ok(status.runtime.backendPid > 0);
@@ -392,7 +392,7 @@ export const automationCases: VerificationCase[] = [
             const status = await client.getStatus();
             assert.equal(status.profile, "e2e");
             assert.equal(status.build.e2e, true);
-            assert.equal(status.adapter, "novaade-automation-adapter-readonly");
+            assert.equal(status.adapter, "violette-automation-adapter-readonly");
             for (const method of READ_ONLY_METHODS) assert.ok(status.methods.includes(method));
             for (const method of CONTROL_METHODS) assert.ok(status.methods.includes(method));
 
@@ -413,7 +413,7 @@ export const automationCases: VerificationCase[] = [
             assert.ok(initial.runtime.backendPid > 0);
             assert.ok((initial.runtime.sidecarPid ?? 0) > 0);
             assert.equal(initial.runtime.provider.configured, true);
-            assert.equal(initial.runtime.provider.providerId, "novaade-e2e-local");
+            assert.equal(initial.runtime.provider.providerId, "violette-e2e-local");
             assert.equal(initial.runtime.provider.transport, "fake");
 
             const provider = await client.getProviderStatus();
@@ -740,12 +740,12 @@ export const automationCases: VerificationCase[] = [
           assert.equal(
             existsSync(path.join(stateDir, CAPABILITY_FILE)),
             false,
-            "a normal build must not create an automation token for NOVAADE_AUTOMATION=e2e",
+            "a normal build must not create an automation token for VIOLETTE_AUTOMATION=e2e",
           );
           assert.equal(
             existsSync(path.join(stateDir, "automation", "endpoint.json")),
             false,
-            "a normal build must not expose an automation endpoint for NOVAADE_AUTOMATION=e2e",
+            "a normal build must not expose an automation endpoint for VIOLETTE_AUTOMATION=e2e",
           );
           await expectClientError(
             AutomationClient.connect({ stateDir, connectTimeoutMs: 1_000 }),

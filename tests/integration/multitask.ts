@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import path from "node:path";
-import { CaseNotApplicable, type VerificationCase } from "@novaade/verification";
+import { CaseNotApplicable, type VerificationCase } from "@violette/verification";
 import {
   E2E_INITIAL_CONTENT,
   E2E_TARGET_PATH,
@@ -83,7 +83,7 @@ export const multitaskFoundationCases: VerificationCase[] = [
 
         for (const record of [ra, rb]) {
           assert.match(record.taskId, /^task-[0-9a-f]{16}$/);
-          assert.equal(record.branchName, `novaade/${record.taskId}`);
+          assert.equal(record.branchName, `violette/${record.taskId}`);
           assert.equal(record.canonBranchId, record.taskId, "canon branch id equals taskId");
           assert.equal(record.baseCommit, fixture.baseCommit, "baseCommit is project base HEAD");
           assert.equal(record.state, "active");

@@ -10,7 +10,7 @@ import type {
   ConformanceTarget,
   CreateSystemOptions,
   ScenarioResult,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 
 export type VerificationStatus = "PASS" | "FAIL" | "NOT_RUN" | "NOT_APPLICABLE";
 
@@ -190,7 +190,7 @@ export interface SidecarSpawnSpec {
      * The composed sidecar provides *bounded subscription* backpressure that is
      * observable over the real stdio pipe: a slow subscriber overflows the
      * bounded durable queue, the subscription fails with typed `BACKPRESSURE`
-     * carrying `lastDeliveredSeq`, and `novaade/subscription_failed` crosses
+     * carrying `lastDeliveredSeq`, and `violette/subscription_failed` crosses
      * the pipe; `subscribe(lastDeliveredSeq)` resynchronizes.
      *
      * This is NOT a claim about OS-level stdio write backpressure (a blocked
@@ -220,7 +220,7 @@ export interface CompositionExtensions {
 export interface PackagedE2eDescriptor {
   /** Optional explicit executable, relative to the workspace root. */
   executable?: string;
-  /** Name of the window test-control surface. Defaults to `__novaadeE2E`. */
+  /** Name of the window test-control surface. Defaults to `__violetteE2E`. */
   controlSurface?: string;
 }
 

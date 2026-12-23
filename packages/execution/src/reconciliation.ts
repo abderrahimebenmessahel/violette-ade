@@ -1,7 +1,7 @@
 import type {
   ReconciliationEvidence,
   ToolReconciledPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { FileMutator } from "./mutator.ts";
 
 /** The minimum durable facts a crashed mutation leaves behind. */

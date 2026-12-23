@@ -2,12 +2,12 @@ import {
   RACE_DOCTRINE,
   isMutatingTool,
   isToolName,
-  novaError,
-  type NovaError,
+  violetteError,
+  type VioletteError,
   type StoredProposal,
   type ToolFinishedPayload,
   type ToolStartedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { protocolFailure, ToolProtocolFailure } from "./errors.ts";
 import { FileMutator } from "./mutator.ts";
 import {
@@ -196,7 +196,7 @@ export class ExecutionGateway {
       }
       return failedOutcome(
         request,
-        novaError("INTERNAL_ERROR", error instanceof Error ? error.message : String(error)),
+        violetteError("INTERNAL_ERROR", error instanceof Error ? error.message : String(error)),
         "pre_start",
         false,
       );
@@ -208,7 +208,7 @@ export class ExecutionGateway {
     } catch (error) {
       return failedOutcome(
         request,
-        novaError(
+        violetteError(
           "INTERNAL_ERROR",
           `read result persistence failed: ${error instanceof Error ? error.message : String(error)}`,
         ),
@@ -381,7 +381,7 @@ function assertSafeToolCallId(value: unknown): asserts value is string {
 
 function failedOutcome(
   request: AuthorizedToolExecution,
-  error: NovaError,
+  error: VioletteError,
   stage: ToolExecutionOutcome["stage"],
   sideEffectPossible: boolean,
 ): ToolExecutionOutcome {

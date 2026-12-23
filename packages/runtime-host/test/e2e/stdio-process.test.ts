@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CommandEnvelope } from "@novaade/contracts";
-import { buildCommandEnvelope } from "@novaade/contracts";
+import type { CommandEnvelope } from "@violette/contracts";
+import { buildCommandEnvelope } from "@violette/contracts";
 import { SidecarClient } from "../../../client-sdk/src/index.ts";
 import { spawnSidecar, waitForExit, type SpawnedSidecar } from "../support/spawn-sidecar.ts";
 
 async function projectDir(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "novaade-a3-"));
+  const root = await mkdtemp(join(tmpdir(), "violette-a3-"));
   await mkdir(root, { recursive: true });
   return root;
 }

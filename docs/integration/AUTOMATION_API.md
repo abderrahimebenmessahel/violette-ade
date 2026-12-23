@@ -1,20 +1,19 @@
-# NOVAADE Automation API 1.0
+# Violette ADE Automation API 1.0
 
-- **Package:** `@novaade/automation-api` (`packages/automation-api`)
+- **Package:** `@violette/automation-api` (`packages/automation-api`)
 - **Protocol version:** `1.0` (`AUTOMATION_API_VERSION`)
 - **Transport:** local named pipe (Windows) / local Unix domain socket (fallback)
 - **Status:** canonical API for deterministic, sanitized inspection and E2E test control
 - **Baseline:** `954e859`
 
-The Automation API is the canonical programmatic surface over the **real** Nova
-ADE application. The TypeScript client and CLI are the primary consumers; a
+The Automation API is the canonical programmatic surface over the **real** Violette ADE application. The TypeScript client and CLI are the primary consumers; a
 future MCP server is intended to be only a thin adapter over this package. It is
 not a second runtime path: every product action travels
 
 ```text
 automation client / CLI
   → Theia backend automation adapter (apps/ade/.../node/automation)
-  → AdeBackendServer → real A3 client (@novaade/client-sdk)
+  → AdeBackendServer → real A3 client (@violette/client-sdk)
   → real out-of-process sidecar (A1–A4 composition)
 ```
 
@@ -31,13 +30,13 @@ control path.
 
 There is no TCP listener, no public port, and no default network endpoint.
 
-- State directory: the backend's `NOVAADE_STATE_DIR` (Electron
-  `<userData>/novaade`, or an explicit `--user-data-dir <dir>` /
+- State directory: the backend's `VIOLETTE_STATE_DIR` (Electron
+  `<userData>/violette`, or an explicit `--user-data-dir <dir>` /
   `--state-dir <dir>` for the CLI).
 - Local IPC identity:
   `sha256("named-pipe\0" + normalizedAbsoluteStateDir)[:32]`.
-- Windows endpoint: `\\.\pipe\novaade-automation-<identity>`.
-- Non-Windows fallback: `<tmpdir>/novaade-automation-<identity>.sock`
+- Windows endpoint: `\\.\pipe\violette-automation-<identity>`.
+- Non-Windows fallback: `<tmpdir>/violette-automation-<identity>.sock`
   (owner-only path, never a TCP port).
 - Discovery hint (no secret): `<stateDir>/automation/endpoint.json` records the
   endpoint, state directory, active profile, adapter marker, pid and start time.
@@ -72,9 +71,9 @@ Automation is off unless explicitly requested at launch:
 
 | Launch mode | Gate |
 |---|---|
-| disabled (default) | no `NOVAADE_AUTOMATION` flag/env → no token, no pipe, no endpoint record |
-| read-only diagnostics | `NOVAADE_AUTOMATION=read-only` (or `--novaade-automation=read-only`) in a normal build |
-| E2E control | designated E2E build (`E2E_BUILD === true`, produced only by `apps/ade/scripts/build-e2e.mjs`) **and** runtime `NOVAADE_E2E=1` + E2E root **and** `NOVAADE_AUTOMATION=e2e` |
+| disabled (default) | no `VIOLETTE_AUTOMATION` flag/env → no token, no pipe, no endpoint record |
+| read-only diagnostics | `VIOLETTE_AUTOMATION=read-only` (or `--violette-automation=read-only`) in a normal build |
+| E2E control | designated E2E build (`E2E_BUILD === true`, produced only by `apps/ade/scripts/build-e2e.mjs`) **and** runtime `VIOLETTE_E2E=1` + E2E root **and** `VIOLETTE_AUTOMATION=e2e` |
 
 A read-only launch in the normal package never registers control handlers. The
 normal artifact contains only the normal-build `e2e-control.ts` stub (returns
@@ -140,7 +139,7 @@ Automation/protocol codes: `AUTOMATION_DISABLED`, `AUTOMATION_UNAVAILABLE`,
 `MESSAGE_TOO_LARGE`, `METHOD_NOT_FOUND`, `METHOD_FORBIDDEN`, `INVALID_PARAMS`,
 `SUBSCRIPTION_BACKPRESSURE`, `TIMEOUT`, `ABORTED`, `CONNECTION_FAILED`,
 `FAULT_UNKNOWN`, `INTERNAL_ERROR`,
-plus the frozen product `NovaError` codes (for example `RUN_NOT_FOUND`,
+plus the frozen product `VioletteError` codes (for example `RUN_NOT_FOUND`,
 `TOOL_NOT_FOUND`, `TOOL_ALREADY_FINISHED`, `APPROVAL_MISMATCH`,
 `RUN_NOT_FOUND`, `PROVIDER_FAILED`).
 
@@ -194,14 +193,14 @@ Never exposed:
 
 ## 4. CLI
 
-`novaade-automation` is the package bin (`packages/automation-api/dist/cli.js`).
+`violette-automation` is the package bin (`packages/automation-api/dist/cli.js`).
 Every data command writes JSON to **stdout** only; sanitized error JSON
 (`{ "error": { code, message, retryable } }`) goes to **stderr** only. The CLI
 reads the capability token from the state directory; it never accepts `--token`
 on the command line. Without `--state-dir`, `--user-data-dir` or
-`NOVAADE_STATE_DIR`, the CLI looks for a packaged-app state directory with a
-capability token at `%APPDATA%\Nova ADE\novaade` or
-`%APPDATA%\nova-ade\novaade` before falling back to `~/.novaade/ade`.
+`VIOLETTE_STATE_DIR`, the CLI looks for a packaged-app state directory with a
+capability token at `%APPDATA%\Violette ADE\violette` or
+`%APPDATA%\violette-ade\violette` before falling back to `~/.violette/ade`.
 
 Exit codes:
 
@@ -217,29 +216,29 @@ Exit codes:
 Examples:
 
 ```bash
-# State directory is NOVAADE_STATE_DIR, ~/.novaade/ade, or:
-novaade-automation status --state-dir D:\app-userdata\novaade --json
-novaade-automation status --user-data-dir D:\app-userdata --json
+# State directory is VIOLETTE_STATE_DIR, ~/.violette/ade, or:
+violette-automation status --state-dir D:\app-userdata\violette --json
+violette-automation status --user-data-dir D:\app-userdata --json
 
-novaade-automation run <runId> --json
-novaade-automation events --after <seq> --json
-novaade-automation errors --json
-novaade-automation wait-event --type run.failed --timeout 30000 --json
+violette-automation run <runId> --json
+violette-automation events --after <seq> --json
+violette-automation errors --json
+violette-automation wait-event --type run.failed --timeout 30000 --json
 
-novaade-automation provider --json
-novaade-automation task --json
-novaade-automation review <toolCallId> --json            # metadata only
-novaade-automation review <toolCallId> --content --json  # bounded safe content
-novaade-automation processes --json
+violette-automation provider --json
+violette-automation task --json
+violette-automation review <toolCallId> --json            # metadata only
+violette-automation review <toolCallId> --content --json  # bounded safe content
+violette-automation processes --json
 
 # E2E build/profile only (read-only servers return METHOD_FORBIDDEN):
-novaade-automation start-task --message "Update review-target.txt" --json
-novaade-automation decide-tool --tool-call-id <id> --proposal-hash <hash> --decision approve --json
-novaade-automation execute-tool --tool-call-id <id> --proposal-hash <hash> --json
-novaade-automation wait-event --type run.completed --after <seq> --timeout 30000 --json
-novaade-automation restart-sidecar --json
-novaade-automation restart-backend --json
-novaade-automation arm-fault --name sidecar.crash --json
+violette-automation start-task --message "Update review-target.txt" --json
+violette-automation decide-tool --tool-call-id <id> --proposal-hash <hash> --decision approve --json
+violette-automation execute-tool --tool-call-id <id> --proposal-hash <hash> --json
+violette-automation wait-event --type run.completed --after <seq> --timeout 30000 --json
+violette-automation restart-sidecar --json
+violette-automation restart-backend --json
+violette-automation arm-fault --name sidecar.crash --json
 ```
 
 `wait-event` accepts `--type` (repeatable), `--run <runId>`, optional
@@ -251,9 +250,9 @@ event notifications; there is no polling loop or fixed sleep.
 ### Programmatic client
 
 ```ts
-import { AutomationClient } from "@novaade/automation-api";
+import { AutomationClient } from "@violette/automation-api";
 
-const client = await AutomationClient.connect({ stateDir: "D:\\app-userdata\\novaade" });
+const client = await AutomationClient.connect({ stateDir: "D:\\app-userdata\\violette" });
 try {
   const status = await client.getStatus();
   const events = await client.listEvents(-1);
@@ -270,7 +269,7 @@ try {
 The client exposes typed wrappers for all methods plus `subscribe()` (async
 iterator / `waitFor(predicate, { timeoutMs, signal })`) and `waitForEvent({
  predicate, afterSeq?, timeoutMs?, signal?, runId?, types? })`. The same
-`@novaade/automation-api/server` subpath provides the IPC server core and
+`@violette/automation-api/server` subpath provides the IPC server core and
 sanitizers used by the Theia adapter.
 
 ---
@@ -291,11 +290,11 @@ sanitizers used by the Theia adapter.
   build (`apps/ade/scripts/build-e2e.mjs`) copies
   `e2e/node/automation/e2e-control.ts` over it, sets `E2E_BUILD = true`, builds
   and restores the normal stub afterwards. The E2E template marks the bundle
-  with `__novaadeAutomationE2E`.
+  with `__violetteAutomationE2E`.
 - Artifact inspection (`packages/verification/src/security.ts`,
   `inspectAutomationArtifactMarkers`) verifies the normal production package
-  contains `novaade-automation-adapter-readonly` and never
-  `__novaadeAutomationE2E` or E2E-only control markers (`armNamedFault`,
+  contains `violette-automation-adapter-readonly` and never
+  `__violetteAutomationE2E` or E2E-only control markers (`armNamedFault`,
   `restartBackend`, `restartSidecar`, `sidecar.crash`), while the designated E2E
   package contains both markers. The automation client/CLI package is a
   build-time devDependency of the app (so the normal app.asar does not ship it);
@@ -326,25 +325,25 @@ sanitizers used by the Theia adapter.
 ## 6. Future MCP mapping (not implemented yet)
 
 The canonical API is intentionally MCP-agnostic. A future MCP server should be
-a **thin adapter** over `@novaade/automation-api` (client + protocol) with no
+a **thin adapter** over `@violette/automation-api` (client + protocol) with no
 second runtime path, no direct sidecar spawning, and no new product commands.
 Sketch:
 
 | MCP tool | Automation method(s) | Notes |
 |---|---|---|
-| `novaade_status` | `getStatus`, `getRuntimeProcesses` | Include profile/build flags in tool description. |
-| `novaade_provider_status` | `getProviderStatus` | Sanitized output only. |
-| `novaade_task` | `getTask` | Sanitized task snapshot. |
-| `novaade_run` | `getRun` | Pass `runId`; events bounded. |
-| `novaade_events` | `listEvents` | Pagination via `afterSeq`/`limit`. |
-| `novaade_errors` | `getRecentErrors` | Sanitized errors only. |
-| `novaade_wait_event` | client `waitForEvent` | Predicate built from `types`/`runId` filters over `subscribe`; timeout/abort support. |
-| `novaade_review` | `getReview` | Metadata by default; content only via explicit opt-in. |
-| `novaade_start_task`, `novaade_cancel_run`, `novaade_decide_tool`, `novaade_execute_tool`, `novaade_reconcile_tool`, `novaade_restart_sidecar`, `novaade_restart_backend`, `novaade_arm_fault` | matching control methods | Register/expose only when the connected server reports the `e2e` profile and the tool is enabled for the designated E2E build; surface `METHOD_FORBIDDEN` unchanged otherwise. |
+| `violette_status` | `getStatus`, `getRuntimeProcesses` | Include profile/build flags in tool description. |
+| `violette_provider_status` | `getProviderStatus` | Sanitized output only. |
+| `violette_task` | `getTask` | Sanitized task snapshot. |
+| `violette_run` | `getRun` | Pass `runId`; events bounded. |
+| `violette_events` | `listEvents` | Pagination via `afterSeq`/`limit`. |
+| `violette_errors` | `getRecentErrors` | Sanitized errors only. |
+| `violette_wait_event` | client `waitForEvent` | Predicate built from `types`/`runId` filters over `subscribe`; timeout/abort support. |
+| `violette_review` | `getReview` | Metadata by default; content only via explicit opt-in. |
+| `violette_start_task`, `violette_cancel_run`, `violette_decide_tool`, `violette_execute_tool`, `violette_reconcile_tool`, `violette_restart_sidecar`, `violette_restart_backend`, `violette_arm_fault` | matching control methods | Register/expose only when the connected server reports the `e2e` profile and the tool is enabled for the designated E2E build; surface `METHOD_FORBIDDEN` unchanged otherwise. |
 
 Mapping rules for the future adapter:
 
-1. Reuse `@novaade/automation-api` protocol types/client; do not re-implement
+1. Reuse `@violette/automation-api` protocol types/client; do not re-implement
    framing, auth, sanitization, or event waiting.
 2. Keep the same read-only vs E2E tool separation; never expose control tools
    from a read-only/normal launch.

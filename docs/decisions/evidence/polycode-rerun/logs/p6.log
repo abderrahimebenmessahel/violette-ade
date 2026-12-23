@@ -3,7 +3,7 @@ $ node --import ./harness/register-fake-groq.mjs harness/p6-canon-verify.mjs
 {
   "status": "PASS",
   "valid": {
-    "file": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p6-canon-verify\\valid\\2026-12-11.jsonl",
+    "file": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p6-canon-verify\\valid\\2026-12-11.jsonl",
     "rows": 3,
     "last_hash": "40e91dc011448f24b0dbafa2c05c85e1238d7a99f0a3c5eabde247cd379ee76e",
     "verify": {

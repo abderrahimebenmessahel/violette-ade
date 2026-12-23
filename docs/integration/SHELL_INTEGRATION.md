@@ -27,13 +27,13 @@ script, CI file, vendor tree, or spike was modified.
 
 | Area | Before (walking skeleton) | Now |
 |---|---|---|
-| Client | hand-written JSON-RPC framer (`json-lines.ts`) | **A3 `@novaade/client-sdk` `SidecarClient`** |
+| Client | hand-written JSON-RPC framer (`json-lines.ts`) | **A3 `@violette/client-sdk` `SidecarClient`** |
 | Sidecar argv | `--dir <project>` | normative argv from RUNTIME_COMPOSITION §2.1 |
 | Composition | none (`--composition` absent) | packaged `skeleton-composition/dist/index.js` |
-| Storage | `<project>/.novaade` (test runtime) | `<userData>/novaade/projects/<key>/{canon,blobs}` |
+| Storage | `<project>/.violette` (test runtime) | `<userData>/violette/projects/<key>/{canon,blobs}` |
 | Review data | test-runtime JSON artifacts | **A4 `ReviewService`** over the runtime's blob store |
 | Test runtime | `resources/test-resources/test-runtime` | **removed**; not in the package |
-| E2E surface | always absent | present only in an E2E build + `NOVAADE_E2E=1` |
+| E2E surface | always absent | present only in an E2E build + `VIOLETTE_E2E=1` |
 
 Deleted: `src/node/runtime/json-lines.ts`, `test/json-lines.test.ts`,
 `test/runtime-host.test.ts` (test-runtime driven), `apps/ade/test-runtime/**`,
@@ -71,8 +71,8 @@ former `test-resources/test-runtime` entry is gone.
 Observed in the packaged application (from the OS process command line):
 
 ```text
-Nova ADE.exe resources\runtime\runtime-host\dist\bin\sidecar.js
-  --storage-root <userData>\novaade\projects\<key>
+Violette ADE.exe resources\runtime\runtime-host\dist\bin\sidecar.js
+  --storage-root <userData>\violette\projects\<key>
   --canon-dir    <storage-root>\canon
   --blob-dir     <storage-root>\blobs
   --project-root <E2E project root>
@@ -130,11 +130,11 @@ live-token-streaming claim is made. See §9.
 ## 3. Production storage
 
 ```
-<userData>/novaade/projects/<storageKey(projectId)>/{canon,blobs}
+<userData>/violette/projects/<storageKey(projectId)>/{canon,blobs}
 ```
 
 `<userData>` is Electron's `app.getPath("userData")`; the supervisor exports
-`NOVAADE_STATE_DIR=<userData>/novaade` to the forked backend. `projectId` embeds a
+`VIOLETTE_STATE_DIR=<userData>/violette` to the forked backend. `projectId` embeds a
 SHA-256 prefix of the canonical project path, so the mapping is stable per project and
 distinct for same-named folders. `resolveProductionStorage` rejects non-absolute
 paths, any storage inside the project root, and Canon == blobs before anything opens;
@@ -168,11 +168,11 @@ renderer's `ReviewDocument`:
 
 ## 5. E2E control surface
 
-`window.__novaadeE2E` is installed only when **both** hold:
+`window.__violetteE2E` is installed only when **both** hold:
 
 1. the package was built with `E2E_BUILD = true` (`npm run build:e2e`; the committed
    `src/common/e2e-build.ts` is always `false`), and
-2. the backend was launched with `NOVAADE_E2E=1` and `NOVAADE_E2E_ROOT`.
+2. the backend was launched with `VIOLETTE_E2E=1` and `VIOLETTE_E2E_ROOT`.
 
 Methods: `ready`, `runtime`, `boot`, `startTask`, `proposeWrite`, `decide`, `approve`,
 `decideAndExecute`, `execute`, `cancel`, `review`, `events`, `canonHead`, `tools`,
@@ -194,7 +194,7 @@ The frozen command catalog has no provider-turn command, so a live sidecar canno
 model turn. To exercise the composer/model/tool loop in the packaged app, the E2E
 backend opens the **real composition module** (the same packaged artifact the sidecar
 loads) on a separate E2E-only project and storage root and drives A1's documented
-`runAgentLoop` with a deterministic local provider (`novaade-e2e-local`,
+`runAgentLoop` with a deterministic local provider (`violette-e2e-local`,
 `transport: "fake"`, no network, no credential).
 
 That path uses the real RuntimeCore, real Canon/Compile/Blob, real execution gateway,
@@ -230,7 +230,7 @@ Command: `npm run test:packaged` →
 `apps/ade/evidence/shell-integration-2026-12-15T15-53-28-480Z.json`.
 
 **PASS — 121 checks, 121 pass, 0 fail** across 13 scenarios, driven through
-`window.__novaadeE2E` against the real runtime.
+`window.__violetteE2E` against the real runtime.
 
 | Scenario | Checks | What it proves |
 |---|---|---|
@@ -246,7 +246,7 @@ Command: `npm run test:packaged` →
 | `race` | 9 | two packaged windows: exactly one approval winner, loser `TOOL_NOT_APPROVED`, one execute succeeds, second refused, one mutation on disk, one durable approval |
 | `replay` | 6 | close and reopen: transcript event identities replay in order, contiguous seq, still contract 2.0.0 |
 | `terminal` | 11 | user terminal opens and runs a command (exit 0, visible output); agent tools remain `read/write/edit`; the terminal is not a runtime event source |
-| `normal` | 4 | a normal (non-E2E) build never exposes `window.__novaadeE2E`; ships no test runtime; still starts the real runtime on its normal path; no `--provider` |
+| `normal` | 4 | a normal (non-E2E) build never exposes `window.__violetteE2E`; ships no test runtime; still starts the real runtime on its normal path; no `--provider` |
 
 Every screenshot is under `apps/ade/evidence/runs/2026-12-15T15-53-28-480Z-all/`;
 the loop's full result is in `loop/model-loop.json`.
@@ -255,7 +255,7 @@ the loop's full result is in `loop/model-loop.json`.
 
 | Item | Value |
 |---|---|
-| Executable | `dist-release2/win-unpacked/Nova ADE.exe`, **249,978,368 B** |
+| Executable | `dist-release2/win-unpacked/Violette ADE.exe`, **249,978,368 B** |
 | SHA-256 | `c39d3d25dab582c6906cfbc36a91f78b1bd0df65c4c89d5adbbe2d3acbfa867f` |
 | Authenticode | `NotSigned`, signer `null` (`npm run verify:unsigned`) |
 | `app.asar` | 157,014,654 B |
@@ -269,7 +269,7 @@ This build only; no byte-for-byte reproducibility is claimed.
 
 `npm run build:prod` (asserts the committed `E2E_BUILD = false`) produced
 `dist-release-normal`, which was launched without E2E environment variables and with a
-pre-seeded last project. **PASS:** `window.__novaadeE2E` was absent, the real runtime
+pre-seeded last project. **PASS:** `window.__violetteE2E` was absent, the real runtime
 became ready on the normal path, and no test runtime was present. The normal package
 directory was removed afterwards so exactly one executable remains under `apps/` for A6
 discovery; the check is recorded in the evidence JSON.
@@ -314,7 +314,7 @@ discovery; the check is recorded in the evidence JSON.
 3. **A6 — packaged E2E discovery and the normal build.** The normal-build check needs a
    second package that must not remain under `apps/` (A6 discovery requires exactly one
    executable). It is removed after the check. If A6 wants to re-run it, rebuild with
-   `npm run build:prod` and point `NOVAADE_NORMAL_APP` at it.
+   `npm run build:prod` and point `VIOLETTE_NORMAL_APP` at it.
 4. **A6 — security-scan scope.** The previous `SEC-NETWORK-EGRESS` findings included
    `apps/**`. The test runtime and its provider fixtures are gone, but the scan scope
    should still exclude the Theia shell (or allowlist it) and be re-run.
@@ -332,7 +332,7 @@ discovery; the check is recorded in the evidence JSON.
 - `writerPid` is delivery metadata, not a contract field; it is not in Canon or any
   frozen schema.
 - The E2E control-surface module is compiled into the shared artifact; exposure is
-  gated by a compile-time constant plus `NOVAADE_E2E=1`. A normal build never installs
+  gated by a compile-time constant plus `VIOLETTE_E2E=1`. A normal build never installs
   it (verified at runtime), but the identifier may exist in the bundle.
 - No signing, notarization, auto-update, installer, or uninstaller.
 - No power-loss durability; Windows directory sync is `unsupported_platform`.

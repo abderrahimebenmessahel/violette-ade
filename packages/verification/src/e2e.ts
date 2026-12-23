@@ -7,7 +7,7 @@
  * with a clear A5 routing reason rather than silently passing.
  *
  * Contract for the window surface (name configurable via e2e.controlSurface):
- *   window.__novaadeE2E = {
+ *   window.__violetteE2E = {
  *     ready(), runtime(), boot(), startTask(message), proposeWrite(path, content),
  *     decide(toolCallId, proposalHash, "approve"|"deny"), events(), canonHead(),
  *     tools(), openTerminal?(), terminalRun?(command)
@@ -220,7 +220,7 @@ export function discoverPackagedApp(input: {
       reason: `packaged Windows E2E is not applicable on ${process.platform}`,
     };
   }
-  const fromEnv = process.env["NOVAADE_PACKAGED_APP"];
+  const fromEnv = process.env["VIOLETTE_PACKAGED_APP"];
   const declared = [
     input.explicitPath ?? null,
     fromEnv ?? null,
@@ -282,13 +282,13 @@ export function discoverPackagedApp(input: {
     return {
       app: null,
       reason:
-        "no packaged Windows executable found (set NOVAADE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe)",
+        "no packaged Windows executable found (set VIOLETTE_PACKAGED_APP or place the unsigned build under apps/*/**/win-unpacked/*.exe)",
     };
   }
   if (unique.length > 1) {
     return {
       app: null,
-      reason: `${unique.length} packaged executables found; set NOVAADE_PACKAGED_APP to choose one`,
+      reason: `${unique.length} packaged executables found; set VIOLETTE_PACKAGED_APP to choose one`,
     };
   }
   return { app: unique[0] ?? null, reason: unique[0]?.executable ?? "none" };
@@ -341,16 +341,16 @@ export class PackagedAppDriver {
     runDir: string;
     controlSurface?: string;
     deterministicProvider?: boolean;
-    /** False launches the normal product path without NOVAADE_E2E gates. */
+    /** False launches the normal product path without VIOLETTE_E2E gates. */
     e2e?: boolean;
-    /** Explicit automation launch gate (`NOVAADE_AUTOMATION`). */
+    /** Explicit automation launch gate (`VIOLETTE_AUTOMATION`). */
     automation?: "read-only" | "e2e";
     /** Normal-mode project root restored through last-project.json. */
     projectRoot?: string;
   }): Promise<PackagedAppDriver> {
     const e2e = input.e2e !== false;
     const userDataDir = path.join(input.runDir, "user-data");
-    const stateDir = path.join(userDataDir, "novaade");
+    const stateDir = path.join(userDataDir, "violette");
     const e2eRoot = path.join(input.runDir, "e2e-root");
     await mkdir(userDataDir, { recursive: true });
     await mkdir(stateDir, { recursive: true });
@@ -379,21 +379,21 @@ export class PackagedAppDriver {
     };
     const args = [`--user-data-dir=${userDataDir}`];
     const env: NodeJS.ProcessEnv = { ...process.env };
-    delete env.NOVAADE_E2E;
-    delete env.NOVAADE_E2E_ROOT;
-    delete env.NOVAADE_E2E_PROVIDER;
-    delete env.NOVAADE_AUTOMATION;
+    delete env.VIOLETTE_E2E;
+    delete env.VIOLETTE_E2E_ROOT;
+    delete env.VIOLETTE_E2E_PROVIDER;
+    delete env.VIOLETTE_AUTOMATION;
     if (e2e) {
-      args.push(`--novaade-e2e-root=${e2eRoot}`, "--novaade-e2e=1");
-      env.NOVAADE_E2E = "1";
-      env.NOVAADE_E2E_ROOT = e2eRoot;
+      args.push(`--violette-e2e-root=${e2eRoot}`, "--violette-e2e=1");
+      env.VIOLETTE_E2E = "1";
+      env.VIOLETTE_E2E_ROOT = e2eRoot;
     }
     if (deterministicProvider) {
-      args.push("--novaade-e2e-provider=deterministic");
-      env.NOVAADE_E2E_PROVIDER = "deterministic";
+      args.push("--violette-e2e-provider=deterministic");
+      env.VIOLETTE_E2E_PROVIDER = "deterministic";
     }
     if (input.automation !== undefined) {
-      env.NOVAADE_AUTOMATION = input.automation;
+      env.VIOLETTE_AUTOMATION = input.automation;
     }
     const application = await _electron.launch({
       executablePath: input.executable,
@@ -402,7 +402,7 @@ export class PackagedAppDriver {
     });
     const page = await application.firstWindow();
     await page.waitForLoadState("domcontentloaded").catch(() => undefined);
-    const controlSurface = input.controlSurface ?? "__novaadeE2E";
+    const controlSurface = input.controlSurface ?? "__violetteE2E";
     // The frontend installs the surface after the backend reports E2E mode.
     // Wait for the documented surface instead of racing startup; a missing
     // surface remains a real failure for the first control call. Automation
@@ -424,9 +424,9 @@ export class PackagedAppDriver {
     return this.executable;
   }
 
-  /** Electron userData/novaade backend state directory used by the app. */
+  /** Electron userData/violette backend state directory used by the app. */
   get stateDirectory(): string {
-    return path.join(this.userDataDir, "novaade");
+    return path.join(this.userDataDir, "violette");
   }
 
   get rootDirectory(): string {
@@ -622,10 +622,10 @@ export class PackagedAppDriver {
     const windowPromise = this.application.waitForEvent("window", { timeout: 60_000 });
     const args = [
       `--user-data-dir=${this.userDataDir}`,
-      `--novaade-e2e-root=${this.e2eRoot}`,
-      "--novaade-e2e=1",
+      `--violette-e2e-root=${this.e2eRoot}`,
+      "--violette-e2e=1",
     ];
-    if (this.deterministicProvider) args.push("--novaade-e2e-provider=deterministic");
+    if (this.deterministicProvider) args.push("--violette-e2e-provider=deterministic");
     this.secondInstance = spawn(this.executable, args, {
       stdio: "ignore",
       windowsHide: true,

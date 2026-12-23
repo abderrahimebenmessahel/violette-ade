@@ -1,4 +1,4 @@
-import type { NovaError } from "../errors.ts";
+import type { VioletteError } from "../errors.ts";
 import type { ToolDefinition, ToolName } from "../tool-types.ts";
 
 /**
@@ -44,7 +44,7 @@ export type ProviderFrame =
   | { type: "delta"; text: string }
   | { type: "completed"; message: string; frameCount: number }
   | { type: "tool_call"; toolCall: ProviderToolCall; frameCount: number }
-  | { type: "error"; error: NovaError };
+  | { type: "error"; error: VioletteError };
 
 /**
  * Streaming provider boundary.

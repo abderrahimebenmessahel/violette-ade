@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
-import { EMPTY_CONTENT_HASH, sha256Hex } from "@novaade/contracts";
+import { EMPTY_CONTENT_HASH, sha256Hex } from "@violette/contracts";
 import { mutationRecordFrom, type MutationRecord } from "../src/index.ts";
 import {
   createMutationFixture,

@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/conformance",
+  "name": "@violette/conformance",
   "version": "2.0.0",
   "private": true,
-  "description": "Reusable NOVAADE contract conformance kit and reference fakes.",
+  "description": "Reusable Violette ADE contract conformance kit and reference fakes.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -15,11 +15,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "ajv": "^8.17.1",
     "typescript": "^5.8.3"
-  }
+  },
+  "license": "MIT"
 }

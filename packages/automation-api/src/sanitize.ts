@@ -195,7 +195,7 @@ export interface ProviderErrorInfo {
   toolCallCount: number | null;
 }
 
-/** Extract only the allowlisted diagnostic scalars from a NovaError. */
+/** Extract only the allowlisted diagnostic scalars from a VioletteError. */
 export function providerErrorInfo(error: unknown, secrets: SecretList = []): ProviderErrorInfo {
   const sanitized = sanitizeError(error, secrets);
   const details = errorDetailsRecord(error);

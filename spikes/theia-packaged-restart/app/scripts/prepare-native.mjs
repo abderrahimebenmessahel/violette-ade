@@ -17,7 +17,7 @@
  *
  * Local lifecycle-evidence path (what this machine can run):
  *   No Visual Studio and no administrator rights, so the script refuses to
- *   pretend it compiled anything. Set NOVA_GATE_NATIVE_PREBUILT to a directory
+ *   pretend it compiled anything. Set VIOLETTE_GATE_NATIVE_PREBUILT to a directory
  *   containing real PE addons named drivelist.node, keymapping.node and
  *   ffmpeg.node. The manifest records mode=prebuilt-fallback and
  *   reproducible=false; the packaged lifecycle evidence remains valid, but the
@@ -45,19 +45,19 @@ const detectedVs = fs.existsSync(vswhere)
         '-property', 'installationPath'
     ], { encoding: 'utf8' }).stdout?.trim()
     : undefined;
-const prebuiltSource = process.env.NOVA_GATE_NATIVE_PREBUILT;
-const allowPrebuilt = process.env.NOVA_GATE_ALLOW_PREBUILT === '1';
+const prebuiltSource = process.env.VIOLETTE_GATE_NATIVE_PREBUILT;
+const allowPrebuilt = process.env.VIOLETTE_GATE_ALLOW_PREBUILT === '1';
 const usePrebuilt = !detectedVs && Boolean(prebuiltSource) && allowPrebuilt;
 
 const msvcRoot = detectedVs;
-const sdkRoot = process.env.NOVA_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
-const msvcVersion = process.env.NOVA_MSVC_VERSION
+const sdkRoot = process.env.VIOLETTE_WINDOWS_SDK_ROOT ?? 'C:/Program Files (x86)/Windows Kits/10';
+const msvcVersion = process.env.VIOLETTE_MSVC_VERSION
     ?? (msvcRoot ? latestDirectory(path.join(msvcRoot, 'VC', 'Tools', 'MSVC')) : undefined)
     ?? 'unknown';
-const sdkVersion = process.env.NOVA_WINDOWS_SDK_VERSION
+const sdkVersion = process.env.VIOLETTE_WINDOWS_SDK_VERSION
     ?? latestDirectory(path.join(sdkRoot, 'Include'), value => /^10\.0\.\d+\.\d+$/.test(value))
     ?? 'unknown';
-const electronHeadersRoot = process.env.NOVA_ELECTRON_HEADERS
+const electronHeadersRoot = process.env.VIOLETTE_ELECTRON_HEADERS
     ?? path.join(appRoot, '.gate-data', 'toolchain', `electron-headers-${ELECTRON_VERSION}`);
 const msvc = msvcRoot ? path.join(msvcRoot, 'VC', 'Tools', 'MSVC', msvcVersion) : undefined;
 const nodeHeaders = path.join(electronHeadersRoot, 'node_headers', 'include', 'node');
@@ -156,7 +156,7 @@ function ensurePe(file, label) {
 
 function copyPrebuilt(name, out) {
     const source = path.join(prebuiltSource, name);
-    requireFile(source, 'NOVA_GATE_NATIVE_PREBUILT must contain drivelist.node, keymapping.node and ffmpeg.node.');
+    requireFile(source, 'VIOLETTE_GATE_NATIVE_PREBUILT must contain drivelist.node, keymapping.node and ffmpeg.node.');
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.copyFileSync(source, out);
     ensurePe(out, name);
@@ -250,13 +250,13 @@ try {
     if (!msvcRoot && !usePrebuilt) {
         if (prebuiltSource) {
             throw new Error(
-                'NOVA_GATE_NATIVE_PREBUILT is set, but NOVA_GATE_ALLOW_PREBUILT is not 1.\n'
+                'VIOLETTE_GATE_NATIVE_PREBUILT is set, but VIOLETTE_GATE_ALLOW_PREBUILT is not 1.\n'
                 + 'The prebuilt fallback is local lifecycle evidence only, never the reproducible build path.'
             );
         }
         throw new Error(
             'Visual Studio 2022 Build Tools with the Desktop development with C++ workload was not found.\n'
-            + 'Install it (with Windows SDK 10.0.26100.0) and rerun, or set NOVA_GATE_ALLOW_PREBUILT=1 and NOVA_GATE_NATIVE_PREBUILT to a directory of real PE addons for local lifecycle evidence only.'
+            + 'Install it (with Windows SDK 10.0.26100.0) and rerun, or set VIOLETTE_GATE_ALLOW_PREBUILT=1 and VIOLETTE_GATE_NATIVE_PREBUILT to a directory of real PE addons for local lifecycle evidence only.'
         );
     }
 
@@ -284,7 +284,7 @@ try {
         requireFile(nodeLib, 'Electron 45 win-x64 node.lib is missing.');
         requireFile(path.join(nodeHeaders, 'node_api.h'));
     } else {
-        log('\n[native-prepare] Visual Studio Build Tools not found; using NOVA_GATE_NATIVE_PREBUILT.');
+        log('\n[native-prepare] Visual Studio Build Tools not found; using VIOLETTE_GATE_NATIVE_PREBUILT.');
         log('[native-prepare] This is NOT the reproducible toolchain path; the native gate is INCONCLUSIVE locally.');
     }
 

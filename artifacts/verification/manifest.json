@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
   "generatedAt": "2026-12-16T04:11:30.022Z",
-  "generator": "@novaade/verification 0.1.0",
+  "generator": "@violette/verification 0.1.0",
   "toolchain": {
     "node": "22.24.0",
     "npm": "10.9.9",
@@ -9,75 +9,75 @@
     "arch": "x64"
   },
   "workspace": {
-    "root": "D:\\Nova ADE",
+    "root": "<workspace>",
     "packages": [
       {
-        "name": "@novaade/blob-store",
+        "name": "@violette/blob-store",
         "version": "2.0.0",
         "path": "packages/blob-store"
       },
       {
-        "name": "@novaade/canon",
+        "name": "@violette/canon",
         "version": "2.0.0",
         "path": "packages/canon"
       },
       {
-        "name": "@novaade/client-sdk",
+        "name": "@violette/client-sdk",
         "version": "0.1.0",
         "path": "packages/client-sdk"
       },
       {
-        "name": "@novaade/compile",
+        "name": "@violette/compile",
         "version": "2.0.0",
         "path": "packages/compile"
       },
       {
-        "name": "@novaade/conformance",
+        "name": "@violette/conformance",
         "version": "2.0.0",
         "path": "packages/conformance"
       },
       {
-        "name": "@novaade/conformance-adversarial",
+        "name": "@violette/conformance-adversarial",
         "version": "2.0.0",
         "path": "packages/conformance-adversarial"
       },
       {
-        "name": "@novaade/contracts",
+        "name": "@violette/contracts",
         "version": "2.0.0",
         "path": "packages/contracts"
       },
       {
-        "name": "@novaade/execution",
+        "name": "@violette/execution",
         "version": "0.1.0",
         "path": "packages/execution"
       },
       {
-        "name": "@novaade/review",
+        "name": "@violette/review",
         "version": "0.1.0",
         "path": "packages/review"
       },
       {
-        "name": "@novaade/runtime-core",
+        "name": "@violette/runtime-core",
         "version": "0.1.0",
         "path": "packages/runtime-core"
       },
       {
-        "name": "@novaade/runtime-host",
+        "name": "@violette/runtime-host",
         "version": "0.1.0",
         "path": "packages/runtime-host"
       },
       {
-        "name": "@novaade/skeleton-composition",
+        "name": "@violette/skeleton-composition",
         "version": "0.1.0",
         "path": "packages/skeleton-composition"
       },
       {
-        "name": "@novaade/verification",
+        "name": "@violette/verification",
         "version": "0.1.0",
         "path": "packages/verification"
       },
       {
-        "name": "@novaade/verification-tests",
+        "name": "@violette/verification-tests",
         "version": "0.1.0",
         "path": "tests"
       }
@@ -98,10 +98,10 @@
   },
   "composition": {
     "mode": "real",
-    "name": "novaade-skeleton-composition",
-    "source": "D:\\Nova ADE\\packages\\skeleton-composition\\package.json",
+    "name": "violette-skeleton-composition",
+    "source": "<workspace>\\packages\\skeleton-composition\\package.json",
     "referenceFakes": false,
-    "targetName": "novaade-real-composition"
+    "targetName": "violette-real-composition"
   },
   "summary": {
     "pass": 149,
@@ -197,7 +197,7 @@
         "A6"
       ],
       "requirement": "A6 objective 6 / SEC-8 — inspect the packaged artifact, hash-bind the actual staged runtime files, and reject the old test runtime or in-process model loop in the normal production package",
-      "detail": "executable apps/ade/dist-release2b/win-unpacked/Nova ADE.exe; executable sha256 5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887; app.asar sha256 77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa; variant e2e; manifest sha256 076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d65a881825bba2c648059f9; sidecar sha256 3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7; composition sha256 18b925b26d8c098999a2e408193933c4e4faec29d721a058173bded344aeae7e; 12263 asar entr(ies); staged runtime files present and manifest hash-bound; no test runtime; no in-process model loop",
+      "detail": "executable apps/ade/dist-release2b/win-unpacked/Violette ADE.exe; executable sha256 5db5a5e6435278fd004f357c57d0c80e910d4e5c4ecdf311e4cd2caa8aaeb887; app.asar sha256 77a46ce12434af18ddb2ff20163f3db1a61c3379acb6010a9f8bc9c7e44c26fa; variant e2e; manifest sha256 076d3e6a50679aa83d3a2f19cfff87b0699b8d4e6d65a881825bba2c648059f9; sidecar sha256 3ca1364c1b28e88b06008faf6c3a7e3baff107515f90599eadf6db4df7e147c7; composition sha256 18b925b26d8c098999a2e408193933c4e4faec29d721a058173bded344aeae7e; 12263 asar entr(ies); staged runtime files present and manifest hash-bound; no test runtime; no in-process model loop",
       "reason": null,
       "durationMs": null,
       "blocking": true,
@@ -220,7 +220,7 @@
       "durationMs": null,
       "blocking": true,
       "evidence": [
-        "@novaade/conformance findSecretLikeStrings"
+        "@violette/conformance findSecretLikeStrings"
       ]
     },
     {

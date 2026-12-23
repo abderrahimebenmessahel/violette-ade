@@ -28,7 +28,7 @@
 | E2E template `ready()` multi-task shape, restart control cleanup | `apps/ade/packages/ade-shell/e2e/browser/e2e-control.ts`, `e2e/node/automation/e2e-control.ts` |
 
 No new transport or wire protocol was added: every task-scoped UI call travels through the
-existing `/services/novaade/ade` proxy/session.
+existing `/services/violette/ade` proxy/session.
 
 ## 2. Server wiring
 
@@ -82,7 +82,7 @@ overloads on the same method names where the frozen single-task RPC already used
   per `ConnectionSession`; `lastSelectedTaskId` supplies restore order and Automation 1.1's default
   focused task. Unread cursors remain backend-global via `TaskSupervisor.markTaskViewed`.
 - `TaskHostError` is converted to a plain `{code, message, retryable}` UI-local error across RPC
-  (never a runtime wire `NovaError`); runtime command outcomes keep the frozen `CommandOutcome`
+  (never a runtime wire `VioletteError`); runtime command outcomes keep the frozen `CommandOutcome`
   error catalog.
 - `subscribeTask` returns a task-scoped backlog from `supervisor.getTaskSnapshot(taskId)` and
   registers the window for pushed events. Durable events from `supervisor.onDurableEvent` are
@@ -119,7 +119,7 @@ overloads on the same method names where the frozen single-task RPC already used
   (`BackendApplication.onStop` → `terminateProcessTree`) can hang once the backend has owned
   sidecar children. Callers already tolerate a dropped response and reconnect once the new backend
   reports ready; the capability token is unchanged.
-- The normal build still compiles the no-op stubs: `window.__novaadeE2E` is never installed.
+- The normal build still compiles the no-op stubs: `window.__violetteE2E` is never installed.
 
 ## 4. Verification
 

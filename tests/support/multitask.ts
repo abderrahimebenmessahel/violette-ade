@@ -14,14 +14,14 @@ import { createRequire } from "node:module";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import path from "node:path";
-import { scanBranchBytes, type CanonScan } from "@novaade/canon";
+import { scanBranchBytes, type CanonScan } from "@violette/canon";
 
 export const E2E_TARGET_PATH = "review-target.txt";
 export const E2E_INITIAL_CONTENT = "alpha\nbeta\ngamma\n";
 export const E2E_UPDATED_CONTENT = "alpha\nBETA\ngamma\n";
 
 export const DETERMINISTIC_PROVIDER = {
-  providerId: "novaade-e2e-local",
+  providerId: "violette-e2e-local",
   model: "deterministic-local",
   transport: "fake" as const,
   maxOutputBytes: 65_536,
@@ -141,7 +141,7 @@ export function createGitFixture(
   fs.mkdirSync(root, { recursive: true });
   fs.mkdirSync(stateDir, { recursive: true });
   git(root, ["init", "-b", "main"]);
-  git(root, ["config", "user.email", "mt-verification@novaade.invalid"]);
+  git(root, ["config", "user.email", "mt-verification@violette.invalid"]);
   git(root, ["config", "user.name", "MT Verification"]);
   git(root, ["config", "core.autocrlf", "false"]);
   for (const [relative, content] of Object.entries(files)) {
@@ -472,7 +472,7 @@ export function countLiveSidecars(views: readonly any[]): number {
 }
 
 export function osTempBase(): string {
-  return path.join(os.tmpdir(), "novaade-mt-verification");
+  return path.join(os.tmpdir(), "violette-mt-verification");
 }
 
 /**

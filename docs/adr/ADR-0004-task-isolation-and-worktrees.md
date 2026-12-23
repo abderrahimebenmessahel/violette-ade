@@ -78,7 +78,7 @@ and supervision.
 | `taskId` | Stable opaque task id. Format `task-<16 lowercase hex>`; generated once, never derived from the title, never reused. Must satisfy the contract slug grammar. |
 | `title` | Human-readable metadata only. Editable without changing `taskId`, branch name, or storage paths. |
 | `baseCommit` | Full Git commit OID of the project base branch HEAD resolved at task creation. Immutable for the task's lifetime. |
-| `branchName` | Git branch checked out in the task worktree. Generated as `novaade/task-<16 lowercase hex>`; must not already exist. |
+| `branchName` | Git branch checked out in the task worktree. Generated as `violette/task-<16 lowercase hex>`; must not already exist. |
 | `worktreePath` | Absolute path of the task worktree under userData. In the task layout this is `<storageDir>/worktree`. |
 | `canonBranchId` | Canon branch id passed as the sidecar `--branch` value. For v1 this equals `taskId`, stored separately so the identity is explicit and stable. |
 | `storageDir` | Absolute task storage root under userData: `<stateDir>/projects/<projectStorageKey>/tasks/<taskId>`. |
@@ -164,7 +164,7 @@ Canon row.
    (`git rev-parse --verify refs/heads/<baseBranch>^{commit}`). The project root must
    not be in detached-HEAD state at project registration. The resolved OID becomes
    `baseCommit`.
-2. Allocate a fresh `taskId` and check that `branchName = novaade/<taskId>` does not
+2. Allocate a fresh `taskId` and check that `branchName = violette/<taskId>` does not
    exist. A collision regenerates a new task id; it never reuses or suffixes an
    existing task's identity.
 3. Validate that `storageDir` and `worktreePath` are absolute, outside the project root,
@@ -186,7 +186,7 @@ creation occurs. The base commit is a local commit.
 ### 2.2 Branch naming
 
 - Task id: `task-<16 lowercase hex>` generated from a cryptographically random value.
-- Git branch: `novaade/task-<16 lowercase hex>`.
+- Git branch: `violette/task-<16 lowercase hex>`.
 - Canon branch id: the same `taskId`, stored as `canonBranchId`.
 - Titles are never part of branch names or storage paths. Renaming a title cannot rename
   or collide a Git ref.
@@ -205,7 +205,7 @@ reported to the UI and automation diagnostics. They are not silently repaired.
 | Branch mismatch / missing | Worktree HEAD is detached, checks out another branch, or `refs/heads/<branchName>` is absent. | Mark `branch_mismatch` / `branch_missing`; block writes and merge for this task until repaired through the human terminal or explicit recreate-from-branch. Never silently create or switch branches with a reset. |
 | Branch diverged from project base | `git merge-base --is-ancestor <baseHead> <taskHead>` is false while task has its own commits. | This is normal Git divergence, not corruption. Resume work is allowed. On leaving the task, `manual_merge_required` is reported; no rebase, merge commit, or auto-resolution is attempted. |
 | Storage overlap/symlink escape | Canonical paths resolve inside the project root, another task, or a symlink target outside the task storage. | Fail closed; mark storage invalid; do not start the sidecar. Requires explicit repair or archive. |
-| Orphan worktree | A `novaade/task-*` worktree exists with no matching task record after a creation crash. | Report it as orphaned; never delete it automatically, because a crash after user activity is not distinguishable from a creation-crash orphan without inspecting work. A human may adopt or remove it after confirmation. |
+| Orphan worktree | A `violette/task-*` worktree exists with no matching task record after a creation crash. | Report it as orphaned; never delete it automatically, because a crash after user activity is not distinguishable from a creation-crash orphan without inspecting work. A human may adopt or remove it after confirmation. |
 
 ### 2.4 Archive, removal, and branch deletion
 
@@ -265,7 +265,7 @@ Stable keys:
 - `taskId` is the random slug above; it is the directory key under `tasks/`.
 - `canonBranchId = taskId`; the Canon file is the normal A2 layout under the task-local
   Canon directory.
-- `branchName = novaade/<taskId>` is separate from the Canon branch id and from
+- `branchName = violette/<taskId>` is separate from the Canon branch id and from
   `storageDir`.
 - Task record and registry keys are immutable for the task's lifetime. Editing a title
   does not change paths.

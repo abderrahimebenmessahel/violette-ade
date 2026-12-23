@@ -1605,7 +1605,7 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
     >
       <div style={{ padding: "8px 10px 2px" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 14, fontWeight: "bold" }}>Nova ADE</span>
+          <span style={{ fontSize: 14, fontWeight: "bold" }}>Violette ADE</span>
           <span style={{ fontSize: 10, color: colors.muted, flex: 1 }}>
             multi-task · contract 2.0.0
           </span>

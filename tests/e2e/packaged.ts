@@ -11,8 +11,8 @@ import {
   readStoredCanonRows,
   signatureStatus,
   waitFor,
-} from "@novaade/verification";
-import type { E2EEvent, VerificationCase } from "@novaade/verification";
+} from "@violette/verification";
+import type { E2EEvent, VerificationCase } from "@violette/verification";
 
 const REQUIREMENT = "A6 objective 4 — unsigned packaged Windows E2E";
 
@@ -22,7 +22,7 @@ async function withDriver(
   options: { deterministicProvider?: boolean } = {},
 ): Promise<void> {
   if (process.platform !== "win32") {
-    const { CaseNotApplicable } = await import("@novaade/verification");
+    const { CaseNotApplicable } = await import("@violette/verification");
     throw new CaseNotApplicable(`packaged Windows E2E is not applicable on ${process.platform}`);
   }
   const discovery = discoverPackagedApp({
@@ -344,9 +344,9 @@ export const packagedCases: VerificationCase[] = [
         }
         const opened = await driver.openTerminal();
         assert.equal(opened.opened, true);
-        const result = await driver.terminalRun("echo novaade-e2e-marker");
+        const result = await driver.terminalRun("echo violette-e2e-marker");
         assert.equal(result.exitCode, 0);
-        assert.ok(result.output.includes("novaade-e2e-marker"), "terminal output is visible");
+        assert.ok(result.output.includes("violette-e2e-marker"), "terminal output is visible");
         const events = (await driver.runtime()).events;
         assert.equal(
           events.some((event) => event.type.includes("terminal")),
@@ -517,7 +517,7 @@ export const packagedCases: VerificationCase[] = [
             true,
             "the designated E2E launch must configure the deterministic provider in the sidecar",
           );
-          assert.equal(runtime.provider?.providerId, "novaade-e2e-local");
+          assert.equal(runtime.provider?.providerId, "violette-e2e-local");
           assert.equal(runtime.provider?.model, "deterministic-local");
           assert.equal(runtime.provider?.transport, "fake");
 
@@ -537,7 +537,7 @@ export const packagedCases: VerificationCase[] = [
           );
           if (composerState === null) return;
           assert.equal(composerState.notConfiguredNotice, null);
-          assert.match(composerState.providerStatus, /novaade-e2e-local/);
+          assert.match(composerState.providerStatus, /violette-e2e-local/);
 
           // The E2E surface drives the actual composer when a provider is
           // configured; this prompt reaches the real sidecar through the UI.

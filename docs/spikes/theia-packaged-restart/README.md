@@ -1,7 +1,7 @@
 # Theia packaged restart gate
 
 This gate owns **build reproducibility and the packaged application lifecycle**
-for NOVAADE. It is still a gate: the runtime is a deterministic fake, and there
+for Violette ADE. It is still a gate: the runtime is a deterministic fake, and there
 is no Polycode, Canon, browser preview, MCP, or agent bash integration.
 
 **Branch:** `task/build-repro-and-packaged-restart` (not merged into `main`).
@@ -45,7 +45,7 @@ npm run test:packaged       # packaged restart, multi-window, reopen
 The standard native path needs **Visual Studio 2022 Build Tools** with the
 Desktop C++ workload and **Windows SDK 10.0.26100.0**. This machine has neither
 Visual Studio nor administrator rights, so the local lifecycle evidence used
-`NOVA_GATE_ALLOW_PREBUILT=1` with real PE addons from the prior gate. That is
+`VIOLETTE_GATE_ALLOW_PREBUILT=1` with real PE addons from the prior gate. That is
 explicitly recorded as `prebuilt-fallback` and is **not** a pass of the native
 toolchain gate. CI runs the standard path; see
 `.github/workflows/windows-packaged-lifecycle.yml`.
@@ -59,7 +59,7 @@ npm run test:reopen         # close all windows, restart backend, relaunch
 npm run test:packaged       # all three; writes packaged-lifecycle.json
 ```
 
-The harness launches `dist/win-unpacked/Nova ADE Packaged Restart Gate.exe`
+The harness launches `dist/win-unpacked/Violette ADE Packaged Restart Gate.exe`
 through Playwright's Electron driver, kills the forked backend with
 `taskkill /PID ... /F`, and reads the real journal, lifecycle log, backend log,
 renderer snapshots and screenshots.

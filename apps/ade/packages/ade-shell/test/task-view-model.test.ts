@@ -306,7 +306,7 @@ test("create-task validation refuses duplicates and limits; slug is generated, n
 
   assert.equal(createProgressLabel({ kind: "creating_worktree", title: "x" }), "Creating worktree…");
   assert.equal(createProgressLabel({ kind: "starting_sidecar", title: "x", taskId: "t" }), "Starting sidecar…");
-  assert.equal(createProgressLabel({ kind: "ready", title: "x", taskId: "t", branchName: "novaade/t", baseCommit: BASE_COMMIT, worktreePath: "/w" }), "Task ready");
+  assert.equal(createProgressLabel({ kind: "ready", title: "x", taskId: "t", branchName: "violette/t", baseCommit: BASE_COMMIT, worktreePath: "/w" }), "Task ready");
   assert.ok(createProgressLabel({ kind: "failed", title: "x", reason: "boom", taskCreated: false, taskId: null })?.startsWith("Failed: boom"));
 });
 

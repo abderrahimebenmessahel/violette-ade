@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/runtime-core",
+  "name": "@violette/runtime-core",
   "version": "0.1.0",
   "private": true,
-  "description": "NOVAADE walking-skeleton RuntimeCore: runs, cancellation, agent loop, provider adapters, Compile interaction.",
+  "description": "Violette ADE walking-skeleton RuntimeCore: runs, cancellation, agent loop, provider adapters, Compile interaction.",
   "type": "module",
   "exports": {
     ".": {
@@ -23,12 +23,13 @@
     "test:conformance": "npm run build && node --test \"test/**.conformance.test.ts\""
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
-    "@novaade/conformance": "file:../conformance",
+    "@violette/conformance": "file:../conformance",
     "@types/node": "22.20.8",
     "esbuild": "0.25.12",
     "typescript": "5.8.3"
-  }
+  },
+  "license": "MIT"
 }

@@ -7,7 +7,7 @@ import {
   scenarios,
   type ConformanceTarget,
   type ScenarioResult,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 import { makeEntry } from "./manifest.js";
 import { ownersForInvariants } from "./owners.js";
 import type {

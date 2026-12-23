@@ -9,7 +9,7 @@ $ node --import ./harness/register-patched-tool.mjs harness/p3b-tool-gateway.mjs
       "args": {
         "path": "README.md"
       },
-      "cwd": "D:\\Nova ADE-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work"
+      "cwd": "<workspace>-worktrees\\polycode-runtime\\spikes\\polycode-runtime\\artifacts\\tmp\\p3b-tool-gateway\\work"
     }
   ]
 }

@@ -1,5 +1,5 @@
 /**
- * NOVAADE runtime contracts 2.0.0 (frozen).
+ * Violette ADE runtime contracts 2.0.0 (frozen).
  *
  * No imports from Theia, Polycode, or any vendor reference tree are permitted
  * here. See docs/contracts/CONTRACTS.md and the JSON Schemas under

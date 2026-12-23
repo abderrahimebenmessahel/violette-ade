@@ -1,6 +1,8 @@
-# @novaade/execution
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
 
-Walking-skeleton implementation of the NOVAADE execution boundary for contract
+# @violette/execution
+
+Walking-skeleton implementation of the Violette ADE execution boundary for contract
 `2.0.0` (A4, `agent/a4-execution-durability`). This package is **not** a
 production authorization; it implements the filesystem side of the frozen
 `ToolGateway` port and the crash-consistent mutation protocol.
@@ -17,7 +19,7 @@ gateway only after its own `approved` check, with the stored proposal and the
 approval record it durably appended:
 
 ```ts
-import { ExecutionGateway, FileBlobStore } from "@novaade/execution";
+import { ExecutionGateway, FileBlobStore } from "@violette/execution";
 
 const blobs = new FileBlobStore({ directory: blobDir });
 await blobs.init();
@@ -108,7 +110,7 @@ verification before execution.
 - `FileBlobStore` — durable content-addressed local store (`put` fsyncs the temp
   file and the blob directory where supported). Pre-images are exact and never
   redacted.
-- `tempNameFor(toolCallId)` — `.novaade-tmp-<toolCallId>` in the target directory.
+- `tempNameFor(toolCallId)` — `.violette-tmp-<toolCallId>` in the target directory.
 
 Protocol order (audited):
 
@@ -168,7 +170,7 @@ toward a provider (SEC-8).
 
 ## Error semantics
 
-Typed failures use the frozen `NovaErrorCode` set.
+Typed failures use the frozen `VioletteErrorCode` set.
 
 | Where | Result |
 |---|---|

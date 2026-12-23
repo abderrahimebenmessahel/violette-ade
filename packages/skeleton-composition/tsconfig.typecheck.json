@@ -5,16 +5,16 @@
     "baseUrl": ".",
     "allowImportingTsExtensions": true,
     "paths": {
-      "@novaade/blob-store": ["../blob-store/src/index.ts"],
-      "@novaade/canon": ["../canon/src/index.ts"],
-      "@novaade/compile": ["../compile/src/index.ts"],
-      "@novaade/conformance": ["../conformance/src/index.ts"],
-      "@novaade/contracts": ["../contracts/src/index.ts"],
-      "@novaade/execution": ["../execution/src/index.ts"],
-      "@novaade/review": ["../review/src/index.ts"],
-      "@novaade/runtime-core": ["../runtime-core/src/index.ts"],
-      "@novaade/runtime-host": ["../runtime-host/src/index.ts"],
-      "@novaade/verification": ["../verification/src/index.ts"]
+      "@violette/blob-store": ["../blob-store/src/index.ts"],
+      "@violette/canon": ["../canon/src/index.ts"],
+      "@violette/compile": ["../compile/src/index.ts"],
+      "@violette/conformance": ["../conformance/src/index.ts"],
+      "@violette/contracts": ["../contracts/src/index.ts"],
+      "@violette/execution": ["../execution/src/index.ts"],
+      "@violette/review": ["../review/src/index.ts"],
+      "@violette/runtime-core": ["../runtime-core/src/index.ts"],
+      "@violette/runtime-host": ["../runtime-host/src/index.ts"],
+      "@violette/verification": ["../verification/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

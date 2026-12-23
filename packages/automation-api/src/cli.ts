@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `novaade-automation` CLI.
+ * `violette-automation` CLI.
  *
  * stdout is machine-readable JSON for every data command; stderr carries only
  * sanitized error JSON. The CLI reads the capability token from the local
@@ -176,9 +176,9 @@ function stateDirFromArgs(args: ParsedArgs, env: NodeJS.ProcessEnv): string {
   }
   if (userDataDir !== undefined) {
     if (userDataDir.length === 0) throw new CliUsageError("--user-data-dir is empty");
-    return path.join(path.resolve(userDataDir), "novaade");
+    return path.join(path.resolve(userDataDir), "violette");
   }
-  const fromEnv = env["NOVAADE_STATE_DIR"];
+  const fromEnv = env["VIOLETTE_STATE_DIR"];
   if (typeof fromEnv === "string" && fromEnv.length > 0) return path.resolve(fromEnv);
   // Convenience discovery for the packaged app's default Electron userData
   // location. Only a state directory that already holds a capability token is
@@ -190,8 +190,8 @@ function stateDirFromArgs(args: ParsedArgs, env: NodeJS.ProcessEnv): string {
     env["APPDATA"].length > 0
   ) {
     candidates.push(
-      path.join(env["APPDATA"], "Nova ADE", "novaade"),
-      path.join(env["APPDATA"], "nova-ade", "novaade"),
+      path.join(env["APPDATA"], "Violette ADE", "violette"),
+      path.join(env["APPDATA"], "violette-ade", "violette"),
     );
   }
   for (const candidate of candidates) {
@@ -199,12 +199,12 @@ function stateDirFromArgs(args: ParsedArgs, env: NodeJS.ProcessEnv): string {
       return candidate;
     }
   }
-  return path.join(os.homedir(), ".novaade", "ade");
+  return path.join(os.homedir(), ".violette", "ade");
 }
 
 function usageText(): string {
   return [
-    "novaade-automation <command> [options]",
+    "violette-automation <command> [options]",
     "",
     "Read-only diagnostics:",
     "  status            Get runtime/backend/sidecar status and PIDs",
@@ -228,8 +228,8 @@ function usageText(): string {
     "  arm-fault         --name <name> [--trigger after-response|next-command]",
     "",
     "Global options:",
-    "  --state-dir <dir>      Backend state directory (default: NOVAADE_STATE_DIR, the packaged app userData automation area, or ~/.novaade/ade)",
-    "  --user-data-dir <dir>  Electron user data directory (state dir is <dir>/novaade)",
+    "  --state-dir <dir>      Backend state directory (default: VIOLETTE_STATE_DIR, the packaged app userData automation area, or ~/.violette/ade)",
+    "  --user-data-dir <dir>  Electron user data directory (state dir is <dir>/violette)",
     "  --json                 JSON output (data commands always emit JSON)",
     "  --help                 Show this help",
     "  --version              Print the automation API version",

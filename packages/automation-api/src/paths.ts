@@ -40,9 +40,9 @@ export interface AutomationPaths {
 }
 
 export function defaultAutomationStateDir(env: NodeJS.ProcessEnv = process.env): string {
-  const fromEnv = env["NOVAADE_STATE_DIR"];
+  const fromEnv = env["VIOLETTE_STATE_DIR"];
   if (typeof fromEnv === "string" && fromEnv.length > 0) return fromEnv;
-  return path.join(os.homedir(), ".novaade", "ade");
+  return path.join(os.homedir(), ".violette", "ade");
 }
 
 export function resolveAutomationPaths(stateDirInput?: string): AutomationPaths {
@@ -81,7 +81,7 @@ export function automationIdentity(stateDir: string): string {
 }
 
 export function automationEndpointForIdentity(identity: string): string {
-  const name = `novaade-automation-${identity}`;
+  const name = `violette-automation-${identity}`;
   if (process.platform === "win32") return `\\\\.\\pipe\\${name}`;
   return path.join(os.tmpdir(), `${name}.sock`);
 }

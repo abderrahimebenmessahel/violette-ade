@@ -11,7 +11,7 @@ const { TaskEventJournal, readJournal, appendJournalEvent } = require('../lib/co
 const { TaskEventAccumulator } = require('../lib/common/accumulator.js');
 
 function tempJournal() {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nova-gate-test-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'violette-gate-test-'));
     return path.join(dir, 'events.jsonl');
 }
 

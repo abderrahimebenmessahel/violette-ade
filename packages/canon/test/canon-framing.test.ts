@@ -5,7 +5,7 @@ import {
   GENESIS_ROW_HASH,
   sha256Hex,
   validateEventEnvelope,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   disposeDir,
   errorCode,
@@ -122,7 +122,7 @@ test("an incomplete final frame reports CANON_TRUNCATED_TAIL and is repairable o
   await seedRows(store);
   await store.close();
   const { appendFile } = await import("node:fs/promises");
-  await appendFile(join(dir, "main.branch"), "NOVAADE-CANON-FRAME 2 42 ", "utf8");
+  await appendFile(join(dir, "main.branch"), "VIOLETTE-CANON-FRAME 2 42 ", "utf8");
 
   const reader = newStore(dir);
   try {

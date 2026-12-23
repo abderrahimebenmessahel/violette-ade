@@ -72,7 +72,7 @@ Build logs are archived in `evidence/`:
   pass: [electron-dev.json](../../../spikes/theia-windows-desktop-gate/evidence/electron-dev.json),
   [electron-dev.png](../../../spikes/theia-windows-desktop-gate/evidence/electron-dev.png).
 - Unsigned packaged app builds and launches:
-  `dist/win-unpacked/Nova ADE Desktop Gate.exe`, built with
+  `dist/win-unpacked/Violette ADE Desktop Gate.exe`, built with
   `signAndEditExecutable: false`. The packaged in-app self-test repeats the
   workbench, console, approval/completion, Monaco diff and beta isolation:
   all 14 self-test checks pass in [packaged.json](../../../spikes/theia-windows-desktop-gate/evidence/packaged.json),

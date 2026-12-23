@@ -1,9 +1,9 @@
 /**
- * NOVAADE runtime host (A3).
+ * Violette ADE runtime host (A3).
  *
  * Owns the out-of-process sidecar boundary: composition, durable transport,
  * JSON-RPC 2.0 over stdio, restart orchestration, and shutdown. The frozen
- * contract ports in `@novaade/contracts` remain the only wire shapes.
+ * contract ports in `@violette/contracts` remain the only wire shapes.
  */
 export * from "./composition/types.ts";
 export { composeRuntime } from "./composition/compose.ts";

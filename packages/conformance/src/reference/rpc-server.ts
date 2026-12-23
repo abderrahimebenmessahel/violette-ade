@@ -6,15 +6,15 @@ import {
   RPC_PROTOCOL_VERSION,
   encodeRpcMessage,
   eventEnvelopeError,
-  isNovaError,
+  isVioletteError,
   isRpcRequest,
-  novaError,
+  violetteError,
   rpcErrorResponse,
   validateCommandEnvelope,
   type CommandEnvelope,
   type EventEnvelope,
   type JsonValue,
-  type NovaError,
+  type VioletteError,
   type RpcMessage,
   type RpcRequest,
   type RunCancelPayload,
@@ -24,12 +24,12 @@ import {
   type ToolExecutePayload,
   type ToolProposePayload,
   type ToolReconcilePayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type { ReferenceSystem } from "./system.ts";
 
 const DEFAULT_MAX_FRAME_BYTES = 1024 * 1024;
 
-export interface NovaadeRpcServerOptions {
+export interface VioletteRpcServerOptions {
   maxFrameBytes?: number;
 }
 
@@ -45,7 +45,7 @@ interface Subscription {
 /**
  * JSON-RPC 2.0 over newline-delimited UTF-8 on stdio.
  *
- * This is the real command boundary: `novaade/command` validates the command
+ * This is the real command boundary: `violette/command` validates the command
  * envelope with `validateCommandEnvelope` at receipt, dispatches to the
  * runtime, and returns the result. Duplicate `commandId` delivery is absorbed
  * by the runtime ledger, not by the transport.
@@ -54,7 +54,7 @@ interface Subscription {
  * a sessionId). Physical multi-connection transports are out of scope for this
  * harness; the process boundary is real, the socket is not.
  */
-export class NovaadeRpcServer {
+export class VioletteRpcServer {
   private readonly system: ReferenceSystem;
   private readonly input: NodeJS.ReadableStream;
   private readonly output: NodeJS.WritableStream;
@@ -73,7 +73,7 @@ export class NovaadeRpcServer {
     system: ReferenceSystem,
     input: NodeJS.ReadableStream,
     output: NodeJS.WritableStream,
-    options: NovaadeRpcServerOptions = {},
+    options: VioletteRpcServerOptions = {},
   ) {
     this.system = system;
     this.input = input;
@@ -124,7 +124,7 @@ export class NovaadeRpcServer {
     if (!this.running && message.method !== RPC_METHODS.shutdown) return;
     const work = this.handle(message)
       .catch((error: unknown) => {
-        const normalized = toNovaError(error);
+        const normalized = toVioletteError(error);
         this.send(rpcErrorResponse(message.id, normalized));
       })
       .finally(() => {
@@ -196,7 +196,7 @@ export class NovaadeRpcServer {
         const subscriptionId = extractSubscriptionId(message.params);
         const subscription = this.subscriptions.get(subscriptionId);
         if (subscription === undefined) {
-          throw novaError("INVALID_PARAMS", "unknown subscriptionId", {
+          throw violetteError("INVALID_PARAMS", "unknown subscriptionId", {
             details: { subscriptionId },
           });
         }
@@ -208,7 +208,7 @@ export class NovaadeRpcServer {
         return;
       }
       default:
-        throw novaError("METHOD_NOT_FOUND", `unknown method ${message.method}`);
+        throw violetteError("METHOD_NOT_FOUND", `unknown method ${message.method}`);
     }
   }
 
@@ -272,7 +272,7 @@ export class NovaadeRpcServer {
         });
       }
       default:
-        throw novaError("METHOD_NOT_FOUND", "unsupported command type");
+        throw violetteError("METHOD_NOT_FOUND", "unsupported command type");
     }
   }
 
@@ -284,7 +284,7 @@ export class NovaadeRpcServer {
           subscription.cancel.then(() => ({ done: true as const, value: undefined })),
         ]);
         if (next.done === true) {
-          this.notify("novaade/subscription_ended", {
+          this.notify("violette/subscription_ended", {
             subscriptionId: subscription.id,
           });
           return;
@@ -296,8 +296,8 @@ export class NovaadeRpcServer {
         });
       }
     } catch (error) {
-      const normalized = toNovaError(error);
-      this.notify("novaade/subscription_failed", {
+      const normalized = toVioletteError(error);
+      this.notify("violette/subscription_failed", {
         subscriptionId: subscription.id,
         error: {
           code: normalized.code,
@@ -323,7 +323,7 @@ export class NovaadeRpcServer {
     try {
       this.output.write(encodeRpcMessage(message, this.maxFrameBytes));
     } catch (error) {
-      const normalized = toNovaError(error);
+      const normalized = toVioletteError(error);
       this.output.write(
         encodeRpcMessage(rpcErrorResponse(null, normalized), this.maxFrameBytes),
       );
@@ -333,40 +333,40 @@ export class NovaadeRpcServer {
 
 function extractEnvelope(params: JsonValue | undefined): unknown {
   if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw novaError("INVALID_PARAMS", "novaade/command requires { envelope }");
+    throw violetteError("INVALID_PARAMS", "violette/command requires { envelope }");
   }
   const envelope = (params as Record<string, unknown>)["envelope"];
   if (typeof envelope !== "object" || envelope === null) {
-    throw novaError("INVALID_PARAMS", "novaade/command requires { envelope }");
+    throw violetteError("INVALID_PARAMS", "violette/command requires { envelope }");
   }
   return envelope;
 }
 
 function extractAfterSeq(params: JsonValue | undefined): number {
   if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw novaError("INVALID_PARAMS", "novaade/subscribe requires { afterSeq }");
+    throw violetteError("INVALID_PARAMS", "violette/subscribe requires { afterSeq }");
   }
   const afterSeq = (params as Record<string, unknown>)["afterSeq"];
   if (typeof afterSeq !== "number" || !Number.isSafeInteger(afterSeq) || afterSeq < -1) {
-    throw novaError("INVALID_PARAMS", "afterSeq must be an integer >= -1");
+    throw violetteError("INVALID_PARAMS", "afterSeq must be an integer >= -1");
   }
   return afterSeq;
 }
 
 function extractSubscriptionId(params: JsonValue | undefined): string {
   if (typeof params !== "object" || params === null || Array.isArray(params)) {
-    throw novaError("INVALID_PARAMS", "novaade/unsubscribe requires { subscriptionId }");
+    throw violetteError("INVALID_PARAMS", "violette/unsubscribe requires { subscriptionId }");
   }
   const subscriptionId = (params as Record<string, unknown>)["subscriptionId"];
   if (typeof subscriptionId !== "string" || subscriptionId.length === 0) {
-    throw novaError("INVALID_PARAMS", "subscriptionId must be a non-empty string");
+    throw violetteError("INVALID_PARAMS", "subscriptionId must be a non-empty string");
   }
   return subscriptionId;
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
-  return novaError(
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
+  return violetteError(
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
   );

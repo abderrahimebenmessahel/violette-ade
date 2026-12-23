@@ -1,5 +1,5 @@
 /**
- * NOVAADE Automation API protocol 1.1 (additive over 1.0).
+ * Violette ADE Automation API protocol 1.1 (additive over 1.0).
  *
  * This module is the single canonical definition of the automation wire
  * contract, the stable error shape, and the sanitized response schemas. The
@@ -17,7 +17,7 @@ export const AUTOMATION_API_VERSION_1_1 = "1.1" as const;
 export const AUTOMATION_API_VERSION = AUTOMATION_API_VERSION_1_1;
 export const AUTOMATION_SUPPORTED_API_VERSIONS = ["1.0", "1.1"] as const;
 export type AutomationApiVersion = (typeof AUTOMATION_SUPPORTED_API_VERSIONS)[number];
-export const AUTOMATION_PROTOCOL_NAME = "novaade-automation" as const;
+export const AUTOMATION_PROTOCOL_NAME = "violette-automation" as const;
 export const AUTOMATION_TRANSPORT_KIND = "named-pipe" as const;
 
 /** Hard cap for one newline-delimited JSON frame on the local IPC pipe. */

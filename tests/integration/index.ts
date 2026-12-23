@@ -1,4 +1,4 @@
-import type { VerificationCase } from "@novaade/verification";
+import type { VerificationCase } from "@violette/verification";
 import { canonFencingCases } from "./canon-fencing.js";
 import { crashCases } from "./crash.js";
 import { flowCases } from "./flows.js";

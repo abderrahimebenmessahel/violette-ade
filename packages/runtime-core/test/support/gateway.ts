@@ -5,7 +5,7 @@ import {
   isSha256Hex,
   isToolName,
   normalizeProjectPath,
-  novaError,
+  violetteError,
   sha256Hex,
   type CanonPort,
   type DurableEventDraft,
@@ -20,14 +20,14 @@ import {
   type ToolName,
   type ToolScope,
   type ToolStartedPayload,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   BlobStore,
   SimulatedCrash,
   ToolFileMutator,
   ToolProtocolFailure,
   type CrashPoint,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 
 /**
  * Test-only ToolGateway (A4 stand-in) used to exercise RuntimeCore offline.
@@ -76,11 +76,11 @@ export class TestToolGateway implements ToolGateway {
     replayed: boolean;
   }> {
     if (!isToolName(input.toolName)) {
-      throw novaError("TOOL_NOT_ALLOWED", "tool is not in the tool surface");
+      throw violetteError("TOOL_NOT_ALLOWED", "tool is not in the tool surface");
     }
     const normalized = normalizeArguments(input.toolName, input.args);
     const core = {
-      kind: "novaade.tool-proposal" as const,
+      kind: "violette.tool-proposal" as const,
       contractVersion: "2.0.0",
       projectId: this.options.projectId,
       taskId: this.options.taskId,
@@ -220,12 +220,12 @@ export class TestToolGateway implements ToolGateway {
       (event) => event.type === "tool.proposed" && event.payload.toolCallId === input.toolCallId,
     );
     if (proposed === undefined || proposed.type !== "tool.proposed") {
-      throw novaError("TOOL_NOT_FOUND", "proposal is not durable");
+      throw violetteError("TOOL_NOT_FOUND", "proposal is not durable");
     }
     const proposalText = await this.options.blobs.getText(proposed.payload.proposalRef);
     const proposal = JSON.parse(proposalText) as StoredProposal;
     if (proposal.proposalHash !== input.proposalHash) {
-      throw novaError("PROPOSAL_HASH_MISMATCH", "stored proposal does not match the request");
+      throw violetteError("PROPOSAL_HASH_MISMATCH", "stored proposal does not match the request");
     }
     const targetPath = proposed.payload.targetPath;
     const toolName = proposed.payload.toolName;
@@ -498,13 +498,13 @@ function normalizeArguments(
     const limit = record["limit"];
     if (offset !== undefined) {
       if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0) {
-        throw novaError("INVALID_PARAMS", "read offset must be a non-negative integer");
+        throw violetteError("INVALID_PARAMS", "read offset must be a non-negative integer");
       }
       (normalized as { offset?: number }).offset = offset;
     }
     if (limit !== undefined) {
       if (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 1) {
-        throw novaError("INVALID_PARAMS", "read limit must be a positive integer");
+        throw violetteError("INVALID_PARAMS", "read limit must be a positive integer");
       }
       (normalized as { limit?: number }).limit = limit;
     }
@@ -512,19 +512,19 @@ function normalizeArguments(
   }
   const baseContentHash = record["baseContentHash"];
   if (!isSha256Hex(baseContentHash)) {
-    throw novaError("INVALID_PARAMS", "mutating tools require a sha256 baseContentHash");
+    throw violetteError("INVALID_PARAMS", "mutating tools require a sha256 baseContentHash");
   }
   if (toolName === "write") {
     const content = record["content"];
     if (typeof content !== "string") {
-      throw novaError("INVALID_PARAMS", "write requires string content");
+      throw violetteError("INVALID_PARAMS", "write requires string content");
     }
     return { arguments: { path, content, baseContentHash }, baseContentHash };
   }
   const oldText = record["oldText"];
   const newText = record["newText"];
   if (typeof oldText !== "string" || oldText.length === 0 || typeof newText !== "string") {
-    throw novaError("INVALID_PARAMS", "edit requires non-empty oldText and string newText");
+    throw violetteError("INVALID_PARAMS", "edit requires non-empty oldText and string newText");
   }
   return { arguments: { path, oldText, newText, baseContentHash }, baseContentHash };
 }

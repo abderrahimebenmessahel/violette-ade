@@ -7,15 +7,15 @@
  * the provider metadata file, logs, Canon, blobs, or error messages.
  *
  * The normal production adapter uses keytar. A separate file-backed adapter is
- * selected only when the test harness explicitly sets `NOVAADE_TEST_HOOKS=1`
- * and an absolute `NOVAADE_TEST_KEYCHAIN_FILE` path; it is never implicit.
+ * selected only when the test harness explicitly sets `VIOLETTE_TEST_HOOKS=1`
+ * and an absolute `VIOLETTE_TEST_KEYCHAIN_FILE` path; it is never implicit.
  */
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { NovaError } from "../../common/contracts";
+import type { VioletteError } from "../../common/contracts";
 import { validateProviderEndpoint } from "../../common/provider-policy";
 import type {
   ProviderCredentialStatus,
@@ -27,7 +27,7 @@ import type {
 } from "../../common/rpc";
 import type { RuntimeProviderConfig } from "../runtime/client-sdk-adapter";
 
-export const PROVIDER_KEYCHAIN_SERVICE = "novaade.ade.provider";
+export const PROVIDER_KEYCHAIN_SERVICE = "violette.ade.provider";
 export const PROVIDER_CONFIG_FILENAME = "provider-config.json";
 export const PROVIDER_ID = "openai-compatible" as const;
 export const DEFAULT_PROVIDER_OUTPUT_BYTES = 64 * 1024;
@@ -100,7 +100,7 @@ class KeychainUnavailableError extends Error {
 export function providerConfigError(
   message: string,
   reason: string,
-): NovaError {
+): VioletteError {
   return {
     code: "PROVIDER_CONFIG_REQUIRED",
     message,
@@ -117,13 +117,13 @@ export function credentialHandleFor(baseUrl: string, model: string): string {
   return `provider-${digest}`;
 }
 
-function keychainError(error: unknown): NovaError {
+function keychainError(error: unknown): VioletteError {
   if (
     typeof error === "object" &&
     error !== null &&
     (error as { code?: unknown }).code === "PROVIDER_CONFIG_REQUIRED"
   ) {
-    return error as NovaError;
+    return error as VioletteError;
   }
   return providerConfigError("OS keychain is unavailable", "keychain_unavailable");
 }
@@ -226,7 +226,7 @@ export function createKeytarKeychainAdapter(
 /** Test-only file-backed keychain adapter. The password never leaves it. */
 export function createTestFileKeychainAdapter(filePath: string): KeychainAdapter {
   if (!path.isAbsolute(filePath)) {
-    throw new Error("NOVAADE_TEST_KEYCHAIN_FILE must be absolute");
+    throw new Error("VIOLETTE_TEST_KEYCHAIN_FILE must be absolute");
   }
   const readEntries = (): TestKeychainFile["entries"] => {
     try {
@@ -296,9 +296,9 @@ export function createTestFileKeychainAdapter(filePath: string): KeychainAdapter
 export function createDefaultKeychainAdapter(
   env: NodeJS.ProcessEnv = process.env,
 ): KeychainAdapter {
-  const testFile = env["NOVAADE_TEST_KEYCHAIN_FILE"];
+  const testFile = env["VIOLETTE_TEST_KEYCHAIN_FILE"];
   if (
-    env["NOVAADE_TEST_HOOKS"] === "1" &&
+    env["VIOLETTE_TEST_HOOKS"] === "1" &&
     typeof testFile === "string" &&
     testFile.length > 0 &&
     path.isAbsolute(testFile)
@@ -309,7 +309,7 @@ export function createDefaultKeychainAdapter(
 }
 
 function defaultStateDir(env: NodeJS.ProcessEnv): string {
-  return env["NOVAADE_STATE_DIR"] ?? path.join(os.homedir(), ".novaade", "ade");
+  return env["VIOLETTE_STATE_DIR"] ?? path.join(os.homedir(), ".violette", "ade");
 }
 
 function normalizeOptionalSecret(value: string | null | undefined): string | null {
@@ -321,7 +321,7 @@ function validateNonSecretText(
   value: unknown,
   label: string,
   maximum: number,
-): string | NovaError {
+): string | VioletteError {
   if (typeof value !== "string") {
     return providerConfigError(`${label} is required`, "invalid_provider_settings");
   }
@@ -337,7 +337,7 @@ function validateNonSecretText(
 
 function validateSettingsInput(
   input: ProviderSettingsInput,
-): { ok: true; value: Omit<ProviderSettingsInput, "apiKey"> & { apiKey: string | null } } | { ok: false; error: NovaError } {
+): { ok: true; value: Omit<ProviderSettingsInput, "apiKey"> & { apiKey: string | null } } | { ok: false; error: VioletteError } {
   const label = validateNonSecretText(input.label, "Provider label", 80);
   if (typeof label !== "string") return { ok: false, error: label };
   const model = validateNonSecretText(input.model, "Model", 128);
@@ -387,7 +387,7 @@ function validateSettingsInput(
   };
 }
 
-function statusFailure(status: number): NovaError {
+function statusFailure(status: number): VioletteError {
   if (status >= 300 && status < 400) {
     return {
       code: "PROVIDER_FAILED",
@@ -621,7 +621,7 @@ export class ProviderSettingsService {
 
   async deleteSettings(): Promise<ProviderSettingsResult> {
     const existing = this.loadConfig();
-    let failure: NovaError | null = null;
+    let failure: VioletteError | null = null;
     if (existing !== null) {
       try {
         const available = await this.keychain.available();

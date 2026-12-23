@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { link, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { referenceTarget } from "@novaade/conformance";
-import { EMPTY_CONTENT_HASH, sha256Hex } from "@novaade/contracts";
+import { referenceTarget } from "@violette/conformance";
+import { EMPTY_CONTENT_HASH, sha256Hex } from "@violette/contracts";
 import { CONFIG, newDir } from "./util.ts";
 
 /**

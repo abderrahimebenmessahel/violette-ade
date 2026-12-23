@@ -2,7 +2,7 @@
  * Build the client SDK to plain JavaScript.
  *
  * Same policy as the runtime host: the frozen contracts source is compiled
- * into `dist/node_modules/@novaade/contracts` so the shipped client requires no
+ * into `dist/node_modules/@violette/contracts` so the shipped client requires no
  * Node type stripping. The frozen package is read, never modified.
  */
 import { execFileSync } from "node:child_process";
@@ -17,7 +17,7 @@ const contractsManifestPath = join(
   packageRoot,
   "dist",
   "node_modules",
-  "@novaade",
+  "@violette",
   "contracts",
   "package.json",
 );
@@ -38,7 +38,7 @@ writeFileSync(
   contractsManifestPath,
   `${JSON.stringify(
     {
-      name: "@novaade/contracts",
+      name: "@violette/contracts",
       version: "2.0.0",
       private: true,
       type: "module",

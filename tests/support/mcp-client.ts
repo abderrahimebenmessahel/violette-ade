@@ -54,7 +54,7 @@ export async function connectMcpAdapter(
   transport.stderr?.on("data", chunk => {
     stderr += Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk);
   });
-  const client = new Client({ name: "novaade-mcp-test-client", version: "0.1.0" });
+  const client = new Client({ name: "violette-mcp-test-client", version: "0.1.0" });
   await client.connect(transport);
   return {
     client,

@@ -6,7 +6,7 @@ import {
   ProviderAbortError,
   type ProviderFrame,
   type ProviderRequest,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   MAX_PROVIDER_BATCH_TOOL_CALLS,
   createOpenAICompatibleProvider,

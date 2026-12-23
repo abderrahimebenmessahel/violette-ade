@@ -1,13 +1,13 @@
 import {
   ProviderAbortError,
-  novaError,
+  violetteError,
   type ProviderConfig,
   type ProviderFrame,
   type ProviderPort,
   type ProviderRequest,
   type ProviderToolCall,
   type ToolName,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 export interface ScriptedToolCall {
   providerToolCallId: string;
@@ -21,7 +21,7 @@ export interface ScriptedTurn {
   /** Code-point chunk size for `text`; default 7. */
   chunkSize?: number;
   /** Yield a provider error frame instead of a terminal frame. */
-  failWith?: ReturnType<typeof novaError>;
+  failWith?: ReturnType<typeof violetteError>;
   /** Emit one tool-call frame instead of a completed message. */
   toolCall?: ScriptedToolCall;
   /** Emit an ordered batch of tool-call frames instead of a completed message. */
@@ -71,17 +71,17 @@ export class ScriptedProvider implements ProviderPort {
       typeof config.model !== "string" ||
       config.model.length === 0
     ) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "providerId and model are required");
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "providerId and model are required");
     }
     if (config.transport !== "fake") {
-      throw novaError(
+      throw violetteError(
         "PROVIDER_CONFIG_REQUIRED",
         'ScriptedProvider requires an explicit transport: "fake" configuration',
       );
     }
     const list = Array.isArray(turns) ? turns : [turns];
     if (list.length === 0) {
-      throw novaError("INVALID_PARAMS", "ScriptedProvider requires at least one turn");
+      throw violetteError("INVALID_PARAMS", "ScriptedProvider requires at least one turn");
     }
     this.config = config;
     this.providerId = config.providerId;
@@ -119,7 +119,7 @@ export class ScriptedProvider implements ProviderPort {
       }
       accumulated += chunk;
       if (Buffer.byteLength(accumulated, "utf8") > request.maxOutputBytes) {
-        throw novaError(
+        throw violetteError(
           "PROVIDER_OUTPUT_TOO_LARGE",
           `provider output exceeded ${request.maxOutputBytes} bytes`,
         );
@@ -150,7 +150,7 @@ export class ScriptedProvider implements ProviderPort {
       return;
     }
     if (text.length === 0) {
-      throw novaError(
+      throw violetteError(
         "INVALID_PARAMS",
         "ScriptedProvider turn produced neither text nor a tool call",
       );

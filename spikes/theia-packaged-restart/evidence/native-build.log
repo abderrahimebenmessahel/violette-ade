@@ -1,17 +1,17 @@
 
-[native-prepare] Visual Studio Build Tools not found; using NOVA_GATE_NATIVE_PREBUILT.
+[native-prepare] Visual Studio Build Tools not found; using VIOLETTE_GATE_NATIVE_PREBUILT.
 [native-prepare] This is NOT the reproducible toolchain path; the native gate is INCONCLUSIVE locally.
 
 [electron] downloading Electron 45.4.1 binary
 
-> C:\Users\rimob\AppData\Roaming\fnm\node-versions\v22.24.0\installation\node.exe D:\nova-cleanroom\app\node_modules\electron\install.js
+> C:\Users\user\AppData\Roaming\fnm\node-versions\v22.24.0\installation\node.exe <cleanroom>\app\node_modules\electron\install.js
 
-> C:\Users\rimob\AppData\Roaming\fnm\node-versions\v22.24.0\installation\node.exe D:\nova-cleanroom\app\node_modules\prebuild-install\bin.js --runtime napi
+> C:\Users\user\AppData\Roaming\fnm\node-versions\v22.24.0\installation\node.exe <cleanroom>\app\node_modules\prebuild-install\bin.js --runtime napi
 
-[prebuilt] drivelist.node: D:\nova-cleanroom\app\node_modules\drivelist\build\Release\drivelist.node (88064 bytes, sha256 2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17)
+[prebuilt] drivelist.node: <cleanroom>\app\node_modules\drivelist\build\Release\drivelist.node (88064 bytes, sha256 2585f5f71a2e7a534c47b4f1b435b6b88bf56fc5416b3d74c30b70e01d34ec17)
 
-[prebuilt] keymapping.node: D:\nova-cleanroom\app\node_modules\native-keymap\build\Release\keymapping.node (46080 bytes, sha256 4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb)
+[prebuilt] keymapping.node: <cleanroom>\app\node_modules\native-keymap\build\Release\keymapping.node (46080 bytes, sha256 4ddb8951ea86888322894d21070db512e8c5f3a3f7e269fce386aa517f100ccb)
 
-[prebuilt] ffmpeg.node: D:\nova-cleanroom\app\node_modules\@theia\ffmpeg\build\Release\ffmpeg.node (16384 bytes, sha256 84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f)
+[prebuilt] ffmpeg.node: <cleanroom>\app\node_modules\@theia\ffmpeg\build\Release\ffmpeg.node (16384 bytes, sha256 84374bde53fb407617dfb8b3fbf1cca4c1e78241f3123b2797003188e5399d9f)
 
 [native-prepare] OK

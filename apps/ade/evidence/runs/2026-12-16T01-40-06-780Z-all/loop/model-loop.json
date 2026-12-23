@@ -91,7 +91,7 @@
       "runId": "994f2a2b-9eae-4902-940e-5c87d3488aac",
       "writerPid": 28608,
       "payload": {
-        "providerId": "novaade-e2e-local",
+        "providerId": "violette-e2e-local",
         "model": "deterministic-local",
         "requestHash": "44d055e9ac218c895e514a34536591708f672b8c890a12dc0cc9c2af625013e3",
         "promptBytes": 49,
@@ -108,7 +108,7 @@
       "runId": "994f2a2b-9eae-4902-940e-5c87d3488aac",
       "writerPid": 28608,
       "payload": {
-        "providerId": "novaade-e2e-local",
+        "providerId": "violette-e2e-local",
         "model": "deterministic-local",
         "requestHash": "44d055e9ac218c895e514a34536591708f672b8c890a12dc0cc9c2af625013e3",
         "messageHash": "fe00c3d82f0d0dd228750ca70f52d028cd127654079e28ba37f8841cf4b7e6b1",
@@ -273,7 +273,7 @@
       "runId": "994f2a2b-9eae-4902-940e-5c87d3488aac",
       "writerPid": 28608,
       "payload": {
-        "providerId": "novaade-e2e-local",
+        "providerId": "violette-e2e-local",
         "model": "deterministic-local",
         "requestHash": "79298fa50d17f91b253cc7dd713b004220358ba0ca2c3670927f1506359cb52a",
         "promptBytes": 60,
@@ -290,7 +290,7 @@
       "runId": "994f2a2b-9eae-4902-940e-5c87d3488aac",
       "writerPid": 28608,
       "payload": {
-        "providerId": "novaade-e2e-local",
+        "providerId": "violette-e2e-local",
         "model": "deterministic-local",
         "requestHash": "79298fa50d17f91b253cc7dd713b004220358ba0ca2c3670927f1506359cb52a",
         "messageHash": "38f5c5ade6c7d286aed0f57ca106d29b5988e90afdf31b0bb7d75993cfacab94",
@@ -419,7 +419,7 @@
         "baseContentHash": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
         "plannedPostContentHash": "b0d5fcac7492427d0767380786c6d7843c342299a8a447ac2ccc8deaa78ca153",
         "preImageRef": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
-        "tempFileName": ".novaade-tmp-2acce07e-0a82-4f0f-bdc5-2065d857bfb6",
+        "tempFileName": ".violette-tmp-2acce07e-0a82-4f0f-bdc5-2065d857bfb6",
         "raceDoctrine": "revalidation_detects_pre_commit_drift_only; hash_equality_is_not_atomic_cas"
       }
     },
@@ -487,7 +487,7 @@
       "runId": "994f2a2b-9eae-4902-940e-5c87d3488aac",
       "writerPid": 28608,
       "payload": {
-        "providerId": "novaade-e2e-local",
+        "providerId": "violette-e2e-local",
         "model": "deterministic-local",
         "requestHash": "ff2a6669b6f9c7ea85fc3a0b564f1adccd15ec4015d46b0f0de0736af2fdd5ec",
         "promptBytes": 324,
@@ -504,7 +504,7 @@
       "runId": "994f2a2b-9eae-4902-940e-5c87d3488aac",
       "writerPid": 28608,
       "payload": {
-        "providerId": "novaade-e2e-local",
+        "providerId": "violette-e2e-local",
         "model": "deterministic-local",
         "requestHash": "ff2a6669b6f9c7ea85fc3a0b564f1adccd15ec4015d46b0f0de0736af2fdd5ec",
         "messageHash": "f96d830d051e633807d57f77da0b276064096cf1941d9c481615d931a430c5d5",
@@ -525,20 +525,20 @@
       }
     }
   ],
-  "canonPath": "D:\\Nova ADE\\apps\\ade\\evidence\\runs\\2026-12-16T01-40-06-780Z-all\\loop\\user-data\\novaade\\projects\\e2e-root-6e2f628b64bf\\canon\\main.branch",
+  "canonPath": "<workspace>\\apps\\ade\\evidence\\runs\\2026-12-16T01-40-06-780Z-all\\loop\\user-data\\violette\\projects\\e2e-root-6e2f628b64bf\\canon\\main.branch",
   "canonSha256": "9e3da0eb648bd8e68333ec897dd772617ab33dbfb76509858708e87ac6426809",
   "provider": {
-    "providerId": "novaade-e2e-local",
+    "providerId": "violette-e2e-local",
     "model": "deterministic-local",
     "transport": "fake"
   },
   "streaming": {
     "observed": true,
     "texts": [
-      "Generating turn 1 (novaade-e2e-local)…Reading review-target.txt",
-      "Generating turn 2 (novaade-e2e-local)…Updating review-target.txt",
-      "Generating turn 1 (novaade-e2e-local)…Updated the review",
-      "Generating turn 1 (novaade-e2e-local)…Updated the review target."
+      "Generating turn 1 (violette-e2e-local)…Reading review-target.txt",
+      "Generating turn 2 (violette-e2e-local)…Updating review-target.txt",
+      "Generating turn 1 (violette-e2e-local)…Updated the review",
+      "Generating turn 1 (violette-e2e-local)…Updated the review target."
     ]
   },
   "writerPids": {

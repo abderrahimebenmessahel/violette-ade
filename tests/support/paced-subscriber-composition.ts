@@ -3,7 +3,7 @@
  *
  * This module is loaded by the *real* A3 sidecar binary (`runtime-host/dist/bin/
  * sidecar.js`) in place of the production composition module. It loads the
- * production composition module named by `NOVAADE_TEST_REAL_COMPOSITION`, opens
+ * production composition module named by `VIOLETTE_TEST_REAL_COMPOSITION`, opens
  * it unchanged, and replaces only the host-visible `transport.subscribe()` view
  * with a paced iterator. Appends, Canon persistence, the runtime core, the tool
  * gateway, the JSON-RPC server, framing, and the stdio pipe are all the real
@@ -24,9 +24,9 @@
  * composition module has no pacing hook and no environment read.
  *
  * Environment (test-only; set by `probeRealSubscriberBackpressure`):
- *   NOVAADE_TEST_REAL_COMPOSITION       absolute path to the production
+ *   VIOLETTE_TEST_REAL_COMPOSITION       absolute path to the production
  *                                       composition module to load
- *   NOVAADE_TEST_SUBSCRIBER_PACING_MS   integer delay applied after each
+ *   VIOLETTE_TEST_SUBSCRIBER_PACING_MS   integer delay applied after each
  *                                       delivered event; 0 is allowed
  */
 import { pathToFileURL } from "node:url";
@@ -53,8 +53,8 @@ interface CompositionModuleLike {
   ): RuntimeCompositionLike | Promise<RuntimeCompositionLike>;
 }
 
-const REAL_MODULE_ENV = "NOVAADE_TEST_REAL_COMPOSITION";
-const PACING_ENV = "NOVAADE_TEST_SUBSCRIBER_PACING_MS";
+const REAL_MODULE_ENV = "VIOLETTE_TEST_REAL_COMPOSITION";
+const PACING_ENV = "VIOLETTE_TEST_SUBSCRIBER_PACING_MS";
 const MAX_PACING_MS = 5_000;
 
 function pacingMs(): number {

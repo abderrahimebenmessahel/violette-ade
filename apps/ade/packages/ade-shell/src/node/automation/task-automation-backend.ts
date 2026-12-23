@@ -12,12 +12,12 @@
 import type {
   AutomationTaskLimits,
   AutomationTaskSummary,
-} from "@novaade/automation-api/protocol";
+} from "@violette/automation-api/protocol";
 import type {
   AutomationBackendSnapshot,
   AutomationReadBackend,
   AutomationTaskBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 import type { BackendInfo, RuntimeConnectionInfo } from "../../common/rpc";
 import type { TaskSnapshot } from "../../common/view-model";
 import type { TaskRecord, TaskSummaryView } from "../tasks/types";

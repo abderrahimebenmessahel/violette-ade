@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { findSecretLikeStrings } from "@novaade/conformance";
+import { findSecretLikeStrings } from "@violette/conformance";
 import { makeEntry } from "./manifest.js";
 import { checkToolchain } from "./toolchain.js";
 import type { VerificationEntry } from "./types.js";
@@ -55,8 +55,8 @@ export interface SecurityAutomationSurface {
   e2eFaultMethodMarker: boolean;
 }
 
-export const AUTOMATION_READ_ONLY_MARKER = "novaade-automation-adapter-readonly";
-export const AUTOMATION_E2E_MARKER = "__novaadeAutomationE2E";
+export const AUTOMATION_READ_ONLY_MARKER = "violette-automation-adapter-readonly";
+export const AUTOMATION_E2E_MARKER = "__violetteAutomationE2E";
 export const AUTOMATION_CONTROL_METHOD_MARKER = "armNamedFault";
 /** Literal method/fault names that exist only in the E2E control template. */
 export const AUTOMATION_E2E_ONLY_MARKERS = [
@@ -178,15 +178,15 @@ export interface SecurityCheckResult {
 
 /** The nine runtime production packages named by the verification objective. */
 export const RUNTIME_PRODUCTION_PACKAGES = [
-  "@novaade/runtime-core",
-  "@novaade/canon",
-  "@novaade/compile",
-  "@novaade/blob-store",
-  "@novaade/runtime-host",
-  "@novaade/client-sdk",
-  "@novaade/execution",
-  "@novaade/review",
-  "@novaade/skeleton-composition",
+  "@violette/runtime-core",
+  "@violette/canon",
+  "@violette/compile",
+  "@violette/blob-store",
+  "@violette/runtime-host",
+  "@violette/client-sdk",
+  "@violette/execution",
+  "@violette/review",
+  "@violette/skeleton-composition",
 ] as const;
 
 const SOURCE_EXTENSIONS = new Set([
@@ -252,20 +252,20 @@ const POLYCODE = new RegExp(
   ["polycode" + "-reference", "vendor[/\\\\]" + "polycode", "@polycode/"].join("|"),
 );
 const REFERENCE_IMPORT =
-  /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'][^"']*(?:@novaade\/conformance|@novaade\/verification|conformance-adversarial|createReferenceComposition)[^"']*["']/;
+  /(?:from\s*|require\s*\(\s*|import\s*\(\s*)["'][^"']*(?:@violette\/conformance|@violette\/verification|conformance-adversarial|createReferenceComposition)[^"']*["']/;
 const SHIM_MARKERS = new RegExp(
   [
     "Module" + "\\." + "_load",
-    "NOVA_GATE_" + "ALLOW_PREBUILT",
-    "NOVA_GATE_" + "NATIVE_PREBUILT",
+    "VIOLETTE_GATE_" + "ALLOW_PREBUILT",
+    "VIOLETTE_GATE_" + "NATIVE_PREBUILT",
     "prebuilt" + "-fallback",
     "fake" + "-native",
   ].join("|"),
 );
 const NATIVE_ADDON_MARKERS = /(?:\bdrivelist\b|native-keymap|node-pty|keytar|@theia\/ffmpeg)/;
-const E2E_CONTROL = /NOVAADE_(?:TEST_HOOKS|E2E)/;
-const RUNTIME_SIDECAR_OVERRIDE = /NOVAADE_RUNTIME_SIDECAR/;
-const TEST_RUNTIME_PATH = /(?:test-runtime[\\/]|novaade-test-runtime)/;
+const E2E_CONTROL = /VIOLETTE_(?:TEST_HOOKS|E2E)/;
+const RUNTIME_SIDECAR_OVERRIDE = /VIOLETTE_RUNTIME_SIDECAR/;
+const TEST_RUNTIME_PATH = /(?:test-runtime[\\/]|violette-test-runtime)/;
 const PREBUILT_POLICY = /(?:npmRebuild|nodeGypRebuild|buildDependenciesFromSource)\s*:/;
 
 interface Rule {
@@ -842,12 +842,12 @@ function findPackagedArtifact(workspaceRoot: string): {
   if (process.platform !== "win32") {
     return { artifact: null, reason: `artifact scan is not applicable on ${process.platform}` };
   }
-  const declared = process.env["NOVAADE_PACKAGED_APP"];
+  const declared = process.env["VIOLETTE_PACKAGED_APP"];
   const candidates: string[] = [];
   if (declared !== undefined && declared.length > 0) {
     const resolved = path.isAbsolute(declared) ? declared : path.resolve(workspaceRoot, declared);
     if (!existsSync(resolved)) {
-      return { artifact: null, reason: `NOVAADE_PACKAGED_APP does not exist: ${resolved}` };
+      return { artifact: null, reason: `VIOLETTE_PACKAGED_APP does not exist: ${resolved}` };
     }
     candidates.push(resolved);
   } else {
@@ -870,7 +870,7 @@ function findPackagedArtifact(workspaceRoot: string): {
   if (unique.length > 1) {
     return {
       artifact: null,
-      reason: `${unique.length} packaged executables found; set NOVAADE_PACKAGED_APP to scan one`,
+      reason: `${unique.length} packaged executables found; set VIOLETTE_PACKAGED_APP to scan one`,
     };
   }
   const executable = unique[0] as string;
@@ -1053,7 +1053,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
 
   if (variant === "production" && compositionScan !== null) {
     const compositionText = readFileSync(expectedComposition, "utf8");
-    if (/novaade-e2e-local|DeterministicLocalProvider/.test(compositionText)) {
+    if (/violette-e2e-local|DeterministicLocalProvider/.test(compositionText)) {
       findings.push({
         profile: "artifact",
         file: rel(expectedComposition),
@@ -1078,7 +1078,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     } else {
       appAsarEntries = entries.length;
       for (const entry of entries) {
-        if (/(?:^|\/)(?:test-resources|test-runtime|novaade-test-runtime)(?:\/|$)/i.test(entry)) {
+        if (/(?:^|\/)(?:test-resources|test-runtime|violette-test-runtime)(?:\/|$)/i.test(entry)) {
           findings.push({
             profile: "artifact",
             file: `${appAsar.path}:${entry}`,
@@ -1103,7 +1103,7 @@ function artifactProfile(input: { workspaceRoot: string }): SecurityProfileResul
     ];
     if (variant !== "e2e") {
       forbiddenMarkers.push({
-        needle: "__novaadeE2E",
+        needle: "__violetteE2E",
         kind: "e2e-control-surface-in-normal-package",
       });
     }
@@ -1312,7 +1312,7 @@ export function runStaticSecurityChecks(input: {
   const artifact = artifactProfile({ workspaceRoot: input.workspaceRoot });
   profiles.push(artifact);
   entries.push(
-    artifactEntry(artifact, process.env["NOVAADE_REQUIRE_ARTIFACT_SCAN"] === "1"),
+    artifactEntry(artifact, process.env["VIOLETTE_REQUIRE_ARTIFACT_SCAN"] === "1"),
   );
 
   // Committed fixtures, scripts, and workflow files must not contain secrets.
@@ -1350,12 +1350,12 @@ export function runStaticSecurityChecks(input: {
         ? { detail: `scanned ${secretFiles.length} file(s)` }
         : { reason: `${secretFindings.length} finding(s)`, detail: secretFindings.join("\n") }),
       blocking: true,
-      evidence: ["@novaade/conformance findSecretLikeStrings"],
+      evidence: ["@violette/conformance findSecretLikeStrings"],
     }),
   );
 
   // An optional real-provider smoke is never PASS by configuration alone.
-  const requested = process.env["NOVAADE_REAL_PROVIDER_SMOKE"] === "1";
+  const requested = process.env["VIOLETTE_REAL_PROVIDER_SMOKE"] === "1";
   entries.push(
     makeEntry({
       id: "SEC-REAL-PROVIDER-SMOKE",
@@ -1367,7 +1367,7 @@ export function runStaticSecurityChecks(input: {
       requirement:
         "A6 objective 5 — real-provider smoke only with explicit credentials; otherwise NOT_RUN",
       reason: requested
-        ? "LIVE_PROVIDER_SMOKE=NOT_RUN — NOVAADE_REAL_PROVIDER_SMOKE=1 was requested, but no deliberately supplied external-provider credentials/adapter were provided; the request was not executed and is NOT_RUN, never PASS"
+        ? "LIVE_PROVIDER_SMOKE=NOT_RUN — VIOLETTE_REAL_PROVIDER_SMOKE=1 was requested, but no deliberately supplied external-provider credentials/adapter were provided; the request was not executed and is NOT_RUN, never PASS"
         : "LIVE_PROVIDER_SMOKE=NOT_RUN — no external-provider credentials were supplied; deterministic local mock provider only",
       blocking: false,
       evidence: [],

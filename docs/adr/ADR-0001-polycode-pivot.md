@@ -1,4 +1,4 @@
-# ADR-0001: Polycode Pivot — NOVAADE-Owned Runtime Boundaries
+# ADR-0001: Polycode Pivot — Violette ADE-Owned Runtime Boundaries
 
 - **Status:** Accepted
 - **Date:** 2026-12-11
@@ -37,7 +37,7 @@ It also demonstrated disqualifying gaps for the intended desktop ADE:
   release.
 
 The independent review concluded **PIVOT**: keep the proven ideas, reject the published
-integration boundary, and build a NOVAADE-owned runtime. The approved engineering
+integration boundary, and build a Violette ADE-owned runtime. The approved engineering
 decision is recorded here.
 
 ## Decision
@@ -52,7 +52,7 @@ decision is recorded here.
    `SOURCE.json`. It must not be wired into any application build, package dependency,
    bundler entry, or runtime path.
 
-3. **NOVAADE owns and maintains a new runtime with explicit boundaries.** The runtime must
+3. **Violette ADE owns and maintains a new runtime with explicit boundaries.** The runtime must
    expose, at minimum:
 
    - `ProviderPort`
@@ -83,13 +83,13 @@ decision is recorded here.
 
 - The reference source is evidence and a reading aid, not a dependency. Production code
   must not import it. If a module is reused, it is copied or reimplemented into the
-  NOVAADE runtime with its own tests and provenance record.
+  Violette ADE runtime with its own tests and provenance record.
 - Cancellation, crash consistency, approvals, and tool execution are runtime
   requirements from the start. They cannot be deferred behind a vendor patch.
 - The MIT copyright notice and permission notice must remain with any copied or
   substantially adapted code. The Polycode name and visual identity are not licensed for
   product use.
-- The absence of an upstream test suite means NOVAADE’s characterization tests are the
+- The absence of an upstream test suite means Violette ADE’s characterization tests are the
   regression net for any reused module.
 
 ## Consequences
@@ -105,7 +105,7 @@ decision is recorded here.
 
 ### Negative and costs
 
-- NOVAADE must implement and test more runtime code than a vendor adoption would require.
+- Violette ADE must implement and test more runtime code than a vendor adoption would require.
 - There is no upstream regression suite to lean on; characterization tests are mandatory.
 - Reused algorithms still require license/provenance records and maintenance ownership.
 - The pinned release is a release candidate with no public history; it cannot be treated

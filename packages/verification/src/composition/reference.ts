@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { referenceTarget } from "@novaade/conformance";
-import type { ConformanceTarget } from "@novaade/conformance";
+import { referenceTarget } from "@violette/conformance";
+import type { ConformanceTarget } from "@violette/conformance";
 import type {
   SidecarSpawnRequest,
   SidecarSpawnSpec,
@@ -19,10 +19,10 @@ export function createReferenceComposition(workspaceRoot: string): SkeletonCompo
   return {
     compositionVersion: "1",
     kind: "reference",
-    name: "novaade-reference-fakes",
+    name: "violette-reference-fakes",
     packages: {
-      contracts: "@novaade/contracts",
-      conformance: "@novaade/conformance",
+      contracts: "@violette/contracts",
+      conformance: "@violette/conformance",
     },
     createTarget(): ConformanceTarget {
       return referenceTarget;
@@ -49,13 +49,13 @@ export function createReferenceComposition(workspaceRoot: string): SkeletonCompo
     },
     extensions: {
       canonBranchPath(root: string): string {
-        return path.join(root, ".novaade", "canon", "main.branch");
+        return path.join(root, ".violette", "canon", "main.branch");
       },
       leasePath(root: string): string {
-        return path.join(root, ".novaade", "canon", "main.lock");
+        return path.join(root, ".violette", "canon", "main.lock");
       },
       async stealWriterLease(root: string) {
-        const file = path.join(root, ".novaade", "canon", "main.lock");
+        const file = path.join(root, ".violette", "canon", "main.lock");
         const original = await readFile(file, "utf8");
         const parsed = JSON.parse(original) as Record<string, unknown>;
         const stolenToken = `stolen-${randomUUID()}`;
@@ -74,7 +74,7 @@ export function createReferenceComposition(workspaceRoot: string): SkeletonCompo
 
 function referenceSidecarPath(workspaceRoot: string): string {
   try {
-    const entry = import.meta.resolve("@novaade/conformance");
+    const entry = import.meta.resolve("@violette/conformance");
     return fileURLToPath(new URL("./reference/sidecar.ts", entry));
   } catch {
     return path.join(

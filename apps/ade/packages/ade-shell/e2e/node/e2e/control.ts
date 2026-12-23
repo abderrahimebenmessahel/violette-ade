@@ -3,9 +3,9 @@
  *
  * Gating (both required):
  *   1. the package was built with `E2E_BUILD === true` (`scripts/build-e2e.mjs`);
- *   2. the process was launched explicitly as an E2E run (`NOVAADE_E2E=1`).
+ *   2. the process was launched explicitly as an E2E run (`VIOLETTE_E2E=1`).
  *
- * The normal build compiles the flag to `false`, so `window.__novaadeE2E` is
+ * The normal build compiles the flag to `false`, so `window.__violetteE2E` is
  * never installed there. The surface never writes a durable event and never
  * allocates a seq; every command it issues goes through the real runtime.
  *
@@ -54,7 +54,7 @@ export class E2eControl {
     argv: readonly string[] = process.argv,
   ): E2eControl | null {
     const root = resolveE2eRoot(env, argv);
-    const enabled = E2E_BUILD && env.NOVAADE_E2E === "1" && root !== null;
+    const enabled = E2E_BUILD && env.VIOLETTE_E2E === "1" && root !== null;
     if (!enabled && !E2E_BUILD) return null;
     return new E2eControl(deps, {
       enabled,
@@ -149,18 +149,18 @@ export function resolveE2eRoot(
   env: NodeJS.ProcessEnv,
   argv: readonly string[],
 ): string | null {
-  const fromEnv = env.NOVAADE_E2E_ROOT;
+  const fromEnv = env.VIOLETTE_E2E_ROOT;
   if (typeof fromEnv === "string" && fromEnv.length > 0 && path.isAbsolute(fromEnv)) {
     return path.resolve(fromEnv);
   }
   for (const value of argv) {
-    if (value.startsWith("--novaade-e2e-root=")) {
-      const candidate = value.slice("--novaade-e2e-root=".length);
+    if (value.startsWith("--violette-e2e-root=")) {
+      const candidate = value.slice("--violette-e2e-root=".length);
       if (candidate.length > 0 && path.isAbsolute(candidate)) return path.resolve(candidate);
     }
   }
   for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] === "--novaade-e2e-root") {
+    if (argv[index] === "--violette-e2e-root") {
       const next = argv[index + 1];
       if (typeof next === "string" && next.length > 0 && path.isAbsolute(next)) {
         return path.resolve(next);
@@ -180,15 +180,15 @@ export function resolveE2eProvider(
   argv: readonly string[],
 ): RuntimeProviderConfig | null {
   if (!E2E_BUILD) return null;
-  if (env.NOVAADE_E2E !== "1") return null;
-  const fromEnv = env.NOVAADE_E2E_PROVIDER;
+  if (env.VIOLETTE_E2E !== "1") return null;
+  const fromEnv = env.VIOLETTE_E2E_PROVIDER;
   const requested =
     typeof fromEnv === "string" && fromEnv.length > 0
       ? fromEnv
       : readProviderArg(argv);
   if (requested !== "deterministic") return null;
   return {
-    providerId: "novaade-e2e-local",
+    providerId: "violette-e2e-local",
     model: "deterministic-local",
     transport: "fake",
     maxOutputBytes: 65_536,
@@ -197,12 +197,12 @@ export function resolveE2eProvider(
 
 function readProviderArg(argv: readonly string[]): string | null {
   for (const value of argv) {
-    if (value.startsWith("--novaade-e2e-provider=")) {
-      return value.slice("--novaade-e2e-provider=".length);
+    if (value.startsWith("--violette-e2e-provider=")) {
+      return value.slice("--violette-e2e-provider=".length);
     }
   }
   for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index] === "--novaade-e2e-provider") {
+    if (argv[index] === "--violette-e2e-provider") {
       const next = argv[index + 1];
       if (typeof next === "string" && next.length > 0) return next;
     }

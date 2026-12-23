@@ -9,7 +9,7 @@ import {
   type DurableEventDraft,
   type EventPayloads,
   type EventType,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { CanonStore, type CanonStoreOptions } from "../../dist/index.js";
 
 export const PROJECT_ID = "a2-project";
@@ -17,7 +17,7 @@ export const TASK_ID = "a2-task";
 export const RUN_ID = "run-1";
 export const BRANCH_ID = "main";
 
-export async function tempDir(prefix = "novaade-a2-"): Promise<string> {
+export async function tempDir(prefix = "violette-a2-"): Promise<string> {
   return mkdtemp(join(tmpdir(), prefix));
 }
 
@@ -96,7 +96,7 @@ export function toolStartedDraft(toolCallId = randomUUID(), targetPath = "a.txt"
     baseContentHash: sha256Hex(Buffer.from("base")),
     plannedPostContentHash: sha256Hex(Buffer.from("post")),
     preImageRef: sha256Hex(Buffer.from("preimage")),
-    tempFileName: ".novaade-tmp-test",
+    tempFileName: ".violette-tmp-test",
     raceDoctrine: RACE_DOCTRINE,
   });
 }

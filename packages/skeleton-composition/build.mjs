@@ -36,7 +36,7 @@ function runTsc(project) {
 
 rmSync(join(packageRoot, "dist"), { recursive: true, force: true });
 
-// Declarations for both entries. The typecheck config maps @novaade/* to
+// Declarations for both entries. The typecheck config maps @violette/* to
 // package sources, which is what produces a declaration tree independent of
 // the order in which sibling workspaces happened to build.
 runTsc("tsconfig.build.json");
@@ -46,12 +46,12 @@ runTsc("tsconfig.build.json");
 // into the normal production package.
 rmSync(join(packageRoot, "dist-e2e"), { recursive: true, force: true });
 for (const [entry, output, extra] of [
-  ["src/index.ts", "dist/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=false"]],
-  ["src/index.e2e.ts", "dist-e2e/index.js", ["--define:__NOVAADE_E2E_PROVIDER__=true"]],
+  ["src/index.ts", "dist/index.js", ["--define:__VIOLETTE_E2E_PROVIDER__=false"]],
+  ["src/index.e2e.ts", "dist-e2e/index.js", ["--define:__VIOLETTE_E2E_PROVIDER__=true"]],
   [
     "src/a6/index.ts",
     "dist/a6/index.js",
-    ["--external:@novaade/conformance", "--define:__NOVAADE_E2E_PROVIDER__=false"],
+    ["--external:@violette/conformance", "--define:__VIOLETTE_E2E_PROVIDER__=false"],
   ],
 ]) {
   mkdirSync(dirname(join(packageRoot, output)), { recursive: true });
@@ -71,7 +71,7 @@ for (const [entry, output, extra] of [
 
 const packageMarker = `${JSON.stringify(
   {
-    name: "@novaade/skeleton-composition",
+    name: "@violette/skeleton-composition",
     version: "0.1.0",
     private: true,
     type: "module",

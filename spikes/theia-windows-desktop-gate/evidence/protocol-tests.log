@@ -1,9 +1,9 @@
 
-> nova-ade-theia-desktop-gate@0.0.0 test:protocol
+> violette-ade-theia-desktop-gate@0.0.0 test:protocol
 > npm run build:extension && node --test packages/gate-task-shell/test/*.test.mjs
 
 
-> nova-ade-theia-desktop-gate@0.0.0 build:extension
+> violette-ade-theia-desktop-gate@0.0.0 build:extension
 > tsc -p packages/gate-task-shell/tsconfig.json
 
 ✔ run pauses at approval, resumes on approve, and journals contiguous seq (369.6252ms)

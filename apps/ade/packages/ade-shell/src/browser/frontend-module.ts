@@ -38,7 +38,7 @@ export default new ContainerModule(bind => {
   bind(FrontendApplicationContribution).toService(AdeContribution);
   bind(CommandContribution).toService(AdeContribution);
   // No-op unless the package was built with E2E_BUILD and launched with
-  // NOVAADE_E2E=1; the normal build never exposes the surface.
+  // VIOLETTE_E2E=1; the normal build never exposes the surface.
   bind(E2eContribution).toSelf().inSingletonScope();
   bind(FrontendApplicationContribution).toService(E2eContribution);
 });

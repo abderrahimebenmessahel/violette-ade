@@ -3,7 +3,7 @@
  *
  * These codes are internal to the shell/Automation API 1.1. They never cross
  * the frozen runtime RPC wire; runtime command failures keep their existing
- * NovaError catalog in `CommandOutcome`.
+ * VioletteError catalog in `CommandOutcome`.
  */
 import type { TaskErrorSummary } from "./types";
 
@@ -136,7 +136,7 @@ export function sanitizeErrorMessage(
   return text.length > 0 ? text : "startup failed";
 }
 
-/** Extract the raw error code from a TaskHostError/NovaError/shaped error. */
+/** Extract the raw error code from a TaskHostError/VioletteError/shaped error. */
 export function taskErrorCodeOf(error: unknown): string | null {
   if (typeof error === "object" && error !== null) {
     const code = (error as { code?: unknown }).code;

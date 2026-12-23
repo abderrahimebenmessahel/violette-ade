@@ -5,8 +5,8 @@ import {
   CaseNotApplicable,
   PipeRpcClient,
   probeSubscriberBackpressure,
-} from "@novaade/verification";
-import type { VerificationCase } from "@novaade/verification";
+} from "@violette/verification";
+import type { VerificationCase } from "@violette/verification";
 import {
   assertNoDuplicateIds,
   assertSeqContiguous,
@@ -38,7 +38,7 @@ export const pipeCases: VerificationCase[] = [
       assert.ok(createSidecar !== undefined);
       const spec = await createSidecar({
         dir: ctx.tempDir,
-        projectId: "novaade-project",
+        projectId: "violette-project",
         taskId: "task-1",
         maxQueuedEvents: SUBSCRIBER_QUEUE_BOUND,
       });
@@ -77,7 +77,7 @@ export const pipeCases: VerificationCase[] = [
       const result = await probeSubscriberBackpressure({
         spec,
         pacedCompositionModule,
-        projectId: "novaade-project",
+        projectId: "violette-project",
         taskId: "task-1",
         pacingMs: SUBSCRIBER_PACING_MS,
         eventCount: BURST_EVENT_COUNT,
@@ -129,7 +129,7 @@ export const pipeCases: VerificationCase[] = [
       assert.ok(createSidecar !== undefined);
       const spec = await createSidecar({
         dir: ctx.tempDir,
-        projectId: "novaade-project",
+        projectId: "violette-project",
         taskId: "task-1",
       });
       const first = PipeRpcClient.spawn(spec);
@@ -138,7 +138,7 @@ export const pipeCases: VerificationCase[] = [
       let runId;
       try {
         const init = await first.initialize();
-        const started = await first.request<{ runId: string }>("novaade/command", {
+        const started = await first.request<{ runId: string }>("violette/command", {
           envelope: commandEnvelope({
             type: "command.task.start",
             payload: { objective: "restart probe", message: "hello" },
@@ -149,7 +149,7 @@ export const pipeCases: VerificationCase[] = [
         });
         runId = started.runId;
         for (let index = 0; index < 3; index += 1) {
-          await first.request("novaade/command", {
+          await first.request("violette/command", {
             envelope: commandEnvelope({
               type: "command.session.note",
               payload: { noteType: "session_summary", summary: `before-restart-${index}` },

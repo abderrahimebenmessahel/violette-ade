@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { EventEnvelope, NovaError } from "@novaade/contracts";
+import type { EventEnvelope, VioletteError } from "@violette/contracts";
 import { SidecarClient } from "../../../client-sdk/src/index.ts";
 import { spawnSidecar, waitForExit } from "../support/spawn-sidecar.ts";
 
@@ -24,7 +24,7 @@ function withDeadline<T>(promise: Promise<T>, ms: number, label: string): Promis
 
 describe("backpressure across the real stdio pipe", () => {
   it("fails a slow subscription with BACKPRESSURE and resynchronizes from the last delivered seq", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "novaade-a3-bp-"));
+    const dir = await mkdtemp(join(tmpdir(), "violette-a3-bp-"));
     const spawned = spawnSidecar({
       dir,
       subscriptionQueue: 4,
@@ -52,7 +52,7 @@ describe("backpressure across the real stdio pipe", () => {
         commands.push(client.appendSessionNote({ summary: `note-${index}` }));
       }
 
-      const captured: { error: NovaError | null } = { error: null };
+      const captured: { error: VioletteError | null } = { error: null };
       const seen = new Set<string>();
       let summaries = 0;
       const count = (event: EventEnvelope | undefined): void => {
@@ -70,8 +70,8 @@ describe("backpressure across the real stdio pipe", () => {
           }
         },
         (error: unknown) => {
-          captured.error = error as NovaError;
-          return (error as NovaError).code === "BACKPRESSURE";
+          captured.error = error as VioletteError;
+          return (error as VioletteError).code === "BACKPRESSURE";
         },
       );
       assert.ok(captured.error !== null);

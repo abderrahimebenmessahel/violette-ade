@@ -10,7 +10,7 @@ import {
   eventEnvelopeError,
   isSlugId,
   isValidTimestamp,
-  novaError,
+  violetteError,
   validateEventEnvelope,
   type CanonLeaseBrokenPayload,
   type CanonLeaseRecord,
@@ -26,7 +26,7 @@ import {
   type DurableEventDraft,
   type EventEnvelope,
   type JsonValue,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   fsyncDirectory,
   fsyncFile,
@@ -118,7 +118,7 @@ interface RepairJournal {
  *
  * Contract relationship:
  * - Frames are length-prefixed, payload-digest protected, and commit-marked;
- *   the frozen codec in `@novaade/contracts` is the wire definition.
+ *   the frozen codec in `@violette/contracts` is the wire definition.
  * - `append` validates the complete envelope, checks the fenced lease, and
  *   fsyncs the frame before returning. Persistence precedes publication; this
  *   store does not publish.
@@ -181,7 +181,7 @@ export class CanonStore implements CanonPort {
       !this.useLock &&
       (this.repairRequest !== undefined || this.leaseOverride !== undefined)
     ) {
-      throw novaError(
+      throw violetteError(
         "CANON_LOCKED",
         "Canon repair and lease-break control operations require the single-writer lease",
         { details: { branchId: this.branchId } },
@@ -201,7 +201,7 @@ export class CanonStore implements CanonPort {
           typeof this.repairRequest.decisionId !== "string" ||
           this.repairRequest.decisionId.length === 0
         ) {
-          throw novaError(
+          throw violetteError(
             "CANON_REPAIR_REFUSED",
             "Canon repair requires confirmed=true and a non-empty decisionId",
             {
@@ -224,7 +224,7 @@ export class CanonStore implements CanonPort {
   }
 
   /** Inspects the lease file without acquiring it. */
-  async inspectLease(): Promise<import("@novaade/contracts").CanonLockInspection> {
+  async inspectLease(): Promise<import("@violette/contracts").CanonLockInspection> {
     return inspectCanonLease({
       dir: this.dir,
       branchId: this.branchId,
@@ -277,7 +277,7 @@ export class CanonStore implements CanonPort {
   async attestSnapshot(): Promise<CanonSnapshot> {
     const read = await this.readVerified();
     if (!read.ok) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNVERIFIED_CANON",
         "Canon failed verification; a snapshot cannot be attested",
         {
@@ -308,7 +308,7 @@ export class CanonStore implements CanonPort {
 
     const info = await this.statBranch();
     if (info.bytes !== this.expectedBytes) {
-      throw novaError(
+      throw violetteError(
         "CANON_INTEGRITY",
         "the branch changed outside this writer; refusing to append",
         {
@@ -547,7 +547,7 @@ export class CanonStore implements CanonPort {
     if (leaseJournal !== null) {
       assertLeaseBreakJournal(leaseJournal);
       if (leaseJournal.branchId !== this.branchId) {
-        throw novaError("CANON_INTEGRITY", "the lease-break journal names another branch", {
+        throw violetteError("CANON_INTEGRITY", "the lease-break journal names another branch", {
           details: { journalBranchId: leaseJournal.branchId, branchId: this.branchId },
         });
       }
@@ -572,7 +572,7 @@ export class CanonStore implements CanonPort {
     if (repairJournal !== null) {
       assertRepairJournal(repairJournal);
       if (repairJournal.branchId !== this.branchId) {
-        throw novaError("CANON_INTEGRITY", "the repair journal names another branch", {
+        throw violetteError("CANON_INTEGRITY", "the repair journal names another branch", {
           details: { journalBranchId: repairJournal.branchId, branchId: this.branchId },
         });
       }
@@ -611,7 +611,7 @@ export class CanonStore implements CanonPort {
       !appendingLeaseBreak &&
       draft.type !== "canon.repaired"
     ) {
-      throw novaError(
+      throw violetteError(
         "CANON_REPAIR_REFUSED",
         "a Canon repair is pending; canon.repaired must be appended before normal operation",
         { details: { branchId: this.branchId } },
@@ -655,7 +655,7 @@ export class CanonStore implements CanonPort {
         payload.discardedSuffixDigest === pending.discardedSuffixDigest &&
         payload.quarantineFile === pending.quarantineFile;
       if (!matches) {
-        throw novaError(
+        throw violetteError(
           "CANON_REPAIR_REFUSED",
           "canon.repaired does not match the pending human repair",
           { details: { branchId: this.branchId } },
@@ -680,12 +680,12 @@ export class CanonStore implements CanonPort {
     failed: Extract<CanonVerifyResult, { ok: false }>,
   ): Promise<void> {
     if (failed.tailBytes <= 0) {
-      throw novaError("CANON_REPAIR_REFUSED", "there is no incomplete final frame to repair");
+      throw violetteError("CANON_REPAIR_REFUSED", "there is no incomplete final frame to repair");
     }
     const prefix = original.subarray(0, failed.validBytes);
     const prefixScan = scanBranchBytes(prefix, this.branchId);
     if (!prefixScan.ok) {
-      throw novaError(
+      throw violetteError(
         "CANON_REPAIR_REFUSED",
         "the verified prefix failed to reload; repair is refused",
         {
@@ -769,7 +769,7 @@ export class CanonStore implements CanonPort {
     try {
       const info = await stat(this.filePath);
       if (info.isDirectory()) {
-        throw novaError("CANON_INTEGRITY", "the Canon branch path is a directory", {
+        throw violetteError("CANON_INTEGRITY", "the Canon branch path is a directory", {
           details: { path: this.filePath },
         });
       }
@@ -843,7 +843,7 @@ export class CanonStore implements CanonPort {
     try {
       return JSON.parse(raw) as T;
     } catch {
-      throw novaError("CANON_INTEGRITY", "a Canon metadata journal is not valid JSON", {
+      throw violetteError("CANON_INTEGRITY", "a Canon metadata journal is not valid JSON", {
         details: { path },
       });
     }
@@ -877,7 +877,7 @@ function repairPayloadFromJournal(journal: RepairJournal): CanonRepairedPayload 
 
 function assertLeaseBreakJournal(value: unknown): asserts value is LeaseBreakJournal {
   if (typeof value !== "object" || value === null) {
-    throw novaError("CANON_INTEGRITY", "the lease-break journal has the wrong shape");
+    throw violetteError("CANON_INTEGRITY", "the lease-break journal has the wrong shape");
   }
   const journal = value as Record<string, unknown>;
   const reason = journal["reason"];
@@ -909,13 +909,13 @@ function assertLeaseBreakJournal(value: unknown): asserts value is LeaseBreakJou
     !validPrevious ||
     typeof journal["recordedAt"] !== "string"
   ) {
-    throw novaError("CANON_INTEGRITY", "the lease-break journal is malformed");
+    throw violetteError("CANON_INTEGRITY", "the lease-break journal is malformed");
   }
 }
 
 function assertRepairJournal(value: unknown): asserts value is RepairJournal {
   if (typeof value !== "object" || value === null) {
-    throw novaError("CANON_INTEGRITY", "the repair journal has the wrong shape");
+    throw violetteError("CANON_INTEGRITY", "the repair journal has the wrong shape");
   }
   const journal = value as Record<string, unknown>;
   const hex64 = (candidate: unknown): boolean =>
@@ -942,6 +942,6 @@ function assertRepairJournal(value: unknown): asserts value is RepairJournal {
     (journal["repairedFrameCount"] as number) < 0 ||
     typeof journal["repairedAt"] !== "string"
   ) {
-    throw novaError("CANON_INTEGRITY", "the repair journal is malformed");
+    throw violetteError("CANON_INTEGRITY", "the repair journal is malformed");
   }
 }

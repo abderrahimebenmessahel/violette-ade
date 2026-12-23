@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { EMPTY_CONTENT_HASH, buildEventDraft, type EventEnvelope } from "@novaade/contracts";
-import { SimulatedCrash, eventsOfType } from "@novaade/conformance";
+import { EMPTY_CONTENT_HASH, buildEventDraft, type EventEnvelope } from "@violette/contracts";
+import { SimulatedCrash, eventsOfType } from "@violette/conformance";
 import { HarnessSystem, PROJECT_ID, TASK_ID } from "./support/harness.ts";
 
 async function makeRoot(name: string): Promise<string> {
-  return mkdtemp(join(tmpdir(), `novaade-a1-interrupt-${name}-`));
+  return mkdtemp(join(tmpdir(), `violette-a1-interrupt-${name}-`));
 }
 
 function eventsOfRun(events: readonly EventEnvelope[], runId: string): EventEnvelope[] {

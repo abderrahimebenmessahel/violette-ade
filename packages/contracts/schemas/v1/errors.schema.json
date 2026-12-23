@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE error and integrity types v1",
+  "title": "Violette ADE error and integrity types v1",
   "description": "Structured errors, RPC errors, and Canon verification failures. Error details must never contain credentials or file contents.",
   "$defs": {
     "rpcErrorObject": {
@@ -191,7 +191,7 @@
           "$ref": "common.schema.json#/$defs/uuid"
         },
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         },
         "sideEffectPossible": {
           "type": "boolean"

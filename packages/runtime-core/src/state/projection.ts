@@ -2,17 +2,17 @@ import {
   applyRunEvent,
   applyToolEvent,
   isTerminalRunState,
-  novaError,
+  violetteError,
   type CommandType,
   type EventEnvelope,
   type EventType,
-  type NovaError,
+  type VioletteError,
   type RunPolicy,
   type RunState,
   type ToolName,
   type ToolStartedPayload,
   type ToolState,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 export interface CommandOutcomeRecord {
   commandId: string;
@@ -21,7 +21,7 @@ export interface CommandOutcomeRecord {
   state: "in_progress" | "completed";
   outcome: "succeeded" | "failed" | "unknown" | null;
   result: unknown;
-  error: NovaError | null;
+  error: VioletteError | null;
   /** Durable seq of the receipt; null while only reserved in memory. */
   receivedSeq: number | null;
 }
@@ -145,12 +145,12 @@ export class RuntimeProjection {
   /** Applies one durable event. Throws CANON_INTEGRITY on an impossible transition. */
   apply(event: EventEnvelope): void {
     if (event.seq !== this.lastSeq + 1) {
-      throw novaError("CANON_INTEGRITY", "event sequence is not contiguous", {
+      throw violetteError("CANON_INTEGRITY", "event sequence is not contiguous", {
         details: { expectedSeq: this.lastSeq + 1, receivedSeq: event.seq },
       });
     }
     if (event.canonRef.rowIndex !== event.seq) {
-      throw novaError("CANON_INTEGRITY", "canonRef.rowIndex does not equal seq", {
+      throw violetteError("CANON_INTEGRITY", "canonRef.rowIndex does not equal seq", {
         details: { seq: event.seq, rowIndex: event.canonRef.rowIndex },
       });
     }
@@ -162,7 +162,7 @@ export class RuntimeProjection {
       case "command.received": {
         const existing = this.ledger.get(event.payload.commandId);
         if (existing !== undefined && existing.receivedSeq !== null) {
-          throw novaError("CANON_INTEGRITY", "duplicate command.received", {
+          throw violetteError("CANON_INTEGRITY", "duplicate command.received", {
             details: { commandId: event.payload.commandId, seq: event.seq },
           });
         }
@@ -186,7 +186,7 @@ export class RuntimeProjection {
           // A retained-history replay can begin after the receipt; a missing
           // entry is tolerated, a duplicate completion is not.
           if (existing.state === "completed") {
-            throw novaError("CANON_INTEGRITY", "duplicate command.completed", {
+            throw violetteError("CANON_INTEGRITY", "duplicate command.completed", {
               details: { commandId: event.payload.commandId, seq: event.seq },
             });
           }
@@ -197,12 +197,12 @@ export class RuntimeProjection {
       }
       case "run.started": {
         if (event.runId === null) {
-          throw novaError("CANON_INTEGRITY", "run.started requires a runId", {
+          throw violetteError("CANON_INTEGRITY", "run.started requires a runId", {
             details: { seq: event.seq },
           });
         }
         if (this.runs.has(event.runId)) {
-          throw novaError("CANON_INTEGRITY", "duplicate run.started for one runId", {
+          throw violetteError("CANON_INTEGRITY", "duplicate run.started for one runId", {
             details: { runId: event.runId, seq: event.seq },
           });
         }
@@ -227,19 +227,19 @@ export class RuntimeProjection {
       case "run.completed":
       case "run.failed": {
         if (event.runId === null) {
-          throw novaError("CANON_INTEGRITY", "run event requires a runId", {
+          throw violetteError("CANON_INTEGRITY", "run event requires a runId", {
             details: { type: event.type, seq: event.seq },
           });
         }
         const record = this.runs.get(event.runId);
         if (record === undefined) {
-          throw novaError("CANON_INTEGRITY", "run event references an unknown run", {
+          throw violetteError("CANON_INTEGRITY", "run event references an unknown run", {
             details: { runId: event.runId, type: event.type, seq: event.seq },
           });
         }
         const result = applyRunEvent(record.state, event.type);
         if (!result.ok) {
-          throw novaError("CANON_INTEGRITY", `illegal run transition during replay: ${result.message}`, {
+          throw violetteError("CANON_INTEGRITY", `illegal run transition during replay: ${result.message}`, {
             details: { runId: event.runId, code: result.code, seq: event.seq },
           });
         }
@@ -275,12 +275,12 @@ export class RuntimeProjection {
         return;
       case "tool.proposed": {
         if (event.runId === null) {
-          throw novaError("CANON_INTEGRITY", "tool.proposed requires a runId", {
+          throw violetteError("CANON_INTEGRITY", "tool.proposed requires a runId", {
             details: { seq: event.seq },
           });
         }
         if (this.tools.has(event.payload.toolCallId)) {
-          throw novaError("CANON_INTEGRITY", "duplicate tool.proposed", {
+          throw violetteError("CANON_INTEGRITY", "duplicate tool.proposed", {
             details: { toolCallId: event.payload.toolCallId, seq: event.seq },
           });
         }
@@ -316,7 +316,7 @@ export class RuntimeProjection {
       case "tool.reconciled": {
         const tool = this.tools.get(event.payload.toolCallId);
         if (tool === undefined) {
-          throw novaError("CANON_INTEGRITY", "tool event references an unknown tool", {
+          throw violetteError("CANON_INTEGRITY", "tool event references an unknown tool", {
             details: { toolCallId: event.payload.toolCallId, type: event.type, seq: event.seq },
           });
         }
@@ -336,7 +336,7 @@ export class RuntimeProjection {
           resolution === undefined ? undefined : { reconciliationResolution: resolution },
         );
         if (!result.ok) {
-          throw novaError("CANON_INTEGRITY", `illegal tool transition during replay: ${result.message}`, {
+          throw violetteError("CANON_INTEGRITY", `illegal tool transition during replay: ${result.message}`, {
             details: { toolCallId: tool.toolCallId, code: result.code, seq: event.seq },
           });
         }

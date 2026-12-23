@@ -4,7 +4,7 @@ import type {
   ToolName,
   ToolStartedPayload,
   WriteToolArguments,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 /**
  * The minimal metadata a review surface needs for one successful mutation.

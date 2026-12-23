@@ -1,5 +1,5 @@
-import type { CanonAuditSink } from "@novaade/canon";
-import type { ExecutionAuditSink } from "@novaade/execution";
+import type { CanonAuditSink } from "@violette/canon";
+import type { ExecutionAuditSink } from "@violette/execution";
 
 /**
  * One ordered audit sink shared by Canon and the execution layer.

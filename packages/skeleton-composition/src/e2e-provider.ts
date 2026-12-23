@@ -2,7 +2,7 @@
  * Deterministic local provider for the explicitly designated E2E runtime build.
  *
  * This module is bundled only into the E2E composition (`dist-e2e/index.js`)
- * with `__NOVAADE_E2E_PROVIDER__ === true`. The normal production composition
+ * with `__VIOLETTE_E2E_PROVIDER__ === true`. The normal production composition
  * compiles the same branch with the constant false and does not enable a
  * deterministic provider: a `fake` provider configuration is refused with
  * PROVIDER_CONFIG_REQUIRED.
@@ -21,15 +21,15 @@
  */
 import {
   ProviderAbortError,
-  novaError,
+  violetteError,
   sha256Hex,
   type ProviderConfig,
   type ProviderFrame,
   type ProviderPort,
   type ProviderRequest,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
-export const E2E_PROVIDER_ID = "novaade-e2e-local";
+export const E2E_PROVIDER_ID = "violette-e2e-local";
 export const E2E_PROVIDER_MODEL = "deterministic-local";
 export const E2E_CANCEL_MARKER = "[cancel-provider-turn]";
 export const E2E_TARGET_PATH = "review-target.txt";
@@ -56,7 +56,7 @@ export function createE2eProviderFactory(): (configuration: {
 }) => ProviderPort {
   return configuration => {
     if (!isE2eProviderConfig(configuration.config)) {
-      throw novaError(
+      throw violetteError(
         "PROVIDER_CONFIG_REQUIRED",
         "unsupported deterministic provider configuration",
       );

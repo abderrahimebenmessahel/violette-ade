@@ -1,10 +1,10 @@
 import {
   ProviderAbortError,
   isToolName,
-  novaError,
-  type NovaError,
+  violetteError,
+  type VioletteError,
   type ProviderFrame,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { SseDecoder } from "./sse.ts";
 import { MAX_PROVIDER_BATCH_TOOL_CALLS } from "./batch.ts";
 
@@ -26,7 +26,7 @@ interface StreamState {
   frameCount: number;
   finishReason: string | null;
   done: boolean;
-  error: NovaError | null;
+  error: VioletteError | null;
   toolCalls: Map<number, WireToolCall>;
   pending: ProviderFrame[];
 }
@@ -54,14 +54,14 @@ function consumeEvent(state: StreamState, data: string): void {
   try {
     parsed = JSON.parse(data);
   } catch {
-    state.error = novaError("PROVIDER_FAILED", "provider sent malformed stream JSON", {
+    state.error = violetteError("PROVIDER_FAILED", "provider sent malformed stream JSON", {
       details: { reason: "malformed_stream" },
     });
     state.done = true;
     return;
   }
   if (typeof parsed !== "object" || parsed === null) {
-    state.error = novaError("PROVIDER_FAILED", "provider stream event is not an object", {
+    state.error = violetteError("PROVIDER_FAILED", "provider stream event is not an object", {
       details: { reason: "malformed_stream" },
     });
     state.done = true;
@@ -69,7 +69,7 @@ function consumeEvent(state: StreamState, data: string): void {
   }
   const record = parsed as Record<string, unknown>;
   if (record["error"] !== undefined) {
-    state.error = novaError("PROVIDER_FAILED", "provider reported an error event", {
+    state.error = violetteError("PROVIDER_FAILED", "provider reported an error event", {
       details: { reason: "provider_error" },
     });
     state.done = true;
@@ -119,7 +119,7 @@ function consumeEvent(state: StreamState, data: string): void {
     if (state.toolCalls.size > MAX_PROVIDER_BATCH_TOOL_CALLS) {
       // Bound the batch as soon as it exceeds the cap; do not keep collecting
       // unbounded provider tool-call fragments.
-      state.error = novaError(
+      state.error = violetteError(
         "PROVIDER_FAILED",
         "provider tool-call batch exceeded the maximum call count",
         {
@@ -141,7 +141,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
     return [
       {
         type: "error",
-        error: novaError(
+        error: violetteError(
           "PROVIDER_FAILED",
           "provider tool-call batch exceeded the maximum call count",
           {
@@ -160,7 +160,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       return [
         {
           type: "error",
-          error: novaError("PROVIDER_FAILED", "provider finished a tool turn without a tool call", {
+          error: violetteError("PROVIDER_FAILED", "provider finished a tool turn without a tool call", {
             details: { reason: "missing_tool_call" },
           }),
         },
@@ -176,7 +176,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       return [
         {
           type: "error",
-          error: novaError("PROVIDER_FAILED", "provider returned a tool call without an id", {
+          error: violetteError("PROVIDER_FAILED", "provider returned a tool call without an id", {
             details: { reason: "missing_tool_call_id", callIndex: call.index },
           }),
         },
@@ -186,7 +186,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       return [
         {
           type: "error",
-          error: novaError("PROVIDER_FAILED", "provider returned duplicate tool call ids", {
+          error: violetteError("PROVIDER_FAILED", "provider returned duplicate tool call ids", {
             details: { reason: "duplicate_provider_tool_call_id", callIndex: call.index },
           }),
         },
@@ -197,7 +197,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       return [
         {
           type: "error",
-          error: novaError("PROVIDER_FAILED", "provider returned a tool call without a name", {
+          error: violetteError("PROVIDER_FAILED", "provider returned a tool call without a name", {
             details: { reason: "missing_tool_name", providerToolCallId: call.id },
           }),
         },
@@ -207,7 +207,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       return [
         {
           type: "error",
-          error: novaError("TOOL_NOT_ALLOWED", "tool " + call.name + " is not in the tool surface", {
+          error: violetteError("TOOL_NOT_ALLOWED", "tool " + call.name + " is not in the tool surface", {
             details: { providerToolCallId: call.id },
           }),
         },
@@ -220,7 +220,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       return [
         {
           type: "error",
-          error: novaError("PROVIDER_FAILED", "provider tool arguments are malformed", {
+          error: violetteError("PROVIDER_FAILED", "provider tool arguments are malformed", {
             details: {
               reason: "malformed_tool_arguments",
               providerToolCallId: call.id,
@@ -276,7 +276,7 @@ export async function* decodeOpenAIStream(
       if (state.done || state.error !== null) break;
       const bytes = Buffer.byteLength(state.accumulated, "utf8");
       if (bytes > context.maxBytes) {
-        throw novaError("PROVIDER_OUTPUT_TOO_LARGE", "provider output exceeded the runtime cap", {
+        throw violetteError("PROVIDER_OUTPUT_TOO_LARGE", "provider output exceeded the runtime cap", {
           details: { bytes, maxOutputBytes: context.maxBytes },
         });
       }
@@ -300,7 +300,7 @@ export async function* decodeOpenAIStream(
       throw new ProviderAbortError();
     }
     if (typeof error === "object" && error !== null && "code" in error) throw error;
-    throw novaError("PROVIDER_FAILED", "provider stream disconnected", {
+    throw violetteError("PROVIDER_FAILED", "provider stream disconnected", {
       details: { reason: "stream_disconnected" },
     });
   }

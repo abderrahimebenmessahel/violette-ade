@@ -1,5 +1,5 @@
 import type { CommandType } from "../commands.ts";
-import type { NovaError } from "../errors.ts";
+import type { VioletteError } from "../errors.ts";
 import type { CanonVerifyResult } from "./canon.ts";
 import type { EventEnvelope } from "../envelope.ts";
 import type { ToolName } from "../tool-types.ts";
@@ -33,7 +33,7 @@ export interface ToolExecuteResult {
   targetPath: string;
   status: ToolExecutionStatus;
   postContentHash: string | null;
-  error: NovaError | null;
+  error: VioletteError | null;
   seq: number;
   replayed: boolean;
 }

@@ -1,5 +1,5 @@
 import type { CommandType } from "./commands.ts";
-import type { NovaError, NovaErrorCode } from "./errors.ts";
+import type { VioletteError, VioletteErrorCode } from "./errors.ts";
 import { isMutatingTool, type ToolName } from "./tool-types.ts";
 
 /**
@@ -66,7 +66,7 @@ export interface TransitionOk<TState extends string> {
 
 export interface TransitionRejected {
   ok: false;
-  code: NovaErrorCode;
+  code: VioletteErrorCode;
   message: string;
 }
 
@@ -237,9 +237,9 @@ export interface CommandAdmission {
   toolName?: ToolName | undefined;
 }
 
-export type AdmissionResult = { ok: true } | { ok: false; error: NovaError };
+export type AdmissionResult = { ok: true } | { ok: false; error: VioletteError };
 
-function reject(code: NovaErrorCode, message: string): AdmissionResult {
+function reject(code: VioletteErrorCode, message: string): AdmissionResult {
   return { ok: false, error: { code, message, retryable: false } };
 }
 

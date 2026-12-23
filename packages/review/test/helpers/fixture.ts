@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { newUuid, type StoredProposal, type ToolFinishedPayload, type ToolStartedPayload } from "@novaade/contracts";
+import { newUuid, type StoredProposal, type ToolFinishedPayload, type ToolStartedPayload } from "@violette/contracts";
 import {
   ExecutionGateway,
   FileBlobStore,
@@ -10,7 +10,7 @@ import {
   normalizeArguments,
   type ToolEventScope,
   type ToolExecutionHost,
-} from "@novaade/execution";
+} from "@violette/execution";
 
 export interface ReviewWorkspace {
   root: string;
@@ -20,13 +20,13 @@ export interface ReviewWorkspace {
 }
 
 export async function makeWorkspace(): Promise<ReviewWorkspace> {
-  const root = await mkdtemp(join(tmpdir(), "novaade-a4-review-"));
+  const root = await mkdtemp(join(tmpdir(), "violette-a4-review-"));
   const projectRoot = join(root, "project");
   await mkdir(projectRoot, { recursive: true });
   return {
     root,
     projectRoot,
-    blobDir: join(projectRoot, ".novaade", "blobs"),
+    blobDir: join(projectRoot, ".violette", "blobs"),
     cleanup: async () => {
       await rm(root, { recursive: true, force: true });
     },

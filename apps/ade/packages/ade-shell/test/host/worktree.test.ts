@@ -20,7 +20,7 @@ function makeRecord(
     taskId,
     title: "Worktree task",
     baseCommit,
-    branchName: `novaade/${taskId}`,
+    branchName: `violette/${taskId}`,
     worktreePath: path.join(storageDir, "worktree"),
     canonBranchId: taskId,
     storageDir,
@@ -88,7 +88,7 @@ test("WorktreeManager creates a branch/worktree at baseCommit and refuses overwr
     );
 
     // Refuse a non-Git project root.
-    const nonGit = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-nongit-"));
+    const nonGit = fs.mkdtempSync(path.join(os.tmpdir(), "violette-nongit-"));
     try {
       const layout = new TaskStorageLayout({
         stateDir: fixture.stateDir,

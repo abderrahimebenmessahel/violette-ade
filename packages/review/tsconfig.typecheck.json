@@ -9,7 +9,7 @@
     "baseUrl": ".",
     "allowImportingTsExtensions": true,
     "paths": {
-      "@novaade/execution": [
+      "@violette/execution": [
         "../execution/src/index.ts"
       ]
     }

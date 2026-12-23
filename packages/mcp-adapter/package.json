@@ -1,9 +1,9 @@
 {
-  "name": "@novaade/mcp-adapter",
+  "name": "@violette/mcp-adapter",
   "version": "0.2.0",
   "private": true,
-  "description": "Thin MCP stdio adapter over the NOVAADE Automation API: typed read-only diagnostics by default and gated E2E control.",
-  "license": "UNLICENSED",
+  "description": "Thin MCP stdio adapter over the Violette ADE Automation API: typed read-only diagnostics by default and gated E2E control.",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -16,7 +16,7 @@
     }
   },
   "bin": {
-    "novaade-mcp": "./dist/bin.js"
+    "violette-mcp": "./dist/bin.js"
   },
   "engines": {
     "node": ">=22.24.0"
@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
-    "@novaade/automation-api": "file:../automation-api"
+    "@violette/automation-api": "file:../automation-api"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

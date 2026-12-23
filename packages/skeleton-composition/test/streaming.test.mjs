@@ -21,7 +21,7 @@ function frame(overrides = {}) {
     frameId: randomUUID(),
     streamId: "stream-1",
     frameSeq: 1,
-    projectId: "novaade-project",
+    projectId: "violette-project",
     taskId: "task-1",
     runId: "run-1",
     timestamp: new Date().toISOString(),
@@ -44,12 +44,12 @@ class CaptureWriter {
   end() {}
 }
 
-test("the sidecar forwards ephemeral StreamFrames over novaade/event with durable:false", async () => {
+test("the sidecar forwards ephemeral StreamFrames over violette/event with durable:false", async () => {
   const hub = new StreamHub();
   const output = new CaptureWriter();
   const input = new PassThrough();
   const runtime = {
-    scope: { projectId: "novaade-project", taskId: "task-1", branchId: "main" },
+    scope: { projectId: "violette-project", taskId: "task-1", branchId: "main" },
     core: { runState: () => "idle", runId: () => null },
     transport: { headSeq: async () => 0 },
     startup: {},
@@ -68,8 +68,8 @@ test("the sidecar forwards ephemeral StreamFrames over novaade/event with durabl
       .split("\n")
       .filter((line) => line.length > 0)
       .map((line) => JSON.parse(line));
-    const notification = messages.find((message) => message.method === "novaade/event");
-    assert.ok(notification, "an ephemeral frame arrived as novaade/event");
+    const notification = messages.find((message) => message.method === "violette/event");
+    assert.ok(notification, "an ephemeral frame arrived as violette/event");
     assert.equal(notification.params.subscriptionId, null);
     assert.equal(notification.params.event.durable, false);
     assert.equal(notification.params.event.seq, undefined);
@@ -94,7 +94,7 @@ test("the client routes ephemeral frames to onStream and never to a durable subs
       "data",
       `${JSON.stringify({
         jsonrpc: "2.0",
-        method: "novaade/event",
+        method: "violette/event",
         params: { subscriptionId: null, event: frame() },
       })}\n`,
     );
@@ -102,7 +102,7 @@ test("the client routes ephemeral frames to onStream and never to a durable subs
       "data",
       `${JSON.stringify({
         jsonrpc: "2.0",
-        method: "novaade/event",
+        method: "violette/event",
         params: {
           subscriptionId: "sub-1",
           event: {
@@ -110,7 +110,7 @@ test("the client routes ephemeral frames to onStream and never to a durable subs
             eventId: randomUUID(),
             commandId: null,
             seq: 0,
-            projectId: "novaade-project",
+            projectId: "violette-project",
             taskId: "task-1",
             runId: "run-1",
             causationId: null,

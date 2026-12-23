@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/compile",
+  "name": "@violette/compile",
   "version": "2.0.0",
   "private": true,
-  "description": "NOVAADE pure Compile 2.0.0: byte-budgeted deterministic packet assembly with complete provenance. No filesystem, clock, randomness, network, or Canon writes.",
+  "description": "Violette ADE pure Compile 2.0.0: byte-budgeted deterministic packet assembly with complete provenance. No filesystem, clock, randomness, network, or Canon writes.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,12 +25,13 @@
     "test": "npm run build && node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
-    "@novaade/canon": "file:../canon",
+    "@violette/canon": "file:../canon",
     "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
-  }
+  },
+  "license": "MIT"
 }

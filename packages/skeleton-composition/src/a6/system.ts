@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, appendFile } from "node:fs/promises";
 import { join } from "node:path";
-import { CONTRACT_VERSION } from "@novaade/contracts";
+import { CONTRACT_VERSION } from "@violette/contracts";
 import type {
   AgentLoopOptions,
   AgentLoopResult,
@@ -22,7 +22,7 @@ import type {
   ToolExecuteResult,
   ToolName,
   ToolState,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import type {
   CompileInput as RuntimeCompileInput,
   RuntimeCore,
@@ -30,8 +30,8 @@ import type {
   CancelResult,
   CompleteRunResult,
   SummaryResult,
-} from "@novaade/runtime-core";
-import type { OpenRuntime } from "@novaade/runtime-host";
+} from "@violette/runtime-core";
+import type { OpenRuntime } from "@violette/runtime-host";
 import {
   SimulatedCrash,
   type CompileInput,
@@ -41,21 +41,21 @@ import {
   type CrashPoint as KitCrashPoint,
   type FsAuditEntry,
   type TurnResult,
-} from "@novaade/conformance";
+} from "@violette/conformance";
 import { buildRuntimeComposition, type FactoryState } from "../factories.ts";
 import type { CompositionFaults } from "../faults.ts";
 import { fixturePaths } from "../paths.ts";
 import type { StreamHub } from "../streaming.ts";
 import { RealCanon } from "../canon.ts";
 
-const PROJECT_ID = "novaade-project";
+const PROJECT_ID = "violette-project";
 const TASK_ID = "task-1";
 const BRANCH_ID = "main";
 
 /**
  * The A6 conformance system over the real composition.
  *
- * The frozen kit hard-codes the `<dir>/.novaade/{canon,blobs}` fixture layout in
+ * The frozen kit hard-codes the `<dir>/.violette/{canon,blobs}` fixture layout in
  * several scenarios, so this adapter uses that layout. That is a verification
  * fixture, not the product composition: `createRuntimeComposition()` enforces
  * external Canon/blob directories outside the project root.
@@ -241,7 +241,7 @@ export class RealConformanceSystem implements ConformanceSystem {
 }
 
 export interface RealSystemOptions extends CreateSystemOptions {
-  /** A6 fixture-only: the frozen kit writes `<dir>/.novaade`. */
+  /** A6 fixture-only: the frozen kit writes `<dir>/.violette`. */
   fixtureLayout?: boolean;
 }
 

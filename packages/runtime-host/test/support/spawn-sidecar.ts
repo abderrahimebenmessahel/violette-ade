@@ -45,7 +45,7 @@ export function spawnSidecar(options: SpawnSidecarOptions): SpawnedSidecar {
     "--storage-root",
     options.dir,
     "--project",
-    options.projectId ?? "novaade-project",
+    options.projectId ?? "violette-project",
     "--task",
     options.taskId ?? "task-1",
     "--composition",

@@ -68,29 +68,29 @@ test("every read-only tool output stays within the Automation API sanitization b
   try {
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: fixture.stateDir }));
     const calls: Array<{ label: string; name: string; args: Record<string, unknown> }> = [
-      { label: "novaade_status", name: "novaade_status", args: {} },
-      { label: "novaade_provider_status", name: "novaade_provider_status", args: {} },
-      { label: "novaade_task", name: "novaade_task", args: {} },
+      { label: "violette_status", name: "violette_status", args: {} },
+      { label: "violette_provider_status", name: "violette_provider_status", args: {} },
+      { label: "violette_task", name: "violette_task", args: {} },
       {
-        label: "novaade_run",
-        name: "novaade_run",
+        label: "violette_run",
+        name: "violette_run",
         args: { runId: "run-1", eventLimit: 1000 },
       },
       {
-        label: "novaade_events",
-        name: "novaade_events",
+        label: "violette_events",
+        name: "violette_events",
         args: { afterSeq: -1, limit: 1000 },
       },
-      { label: "novaade_errors", name: "novaade_errors", args: { limit: 200 } },
-      { label: "novaade_processes", name: "novaade_processes", args: {} },
+      { label: "violette_errors", name: "violette_errors", args: { limit: 200 } },
+      { label: "violette_processes", name: "violette_processes", args: {} },
       {
-        label: "novaade_review(metadata)",
-        name: "novaade_review",
+        label: "violette_review(metadata)",
+        name: "violette_review",
         args: { toolCallId: "tool-1" },
       },
       {
-        label: "novaade_wait_event",
-        name: "novaade_wait_event",
+        label: "violette_wait_event",
+        name: "violette_wait_event",
         args: {
           afterSeq: 9,
           types: ["tool.result_projected"],
@@ -108,7 +108,7 @@ test("every read-only tool output stays within the Automation API sanitization b
     }
 
     const metadata = await adapter.client.callTool({
-      name: "novaade_review",
+      name: "violette_review",
       arguments: { toolCallId: "tool-1" },
     });
     const metadataDoc = toolStructured<Record<string, unknown>>(metadata);
@@ -124,7 +124,7 @@ test("every read-only tool output stays within the Automation API sanitization b
     assert.equal(diff["text"], null);
 
     const content = await adapter.client.callTool({
-      name: "novaade_review",
+      name: "violette_review",
       arguments: { toolCallId: "tool-1", includeContent: true },
     });
     assert.equal(content.isError, false);
@@ -143,12 +143,12 @@ test("every read-only tool output stays within the Automation API sanitization b
     assert.equal(contentDiff["contentTruncated"], true);
     // Explicitly authorized bounded content is the only tool output allowed to
     // contain file content; secret-like values are still redacted.
-    assertSanitized("novaade_review(includeContent)", serializedToolOutput(content), fixture.token, {
+    assertSanitized("violette_review(includeContent)", serializedToolOutput(content), fixture.token, {
       allowFileContent: true,
     });
 
     const leak = await adapter.client.callTool({
-      name: "novaade_review",
+      name: "violette_review",
       arguments: { toolCallId: "token-leak" },
     });
     assert.equal(leak.isError, true);
@@ -179,7 +179,7 @@ test("every control tool output is sanitized and never echoes MCP input argument
     const inputMarker = "MCP_CONTROL_INPUT_MARKER_5521";
     const controlCalls: Array<{ name: string; args: Record<string, unknown> }> = [
       {
-        name: "novaade_start_task",
+        name: "violette_start_task",
         args: {
           taskId: "main",
           message: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}`,
@@ -187,14 +187,14 @@ test("every control tool output is sanitized and never echoes MCP input argument
         },
       },
       {
-        name: "novaade_cancel_run",
+        name: "violette_cancel_run",
         args: {
           taskId: "main",
           reason: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}`,
         },
       },
       {
-        name: "novaade_decide_tool",
+        name: "violette_decide_tool",
         args: {
           taskId: "main",
           toolCallId: "tool-1",
@@ -204,11 +204,11 @@ test("every control tool output is sanitized and never echoes MCP input argument
         },
       },
       {
-        name: "novaade_execute_tool",
+        name: "violette_execute_tool",
         args: { taskId: "main", toolCallId: "tool-1", proposalHash: "b".repeat(64) },
       },
       {
-        name: "novaade_reconcile_tool",
+        name: "violette_reconcile_tool",
         args: {
           taskId: "main",
           toolCallId: "tool-1",
@@ -217,7 +217,7 @@ test("every control tool output is sanitized and never echoes MCP input argument
           note: `${inputMarker} ${MCP_FIXTURE_SECRETS.control}`,
         },
       },
-      { name: "novaade_restart_sidecar", args: { taskId: "main" } },
+      { name: "violette_restart_sidecar", args: { taskId: "main" } },
     ];
     for (const call of controlCalls) {
       const result = await adapter.client.callTool({
@@ -248,8 +248,8 @@ test("every control tool output is sanitized and never echoes MCP input argument
 });
 
 test("app-not-running and automation-disabled produce clear typed errors, not hangs", async () => {
-  const stoppedStateDir = tempDir("novaade-mcp-not-running-");
-  const disabledStateDir = tempDir("novaade-mcp-disabled-");
+  const stoppedStateDir = tempDir("violette-mcp-not-running-");
+  const disabledStateDir = tempDir("violette-mcp-disabled-");
   let adapter: Awaited<ReturnType<typeof connectMcpAdapter>> | null = null;
   try {
     // Valid-looking capability token present, but no automation endpoint is
@@ -265,7 +265,7 @@ test("app-not-running and automation-disabled produce clear typed errors, not ha
     assert.ok(listed.tools.length > 0);
     const startedAt = Date.now();
     const notRunning = await adapter.client.callTool({
-      name: "novaade_status",
+      name: "violette_status",
       arguments: {},
     });
     const elapsed = Date.now() - startedAt;
@@ -282,7 +282,7 @@ test("app-not-running and automation-disabled produce clear typed errors, not ha
     // enabled / capability token is missing.
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: disabledStateDir }));
     const disabled = await adapter.client.callTool({
-      name: "novaade_status",
+      name: "violette_status",
       arguments: {},
     });
     assert.equal(disabled.isError, true);
@@ -301,14 +301,14 @@ test("app-not-running and automation-disabled produce clear typed errors, not ha
 
 test("missing, malformed, and wrong capability tokens fail closed with typed errors", async () => {
   const fixture = await startFakeAutomation({ profile: "read-only" });
-  const missingDir = tempDir("novaade-mcp-token-missing-");
-  const malformedDir = tempDir("novaade-mcp-token-malformed-");
+  const missingDir = tempDir("violette-mcp-token-missing-");
+  const malformedDir = tempDir("violette-mcp-token-malformed-");
   const tokenFile = path.join(fixture.stateDir, "automation", "capability-token");
   let adapter: Awaited<ReturnType<typeof connectMcpAdapter>> | null = null;
   try {
     // Missing token file.
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: missingDir }));
-    const missing = await adapter.client.callTool({ name: "novaade_task", arguments: {} });
+    const missing = await adapter.client.callTool({ name: "violette_task", arguments: {} });
     assert.equal(missing.isError, true);
     assert.deepEqual(toolError(missing), {
       code: "AUTH_REQUIRED",
@@ -327,7 +327,7 @@ test("missing, malformed, and wrong capability tokens fail closed with typed err
       "utf8",
     );
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: malformedDir }));
-    const malformed = await adapter.client.callTool({ name: "novaade_task", arguments: {} });
+    const malformed = await adapter.client.callTool({ name: "violette_task", arguments: {} });
     assert.equal(malformed.isError, true);
     assert.deepEqual(toolError(malformed), {
       code: "AUTH_FAILED",
@@ -344,7 +344,7 @@ test("missing, malformed, and wrong capability tokens fail closed with typed err
     assert.notEqual(wrongToken, fixture.token);
     fs.writeFileSync(tokenFile, wrongToken, "utf8");
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: fixture.stateDir }));
-    const wrong = await adapter.client.callTool({ name: "novaade_status", arguments: {} });
+    const wrong = await adapter.client.callTool({ name: "violette_status", arguments: {} });
     assert.equal(wrong.isError, true);
     const wrongError = toolError(wrong);
     assert.equal(wrongError.code, "AUTH_FAILED");

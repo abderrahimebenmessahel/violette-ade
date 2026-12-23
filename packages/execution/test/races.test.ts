@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sha256Hex } from "@novaade/contracts";
+import { sha256Hex } from "@violette/contracts";
 import {
   classifyHashEvidence,
   collectReconciliationEvidence,

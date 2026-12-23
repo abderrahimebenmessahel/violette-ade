@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { EventEnvelope } from "@novaade/contracts";
+import type { EventEnvelope } from "@violette/contracts";
 import { SidecarSubscription } from "../src/subscription.ts";
 
 function event(seq: number, overrides: Partial<EventEnvelope> = {}): EventEnvelope {

@@ -6,7 +6,7 @@ import {
   isSha256Hex,
   isSlugId,
   normalizeNewlines,
-  novaError,
+  violetteError,
   sha256Hex,
   utf8ByteLength,
   type CompilePort,
@@ -19,7 +19,7 @@ import {
   type SectionBytes,
   type ToolOutcomeUnknownPayload,
   type UnresolvedSideEffect,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 /**
  * Pure, read-only Compile implementation (CMP-1..CMP-14).
@@ -41,12 +41,12 @@ export class PureCompiler implements CompilePort {
     const rowsByIndex = new Map<number, EventEnvelope>();
     for (const [index, row] of request.canon.rows.entries()) {
       if (row.seq !== index) {
-        throw novaError("COMPILE_INVALID_REQUEST", "canon snapshot rows are not contiguous", {
+        throw violetteError("COMPILE_INVALID_REQUEST", "canon snapshot rows are not contiguous", {
           details: { expectedSeq: index, actualSeq: row.seq },
         });
       }
       if (row.canonRef.branchId !== request.canon.branchId) {
-        throw novaError(
+        throw violetteError(
           "COMPILE_UNVERIFIED_CANON",
           "a snapshot row belongs to a different Canon branch",
           {
@@ -59,7 +59,7 @@ export class PureCompiler implements CompilePort {
         );
       }
       if (row.canonRef.rowIndex !== index) {
-        throw novaError(
+        throw violetteError(
           "COMPILE_UNVERIFIED_CANON",
           "a snapshot row's canonRef.rowIndex does not match its position",
           {
@@ -83,7 +83,7 @@ export class PureCompiler implements CompilePort {
     const line = (text: string): string => normalizeNewlines(text);
 
     const headerSection = [
-      `[novaade compile-packet v${CONTRACT_VERSION}]`,
+      `[violette compile-packet v${CONTRACT_VERSION}]`,
       `project_id: ${request.projectId}`,
       `task_id: ${request.taskId}`,
       `run_id: ${request.runId}`,
@@ -98,7 +98,7 @@ export class PureCompiler implements CompilePort {
     for (const unresolved of unresolvedFromSnapshot) {
       const unknownRow = findRowByEventId(rowsByIndex, unresolved.unknownEventId);
       if (unknownRow === null) {
-        throw novaError(
+        throw violetteError(
           "COMPILE_UNRESOLVED_INVALID",
           "the unresolved event is missing from the snapshot",
           { details: { toolCallId: unresolved.toolCallId } },
@@ -174,7 +174,7 @@ export class PureCompiler implements CompilePort {
     const mandatoryPrompt = assemble([]);
     const mandatoryBytes = utf8ByteLength(mandatoryPrompt);
     if (mandatoryBytes > request.budget.maxPromptBytes) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_BUDGET_EXCEEDED",
         "mandatory content (header, unresolved outcomes, summary, intent, user input) exceeds the byte budget",
         {
@@ -194,7 +194,7 @@ export class PureCompiler implements CompilePort {
 
     for (const selectedIndex of request.selection.rowIndices) {
       if (selectedIndex < 0 || !Number.isSafeInteger(selectedIndex)) {
-        throw novaError(
+        throw violetteError(
           "COMPILE_INVALID_REQUEST",
           "selection contains a non-integer row index",
           { details: { selectedIndex } },
@@ -249,7 +249,7 @@ export class PureCompiler implements CompilePort {
       // The loop measured this exact assembly. A violation here means the
       // assembler disagrees with its own measurement; fail rather than ship an
       // over-budget packet.
-      throw novaError("COMPILE_BUDGET_EXCEEDED", "assembled prompt exceeds the byte budget", {
+      throw violetteError("COMPILE_BUDGET_EXCEEDED", "assembled prompt exceeds the byte budget", {
         details: { promptBytes, maxPromptBytes: request.budget.maxPromptBytes },
       });
     }
@@ -304,42 +304,42 @@ export class PureCompiler implements CompilePort {
 
 function assertRequest(request: CompileRequest): void {
   if (typeof request !== "object" || request === null) {
-    throw novaError("COMPILE_INVALID_REQUEST", "Compile requires a request object");
+    throw violetteError("COMPILE_INVALID_REQUEST", "Compile requires a request object");
   }
   if (request.canon === undefined || request.canon === null) {
-    throw novaError("COMPILE_INVALID_REQUEST", "Compile requires a Canon snapshot");
+    throw violetteError("COMPILE_INVALID_REQUEST", "Compile requires a Canon snapshot");
   }
   if (request.canon.verified !== true) {
-    throw novaError("COMPILE_UNVERIFIED_CANON", "Compile requires a verified Canon snapshot");
+    throw violetteError("COMPILE_UNVERIFIED_CANON", "Compile requires a verified Canon snapshot");
   }
   if (!Array.isArray(request.canon.rows)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "canon.rows must be an array");
+    throw violetteError("COMPILE_INVALID_REQUEST", "canon.rows must be an array");
   }
   if (request.canon.rowCount !== request.canon.rows.length) {
-    throw novaError("COMPILE_INVALID_REQUEST", "canon.rowCount does not match rows.length");
+    throw violetteError("COMPILE_INVALID_REQUEST", "canon.rowCount does not match rows.length");
   }
   const digest = computeSnapshotDigest(request.canon.rows);
   if (digest !== request.canon.snapshotDigest) {
-    throw novaError(
+    throw violetteError(
       "COMPILE_UNVERIFIED_CANON",
       "the snapshot rows do not match the attested snapshotDigest",
       { details: { expected: request.canon.snapshotDigest, observed: digest } },
     );
   }
   if (typeof request.compileId !== "string" || request.compileId.length === 0) {
-    throw novaError("COMPILE_INVALID_REQUEST", "compileId is required and must be non-empty");
+    throw violetteError("COMPILE_INVALID_REQUEST", "compileId is required and must be non-empty");
   }
   if (!isSlugId(request.projectId) || !isSlugId(request.taskId)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "projectId and taskId must be slugs");
+    throw violetteError("COMPILE_INVALID_REQUEST", "projectId and taskId must be slugs");
   }
   if (!isSlugId(request.runId)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "runId must be a slug");
+    throw violetteError("COMPILE_INVALID_REQUEST", "runId must be a slug");
   }
   if (!isSlugId(request.canon.branchId)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "canon.branchId must be a slug");
+    throw violetteError("COMPILE_INVALID_REQUEST", "canon.branchId must be a slug");
   }
   if (!isSha256Hex(request.canon.lastRowHash)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "canon.lastRowHash must be sha256 hex");
+    throw violetteError("COMPILE_INVALID_REQUEST", "canon.lastRowHash must be sha256 hex");
   }
   if (
     request.budget === undefined ||
@@ -347,48 +347,48 @@ function assertRequest(request: CompileRequest): void {
     !Number.isSafeInteger(request.budget.maxPromptBytes) ||
     request.budget.maxPromptBytes < 1
   ) {
-    throw novaError("COMPILE_INVALID_REQUEST", "maxPromptBytes must be a positive integer");
+    throw violetteError("COMPILE_INVALID_REQUEST", "maxPromptBytes must be a positive integer");
   }
   if (
     request.budget.maxEstimatedTokens !== null &&
     (!Number.isSafeInteger(request.budget.maxEstimatedTokens) ||
       request.budget.maxEstimatedTokens < 0)
   ) {
-    throw novaError(
+    throw violetteError(
       "COMPILE_INVALID_REQUEST",
       "maxEstimatedTokens must be a non-negative integer or null",
     );
   }
   if (typeof request.userMessage !== "string" || request.userMessage.length === 0) {
-    throw novaError("COMPILE_INVALID_REQUEST", "userMessage must be non-empty");
+    throw violetteError("COMPILE_INVALID_REQUEST", "userMessage must be non-empty");
   }
   if (request.selection === undefined || request.selection === null) {
-    throw novaError("COMPILE_INVALID_REQUEST", "selection is required");
+    throw violetteError("COMPILE_INVALID_REQUEST", "selection is required");
   }
   if (
     request.selection.mode !== "provided" &&
     request.selection.mode !== "scripted" &&
     request.selection.mode !== "model"
   ) {
-    throw novaError("COMPILE_INVALID_REQUEST", "selection.mode is not recognized");
+    throw violetteError("COMPILE_INVALID_REQUEST", "selection.mode is not recognized");
   }
   if (!Array.isArray(request.selection.rowIndices)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "selection.rowIndices must be an array");
+    throw violetteError("COMPILE_INVALID_REQUEST", "selection.rowIndices must be an array");
   }
   if (
     request.selection.sessionSummary !== null &&
     typeof request.selection.sessionSummary !== "string"
   ) {
-    throw novaError("COMPILE_INVALID_REQUEST", "selection.sessionSummary must be a string or null");
+    throw violetteError("COMPILE_INVALID_REQUEST", "selection.sessionSummary must be a string or null");
   }
   if (
     request.selection.selectionHash !== null &&
     !isSha256Hex(request.selection.selectionHash)
   ) {
-    throw novaError("COMPILE_INVALID_REQUEST", "selection.selectionHash must be sha256 or null");
+    throw violetteError("COMPILE_INVALID_REQUEST", "selection.selectionHash must be sha256 or null");
   }
   if (!Array.isArray(request.unresolvedSideEffects)) {
-    throw novaError("COMPILE_INVALID_REQUEST", "unresolvedSideEffects must be an array");
+    throw violetteError("COMPILE_INVALID_REQUEST", "unresolvedSideEffects must be an array");
   }
 }
 
@@ -427,7 +427,7 @@ function assertUnresolvedConsistency(
   const suppliedIds = new Set<string>();
   for (const entry of supplied) {
     if (suppliedIds.has(entry.toolCallId)) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_INVALID",
         `unresolved outcome ${entry.toolCallId} is supplied more than once`,
         { details: { toolCallId: entry.toolCallId } },
@@ -440,7 +440,7 @@ function assertUnresolvedConsistency(
 
   for (const expected of fromSnapshot) {
     if (!suppliedIds.has(expected.toolCallId)) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_MISSING",
         `unresolved outcome ${expected.toolCallId} is missing from the Compile request`,
         { details: { toolCallId: expected.toolCallId } },
@@ -454,7 +454,7 @@ function assertUnresolvedConsistency(
       match.baseContentHash !== expected.baseContentHash ||
       match.plannedPostContentHash !== expected.plannedPostContentHash
     ) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_INVALID",
         `unresolved outcome ${expected.toolCallId} does not match its Canon event`,
         { details: { toolCallId: expected.toolCallId } },
@@ -464,7 +464,7 @@ function assertUnresolvedConsistency(
 
   for (const entry of supplied) {
     if (!snapshotIds.has(entry.toolCallId)) {
-      throw novaError(
+      throw violetteError(
         "COMPILE_UNRESOLVED_INVALID",
         `Compile request reports unresolved outcome ${entry.toolCallId} that is not unresolved in the snapshot`,
         { details: { toolCallId: entry.toolCallId } },

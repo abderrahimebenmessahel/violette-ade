@@ -1,4 +1,4 @@
-import type { NovaError } from "./errors.ts";
+import type { VioletteError } from "./errors.ts";
 import type { ProviderMessage, ToolResultProjection } from "./ports/provider.ts";
 import type { ToolName } from "./tool-types.ts";
 import type { ToolState } from "./state-machines.ts";
@@ -16,7 +16,7 @@ export interface TurnResult {
     argumentsBytes: number;
   } | null;
   frames: readonly import("./events.ts").StreamFrame[];
-  error: NovaError | null;
+  error: VioletteError | null;
 }
 
 /** Result of the reference model-driven agent loop (CONTRACTS §5). */
@@ -46,7 +46,7 @@ export type AgentLoopResult =
       status: "failed";
       iterations: number;
       toolCallIds: readonly string[];
-      error: NovaError;
+      error: VioletteError;
     }
   | {
       status: "iteration_limit";

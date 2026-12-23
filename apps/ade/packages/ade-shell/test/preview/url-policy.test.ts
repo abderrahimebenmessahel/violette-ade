@@ -96,7 +96,7 @@ test("blocked schemes, credentials, and invalid URLs fail closed before load", (
     ["ftp://example.com/x", "scheme_not_allowed"],
     ["ws://localhost:3000/", "scheme_not_allowed"],
     ["wss://example.com/", "scheme_not_allowed"],
-    ["novaade://foo", "scheme_not_allowed"],
+    ["violette://foo", "scheme_not_allowed"],
     ["http://user:pass@localhost:3000/", "credentials_not_allowed"],
     ["https://user:pass@example.com/", "credentials_not_allowed"],
     ["http://user@localhost/", "credentials_not_allowed"],
@@ -182,7 +182,7 @@ test("preview partitions are per-project/per-task, in-memory, and never default"
   assert.notEqual(a, otherProject);
   assert.equal(a.startsWith(PREVIEW_PARTITION_PREFIX), true);
   assert.equal(a.startsWith("persist:"), false);
-  assert.equal(/^novaade-preview-[0-9a-f]{32}$/.test(a), true);
+  assert.equal(/^violette-preview-[0-9a-f]{32}$/.test(a), true);
   assertPreviewPartition(a);
   assert.throws(() => assertPreviewPartition(`persist:${a}`));
   assert.throws(() => assertPreviewPartition("default"));

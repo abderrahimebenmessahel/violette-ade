@@ -1,4 +1,4 @@
-import { BlobStore } from "@novaade/blob-store";
+import { BlobStore } from "@violette/blob-store";
 import type { CompositionAudit } from "./audit.ts";
 
 /**

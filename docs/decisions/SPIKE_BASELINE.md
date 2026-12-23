@@ -28,10 +28,10 @@ can otherwise be mistaken for new spike results.
 
 These paths are environment-local metadata, not repository links.
 
-- Polycode spike: `D:/Nova ADE-worktrees/polycode-runtime`
-- Theia spike: `D:/Nova ADE-worktrees/theia-shell`
-- Review re-run worktree: `C:/Users/rimob/.zcode/worktrees/8319/Nova ADE` (detached)
-- Baseline review worktree: `C:/Users/rimob/.zcode/worktrees/227c/Nova ADE` (detached)
+- Polycode spike: `<workspace>-worktrees/polycode-runtime`
+- Theia spike: `<workspace>-worktrees/theia-shell`
+- Review re-run worktree: `C:/Users/user/.zcode/worktrees/8319/Violette ADE` (detached)
+- Baseline review worktree: `C:/Users/user/.zcode/worktrees/227c/Violette ADE` (detached)
 
 Both spike worktrees were clean at decision time. Their reports were copied below and
 left unchanged on their branches.

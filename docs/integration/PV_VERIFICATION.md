@@ -1,6 +1,6 @@
 # Browser Preview Verification (B3)
 
-- **Status:** Verification record for the NOVAADE v0.4.0 browser-preview milestone.
+- **Status:** Verification record for the Violette ADE v0.4.0 browser-preview milestone.
   Executable tests, CI wiring, and evidence are complete; **17 PASS / 10 FAIL**
   against the integrated B1+B2 preview implementation. All failures are routed
   to B1/B2; B3 did not modify product code.
@@ -39,10 +39,10 @@ below.
 
 | ID | Status | Owners | Evidence / notes |
 |---|---|---|---|
-| PV-SEC-01 | PASS | B1 | Real Electron `WebContentsView`: sandbox/contextIsolation on, nodeIntegration/subframes/worker off, webSecurity on, insecure content off, webviewTag off, no preload property; per-task `novaade-preview-<32hex>` non-`persist:` partition; `session.defaultSession` never used. |
+| PV-SEC-01 | PASS | B1 | Real Electron `WebContentsView`: sandbox/contextIsolation on, nodeIntegration/subframes/worker off, webSecurity on, insecure content off, webviewTag off, no preload property; per-task `violette-preview-<32hex>` non-`persist:` partition; `session.defaultSession` never used. |
 | PV-SEC-02 | PASS | B1 | Real Electron navigation matrix: loopback `localhost`/`127.0.0.1`/`[::1]` allowed; external https requires opt-in; external http, `file:`, `javascript:`, `data:`, `blob:`, `about:`, host suffix tricks and credentials blocked with exact reasons and no document replacement; external redirect, `window.open`, page-initiated file navigation and download blocked; no window created, no downloaded file. |
 | PV-SEC-03 | PASS | B1 | Real Electron permission handlers deny every request and check (media/camera/mic/geolocation/notifications/clipboard-read/display-capture/fullscreen/openExternal/USB/serial/HID/MIDI/pointerLock/persistent-storage/unknown); page `getUserMedia`, Notification, geolocation, clipboard, fullscreen never granted. |
-| PV-SEC-04 | PASS | B1 | Real Electron page probe: `require`/`process`/`module`/`Buffer`/`global`/`setImmediate`/`electronTheiaCore`/`novaadePreview`/`electron`/`ipcRenderer`/app bridge all `undefined`; `fetch('file:///…')` rejected; no preload in actual webPreferences. |
+| PV-SEC-04 | PASS | B1 | Real Electron page probe: `require`/`process`/`module`/`Buffer`/`global`/`setImmediate`/`electronTheiaCore`/`violettePreview`/`electron`/`ipcRenderer`/app bridge all `undefined`; `fetch('file:///…')` rejected; no preload in actual webPreferences. |
 | PV-SEC-05 | PASS | B1 | Real Electron two tasks on the same loopback origin: distinct partitions; task B sees no A cookie/localStorage/IndexedDB; default session has no preview cookies; task switch destroys A's view; `releaseTask(A)` clears storage/cache/connections; reopening A sees nothing; preview requests carry no Authorization header; only A's own fetch carried its cookie. |
 | PV-SEC-06 | PASS | B1, B2 | Real Electron tampering page (`Array.prototype`, `querySelectorAll`, `getBoundingClientRect`, `composedPath` overridden): picker still injected in isolated world 1001, closed-shadow overlay host, returns `[data-testid="tamper-pick"]` selection, overlay removed after pick, page has no bridge, Esc cancels with `user`. |
 | PV-SEC-07 | PASS | B1, B2 | Delimiter/prompt-injection text in selector/DOM path/excerpt: controls stripped, one escaped block round-trips, JSON escapes `<`/`>`/`&`, top-level attachment has no raw/local-only fields, invalid top-level fields rejected; page text stays inside bounded `excerpt` (PREVIEW_DECISIONS §1). |
@@ -69,7 +69,7 @@ below.
 | E2E-PV-01 | **FAIL** | B1, B2 | Designated E2E package + normal package built from this tree and launched; tasks created through the real UI; **fails** at the Browser tab: panel shows `preview-unavailable` because no app-window preview bridge exists (see §2 B1/B2-5). The context-pipeline half of this case is independently verified by PV-FUN-05 (real sidecar/provider/Canon passes). |
 | E2E-PV-02 | **FAIL** | B1, B2 | Same packaged-app bridge absence; per-task restore/view-destroy/restart/two-window UI flow could not run. Component-level equivalents pass/route in PV-FUN-06. |
 | E2E-PV-03 | **FAIL** | B1, B2 | Same bridge absence; navigation negatives/opt-in UI could not run. Policy/opt-in semantics are verified in PV-SEC-02/03/10 and PV-SEC-10. |
-| E2E-PV-04 | **FAIL** | B1, B2 | Normal/E2E artifact scans passed: both ship preview code (`novaade-preview-`, `/services/novaade/preview`), automation marker separation intact, normal package contains none of `__novaadeE2E`/`novaadePreviewE2E`/`__novaadePreview`/`NOVAADE_PREVIEW_E2E`/`preview-e2e-hook`; normal shell UI launched, no `window.__novaadeE2E`, task created via normal UI; **fails** when the normal Browser tab shows `preview-unavailable` instead of a working preview panel. |
+| E2E-PV-04 | **FAIL** | B1, B2 | Normal/E2E artifact scans passed: both ship preview code (`violette-preview-`, `/services/violette/preview`), automation marker separation intact, normal package contains none of `__violetteE2E`/`violettePreviewE2E`/`__violettePreview`/`VIOLETTE_PREVIEW_E2E`/`preview-e2e-hook`; normal shell UI launched, no `window.__violetteE2E`, task created via normal UI; **fails** when the normal Browser tab shows `preview-unavailable` instead of a working preview panel. |
 | E2E-PV-05 | **FAIL** | B1, B2 | Same bridge absence before active-run preview flow could run. Component-level active-run gating/staging/single-send is verified by PV-FUN-08. |
 
 ## 2. Failures routed to B1/B2 (not fixed by B3)
@@ -131,7 +131,7 @@ Two windows cannot display different tasks simultaneously (B1
 `TaskEvents` in `apps/ade/packages/ade-shell/src/browser/task-widgets.tsx` (and
 the rest of the UI) never calls `parseContextAttachments` and renders
 `event.payload.text` verbatim, so a `user.message` containing one or more
-`<novaade-preview-context>` blocks shows raw block JSON instead of metadata
+`<violette-preview-context>` blocks shows raw block JSON instead of metadata
 chips; taskId validation and plain-text display of malformed/tampered blocks are
 absent. The attachment parser/serializer itself behaves correctly (verified by
 PV-SEC-07, PV-SEC-08, PV-FUN-05 pipeline assertions and PV-WN-02). Route B2:
@@ -140,17 +140,17 @@ render metadata chips, and keep invalid/tampered blocks as plain text.
 
 ### B1/B2-5 — Packaged app has no preview preload bridge / IPC adapter (E2E-PV-01..05, PV-FUN-04 cascade)
 - B1 exposes the preview service over Theia's `ElectronConnectionHandler` at
-  `PREVIEW_IPC_PATH` (`/services/novaade/preview`) with methods `create`,
+  `PREVIEW_IPC_PATH` (`/services/violette/preview`) with methods `create`,
   `setBounds`, `show`, `hide`, `destroy`, `navigate`, `reload`, `stop`, `back`,
   `forward`, `openExternal`, `setDevice`, `pickStart`, `pickCancel`,
   `setExternalOptIn`, `getState` (push `onPickResult`).
-- B2's `PreviewUiController` resolves `window.novaadePreview` and requires the
+- B2's `PreviewUiController` resolves `window.violettePreview` and requires the
   PREVIEW_INTERFACE `PreviewService` surface (`getState`, `open`, `navigate`,
   `reload`, `stop`, `back`, `forward`, `setDevice`, `openExternal`,
   `allowExternalOrigin`, `revokeExternalOrigin`, `pickElement`, `cancelPicker`,
   `showSurface`, `hideSurface`, `releaseTask`, `onEvent`).
 - No preload script or renderer adapter in `apps/ade` attaches
-  `window.novaadePreview` or bridges it to `PreviewIpcServer`; the trusted app
+  `window.violettePreview` or bridges it to `PreviewIpcServer`; the trusted app
   renderer never imports `PreviewIpcService`. In the packed normal and E2E
   applications the Browser tab renders "Browser preview is unavailable in this
   build (the app-window preview bridge is not present)" (artifact scans and
@@ -180,7 +180,7 @@ contracts, schemas, or frozen assertions were modified.
 | `packages/verification/src/e2e.ts` | Added `PackagedAppDriver.evaluateMain(...)` (Playwright Electron main-process evaluation; test driver capability, no product hook). |
 | `packages/verification/src/security.ts` | Explicit `preview-navigation-policy` allowance for preview loopback/display/policy URL literals in `browser/preview`, `electron-main/preview`, `common/preview*`; recorded as an allowance in the shell profile, no rule relaxed elsewhere. |
 | `tests/support/mcp-task-fixture.ts`, `tests/unit/mcp-adapter-tasks.test.ts` | Replaced three 16-hex `task-…` literals with runtime concatenation (`"task-" + "a".repeat(16)` etc.) so `SEC-SECRET-HYGIENE` no longer matches the literal `sk-…` substring; runtime values unchanged. |
-| `.github/workflows/walking-skeleton-verification.yml` | Packaged job excludes E2E-PV from the general E2E pass; added dedicated packaged preview E2E step and real-Electron PV-SEC/PV-FUN/PV-WN step with `NOVAADE_REQUIRE_PREVIEW_ELECTRON=1`; uploads `packaged-preview/**` and `packaged-preview-integration/**`. |
+| `.github/workflows/walking-skeleton-verification.yml` | Packaged job excludes E2E-PV from the general E2E pass; added dedicated packaged preview E2E step and real-Electron PV-SEC/PV-FUN/PV-WN step with `VIOLETTE_REQUIRE_PREVIEW_ELECTRON=1`; uploads `packaged-preview/**` and `packaged-preview-integration/**`. |
 | `artifacts/verification/preview/**` | Merged evidence manifest, summary and sanitized human logs. |
 
 ### CI behavior
@@ -194,7 +194,7 @@ contracts, schemas, or frozen assertions were modified.
   - `Packaged preview E2E (E2E-PV-01..E2E-PV-05)` (`--strict`, dedicated manifest
     `artifacts/verification/packaged-preview`);
   - `Preview security and functional cases (real Electron)` running all 22
-    integration preview cases with `NOVAADE_REQUIRE_PREVIEW_ELECTRON=1`
+    integration preview cases with `VIOLETTE_REQUIRE_PREVIEW_ELECTRON=1`
     (`artifacts/verification/packaged-preview-integration`);
   - uploads both directories with the existing packaged evidence artifact.
 - The standard MSVC/Windows SDK checks, source-native rebuild, unsigned
@@ -206,7 +206,7 @@ contracts, schemas, or frozen assertions were modified.
 
 Prerequisites: Node 22.24.0 / npm 10.9.9 at the workspace root; `npm run build`;
 for real-Electron cases either `apps/ade/node_modules/electron/dist/electron.exe`
-installed or `NOVAADE_ELECTRON_BIN` pointing to an Electron 45.4.1 binary.
+installed or `VIOLETTE_ELECTRON_BIN` pointing to an Electron 45.4.1 binary.
 
 ```bash
 # 22 PV-SEC/PV-FUN/PV-WN cases (real composition + real Electron + real sidecar)
@@ -215,9 +215,9 @@ node packages/verification/dist/cli/verify.js --only integration --mode real --r
   --out .tmp/pv-final-int
 
 # Packaged E2E-PV-01..05
-NOVAADE_PACKAGED_APP="<e2e>/win-unpacked/Nova ADE.exe" \
-NOVAADE_NORMAL_APP="<normal>/win-unpacked/Nova ADE.exe" \
-NOVAADE_REQUIRE_PACKAGED_APP=1 NOVAADE_REQUIRE_ARTIFACT_SCAN=1 \
+VIOLETTE_PACKAGED_APP="<e2e>/win-unpacked/Violette ADE.exe" \
+VIOLETTE_NORMAL_APP="<normal>/win-unpacked/Violette ADE.exe" \
+VIOLETTE_REQUIRE_PACKAGED_APP=1 VIOLETTE_REQUIRE_ARTIFACT_SCAN=1 \
 node packages/verification/dist/cli/verify.js --only e2e --mode real --strict --reporter human \
   --case E2E-PV-01,E2E-PV-02,E2E-PV-03,E2E-PV-04,E2E-PV-05 --out .tmp/pv-final-e2e
 

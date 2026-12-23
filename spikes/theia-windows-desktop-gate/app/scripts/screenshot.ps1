@@ -7,7 +7,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
-public class NovaGateWin32 {
+public class VioletteGateWin32 {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
@@ -23,11 +23,11 @@ if (-not $process) {
     exit 1
 }
 
-[NovaGateWin32]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
+[VioletteGateWin32]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
 Start-Sleep -Milliseconds 700
 
-$rect = New-Object NovaGateWin32+RECT
-[NovaGateWin32]::GetWindowRect($process.MainWindowHandle, [ref]$rect) | Out-Null
+$rect = New-Object VioletteGateWin32+RECT
+[VioletteGateWin32]::GetWindowRect($process.MainWindowHandle, [ref]$rect) | Out-Null
 $width = $rect.Right - $rect.Left
 $height = $rect.Bottom - $rect.Top
 if ($width -le 0 -or $height -le 0) {

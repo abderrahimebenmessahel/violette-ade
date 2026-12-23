@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { appendFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { referenceTarget } from "@novaade/conformance";
-import { RACE_DOCTRINE, sha256Hex } from "@novaade/contracts";
+import { referenceTarget } from "@violette/conformance";
+import { RACE_DOCTRINE, sha256Hex } from "@violette/contracts";
 import { CONFIG, appendRow, newDir } from "./util.ts";
 
-const canonPath = (root: string) => join(root, ".novaade", "canon", "main.branch");
+const canonPath = (root: string) => join(root, ".violette", "canon", "main.branch");
 
 /**
  * Finding R5: REC-6 says a run leaves `blocked` when the unresolved set is

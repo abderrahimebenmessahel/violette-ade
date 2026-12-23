@@ -1,5 +1,5 @@
 /**
- * Public surface of the NOVAADE conformance kit.
+ * Public surface of the Violette ADE conformance kit.
  *
  * A future implementation adapts itself to `ConformanceTarget`, then runs the
  * same scenarios with `runConformance(target)`. The reference fakes here are
@@ -12,7 +12,7 @@ export {
   cleanupDir,
   compileWithDefaults,
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   makeProjectDir,
   newFakeProvider,
@@ -45,7 +45,7 @@ export {
   type ReadOutcome,
 } from "./reference/file-mutator.ts";
 export { redactProjection } from "./reference/redaction.ts";
-export { NovaadeRpcServer, type NovaadeRpcServerOptions } from "./reference/rpc-server.ts";
+export { VioletteRpcServer, type VioletteRpcServerOptions } from "./reference/rpc-server.ts";
 export {
   StdioRpcClient,
   RpcSubscription,

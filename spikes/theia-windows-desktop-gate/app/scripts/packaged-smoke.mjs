@@ -14,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, '..');
 const evidenceDir = path.resolve(appRoot, '..', 'evidence');
 const unpacked = path.join(appRoot, 'dist', 'win-unpacked');
-const exe = path.join(unpacked, 'Nova ADE Desktop Gate.exe');
+const exe = path.join(unpacked, 'Violette ADE Desktop Gate.exe');
 const runId = new Date().toISOString().replace(/[:.]/g, '-');
 const runDir = path.join(appRoot, '.gate-data', `packaged-${runId}`);
 const resultPath = path.join(runDir, 'selftest.json');
@@ -51,10 +51,10 @@ try {
         cwd: unpacked,
         env: {
             ...process.env,
-            NOVA_GATE_SELFTEST: '1',
-            NOVA_GATE_RESULT: resultPath,
-            NOVA_GATE_JOURNAL: journal,
-            NOVA_GATE_PORT: '3100',
+            VIOLETTE_GATE_SELFTEST: '1',
+            VIOLETTE_GATE_RESULT: resultPath,
+            VIOLETTE_GATE_JOURNAL: journal,
+            VIOLETTE_GATE_PORT: '3100',
             THEIA_CONFIG_DIR: path.join(runDir, 'theia-config')
         },
         stdio: ['ignore', log, log]
@@ -90,7 +90,7 @@ try {
     result.metrics.processes = sampleProcesses();
     const screenshot = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
         path.join(appRoot, 'scripts', 'screenshot.ps1'),
-        '-ProcessName', 'Nova ADE Desktop Gate',
+        '-ProcessName', 'Violette ADE Desktop Gate',
         '-OutPath', path.join(evidenceDir, 'packaged.png')
     ], { encoding: 'utf8' });
     result.metrics.screenshot = {
@@ -141,7 +141,7 @@ function directorySize(dir) {
 
 function sampleProcesses() {
     const script = `
-$p = Get-Process -Name 'Nova ADE Desktop Gate' -ErrorAction SilentlyContinue
+$p = Get-Process -Name 'Violette ADE Desktop Gate' -ErrorAction SilentlyContinue
 if ($p) {
   $sum = ($p | Measure-Object WorkingSet64 -Sum).Sum
   $privateSum = ($p | Measure-Object PrivateMemorySize64 -Sum).Sum

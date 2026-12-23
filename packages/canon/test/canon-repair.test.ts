@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
-import { sha256Hex, validateEventEnvelope } from "@novaade/contracts";
+import { sha256Hex, validateEventEnvelope } from "@violette/contracts";
 import {
   appendRaw,
   disposeDir,
@@ -26,7 +26,7 @@ test("repair quarantines exact original bytes, truncates only the torn suffix, a
   const store = await openStore(dir);
   await seedRows(store);
   await store.close();
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 42 ", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 42 ", "main");
   const originalBytes = await readRaw(dir);
   const rowCountBefore = 3;
 
@@ -106,7 +106,7 @@ test("repair startup is re-entrant: a crash before canon.repaired re-surfaces th
   const store = await openStore(dir);
   await seedRows(store);
   await store.close();
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 99 deadbeef", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 99 deadbeef", "main");
 
   const first = await openStore(dir, {
     repair: { decisionId: "human-repair-reentrant", confirmed: true },
@@ -151,7 +151,7 @@ test("a repair attempt that died before truncation leaves the branch torn and re
   const store = await openStore(dir);
   await seedRows(store);
   await store.close();
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 77 ", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 77 ", "main");
 
   // Model a previous human repair that wrote quarantine evidence but died
   // before truncating. The branch must still be torn, and a fresh decision must
@@ -208,7 +208,7 @@ test("a torn append after tool.started keeps tool.started durable and never inve
   await store.append(toolStartedDraft(toolCallId));
   await store.close();
 
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 128 ", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 128 ", "main");
   assert.ok((await readRaw(dir)).length > 0);
 
   const repaired = await openStore(dir, {
@@ -237,7 +237,7 @@ test("a torn append of tool.started itself leaves no tool.started row after repa
   await store.append(runStartedDraft());
   await store.close();
 
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 4096 abcd", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 4096 abcd", "main");
 
   const repaired = await openStore(dir, {
     repair: { decisionId: "repair-torn-started", confirmed: true },
@@ -270,7 +270,7 @@ test("a torn tool.finished append is not durable and leaves the prior tool.start
 
   // A later torn append (for example a second tool.finished) must not remove the
   // durable rows before it.
-  await appendRaw(dir, "NOVAADE-CANON-FRAME 2 7 ", "main");
+  await appendRaw(dir, "VIOLETTE-CANON-FRAME 2 7 ", "main");
   const repaired = await openStore(dir, {
     repair: { decisionId: "repair-after-finished", confirmed: true },
   });

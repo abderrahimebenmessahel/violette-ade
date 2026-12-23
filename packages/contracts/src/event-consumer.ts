@@ -1,4 +1,4 @@
-import { novaError } from "./errors.ts";
+import { violetteError } from "./errors.ts";
 import type { EventEnvelope } from "./envelope.ts";
 
 /**
@@ -66,7 +66,7 @@ export class OrderedEventConsumer {
 
   async accept(event: EventEnvelope): Promise<AcceptOutcome> {
     if (!Number.isSafeInteger(event.seq) || event.seq < 0) {
-      throw novaError("INVALID_PARAMS", "event seq must be a non-negative integer");
+      throw violetteError("INVALID_PARAMS", "event seq must be a non-negative integer");
     }
 
     if (this.seenEventIds.has(event.eventId) || event.seq <= this.lastSeq) {
@@ -77,7 +77,7 @@ export class OrderedEventConsumer {
     const existing = this.buffer.get(event.seq);
     if (existing !== undefined) {
       if (existing.eventId !== event.eventId) {
-        throw novaError(
+        throw violetteError(
           "EVENT_GAP",
           `two different events claim seq ${event.seq}`,
           { details: { seq: event.seq, firstEventId: existing.eventId, secondEventId: event.eventId } },
@@ -97,7 +97,7 @@ export class OrderedEventConsumer {
     if (this.buffer.size > this.maxBuffered) {
       const received = event.seq;
       this.buffer.clear();
-      throw novaError(
+      throw violetteError(
         "EVENT_GAP",
         `out-of-order buffer exceeded ${this.maxBuffered} events`,
         { details: { expectedSeq: this.lastSeq + 1, receivedSeq: received } },

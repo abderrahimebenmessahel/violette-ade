@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { EMPTY_CONTENT_HASH, RACE_DOCTRINE, sha256Hex } from "@novaade/contracts";
+import { EMPTY_CONTENT_HASH, RACE_DOCTRINE, sha256Hex } from "@violette/contracts";
 import {
   BlobIntegrityError,
   ExecutionAudit,

@@ -1,9 +1,9 @@
 {
-  "name": "nova-ade-theia-desktop-gate",
+  "name": "violette-ade-theia-desktop-gate",
   "version": "0.0.0",
   "private": true,
   "description": "Gated Theia 1.77.1 Windows Electron feasibility app. Fake runtime only; no production code.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "main": "lib/backend/electron-main.js",
   "workspaces": [
     "packages/gate-task-shell"
@@ -12,7 +12,7 @@
     "target": "electron",
     "frontend": {
       "config": {
-        "applicationName": "Nova ADE Desktop Gate",
+        "applicationName": "Violette ADE Desktop Gate",
         "defaultTheme": "dark",
         "defaultIconTheme": "none",
         "reloadOnReconnect": false
@@ -44,7 +44,7 @@
     "inventory": "node scripts/inventory.mjs"
   },
   "dependencies": {
-    "@nova-ade/gate-task-shell": "0.0.0",
+    "@violette/gate-task-shell": "0.0.0",
     "@theia/core": "1.77.1",
     "@theia/editor": "1.77.1",
     "@theia/electron": "1.77.1",
@@ -72,5 +72,5 @@
     "msgpackr-extract@3.0.7": true,
     "node-pty@1.2.0-beta.12": true
   },
-  "author": "Nova ADE feasibility gate"
+  "author": "Violette ADE feasibility gate"
 }

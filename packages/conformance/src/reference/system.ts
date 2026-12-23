@@ -10,7 +10,7 @@ import type {
   EventPayloads,
   EventType,
   IdFactory,
-  NovaError,
+  VioletteError,
   ProposalCore,
   ProposalResult,
   ProviderFrame,
@@ -33,7 +33,7 @@ import type {
   ToolState,
   TurnResult,
   UnresolvedSideEffect,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   CONTRACT_VERSION,
   PROVIDER_TOOL_RESULT_MAX_BYTES,
@@ -47,18 +47,18 @@ import {
   computeSnapshotDigest,
   cryptoIdFactory,
   isMutatingTool,
-  isNovaError,
+  isVioletteError,
   isProviderAbortError,
   isSha256Hex,
   isTerminalRunState,
   isToolName,
   normalizeProjectPath,
-  novaError,
+  violetteError,
   sha256Hex,
   utf8ByteLength,
   type CommandType,
   type StoredProposal,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { mkdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
@@ -126,7 +126,7 @@ interface LedgerRecord {
   state: "in_progress" | "completed";
   outcome: "succeeded" | "failed" | "unknown" | null;
   result: unknown;
-  error: NovaError | null;
+  error: VioletteError | null;
 }
 
 interface TurnHandle {
@@ -239,7 +239,7 @@ export class ReferenceSystem {
     this.reconcilePolicy = options.reconcilePolicy ?? "hash_if_decisive";
 
     this.canon = new JsonlCanon({
-      dir: join(this.root, ".novaade", "canon"),
+      dir: join(this.root, ".violette", "canon"),
       branchId: this.branchId,
       audit: this.audit,
       clock: this.clock,
@@ -281,7 +281,7 @@ export class ReferenceSystem {
     if (this.initialized) return;
     this.assertLive();
     await mkdir(this.root, { recursive: true });
-    await mkdir(join(this.root, ".novaade", "canon"), { recursive: true });
+    await mkdir(join(this.root, ".violette", "canon"), { recursive: true });
     await this.blobs.init();
     await this.canon.init();
 
@@ -357,10 +357,10 @@ export class ReferenceSystem {
 
       const active = this.activeRun();
       if (active !== null && !isTerminalRunState(active.state)) {
-        throw novaError("RUN_ALREADY_ACTIVE", "a run is already active for this task");
+        throw violetteError("RUN_ALREADY_ACTIVE", "a run is already active for this task");
       }
       if (input.objective.length === 0 || input.message.length === 0) {
-        throw novaError("INVALID_PARAMS", "objective and message are required");
+        throw violetteError("INVALID_PARAMS", "objective and message are required");
       }
 
       const runId = this.ids.next();
@@ -425,7 +425,7 @@ export class ReferenceSystem {
       }
 
       const active = this.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no run to cancel");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no run to cancel");
       if (isTerminalRunState(active.state)) {
         return {
           kind: "replay" as const,
@@ -505,15 +505,15 @@ export class ReferenceSystem {
     await this.ensureReady();
     return this.withLock(async () => {
       const active = this.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no run to complete");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no run to complete");
       if (this.taskUnresolved.size > 0) {
-        throw novaError(
+        throw violetteError(
           "RUN_HAS_UNRESOLVED_OUTCOMES",
           "cannot complete a run while the task has unresolved side effects",
         );
       }
       if (active.state !== "running") {
-        throw novaError("ILLEGAL_TRANSITION", `cannot complete a run in state ${active.state}`);
+        throw violetteError("ILLEGAL_TRANSITION", `cannot complete a run in state ${active.state}`);
       }
       await this.emit(
         "run.completed",
@@ -541,14 +541,14 @@ export class ReferenceSystem {
 
       const toolName = input.toolName;
       if (!isToolName(toolName)) {
-        throw novaError("TOOL_NOT_ALLOWED", `tool ${String(toolName)} is not in the tool surface`);
+        throw violetteError("TOOL_NOT_ALLOWED", `tool ${String(toolName)} is not in the tool surface`);
       }
       this.assertAdmitted("command.tool.propose", toolName);
 
       const active = this.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
       if (this.outstandingTool(active.runId) !== null) {
-        throw novaError(
+        throw violetteError(
           "TOOL_IN_PROGRESS",
           "another tool call is outstanding for this run; exactly one is allowed",
         );
@@ -556,7 +556,7 @@ export class ReferenceSystem {
 
       const normalized = normalizeArguments(toolName, input.args);
       const core: ProposalCore = {
-        kind: "novaade.tool-proposal",
+        kind: "violette.tool-proposal",
         contractVersion: CONTRACT_VERSION,
         projectId: this.projectId,
         taskId: this.taskId,
@@ -655,16 +655,16 @@ export class ReferenceSystem {
       if (cached !== null) return { ...cached, replayed: true };
 
       const tool = this.tools.get(input.toolCallId);
-      if (tool === undefined) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+      if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
       if (tool.proposalHash !== input.proposalHash) {
-        throw novaError(
+        throw violetteError(
           "APPROVAL_MISMATCH",
           "approval does not match the exact proposal hash",
           { details: { expected: tool.proposalHash, received: input.proposalHash } },
         );
       }
       if (tool.state !== "awaiting_approval") {
-        throw novaError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not awaiting approval`);
+        throw violetteError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not awaiting approval`);
       }
       if (input.decision === "approve" && isMutatingTool(tool.toolName)) {
         this.assertAdmitted("command.tool.decide", tool.toolName);
@@ -736,14 +736,14 @@ export class ReferenceSystem {
         if (cached !== null) return { ...cached, replayed: true };
 
         const tool = this.tools.get(input.toolCallId);
-        if (tool === undefined) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+        if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
         if (tool.proposalHash !== input.proposalHash) {
-          throw novaError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
+          throw violetteError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
         }
         this.assertAdmitted("command.tool.execute", tool.toolName);
 
         if (tool.state === "outcome_unknown") {
-          throw novaError(
+          throw violetteError(
             "TOOL_OUTCOME_UNKNOWN",
             "tool outcome is unknown; reconcile before any further execution",
           );
@@ -757,10 +757,10 @@ export class ReferenceSystem {
           tool.state === "reconciled_applied" ||
           tool.state === "reconciled_not_applied"
         ) {
-          throw novaError("TOOL_ALREADY_FINISHED", `tool is already ${tool.state}`);
+          throw violetteError("TOOL_ALREADY_FINISHED", `tool is already ${tool.state}`);
         }
         if (tool.state !== "approved") {
-          throw novaError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not approved`);
+          throw violetteError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not approved`);
         }
 
         const proposal = await this.loadProposal(tool);
@@ -912,12 +912,12 @@ export class ReferenceSystem {
       if (cached !== null) return { ...cached, replayed: true };
 
       const tool = this.tools.get(input.toolCallId);
-      if (tool === undefined) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+      if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
       if (tool.state !== "outcome_unknown") {
-        throw novaError("ILLEGAL_TRANSITION", `tool is ${tool.state}, not outcome_unknown`);
+        throw violetteError("ILLEGAL_TRANSITION", `tool is ${tool.state}, not outcome_unknown`);
       }
       if (typeof input.decisionId !== "string" || input.decisionId.length === 0) {
-        throw novaError("INVALID_PARAMS", "decisionId is required for user reconciliation");
+        throw violetteError("INVALID_PARAMS", "decisionId is required for user reconciliation");
       }
       this.assertAdmitted("command.tool.reconcile");
 
@@ -974,20 +974,20 @@ export class ReferenceSystem {
     const plan = await this.withLock(async () => {
       const active = this.activeRun();
       if (active === null || active.state !== "running") {
-        throw novaError(
+        throw violetteError(
           "RUN_BLOCKED",
           `cannot start a turn while run is ${active?.state ?? "idle"}`,
         );
       }
       if (active.turn !== null) {
-        throw novaError("TURN_IN_PROGRESS", "a provider turn is already in flight for this run");
+        throw violetteError("TURN_IN_PROGRESS", "a provider turn is already in flight for this run");
       }
 
       const messages =
         options.messages === undefined
           ? this.buildMessages(active.runId)
           : [...options.messages];
-      if (messages.length === 0) throw novaError("INVALID_PARAMS", "no messages for provider");
+      if (messages.length === 0) throw violetteError("INVALID_PARAMS", "no messages for provider");
       const tools = options.tools ?? TOOL_DEFINITIONS;
       const iteration = options.iteration ?? 1;
       const request: ProviderRequest = {
@@ -1055,7 +1055,7 @@ export class ReferenceSystem {
     let toolCall: { providerToolCallId: string; toolName: ToolName; arguments: unknown } | null =
       null;
     let completed: { message: string; frameCount: number } | null = null;
-    let failure: NovaError | null = null;
+    let failure: VioletteError | null = null;
     let aborted = false;
 
     try {
@@ -1063,7 +1063,7 @@ export class ReferenceSystem {
         if (frame.type === "delta") {
           accumulated += frame.text;
           if (utf8ByteLength(accumulated) > request.maxOutputBytes) {
-            throw novaError(
+            throw violetteError(
               "PROVIDER_OUTPUT_TOO_LARGE",
               "provider output exceeded the runtime cap",
             );
@@ -1126,7 +1126,7 @@ export class ReferenceSystem {
         }
 
         if (frame.message !== accumulated) {
-          throw novaError(
+          throw violetteError(
             "INTERNAL_ERROR",
             "provider completion message does not match streamed deltas",
           );
@@ -1135,7 +1135,7 @@ export class ReferenceSystem {
         break;
       }
       if (!aborted && failure === null && completed === null && toolCall === null) {
-        throw novaError("INTERNAL_ERROR", "provider stream ended without a terminal frame");
+        throw violetteError("INTERNAL_ERROR", "provider stream ended without a terminal frame");
       }
     } catch (error) {
       if (error instanceof SimulatedCrash) {
@@ -1145,7 +1145,7 @@ export class ReferenceSystem {
       if (isProviderAbortError(error) || controller.signal.aborted) {
         aborted = true;
       } else {
-        failure = toNovaError(error);
+        failure = toVioletteError(error);
       }
     }
 
@@ -1201,7 +1201,7 @@ export class ReferenceSystem {
           };
         }
         if (completed === null) {
-          const error = novaError("INTERNAL_ERROR", "provider produced no terminal frame");
+          const error = violetteError("INTERNAL_ERROR", "provider produced no terminal frame");
           await this.emit("provider.failed", { requestHash: turn.requestHash, error }, {
             runId: active.runId,
           });
@@ -1254,7 +1254,7 @@ export class ReferenceSystem {
   async runAgentLoop(provider: ProviderPort, options: AgentLoopOptions = {}): Promise<AgentLoopResult> {
     await this.ensureReady();
     const active = this.activeRun();
-    if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
+    if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
     const maxIterations = Math.max(
       1,
       Math.min(
@@ -1311,7 +1311,7 @@ export class ReferenceSystem {
           providerToolCallId: turn.toolCall.providerToolCallId,
         });
       } catch (error) {
-        const normalized = toNovaError(error);
+        const normalized = toVioletteError(error);
         if (normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL") {
           return { status: "cancelled", iterations: iteration, toolCallIds, stage: "approval" };
         }
@@ -1355,7 +1355,7 @@ export class ReferenceSystem {
           proposalHash: proposal.proposalHash,
         });
       } catch (error) {
-        const normalized = toNovaError(error);
+        const normalized = toVioletteError(error);
         if (normalized.code === "RUN_BLOCKED" || normalized.code === "RUN_TERMINAL") {
           return { status: "cancelled", iterations: iteration, toolCallIds, stage: "tool" };
         }
@@ -1391,8 +1391,8 @@ export class ReferenceSystem {
       const cached = this.completed<{ seq: number; replayed: boolean }>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
       const active = this.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
-      if (input.summary.length === 0) throw novaError("INVALID_PARAMS", "summary is empty");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
+      if (input.summary.length === 0) throw violetteError("INVALID_PARAMS", "summary is empty");
       this.assertAdmitted("command.session.note");
 
       const { value, replayed } = await this.runCommand<{ seq: number; replayed: boolean }>(
@@ -1434,7 +1434,7 @@ export class ReferenceSystem {
   }> {
     const verified = await this.canon.verify();
     if (!verified.ok) {
-      throw novaError("COMPILE_UNVERIFIED_CANON", "Canon failed verification", {
+      throw violetteError("COMPILE_UNVERIFIED_CANON", "Canon failed verification", {
         details: {
           failures: verified.failures as unknown as Record<string, never>,
           repairable: verified.repairable,
@@ -1456,11 +1456,11 @@ export class ReferenceSystem {
     this.assertLive();
     if (!this.initialized) {
       // CMP-1: Compile never initializes storage or appends as a side effect.
-      throw novaError("RUN_NOT_FOUND", "runtime is not initialized; no active run to compile");
+      throw violetteError("RUN_NOT_FOUND", "runtime is not initialized; no active run to compile");
     }
     return this.withLock(async () => {
       const active = this.activeRun();
-      if (active === null) throw novaError("RUN_NOT_FOUND", "no active run");
+      if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
 
       const snapshot = await this.attestCanonSnapshot();
       const unresolved: UnresolvedSideEffect[] = [...this.taskUnresolved.values()].map((entry) => ({
@@ -1499,7 +1499,7 @@ export class ReferenceSystem {
     return this.canon.headSeq();
   }
 
-  async sizeMetric(): Promise<import("@novaade/contracts").CanonSizeMetric> {
+  async sizeMetric(): Promise<import("@violette/contracts").CanonSizeMetric> {
     return this.canon.sizeMetric();
   }
 
@@ -1584,9 +1584,9 @@ export class ReferenceSystem {
 
   private assertLive(): void {
     if (this.crashed) {
-      throw novaError("INTERNAL_ERROR", "this instance simulated a crash; create a new instance");
+      throw violetteError("INTERNAL_ERROR", "this instance simulated a crash; create a new instance");
     }
-    if (this.isDisposed) throw novaError("INTERNAL_ERROR", "system is disposed");
+    if (this.isDisposed) throw violetteError("INTERNAL_ERROR", "system is disposed");
   }
 
   private activeRun(): RunRecord | null {
@@ -1631,7 +1631,7 @@ export class ReferenceSystem {
     if (entry.result !== null) return entry.result as T;
     const reconstructed = this.reconstruct(entry.commandId);
     if (reconstructed === null) {
-      throw novaError(
+      throw violetteError(
         "COMMAND_OUTCOME_UNKNOWN",
         "command was received before restart and its result cannot be reconstructed",
         { details: { commandId } },
@@ -1749,7 +1749,7 @@ export class ReferenceSystem {
     commandId: string,
     result: unknown,
     outcome: "succeeded" | "failed" | "unknown",
-    error: NovaError | null = null,
+    error: VioletteError | null = null,
   ): void {
     const entry = this.ledger.get(commandId);
     if (entry === undefined) return;
@@ -1774,13 +1774,13 @@ export class ReferenceSystem {
     const existing = this.ledger.get(params.commandId);
     if (existing !== undefined) {
       if (existing.state === "in_progress") {
-        throw novaError("COMMAND_IN_PROGRESS", "the same commandId is already in progress", {
+        throw violetteError("COMMAND_IN_PROGRESS", "the same commandId is already in progress", {
           details: { commandId: params.commandId },
         });
       }
       const cached = this.completed<T>(params.commandId);
       if (cached === null) {
-        throw novaError("COMMAND_OUTCOME_UNKNOWN", "command has no recorded result");
+        throw violetteError("COMMAND_OUTCOME_UNKNOWN", "command has no recorded result");
       }
       return { value: cached, replayed: true };
     }
@@ -1819,7 +1819,7 @@ export class ReferenceSystem {
       return { value: result, replayed: false };
     } catch (error) {
       if (error instanceof SimulatedCrash) throw error;
-      const normalized = toNovaError(error);
+      const normalized = toVioletteError(error);
       if (normalized.retryable) {
         this.ledger.delete(params.commandId);
         throw normalized;
@@ -1870,9 +1870,9 @@ export class ReferenceSystem {
    */
   private assertEmissionValid(type: EventType, payload: unknown, runId: string | null): void {
     if (type === "run.started") {
-      if (runId === null) throw novaError("INTERNAL_ERROR", "run.started requires a runId");
+      if (runId === null) throw violetteError("INTERNAL_ERROR", "run.started requires a runId");
       if (this.runs.has(runId)) {
-        throw novaError("RUN_TERMINAL", "runId already has a run record", {
+        throw violetteError("RUN_TERMINAL", "runId already has a run record", {
           details: { runId },
         });
       }
@@ -1880,21 +1880,21 @@ export class ReferenceSystem {
     }
     if (type.startsWith("run.")) {
       if (runId === null || !this.runs.has(runId)) {
-        throw novaError("RUN_NOT_FOUND", "run event requires an existing run");
+        throw violetteError("RUN_NOT_FOUND", "run event requires an existing run");
       }
       const record = this.runs.get(runId);
-      if (record === undefined) throw novaError("RUN_NOT_FOUND", "run event requires an existing run");
+      if (record === undefined) throw violetteError("RUN_NOT_FOUND", "run event requires an existing run");
       const result = applyRunEvent(record.state, type as Parameters<typeof applyRunEvent>[1]);
-      if (!result.ok) throw novaError(result.code, result.message, { details: { runId } });
+      if (!result.ok) throw violetteError(result.code, result.message, { details: { runId } });
       return;
     }
     if (type === "tool.proposed") {
       const toolCallId = (payload as { toolCallId?: unknown }).toolCallId;
       if (typeof toolCallId !== "string") {
-        throw novaError("INTERNAL_ERROR", "tool.proposed requires a toolCallId");
+        throw violetteError("INTERNAL_ERROR", "tool.proposed requires a toolCallId");
       }
       if (this.tools.has(toolCallId)) {
-        throw novaError("TOOL_IN_PROGRESS", "toolCallId already exists", {
+        throw violetteError("TOOL_IN_PROGRESS", "toolCallId already exists", {
           details: { toolCallId },
         });
       }
@@ -1905,11 +1905,11 @@ export class ReferenceSystem {
     if (type.startsWith("tool.")) {
       const toolCallId = (payload as { toolCallId?: unknown }).toolCallId;
       if (typeof toolCallId !== "string") {
-        throw novaError("INTERNAL_ERROR", `${type} requires a toolCallId`);
+        throw violetteError("INTERNAL_ERROR", `${type} requires a toolCallId`);
       }
       const tool = this.tools.get(toolCallId);
       if (tool === undefined) {
-        throw novaError("TOOL_NOT_FOUND", `${type} references an unknown tool`, {
+        throw violetteError("TOOL_NOT_FOUND", `${type} references an unknown tool`, {
           details: { toolCallId },
         });
       }
@@ -1923,7 +1923,7 @@ export class ReferenceSystem {
         resolution === undefined ? undefined : { reconciliationResolution: resolution },
       );
       if (!result.ok) {
-        throw novaError(result.code, result.message, { details: { toolCallId } });
+        throw violetteError(result.code, result.message, { details: { toolCallId } });
       }
     }
   }
@@ -1931,7 +1931,7 @@ export class ReferenceSystem {
   private applyEvent(event: EventEnvelope, replay: boolean): void {
     void replay;
     function fail(message: string, details: Record<string, unknown>): never {
-      throw novaError("CANON_INTEGRITY", message, {
+      throw violetteError("CANON_INTEGRITY", message, {
         details: details as Record<string, never>,
       });
     }
@@ -2390,7 +2390,7 @@ export class ReferenceSystem {
       proposal.runId !== tool.runId ||
       proposal.toolName !== tool.toolName
     ) {
-      throw novaError("PROPOSAL_HASH_MISMATCH", "stored proposal failed scope/hash verification");
+      throw violetteError("PROPOSAL_HASH_MISMATCH", "stored proposal failed scope/hash verification");
     }
     tool.proposal = proposal;
     return proposal;
@@ -2401,7 +2401,7 @@ export class ReferenceSystem {
     commandId: string,
     status: ToolExecuteResult["status"],
     postContentHash: string | null,
-    error: NovaError | null,
+    error: VioletteError | null,
   ): ToolExecuteResult {
     return {
       toolCallId: tool.toolCallId,
@@ -2536,13 +2536,13 @@ function normalizeArguments(
     const limit = record["limit"];
     if (offset !== undefined) {
       if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0) {
-        throw novaError("INVALID_PARAMS", "read offset must be a non-negative integer");
+        throw violetteError("INVALID_PARAMS", "read offset must be a non-negative integer");
       }
       (normalized as { offset?: number }).offset = offset;
     }
     if (limit !== undefined) {
       if (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 1) {
-        throw novaError("INVALID_PARAMS", "read limit must be a positive integer");
+        throw violetteError("INVALID_PARAMS", "read limit must be a positive integer");
       }
       (normalized as { limit?: number }).limit = limit;
     }
@@ -2550,27 +2550,27 @@ function normalizeArguments(
   }
   const baseContentHash = record["baseContentHash"];
   if (!isSha256Hex(baseContentHash)) {
-    throw novaError("INVALID_PARAMS", "mutating tools require a sha256 baseContentHash");
+    throw violetteError("INVALID_PARAMS", "mutating tools require a sha256 baseContentHash");
   }
   if (toolName === "write") {
     const content = record["content"];
     if (typeof content !== "string") {
-      throw novaError("INVALID_PARAMS", "write requires string content");
+      throw violetteError("INVALID_PARAMS", "write requires string content");
     }
     return { arguments: { path, content, baseContentHash }, baseContentHash };
   }
   const oldText = record["oldText"];
   const newText = record["newText"];
   if (typeof oldText !== "string" || oldText.length === 0 || typeof newText !== "string") {
-    throw novaError("INVALID_PARAMS", "edit requires non-empty oldText and string newText");
+    throw violetteError("INVALID_PARAMS", "edit requires non-empty oldText and string newText");
   }
   return { arguments: { path, oldText, newText, baseContentHash }, baseContentHash };
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
   if (error instanceof ToolProtocolFailure) return error.error;
-  return novaError(
+  return violetteError(
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
   );

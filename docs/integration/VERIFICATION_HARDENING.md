@@ -33,7 +33,7 @@ loop, which would stop the producer entirely. Either way, the probe could not
 prove backpressure, and it could accept a large amount of data while "paused".
 
 The observable result was `REAL:INT-14` FAIL with
-`no novaade/subscription_failed notification arrived`, plus a derived
+`no violette/subscription_failed notification arrived`, plus a derived
 `TRACEABILITY-REPORT` FAIL for `TRANS-10`/`RPC-7`. That was a harness premise
 failure, not a runtime failure. It is now fixed rather than converted to
 NOT_APPLICABLE or bare-resynced.
@@ -50,7 +50,7 @@ slow subscriber while the OS pipe is drained continuously:
 2. Only the `--composition` argument is replaced, with
    `tests/dist/support/paced-subscriber-composition.js`. That module is a
    documented **test-only pacing adapter**: it loads the exact production
-   module named by the unmodified spawn spec (`NOVAADE_TEST_REAL_COMPOSITION`),
+   module named by the unmodified spawn spec (`VIOLETTE_TEST_REAL_COMPOSITION`),
    opens it unchanged, and delays the host-visible `transport.subscribe()`
    pull by 20 ms per event. Appends, Canon persistence, the runtime core, tool
    gateway, JSON-RPC server, framing and the stdio pipe are the production
@@ -64,7 +64,7 @@ slow subscriber while the OS pipe is drained continuously:
    240 durable session notes are written to the pipe concurrently. The paced
    subscriber pulls far slower than the appends commit, so the **real**
    `HostEventTransport` bounded queue (bound 8) overflows.
-5. The sidecar writes a typed `novaade/subscription_failed` over the real pipe:
+5. The sidecar writes a typed `violette/subscription_failed` over the real pipe:
    `BACKPRESSURE`, `lastDeliveredSeq = 13`, `maxQueuedEvents = 8`.
 6. The first subscription rendered seq `0..13` exactly once, contiguously. It
    rendered nothing past `lastDeliveredSeq`.
@@ -93,8 +93,8 @@ Measured evidence from the verified run:
   "mergedEvents": 725,
   "gapCount": 0,
   "duplicateEventIds": 0,
-  "realCompositionModule": "D:\\Nova ADE\\packages\\skeleton-composition\\dist\\index.js",
-  "pacedCompositionModule": "D:\\Nova ADE\\tests\\dist\\support\\paced-subscriber-composition.js",
+  "realCompositionModule": "<workspace>\\packages\\skeleton-composition\\dist\\index.js",
+  "pacedCompositionModule": "<workspace>\\tests\\dist\\support\\paced-subscriber-composition.js",
   "osPipePauseCount": 0,
   "osPipePausedObserved": false,
   "osWriteBackpressure": "NOT_CLAIMED"
@@ -163,7 +163,7 @@ Checks per scanned line:
 - no credential-shaped `process.env` read;
 - no `child_process` import, `shell: true`, dynamic launch, or `eval`;
 - no Theia/vendor-Polycode import;
-- no `@novaade/conformance`, `@novaade/verification`, or reference-fake import
+- no `@violette/conformance`, `@violette/verification`, or reference-fake import
   on a runtime path;
 - no `Module._load` patch, gate prebuilt fallback, fake native binary, or
   drivelist shim marker;
@@ -193,8 +193,8 @@ The profile distinguishes, with recorded rules rather than a blanket allowlist:
 | Electron main-process host import | `electron-host` | 1 |
 | Declared Theia/Electron native addons (rebuilt from source) | `native-addon-declaration` | 18 |
 | Explicit process launches (`shell: false`, fixed argv) | `explicit-process-launch` | 14 |
-| E2E-only control switches (`NOVAADE_TEST_*`, `NOVAADE_E2E`) | `e2e-control-surface` | 5 |
-| Absolute-only `NOVAADE_RUNTIME_SIDECAR` override | `explicit-sidecar-override` | 3 |
+| E2E-only control switches (`VIOLETTE_TEST_*`, `VIOLETTE_E2E`) | `e2e-control-surface` | 5 |
+| Absolute-only `VIOLETTE_RUNTIME_SIDECAR` override | `explicit-sidecar-override` | 3 |
 | E2E-only test runtime resource references | `e2e-only-resource` / `e2e-harness` / `e2e-only-runtime-double` | 11 |
 | Comments declaring a prohibited mechanism absent | `declaration-comment` | 13 |
 | Gate-guard script's own marker table | `gate-guard-marker-table` | 6 |
@@ -218,10 +218,10 @@ blanket allowlist:
   argv; any shell-side provider egress would be flagged as an undeclared
   endpoint.
 - **Runtime resources:** the packaged runtime resource is checked by the
-  artifact profile (`resources/runtime/novaade-runtime.js`); the source profile
-  records the absolute-only `NOVAADE_RUNTIME_SIDECAR` override.
+  artifact profile (`resources/runtime/violette-runtime.js`); the source profile
+  records the absolute-only `VIOLETTE_RUNTIME_SIDECAR` override.
 - **E2E-only surfaces and fixtures:** the `test-runtime` double, the packaged
-  smoke driver, `NOVAADE_TEST_*`/`NOVAADE_E2E` switches and the
+  smoke driver, `VIOLETTE_TEST_*`/`VIOLETTE_E2E` switches and the
   `test-resources/test-runtime` packaging entry are each recorded by rule; a
   `test-runtime` path referenced from `ade-shell/src` is a hard finding.
 - **Native addon provenance:** `drivelist`, `native-keymap`, `keytar`,
@@ -247,7 +247,7 @@ exists. That is reported, not papered over. When a package exists it:
 - requires a production runtime resource (`resources/runtime/...`) for PASS;
 - fails closed (NOT_RUN) if the asar header cannot be parsed.
 
-`NOVAADE_REQUIRE_ARTIFACT_SCAN=1` makes absence blocking; the final packaged CI
+`VIOLETTE_REQUIRE_ARTIFACT_SCAN=1` makes absence blocking; the final packaged CI
 job sets it. A source-only scan is never claimed as proof of the artifact.
 
 ## 4. E2E metadata alignment
@@ -267,7 +267,7 @@ job sets it. A source-only scan is never claimed as proof of the artifact.
   `tool.proposed` and `tool.finished` rows.
 - A missing E2E control surface is a **FAIL** with an A5 reason, never a skip.
   The absence of a packaged app is `NOT_RUN`; it becomes blocking only when
-  `NOVAADE_REQUIRE_PACKAGED_APP=1` (the final packaged job).
+  `VIOLETTE_REQUIRE_PACKAGED_APP=1` (the final packaged job).
 - E2E-02 and the artifact profile both reject the old test runtime in the
   normal production package (`resources/test-resources/test-runtime`).
 
@@ -293,7 +293,7 @@ results stay separate entries). Toolchain: Node `22.24.0`, npm `10.9.9`.
 | Electron embedded-Node (separate package tests) | 3/3 PASS with Electron 45.4.1 |
 
 The A6 CLI does not run package tests, so the Electron embedded-Node smokes
-were run separately from the same clean tree with `NOVAADE_ELECTRON_BIN`
+were run separately from the same clean tree with `VIOLETTE_ELECTRON_BIN`
 pointing at an Electron 45.4.1 binary (fetched through npx; not added to the
 repo): `packages/skeleton-composition/test/electron.test.mjs` (the real
 sidecar reports Electron 45.x and writes durable rows under
@@ -322,15 +322,15 @@ optional real-provider smoke; none is blocking in this run.
   `prepare:native`, builds the production Electron target, produces an
   unsigned `win-unpacked` package, asserts it is unsigned and gate-hack-free,
   writes `packaged-artifact.json` bound to the commit and executable SHA-256,
-  then runs real packaged E2E with `NOVAADE_REQUIRE_PACKAGED_APP=1` and
-  `NOVAADE_REQUIRE_ARTIFACT_SCAN=1`. Evidence and the unsigned package are
+  then runs real packaged E2E with `VIOLETTE_REQUIRE_PACKAGED_APP=1` and
+  `VIOLETTE_REQUIRE_ARTIFACT_SCAN=1`. Evidence and the unsigned package are
   uploaded as artifacts.
 - Do not enable or claim that job until Shell Integration is merged.
 
 ## 7. Remaining work after Shell Integration
 
 1. A5 must publish the documented window control surface
-   (`__novaadeE2E`); without it every packaged case FAILS.
+   (`__violetteE2E`); without it every packaged case FAILS.
 2. The packaged app must contain the real composed runtime resource and must
    not ship `test-resources/test-runtime`. E2E-02 and the artifact profile
    enforce this.
@@ -353,7 +353,7 @@ node packages/verification/dist/cli/verify.js --only integration --mode real --r
 npm run verify                # all layers, baseline + real, writes artifacts/verification
 
 # Electron embedded-Node smokes (separate package tests; Electron 45.4.1)
-$env:NOVAADE_ELECTRON_BIN = "<electron>/dist/electron.exe"
+$env:VIOLETTE_ELECTRON_BIN = "<electron>/dist/electron.exe"
 node --test packages/skeleton-composition/test/electron.test.mjs
 node --test packages/runtime-host/test/e2e/electron-node.test.ts
 node --test packages/canon/test/electron-node.test.ts

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE port and wire types v1",
+  "title": "Violette ADE port and wire types v1",
   "description": "Provider, tool gateway, compile, Canon snapshot, and JSON-RPC shapes used by the contract. These describe data crossing boundaries; they do not authorize any network egress.",
   "$defs": {
     "providerConfig": {
@@ -188,7 +188,7 @@
               "const": "error"
             },
             "error": {
-              "$ref": "common.schema.json#/$defs/novaError"
+              "$ref": "common.schema.json#/$defs/violetteError"
             }
           },
           "additionalProperties": false
@@ -209,7 +209,7 @@
       ],
       "properties": {
         "kind": {
-          "const": "novaade.tool-proposal"
+          "const": "violette.tool-proposal"
         },
         "contractVersion": {
           "const": "1.0.0"
@@ -333,7 +333,7 @@
       ],
       "properties": {
         "kind": {
-          "const": "novaade.tool-proposal"
+          "const": "violette.tool-proposal"
         },
         "contractVersion": {
           "const": "1.0.0"
@@ -492,7 +492,7 @@
         "error": {
           "anyOf": [
             {
-              "$ref": "common.schema.json#/$defs/novaError"
+              "$ref": "common.schema.json#/$defs/violetteError"
             },
             {
               "type": "null"

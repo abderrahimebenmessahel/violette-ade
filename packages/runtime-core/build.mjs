@@ -1,5 +1,5 @@
 // Production build: compile the runtime-core sources and the frozen
-// @novaade/contracts TypeScript sources they import into one JavaScript
+// @violette/contracts TypeScript sources they import into one JavaScript
 // module, then emit the public type declarations with tsc.
 //
 // The contracts package ships TypeScript source and the production toolchain
@@ -23,7 +23,7 @@ await build({
   target: "node22",
   sourcemap: true,
   legalComments: "none",
-  // Only Node built-ins stay external. @novaade/contracts is inlined so the
+  // Only Node built-ins stay external. @violette/contracts is inlined so the
   // packaged runtime never resolves a TypeScript entry point.
   external: ["node:*"],
   logLevel: "warning",

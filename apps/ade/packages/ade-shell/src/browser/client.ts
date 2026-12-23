@@ -85,8 +85,8 @@ export class AdeRuntimeClient implements AdeFrontendClient {
   ) {
     this.tokenRefresh = tokenRefresh;
     this.socketSource = socketSource;
-    this.routeTaskId = readQuery("novaTask");
-    this.service = connection.createProxy<AdeBackendService>("/services/novaade/ade", this);
+    this.routeTaskId = readQuery("violetteTask");
+    this.service = connection.createProxy<AdeBackendService>("/services/violette/ade", this);
 
     socketSource.onSocketDidClose(() => {
       this.socketClosed = true;

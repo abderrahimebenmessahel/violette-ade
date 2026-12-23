@@ -5,8 +5,8 @@ import { mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { MAX_PROVIDER_BATCH_TOOL_CALLS } from "@novaade/runtime-core";
-import { SimulatedCrash } from "@novaade/conformance";
+import { MAX_PROVIDER_BATCH_TOOL_CALLS } from "@violette/runtime-core";
+import { SimulatedCrash } from "@violette/conformance";
 import { buildRuntimeComposition } from "../dist/index.js";
 
 const NL = String.fromCharCode(10);
@@ -106,7 +106,7 @@ async function withScriptedServer(script, run) {
 }
 
 async function withWorkspace(files, run) {
-  const root = await mkdtemp(path.join(tmpdir(), "novaade-batch-"));
+  const root = await mkdtemp(path.join(tmpdir(), "violette-batch-"));
   const projectRoot = path.join(root, "project");
   const storageRoot = path.join(root, "storage");
   await mkdir(projectRoot, { recursive: true });

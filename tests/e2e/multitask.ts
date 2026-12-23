@@ -17,7 +17,7 @@ import {
   AutomationClientError,
   type AutomationEvent,
   type AutomationTaskSummary,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   CaseNotApplicable,
   CaseNotRun,
@@ -27,8 +27,8 @@ import {
   isProcessAlive,
   readStoredCanonRows,
   waitFor,
-} from "@novaade/verification";
-import type { E2EMultiTaskSummary, VerificationCase } from "@novaade/verification";
+} from "@violette/verification";
+import type { E2EMultiTaskSummary, VerificationCase } from "@violette/verification";
 
 const REQUIREMENT = "MT packaged E2E — designated E2E build, real A1-A4 sidecars, multi-task isolation";
 
@@ -53,7 +53,7 @@ function git(cwd: string, args: readonly string[]): string {
 function prepareGitProject(root: string): string {
   mkdirSync(root, { recursive: true });
   git(root, ["init", "-b", "main"]);
-  git(root, ["config", "user.email", "mt-e2e@novaade.invalid"]);
+  git(root, ["config", "user.email", "mt-e2e@violette.invalid"]);
   git(root, ["config", "user.name", "MT E2E"]);
   git(root, ["config", "core.autocrlf", "false"]);
   writeFileSync(path.join(root, "README.md"), "initial\n", "utf8");
@@ -64,7 +64,7 @@ function prepareGitProject(root: string): string {
 }
 
 function normalExecutable(workspaceRoot: string): string | null {
-  const declared = process.env["NOVAADE_NORMAL_APP"];
+  const declared = process.env["VIOLETTE_NORMAL_APP"];
   if (declared !== undefined && declared.length > 0 && existsSync(declared)) {
     return path.resolve(declared);
   }
@@ -74,7 +74,7 @@ function normalExecutable(workspaceRoot: string): string | null {
     "ade",
     "dist-release2",
     "win-unpacked",
-    "Nova ADE.exe",
+    "Violette ADE.exe",
   );
   return existsSync(candidate) ? candidate : null;
 }
@@ -134,12 +134,12 @@ async function waitForE2eSurface(driver: PackagedAppDriver, timeoutMs = 90_000):
     const present = await page
       .evaluate(() => {
         const global = globalThis as unknown as Record<string, unknown>;
-        return typeof global["__novaadeE2E"] !== "undefined";
+        return typeof global["__violetteE2E"] !== "undefined";
       }, undefined)
       .catch(() => false);
     if (present === true) return;
     if (Date.now() >= deadline) {
-      throw new Error("packaged application did not install window.__novaadeE2E");
+      throw new Error("packaged application did not install window.__violetteE2E");
     }
     await new Promise(resolve => setTimeout(resolve, 250));
   }
@@ -318,7 +318,7 @@ export const packagedMultitaskCases: VerificationCase[] = [
           assert.match(idA, /^task-[0-9a-f]{16}$/);
           assert.match(idB, /^task-[0-9a-f]{16}$/);
           assert.notEqual(idA, idB);
-          assert.match(taskA.record.branchName, /^novaade\/task-[0-9a-f]{16}$/);
+          assert.match(taskA.record.branchName, /^violette\/task-[0-9a-f]{16}$/);
           assert.equal(taskA.record.canonBranchId, idA);
           assert.equal(taskB.record.canonBranchId, idB);
           assert.notEqual(taskA.record.worktreePath, taskB.record.worktreePath);
@@ -790,7 +790,7 @@ export const packagedMultitaskCases: VerificationCase[] = [
         for (const marker of [
           "in-process-real-composition",
           "runPackagedModelLoop",
-          "novaade-test-runtime",
+          "violette-test-runtime",
         ]) {
           assert.equal(
             asar.includes(Buffer.from(marker, "utf8")),
@@ -868,7 +868,7 @@ export const packagedMultitaskCases: VerificationCase[] = [
           const page = await driver.page();
           const e2eSurface = await page.evaluate(() => {
             const global = globalThis as unknown as Record<string, unknown>;
-            return typeof global["__novaadeE2E"];
+            return typeof global["__violetteE2E"];
           }, undefined);
           assert.equal(e2eSurface, "undefined", "normal package exposes no E2E control surface");
           // Multi-task read-only Automation lists the real supervisor tasks
@@ -898,7 +898,7 @@ export const packagedMultitaskCases: VerificationCase[] = [
               const newTask = node('[data-testid="new-task-button"]');
               const empty = node('[data-testid="mt-empty-state"]');
               const projectPath = node('[data-testid="mt-project-path"]');
-              const legacyShell = node('[data-testid="nova-shell"]');
+              const legacyShell = node('[data-testid="violette-shell"]');
               const text = consoleNode?.textContent ?? "";
               return {
                 hasConsole: consoleNode !== null,

@@ -20,7 +20,7 @@
 - TypeScript is compiled to JavaScript (`build:extension`) before the Electron
   build; production does not use Node type stripping.
 - No `Module._load` patch, fake native binary, drivelist shim,
-  `NOVA_GATE_ALLOW_PREBUILT`, or default fake runtime. `verify:no-gate-hacks`
+  `VIOLETTE_GATE_ALLOW_PREBUILT`, or default fake runtime. `verify:no-gate-hacks`
   scans application source and PE headers.
 - Native requirements are explicit in `scripts/prepare-native.mjs`: Visual
   Studio 2022 Build Tools + Windows SDK are required. The script refuses
@@ -28,7 +28,7 @@
 
 ### 1.2 Walking-skeleton UI
 
-- One local project restored from `NOVAADE_STATE_DIR/last-project.json`, opened
+- One local project restored from `VIOLETTE_STATE_DIR/last-project.json`, opened
   through the Theia folder dialog.
 - One task (`main` by default), sequential runs, exactly one active run. Runs
   are retained by `runId`; a run list lets the user view all runs or one run.
@@ -88,17 +88,17 @@
   `timeOrigin` survive the restart.
 - Sidecar restart: bounded backoff, reinitialize, resubscribe from the last
   applied seq; `runtime.restarted` is observed and seq continues.
-- Single-instance routing remains Theia's; a second launch with `--nova-task`
+- Single-instance routing remains Theia's; a second launch with `--violette-task`
   opens another window scoped to that task. Window routing is carried in the
-  `novaTask` query parameter. Only one task exists in the product, so any
+  `violetteTask` query parameter. Only one task exists in the product, so any
   mismatched route is rejected with `INVALID_PARAMS`.
-- The test runtime exits when `NOVAADE_PARENT_PID` dies. A3 must implement the
+- The test runtime exits when `VIOLETTE_PARENT_PID` dies. A3 must implement the
   same parent-death guarantee.
 
 ### 1.6 Packaged behavior
 
 - Unsigned Windows `--dir` package produced at
-  `apps/ade/dist-release2/win-unpacked/Nova ADE.exe` (not committed).
+  `apps/ade/dist-release2/win-unpacked/Violette ADE.exe` (not committed).
 - The sidecar is launched as an out-of-process Node process using
   `process.execPath` with `ELECTRON_RUN_AS_NODE=1`, `shell: false`, fixed argv.
 - Packaged scenarios drive the real UI over Playwright's Electron driver:
@@ -188,7 +188,7 @@ Measured from `apps/ade` (this host):
 
 | Item | Value |
 |---|---|
-| Executable | `dist-release2/win-unpacked/Nova ADE.exe`, **249,978,368 B** |
+| Executable | `dist-release2/win-unpacked/Violette ADE.exe`, **249,978,368 B** |
 | Executable SHA-256 (final run) | `10b71d6f48f31e260febe9f4bf4e97367de5d50eb3a8976926ac7593217c0a37` |
 | Authenticode | `NotSigned`, signer `null` |
 | `app.asar` | **194,215,606 B** |
@@ -256,7 +256,7 @@ function createSidecarLaunchSpec(options, baseEnv?): SidecarLaunchSpec;
 ```
 
 **Composition rule:** replace only the body of `createRuntimeClientSdk` with
-A3's `@novaade/client-sdk`; keep the interface and every call site. The host
+A3's `@violette/client-sdk`; keep the interface and every call site. The host
 (`node/runtime/host.ts`) is the only consumer.
 
 ### 5.2 Sidecar process contract
@@ -264,15 +264,15 @@ A3's `@novaade/client-sdk`; keep the interface and every call site. The host
 - Executable: `process.execPath` (`electron.exe` in the packaged app), args
   `[sidecar.js, "--dir", root, "--project", slug, "--task", task, "--branch", branch]`.
 - Env: inherited, `ELECTRON_RUN_AS_NODE=1` when launched from Electron,
-  `NOVAADE_PARENT_PID=<backend pid>`.
+  `VIOLETTE_PARENT_PID=<backend pid>`.
 - stdio: pipes, `shell: false`, `windowsHide: true`.
 - On parent death the sidecar must exit and release its Canon lease. The test
-  runtime watches `NOVAADE_PARENT_PID`; A3 must do the same (a stale lease must
+  runtime watches `VIOLETTE_PARENT_PID`; A3 must do the same (a stale lease must
   not block the restarted backend forever).
 - `initialize` must return `contractVersion: "2.0.0"`,
   `protocolVersion: "2.0"`, `sessionId`, `projectId`, `taskId`, `branchId`,
   `headSeq`, `runState`, `methods`.
-- Durable events are delivered as `novaade/event` notifications with
+- Durable events are delivered as `violette/event` notifications with
   `{ subscriptionId, event }`, from `afterSeq`, ascending/contiguous.
 - The sidecar must not reuse `seq` after restart; the shell does not allocate it.
 
@@ -321,7 +321,7 @@ auto-execute; duplicate execute would surface as `TOOL_ALREADY_FINISHED`.
   normative package; parity tests guard version/catalogs, not every payload
   field.
 - The packaged tests restore a pre-seeded project through
-  `NOVAADE_STATE_DIR`; they do not automate the native OS folder-picker dialog.
+  `VIOLETTE_STATE_DIR`; they do not automate the native OS folder-picker dialog.
 
 ---
 
@@ -334,15 +334,15 @@ No frozen file was changed.
 - **Contract:** `events.ts` defines `StreamFrame` (`provider.delta`,
   `provider.tool_call`, `tool.progress`, `durable: false`, no durable seq).
   `TRANS-8` says they are ephemeral and never replayed. §16/RPC-7 define
-  `novaade/event` only for durable subscriptions; no method or params shape is
+  `violette/event` only for durable subscriptions; no method or params shape is
   specified for stream frames.
 - **Reproduction:** start a conforming sidecar, subscribe, then send
-  `{"jsonrpc":"2.0","method":"novaade/event","params":{"subscriptionId":"…",
+  `{"jsonrpc":"2.0","method":"violette/event","params":{"subscriptionId":"…",
   "event":{"durable":false,"type":"provider.delta",…}}}`. A5 treats it as a
   stream frame; the reference server never emits this shape. Without it, the UI
   can only render the durable `provider.message_completed`, not live deltas.
 - **A5 behavior:** the adapter accepts a `durable:false` frame in
-  `novaade/event`; the test runtime emits frames that way. The UI also works
+  `violette/event`; the test runtime emits frames that way. The UI also works
   without any stream frames.
 - **Needed:** A3/A6 ratify a delivery shape (this notification interpretation or
   an SDK callback), or record the absence of live streaming as an accepted
@@ -390,12 +390,12 @@ events. A typed result would simplify error surfacing but is not required.
    a different session/subscription model, `host.ts` and the reconnect path must
    be adapted; the frozen RPC remains the boundary.
 2. **Sidecar path and argv.** The production package expects
-   `resources/runtime/novaade-runtime.js`; A3 must ship it there or set
-   `NOVAADE_RUNTIME_SIDECAR`. The app fails closed otherwise.
+   `resources/runtime/violette-runtime.js`; A3 must ship it there or set
+   `VIOLETTE_RUNTIME_SIDECAR`. The app fails closed otherwise.
 3. **Parent death / stale lease.** A restarted backend spawns a new sole writer.
    If the old sidecar outlives the backend, the new writer can hit
    `CANON_LOCKED` and the UI stays `restarting`. The test runtime's
-   `NOVAADE_PARENT_PID` watchdog is the requirement A3 must meet.
+   `VIOLETTE_PARENT_PID` watchdog is the requirement A3 must meet.
 4. **Duplicate execute.** See CI-3. A runtime that also executes after approval
    will produce `TOOL_ALREADY_FINISHED` in the UI.
 5. **Review data.** Without A4's source, real-runtime diff opens report
@@ -426,7 +426,7 @@ events. A typed result would simplify error surfacing but is not required.
     `electron-security-token`; the browser token-refresh adapter is not
     exercised by the packaged tests.
 14. **Test-runtime temptation.** Do not promote
-    `test-runtime/novaade-test-runtime.cjs` to the production slot. It is not a
+    `test-runtime/violette-test-runtime.cjs` to the production slot. It is not a
     Canon/provider implementation and would falsify every packaged claim.
 
 ---
@@ -440,7 +440,7 @@ events. A typed result would simplify error surfacing but is not required.
 | `RemoteConnectionProvider` / `WebSocketConnectionSource` / `RpcConnectionHandler` | Reconnect and close semantics are version-specific; `reloadOnReconnect: false` is required for the no-reload guarantee. |
 | Browser connection-token rotation vs. Electron main-process token | The adapter is a no-op in Electron and a cache-busting GET in a browser; a future Theia can change either path. |
 | `FileDialogService`, `DiffUris`, `InMemoryResources`, `TerminalService`, `ReactWidget` | Deep imports; diff URI and in-memory resource schemes are not a public API guarantee. |
-| `InMemoryResources` with a custom `nova-review` scheme | Works in 1.77.1; an upgrade may restrict arbitrary schemes. |
+| `InMemoryResources` with a custom `violette-review` scheme | Works in 1.77.1; an upgrade may restrict arbitrary schemes. |
 
 ---
 

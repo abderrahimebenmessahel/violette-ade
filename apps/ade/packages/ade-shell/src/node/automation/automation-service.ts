@@ -2,11 +2,11 @@
  * Theia backend automation adapter service.
  *
  * Automation is disabled by default. A normal build can enable only the
- * read-only diagnostics profile at launch (`NOVAADE_AUTOMATION=read-only` or
- * `--novaade-automation=read-only`). E2E control requires BOTH the designated
+ * read-only diagnostics profile at launch (`VIOLETTE_AUTOMATION=read-only` or
+ * `--violette-automation=read-only`). E2E control requires BOTH the designated
  * E2E build (`E2E_BUILD === true`, replaced by `scripts/build-e2e.mjs`) and the
- * runtime E2E launch gates (`NOVAADE_E2E=1` plus a project root) AND
- * `NOVAADE_AUTOMATION=e2e`.
+ * runtime E2E launch gates (`VIOLETTE_E2E=1` plus a project root) AND
+ * `VIOLETTE_AUTOMATION=e2e`.
  *
  * Every product action the adapter exposes calls the existing AdeBackendServer
  * methods, which drive the real A3 sidecar through the product client. This
@@ -23,7 +23,7 @@ import {
   type AutomationIpcServer,
   type AutomationProfile,
   type AutomationReadBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 import type { EventEnvelope } from "../../common/contracts";
 import { E2E_BUILD } from "../../common/e2e-build";
 import { AdeBackendServer } from "../server";
@@ -32,7 +32,7 @@ import { createTaskAutomationBackend } from "./task-automation-backend";
 import { createAutomationE2eControl } from "./e2e-control";
 
 /** Stable marker for normal-build read-only automation artifact checks. */
-export const AUTOMATION_ADAPTER_MARKER = "novaade-automation-adapter-readonly";
+export const AUTOMATION_ADAPTER_MARKER = "violette-automation-adapter-readonly";
 
 export type AutomationLaunchResolution =
   | { enabled: false }
@@ -61,19 +61,19 @@ function readRequestedMode(
   env: NodeJS.ProcessEnv,
   argv: readonly string[],
 ): string | null {
-  const fromEnv = env["NOVAADE_AUTOMATION"];
+  const fromEnv = env["VIOLETTE_AUTOMATION"];
   let raw: string | undefined = typeof fromEnv === "string" ? fromEnv : undefined;
   if (raw === undefined) {
     for (const value of argv) {
-      if (value.startsWith("--novaade-automation=")) {
-        raw = value.slice("--novaade-automation=".length);
+      if (value.startsWith("--violette-automation=")) {
+        raw = value.slice("--violette-automation=".length);
         break;
       }
     }
   }
   if (raw === undefined) {
     for (let index = 0; index < argv.length; index += 1) {
-      if (argv[index] === "--novaade-automation") {
+      if (argv[index] === "--violette-automation") {
         const next = argv[index + 1];
         if (typeof next === "string" && !next.startsWith("--")) raw = next;
         break;
@@ -187,7 +187,7 @@ export class AdeAutomationService implements BackendApplicationContribution {
   }
 
   protected log(message: string): void {
-    console.info(`[novaade-automation] ${message}`);
+    console.info(`[violette-automation] ${message}`);
   }
 }
 

@@ -25,7 +25,7 @@ import {
   sha256OfCanonicalJson,
   validateCommandEnvelope,
   validateEventEnvelope,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 test("canonical JSON is key-ordered, whitespace-free, and stable", () => {
   assert.equal(canonicalJson({ b: 1, a: [true, null, "x"] }), '{"a":[true,null,"x"],"b":1}');
@@ -215,7 +215,7 @@ test("JSON-RPC newline framing handles partial frames, CRLF, errors, and caps", 
   const first = decoder.push('{"jsonrpc":"2.0","id":1,');
   assert.equal(first.length, 0, "no complete frame yet");
   const second = decoder.push(
-    '"method":"novaade/ping"}\r\n{"jsonrpc":"2.0","id":2,"method":"novaade/ping"}\n',
+    '"method":"violette/ping"}\r\n{"jsonrpc":"2.0","id":2,"method":"violette/ping"}\n',
   );
   assert.equal(second.length, 2, "partial frame completes, then the next frame decodes");
   assert.equal(second[0]?.kind, "message");
@@ -225,7 +225,7 @@ test("JSON-RPC newline framing handles partial frames, CRLF, errors, and caps", 
   assert.equal(malformed[0]?.kind, "error");
   if (malformed[0]?.kind === "error") assert.equal(malformed[0].error.code, "PARSE_ERROR");
 
-  const oversized = decoder.push(`${"x".repeat(100)}\n{"jsonrpc":"2.0","id":3,"method":"novaade/ping"}\n`);
+  const oversized = decoder.push(`${"x".repeat(100)}\n{"jsonrpc":"2.0","id":3,"method":"violette/ping"}\n`);
   assert.equal(oversized[0]?.kind, "error");
   if (oversized[0]?.kind === "error") assert.equal(oversized[0].error.code, "FRAME_TOO_LARGE");
   assert.equal(oversized[1]?.kind, "message", "decoder remains usable");

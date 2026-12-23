@@ -11,7 +11,7 @@ const appRoot = path.resolve(here, '..');
 const evidenceDir = path.resolve(appRoot, '..', 'evidence');
 const unpacked = path.join(appRoot, 'dist', 'win-unpacked');
 const asar = path.join(unpacked, 'resources', 'app.asar');
-const exe = path.join(unpacked, 'Nova ADE Packaged Restart Gate.exe');
+const exe = path.join(unpacked, 'Violette ADE Packaged Restart Gate.exe');
 
 const report = {
     measuredAt: new Date().toISOString(),

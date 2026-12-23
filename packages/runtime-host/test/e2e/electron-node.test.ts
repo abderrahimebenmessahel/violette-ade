@@ -14,7 +14,7 @@ const IN_MEMORY_COMPOSITION = fileURLToPath(
 
 function findElectron(): string | null {
   const candidates = [
-    process.env["NOVAADE_ELECTRON_BIN"],
+    process.env["VIOLETTE_ELECTRON_BIN"],
     join(process.cwd(), "node_modules", "electron", "dist", "electron.exe"),
     join(process.cwd(), "node_modules", "electron", "dist", "electron"),
   ];
@@ -31,12 +31,12 @@ describe("packaged runtime compatibility", () => {
     const electron = findElectron();
     if (electron === null) {
       t.skip(
-        "set NOVAADE_ELECTRON_BIN to an Electron 45 binary to run the ELECTRON_RUN_AS_NODE check",
+        "set VIOLETTE_ELECTRON_BIN to an Electron 45 binary to run the ELECTRON_RUN_AS_NODE check",
       );
       return;
     }
 
-    const dir = await mkdtemp(join(tmpdir(), "novaade-a3-electron-"));
+    const dir = await mkdtemp(join(tmpdir(), "violette-a3-electron-"));
     const spawned = spawnSidecar({
       dir,
       electron,

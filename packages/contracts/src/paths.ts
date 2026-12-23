@@ -1,4 +1,4 @@
-import { novaError } from "./errors.ts";
+import { violetteError } from "./errors.ts";
 
 /**
  * Pure path-string rules used by proposals, approvals, rendering, and tests.
@@ -11,33 +11,33 @@ const CONTROL_CHAR = /[\u0000-\u001f\u007f]/;
 
 export function normalizeProjectPath(input: string): string {
   if (typeof input !== "string" || input.length === 0) {
-    throw novaError("INVALID_PARAMS", "path must be a non-empty string");
+    throw violetteError("INVALID_PARAMS", "path must be a non-empty string");
   }
   if (CONTROL_CHAR.test(input)) {
-    throw novaError("INVALID_PARAMS", "path contains control characters");
+    throw violetteError("INVALID_PARAMS", "path contains control characters");
   }
 
   // Backslashes are accepted from Windows callers and normalized to POSIX.
   const slashed = input.replace(/\\/g, "/");
 
   if (slashed.startsWith("/") || slashed.startsWith("//")) {
-    throw novaError("PATH_ESCAPE", "absolute paths are not allowed");
+    throw violetteError("PATH_ESCAPE", "absolute paths are not allowed");
   }
   if (WINDOWS_DRIVE.test(slashed)) {
-    throw novaError("PATH_ESCAPE", "drive-qualified paths are not allowed");
+    throw violetteError("PATH_ESCAPE", "drive-qualified paths are not allowed");
   }
 
   const parts: string[] = [];
   for (const part of slashed.split("/")) {
     if (part === "" || part === ".") continue;
     if (part === "..") {
-      throw novaError("PATH_ESCAPE", "parent traversal is not allowed");
+      throw violetteError("PATH_ESCAPE", "parent traversal is not allowed");
     }
     parts.push(part);
   }
 
   if (parts.length === 0) {
-    throw novaError("INVALID_PARAMS", "path does not name a file");
+    throw violetteError("INVALID_PARAMS", "path does not name a file");
   }
 
   return parts.join("/");

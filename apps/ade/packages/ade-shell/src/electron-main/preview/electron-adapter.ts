@@ -112,7 +112,7 @@ export class ElectronPreviewPort implements PreviewElectronPort {
 
   extraSecrets(): readonly string[] {
     const values: string[] = [];
-    for (const key of ["NOVAADE_EXEC_TOKEN", "NOVAADE_TOKEN", "ELECTRON_SECURITY_TOKEN"]) {
+    for (const key of ["VIOLETTE_EXEC_TOKEN", "VIOLETTE_TOKEN", "ELECTRON_SECURITY_TOKEN"]) {
       const value = process.env[key];
       if (typeof value === "string" && value.length >= 8) values.push(value);
     }

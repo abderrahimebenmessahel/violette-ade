@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTRACT_VERSION, sha256Hex, type ToolName } from "@novaade/contracts";
+import { CONTRACT_VERSION, sha256Hex, type ToolName } from "@violette/contracts";
 import {
   ExecutionAudit,
   ToolProtocolFailure,
@@ -30,7 +30,7 @@ test("only read/write/edit are accepted; a forged shell proposal is refused", as
   const fixture = await createFixture();
   t.after(async () => fixture.workspace.cleanup());
   const proposal = {
-    kind: "novaade.tool-proposal" as const,
+    kind: "violette.tool-proposal" as const,
     contractVersion: CONTRACT_VERSION,
     projectId: fixture.scope.projectId,
     taskId: fixture.scope.taskId,

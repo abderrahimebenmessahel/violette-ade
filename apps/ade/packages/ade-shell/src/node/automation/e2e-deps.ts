@@ -6,7 +6,7 @@
 import type {
   AutomationControlBinding,
   AutomationReadBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 import type { AdeBackendServer } from "../server";
 import type { TaskSupervisor } from "../tasks/task-supervisor";
 

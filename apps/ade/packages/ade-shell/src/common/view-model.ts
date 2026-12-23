@@ -17,7 +17,7 @@ import {
   isEventEnvelope,
   type EventEnvelope,
   type EventType,
-  type NovaError,
+  type VioletteError,
   type ReconciliationEvidence,
   type StreamFrame,
   type ToolName,
@@ -39,7 +39,7 @@ export interface RunView {
   phase: RunPhase;
   turnsCompleted: number | null;
   cancelStage: string | null;
-  error: NovaError | null;
+  error: VioletteError | null;
   /** Highest seq that belongs to this run. */
   lastSeq: number;
 }
@@ -75,7 +75,7 @@ export interface ToolView {
   postContentHash?: string | null;
   directorySync?: string;
   verification?: string;
-  error?: NovaError;
+  error?: VioletteError;
   sideEffectPossible?: boolean;
   stage?: string;
   approvedBy?: "user" | "policy";

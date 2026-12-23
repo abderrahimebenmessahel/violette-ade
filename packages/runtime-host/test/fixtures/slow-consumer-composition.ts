@@ -23,8 +23,8 @@ import type {
   EventTransport,
   EventType,
   RunState,
-} from "@novaade/contracts";
-import { buildEventDraft } from "@novaade/contracts";
+} from "@violette/contracts";
+import { buildEventDraft } from "@violette/contracts";
 import { HostEventTransport } from "../../dist/index.js";
 import type {
   OpenRuntime,

@@ -1,9 +1,9 @@
 {
-  "name": "@novaade/verification",
+  "name": "@violette/verification",
   "version": "0.1.0",
   "private": true,
   "description": "A6 verification system: workspace discovery, real-composition conformance, integration/crash matrix, packaged E2E, security and performance evidence, machine-readable manifest.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -20,8 +20,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@novaade/conformance": "file:../conformance",
-    "@novaade/contracts": "file:../contracts"
+    "@violette/conformance": "file:../conformance",
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

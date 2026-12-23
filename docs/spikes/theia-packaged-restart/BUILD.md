@@ -65,7 +65,7 @@ the Authenticode status is `NotSigned`.
 If a host process holds a read handle on the old `node_modules` (this machine's
 editor held `electron/dist/resources/default_app.asar`), copy the app source
 without `node_modules` to a fresh directory and run the same script there with
-`NOVA_GATE_BUILD_ROOT`, `NOVA_GATE_SOURCE_ROOT` and `NOVA_GATE_EVIDENCE_DIR` so
+`VIOLETTE_GATE_BUILD_ROOT`, `VIOLETTE_GATE_SOURCE_ROOT` and `VIOLETTE_GATE_EVIDENCE_DIR` so
 the report still names the task source and lands in the repository's evidence
 directory.
 
@@ -96,8 +96,8 @@ This machine has no VS/SDK and no admin rights. For local lifecycle evidence
 only:
 
 ```bash
-export NOVA_GATE_ALLOW_PREBUILT=1
-export NOVA_GATE_NATIVE_PREBUILT=/path/to/dir-with-real-addons
+export VIOLETTE_GATE_ALLOW_PREBUILT=1
+export VIOLETTE_GATE_NATIVE_PREBUILT=/path/to/dir-with-real-addons
 ```
 
 The directory must contain real PE addons named `drivelist.node`,
@@ -112,11 +112,11 @@ the standard toolchain gate and must not be used for release.
 `windows-latest`, plus `verify:unsigned`, `verify:no-shims`,
 `ci:assert-standard`, the unit tests, all three packaged lifecycle scenarios and
 the package metrics, then uploads the unsigned package and the evidence as
-artifacts. It rejects `NOVA_GATE_ALLOW_PREBUILT` / `NOVA_GATE_NATIVE_PREBUILT`
+artifacts. It rejects `VIOLETTE_GATE_ALLOW_PREBUILT` / `VIOLETTE_GATE_NATIVE_PREBUILT`
 and refuses any packaged addon that does not match the binary compiled by that
 run.
 
-**It has been executed.** On 2026-12-12 the workflow ran on a private repository
+**It has been executed.** On 2026-12-12 the workflow ran on GitHub Actions
 (`win25-vs2026`, Visual Studio 2026 Enterprise, pinned MSVC `14.44.35207`,
 Windows SDK `10.0.26100.0`), compiled the three source-only addons with
 `cl.exe`/`link.exe`, packaged the app unsigned and passed 12/12 unit tests and

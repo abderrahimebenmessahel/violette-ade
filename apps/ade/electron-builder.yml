@@ -1,6 +1,6 @@
-appId: dev.novaade.desktop
-productName: Nova ADE
-copyright: Nova ADE walking skeleton (unsigned, not for distribution)
+appId: com.violette.ade
+productName: Violette ADE
+copyright: Violette ADE contributors (unsigned, not for distribution)
 
 directories:
   output: dist-release2
@@ -15,7 +15,7 @@ files:
   # Theia bundles the extension into lib/frontend and lib/backend. The
   # workspace package is build-time input only and must not ship its source,
   # tests, or E2E-only build templates in the application.
-  - "!node_modules/@novaade/ade-shell/**"
+  - "!node_modules/@violette/ade-shell/**"
 
 asar: true
 asarUnpack:

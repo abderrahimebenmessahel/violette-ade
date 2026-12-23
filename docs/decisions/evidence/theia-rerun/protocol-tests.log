@@ -1,8 +1,8 @@
-npm notice run nova-ade-theia-spike@0.0.0 test:protocol
+npm notice run violette-ade-theia-spike@0.0.0 test:protocol
 npm notice run npm run build:extension && node --test packages/task-shell/test/fake-runtime.test.mjs
-npm notice run nova-ade-theia-spike@0.0.0 build:extension
-npm notice run npm run build --workspace @nova-ade/spike-task-shell
-npm notice run @nova-ade/spike-task-shell@0.0.0 build
+npm notice run violette-ade-theia-spike@0.0.0 build:extension
+npm notice run npm run build --workspace @violette/spike-task-shell
+npm notice run @violette/spike-task-shell@0.0.0 build
 npm notice run tsc -p tsconfig.json
 ✔ T3: events are sequential, uniquely identified and task-tagged (469.9585ms)
 ✔ T3/T5: approval continues a run; denial terminates it (963.87ms)

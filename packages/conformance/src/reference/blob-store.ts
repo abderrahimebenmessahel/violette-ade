@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { sha256Hex } from "@novaade/contracts";
+import { sha256Hex } from "@violette/contracts";
 import { fsyncDirectory, fsyncFile, type FsAudit } from "./fs-audit.ts";
 
 let tempCounter = 0;
@@ -17,7 +17,7 @@ export class BlobStore {
   private readonly audit: FsAudit;
 
   constructor(root: string, audit: FsAudit) {
-    this.dir = join(root, ".novaade", "blobs");
+    this.dir = join(root, ".violette", "blobs");
     this.audit = audit;
   }
 

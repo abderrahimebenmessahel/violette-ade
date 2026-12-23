@@ -1,6 +1,6 @@
 import { mkdir, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { novaError, type NovaError } from "@novaade/contracts";
+import { violetteError, type VioletteError } from "@violette/contracts";
 import {
   fsyncDirectory,
   fsyncFile,
@@ -13,7 +13,7 @@ import {
 export interface BlobStoreOptions {
   /**
    * Exact directory that holds blobs. It is injected by the composition root;
-   * this package never appends a hidden `.novaade` path.
+   * this package never appends a hidden `.violette` path.
    */
   dir: string;
   audit?: BlobAuditSink;
@@ -27,10 +27,10 @@ export interface BlobPutResult {
 const REF_PATTERN = /^[0-9a-f]{64}$/;
 let tempCounter = 0;
 
-function integrityError(message: string, details: Record<string, unknown>): NovaError {
-  return novaError("INTERNAL_ERROR", message, {
+function integrityError(message: string, details: Record<string, unknown>): VioletteError {
+  return violetteError("INTERNAL_ERROR", message, {
     retryable: false,
-    details: details as import("@novaade/contracts").JsonObject,
+    details: details as import("@violette/contracts").JsonObject,
   });
 }
 
@@ -46,7 +46,7 @@ function integrityError(message: string, details: Record<string, unknown>): Nova
  * - `put` is durable before it returns: temp write -> fsync temp -> rename ->
  *   fsync directory where the platform supports it.
  *
- * Errors on corrupt local storage use `INTERNAL_ERROR`: the closed `NovaError`
+ * Errors on corrupt local storage use `INTERNAL_ERROR`: the closed `VioletteError`
  * catalog has no blob-specific code, and inventing one is a contract change.
  */
 export class BlobStore {

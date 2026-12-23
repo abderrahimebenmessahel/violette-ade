@@ -1,6 +1,8 @@
-# @novaade/contracts
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
 
-Versioned runtime contracts for the NOVAADE walking skeleton.
+# @violette/contracts
+
+Versioned runtime contracts for the Violette ADE walking skeleton.
 
 - `src/` — TypeScript types and pure helpers (envelopes, events, commands, state
   machines, Canon row/frame hashing, budget estimation, JSON-RPC framing, agent/tool-loop

@@ -1,9 +1,9 @@
 /**
  * Adapter CLI arguments and state-directory discovery.
  *
- * This mirrors `novaade-automation` CLI discovery: `--state-dir`,
- * `--user-data-dir`, `NOVAADE_STATE_DIR`, the packaged app's default Electron
- * userData automation area, then `~/.novaade/ade`. The capability token is
+ * This mirrors `violette-automation` CLI discovery: `--state-dir`,
+ * `--user-data-dir`, `VIOLETTE_STATE_DIR`, the packaged app's default Electron
+ * userData automation area, then `~/.violette/ade`. The capability token is
  * read from the state directory's automation area by the canonical client.
  * There is deliberately no `--token` option and no token environment variable.
  */
@@ -12,7 +12,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import {
   type AutomationProfile,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 
 /** Matches the Automation API state layout (`<stateDir>/automation/capability-token`). */
 const AUTOMATION_DIRECTORY = "automation";
@@ -35,22 +35,22 @@ export type AdapterCliResult =
 const PROFILES: readonly AdapterProfile[] = ["read-only", "e2e"];
 
 export const ADAPTER_HELP = [
-  "novaade-mcp — NOVAADE Automation API MCP stdio adapter",
+  "violette-mcp — Violette ADE Automation API MCP stdio adapter",
   "",
   "Usage:",
-  "  novaade-mcp [--profile read-only|e2e] [--state-dir <dir> | --user-data-dir <dir>]",
+  "  violette-mcp [--profile read-only|e2e] [--state-dir <dir> | --user-data-dir <dir>]",
   "",
   "Profiles:",
   "  read-only  (default) expose read-only diagnostics tools only",
   "  e2e        additionally expose gated control tools; requires both this flag",
   "             and a connected app running the E2E automation profile",
   "",
-  "State directory discovery (same as novaade-automation):",
+  "State directory discovery (same as violette-automation):",
   "  --state-dir <dir>      Backend state directory",
-  "  --user-data-dir <dir>  Electron user data directory (state dir is <dir>/novaade)",
-  "  NOVAADE_STATE_DIR      Environment fallback",
+  "  --user-data-dir <dir>  Electron user data directory (state dir is <dir>/violette)",
+  "  VIOLETTE_STATE_DIR      Environment fallback",
   "  Otherwise the packaged app userData automation area with a capability token",
-  "  is selected, then ~/.novaade/ade.",
+  "  is selected, then ~/.violette/ade.",
   "",
   "Security:",
   "  The capability token is read from <stateDir>/automation/capability-token.",
@@ -63,7 +63,7 @@ export const ADAPTER_HELP = [
 ].join("\n");
 
 export const ADAPTER_VERSION = {
-  name: "novaade-mcp",
+  name: "violette-mcp",
   version: "0.2.0",
   automationApiVersion: "1.1",
 } as const;
@@ -158,9 +158,9 @@ export function resolveStateDir(
     return path.resolve(raw.stateDir);
   }
   if (raw.userDataDir !== undefined) {
-    return path.join(path.resolve(raw.userDataDir), "novaade");
+    return path.join(path.resolve(raw.userDataDir), "violette");
   }
-  const fromEnv = env["NOVAADE_STATE_DIR"];
+  const fromEnv = env["VIOLETTE_STATE_DIR"];
   if (typeof fromEnv === "string" && fromEnv.length > 0) {
     return path.resolve(fromEnv);
   }
@@ -171,8 +171,8 @@ export function resolveStateDir(
     env["APPDATA"].length > 0
   ) {
     candidates.push(
-      path.join(env["APPDATA"], "Nova ADE", "novaade"),
-      path.join(env["APPDATA"], "nova-ade", "novaade"),
+      path.join(env["APPDATA"], "Violette ADE", "violette"),
+      path.join(env["APPDATA"], "violette-ade", "violette"),
     );
   }
   for (const candidate of candidates) {
@@ -184,7 +184,7 @@ export function resolveStateDir(
       return candidate;
     }
   }
-  return path.join(os.homedir(), ".novaade", "ade");
+  return path.join(os.homedir(), ".violette", "ade");
 }
 
 export function parseAdapterArgv(

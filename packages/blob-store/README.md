@@ -1,4 +1,6 @@
-# `@novaade/blob-store` — exact content-addressed storage
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
+
+# `@violette/blob-store` — exact content-addressed storage
 
 Stores canonical pre-images, post-images, proposals, and read slices byte for
 byte. Contract: `docs/contracts/CONTRACTS.md` §9/§15, decisions §7.
@@ -27,4 +29,4 @@ blobRefOf(bytes) -> sha256 hex
   representation produced by the execution/provider layer.
 - The store is not encrypted. Canon and blob content are treated as sensitive.
 - The caller supplies `dir`; a conventional layout is
-  `<project>/.novaade/blobs`. The store creates no metadata or index files.
+  `<project>/.violette/blobs`. The store creates no metadata or index files.

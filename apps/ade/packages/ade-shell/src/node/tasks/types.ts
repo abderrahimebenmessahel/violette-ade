@@ -16,7 +16,7 @@ export type TaskState = "active" | "archived";
 /** Contract slug grammar plus the task-id shape (`task-<16 lowercase hex>`). */
 export const TASK_ID_PATTERN = /^task-[0-9a-f]{16}$/;
 export const TASK_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-export const TASK_BRANCH_PATTERN = /^novaade\/task-[0-9a-f]{16}$/;
+export const TASK_BRANCH_PATTERN = /^violette\/task-[0-9a-f]{16}$/;
 
 export interface TaskRecord {
   taskId: TaskId;

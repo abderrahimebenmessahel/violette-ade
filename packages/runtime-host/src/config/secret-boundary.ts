@@ -1,4 +1,4 @@
-import { novaError, type SecretRef } from "@novaade/contracts";
+import { violetteError, type SecretRef } from "@violette/contracts";
 import type { SecretBoundary, SecretSource } from "../composition/types.ts";
 
 /**
@@ -16,11 +16,11 @@ export function createInjectedSecretBoundary(source: SecretSource | null): Secre
   return {
     async resolve(ref: SecretRef): Promise<string> {
       if (ref.kind !== "secret-ref" || ref.handle.length === 0) {
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "invalid SecretRef");
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "invalid SecretRef");
       }
       const value = await source.read(ref.handle);
       if (typeof value !== "string" || value.length === 0) {
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "credential is not available", {
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "credential is not available", {
           details: { handle: ref.handle },
         });
       }

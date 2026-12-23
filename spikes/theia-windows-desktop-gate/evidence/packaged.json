@@ -2,7 +2,7 @@
   "test": "G1-G2-G5-packaged-unsigned-windows-app",
   "runId": "2026-12-11T16-03-23-693Z",
   "startedAt": "2026-12-11T16:03:23.695Z",
-  "exe": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\Nova ADE Desktop Gate.exe",
+  "exe": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\Violette ADE Desktop Gate.exe",
   "checks": {
     "packagedSelfTestPassed": true,
     "windowAndConsole": true,
@@ -141,7 +141,7 @@
       {
         "name": "terminal-ui-detail",
         "ok": true,
-        "detail": "[{\"name\":\"create-terminal\",\"ok\":true,\"detail\":\"terminal id 1446134527\"},{\"name\":\"command-output\",\"ok\":true,\"detail\":\"Microsoft Windows [version 10.0.26300.10251]\\n(c) Microsoft Corporation. Tous droits réservés.\\n\\nC:\\\\Users\\\\rimob>echo THEIA_UI_OK\\nTHEIA_UI_OK\\n\\nC:\\\\Users\\\\rimob>\\n\\n\\n\"},{\"name\":\"close-terminal\",\"ok\":true},{\"name\":\"reopen-terminal\",\"ok\":true,\"detail\":\"terminal id 749489989\"},{\"name\":\"reopened-command-output\",\"ok\":true,\"detail\":\"Microsoft Windows [version 10.0.26300.10251]\\n(c) Microsoft Corporation. Tous droits réservés.\\n\\nC:\\\\Users\\\\rimob>echo THEIA_REOPEN_OK\\nTHEIA_REOPEN_OK\\n\\nC:\\\\Users\\\\rimob>\\n\\n\\n\"}]"
+        "detail": "[{\"name\":\"create-terminal\",\"ok\":true,\"detail\":\"terminal id 1446134527\"},{\"name\":\"command-output\",\"ok\":true,\"detail\":\"Microsoft Windows [version 10.0.26300.10251]\\n(c) Microsoft Corporation. Tous droits réservés.\\n\\nC:\\\\Users\\\\user>echo THEIA_UI_OK\\nTHEIA_UI_OK\\n\\nC:\\\\Users\\\\user>\\n\\n\\n\"},{\"name\":\"close-terminal\",\"ok\":true},{\"name\":\"reopen-terminal\",\"ok\":true,\"detail\":\"terminal id 749489989\"},{\"name\":\"reopened-command-output\",\"ok\":true,\"detail\":\"Microsoft Windows [version 10.0.26300.10251]\\n(c) Microsoft Corporation. Tous droits réservés.\\n\\nC:\\\\Users\\\\user>echo THEIA_REOPEN_OK\\nTHEIA_REOPEN_OK\\n\\nC:\\\\Users\\\\user>\\n\\n\\n\"}]"
       },
       {
         "name": "terminal-ui-probe",
@@ -164,7 +164,7 @@
       "serverPid": 24960,
       "bootId": "4b9ad7ef-ffb7-4c6e-b02c-ec41fe062e9d",
       "startedAt": 1797005006690,
-      "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\packaged-2026-12-11T16-03-23-693Z\\events.jsonl",
+      "journalPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\packaged-2026-12-11T16-03-23-693Z\\events.jsonl",
       "journalEvents": 12,
       "port": 50767,
       "selftest": true,
@@ -196,47 +196,47 @@
         {
           "name": "node-pty",
           "resolvedVersion": "1.2.0-beta.12",
-          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\node-pty\\lib\\index.js",
+          "resolvedPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\node-pty\\lib\\index.js",
           "loaded": true,
           "detail": "createTerminal export present"
         },
         {
           "name": "keytar",
           "resolvedVersion": "7.9.0",
-          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\keytar\\lib\\keytar.js",
+          "resolvedPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\keytar\\lib\\keytar.js",
           "loaded": true,
           "detail": "Windows Credential Manager set/get round-trip ok"
         },
         {
           "name": "drivelist",
           "resolvedVersion": "12.0.2",
-          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\drivelist\\js\\index.js",
+          "resolvedPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\drivelist\\js\\index.js",
           "loaded": true,
           "detail": "enumerated 1 drive(s)"
         },
         {
           "name": "native-keymap",
           "resolvedVersion": "2.5.0",
-          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\native-keymap\\index.js",
+          "resolvedPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\native-keymap\\index.js",
           "loaded": true,
           "detail": "getKeyMap() returned a key map"
         },
         {
           "name": "@theia/ffmpeg",
           "resolvedVersion": "1.77.1",
-          "resolvedPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
+          "resolvedPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
           "loaded": true,
-          "detail": "exports present; path resolution unavailable: Cannot find module 'electron/package.json'\nRequire stack:\n- D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\ffmpeg.js\n- D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\index.js\n- D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\lib\\backend\\main.js"
+          "detail": "exports present; path resolution unavailable: Cannot find module 'electron/package.json'\nRequire stack:\n- <workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\ffmpeg.js\n- <workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\ffmpeg\\lib\\index.js\n- <workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\lib\\backend\\main.js"
         },
         {
           "name": "@theia/terminal",
           "loaded": false,
-          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\terminal\\package.json"
+          "error": "resolve failed: No \"exports\" main defined in <workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\terminal\\package.json"
         },
         {
           "name": "@theia/process",
           "loaded": false,
-          "error": "resolve failed: No \"exports\" main defined in D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\process\\package.json"
+          "error": "resolve failed: No \"exports\" main defined in <workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\dist\\win-unpacked\\resources\\app.asar\\node_modules\\@theia\\process\\package.json"
         }
       ]
     },
@@ -280,8 +280,8 @@
           "detail": "second pty after first exit"
         }
       ],
-      "rawOutput": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_READY\r\n\u001b[?25lGATE_READY\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\r\nGATE_OUTPUT_123\u001b[10;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hset /p GATE_INPUT=\r\n\u001b]0;C:\\WINDOWS\\system32\\cmd.exe - set  /p GATE_INPUT=\u0007hello-from-gate\r\n\r\nC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007echo GATE_INPUT_WAS:%GATE_INPUT%\r\n\u001b[?25lGATE_INPUT_WAS:hello-from-gate\u001b[16;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hexit\r\n\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\rimob\\AppData\\Local\\Temp>\u001b[?25hecho GATE_REOPEN_OK\r\n\u001b[?25lGATE_REOPEN_OK\u001b[7;1HC:\\Users\\rimob\\AppData\\Local\\Temp>exit\r\n\u001b[?25h",
-      "cleanOutput": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_READY\nGATE_READYC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\nGATE_OUTPUT_123C:\\Users\\rimob\\AppData\\Local\\Temp>set /p GATE_INPUT=\nhello-from-gate\n\nC:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_INPUT_WAS:%GATE_INPUT%\nGATE_INPUT_WAS:hello-from-gateC:\\Users\\rimob\\AppData\\Local\\Temp>exit\nMicrosoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\rimob\\AppData\\Local\\Temp>echo GATE_REOPEN_OK\nGATE_REOPEN_OKC:\\Users\\rimob\\AppData\\Local\\Temp>exit\n",
+      "rawOutput": "\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\user\\AppData\\Local\\Temp>\u001b[?25hecho GATE_READY\r\n\u001b[?25lGATE_READY\u001b[7;1HC:\\Users\\user\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\r\nGATE_OUTPUT_123\u001b[10;1HC:\\Users\\user\\AppData\\Local\\Temp>\u001b[?25hset /p GATE_INPUT=\r\n\u001b]0;C:\\WINDOWS\\system32\\cmd.exe - set  /p GATE_INPUT=\u0007hello-from-gate\r\n\r\nC:\\Users\\user\\AppData\\Local\\Temp>\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007echo GATE_INPUT_WAS:%GATE_INPUT%\r\n\u001b[?25lGATE_INPUT_WAS:hello-from-gate\u001b[16;1HC:\\Users\\user\\AppData\\Local\\Temp>\u001b[?25hexit\r\n\u001b[?9001h\u001b[?1004h\u001b[?25l\u001b[2J\u001b[m\u001b[HMicrosoft Windows [version 10.0.26300.10251]\u001b]0;C:\\WINDOWS\\system32\\cmd.exe\u0007\u001b[?25h\u001b[?25l\r\n(c) Microsoft Corporation. Tous droits réservés.\u001b[4;1HC:\\Users\\user\\AppData\\Local\\Temp>\u001b[?25hecho GATE_REOPEN_OK\r\n\u001b[?25lGATE_REOPEN_OK\u001b[7;1HC:\\Users\\user\\AppData\\Local\\Temp>exit\r\n\u001b[?25h",
+      "cleanOutput": "Microsoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\user\\AppData\\Local\\Temp>echo GATE_READY\nGATE_READYC:\\Users\\user\\AppData\\Local\\Temp>echo GATE_OUTPUT_123\nGATE_OUTPUT_123C:\\Users\\user\\AppData\\Local\\Temp>set /p GATE_INPUT=\nhello-from-gate\n\nC:\\Users\\user\\AppData\\Local\\Temp>echo GATE_INPUT_WAS:%GATE_INPUT%\nGATE_INPUT_WAS:hello-from-gateC:\\Users\\user\\AppData\\Local\\Temp>exit\nMicrosoft Windows [version 10.0.26300.10251]\n(c) Microsoft Corporation. Tous droits réservés.C:\\Users\\user\\AppData\\Local\\Temp>echo GATE_REOPEN_OK\nGATE_REOPEN_OKC:\\Users\\user\\AppData\\Local\\Temp>exit\n",
       "exitCode": 0,
       "nodePtyVersion": "1.2.0-beta.12",
       "versions": {
@@ -439,7 +439,7 @@
         }
       ]
     },
-    "domText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\ngreeter.proposed.ts - Nova ADE Desktop Gate\ngreeter.ts (proposed)\n Nova ADE-worktrees\n theia-windows-desktop-gate\n spikes\n theia-windows-desktop-gate\n app\n dist\n win-unpacked\n resources\n sample-workspace\n src\n greeter.proposed.ts\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nexport interface GreetingOptions {\n    name: string;\n    punctuation?: string;\n}\nexport function greet(options: GreetingOptions): string {\n    const punctuation = options.punctuation ?? '!';\n    return 'Hello, ' + options.name + punctuation;\n}\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n    return 'Hello, ' + options.name + punctuation;\nexport interface GreetingOptions {\n    name: string;\n    punctuation?: string;\n}\nexport function greet(options: GreetingOptions): string {\n    const punctuation = options.punctuation ?? '!';\n    return `Hello, ${options.name}${punctuation}`;\n}\nProblems\nC:\\WINDOWS\\SYSTEM32\\cmd.exe\ncmd\nTASK CONSOLE\nNova ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeterTask Beta - Draft release notes\nState: completed\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 9 | replayed: 0 | offline-runtime replayed: 0 | duplicates ignored: 0\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nApproved by the user\nalpha#6Approval approved (alpha-approval-1)\nalpha#7agent: Approval granted. Applying the staged change.\nalpha#8agent: Change staged at sample-workspace/src/greeter.proposed.ts.\nalpha#9Run finished: completed\n0\n0\nLn 8, Col 1\nLF\nUTF-8\nSpaces: 4\nPlain Text"
+    "domText": "File\nEdit\nSelection\nView\nGo\nTerminal\nHelp\ngreeter.proposed.ts - Violette ADE Desktop Gate\ngreeter.ts (proposed)\n <workspace>-worktrees\n theia-windows-desktop-gate\n spikes\n theia-windows-desktop-gate\n app\n dist\n win-unpacked\n resources\n sample-workspace\n src\n greeter.proposed.ts\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nexport interface GreetingOptions {\n    name: string;\n    punctuation?: string;\n}\nexport function greet(options: GreetingOptions): string {\n    const punctuation = options.punctuation ?? '!';\n    return 'Hello, ' + options.name + punctuation;\n}\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n    return 'Hello, ' + options.name + punctuation;\nexport interface GreetingOptions {\n    name: string;\n    punctuation?: string;\n}\nexport function greet(options: GreetingOptions): string {\n    const punctuation = options.punctuation ?? '!';\n    return `Hello, ${options.name}${punctuation}`;\n}\nProblems\nC:\\WINDOWS\\SYSTEM32\\cmd.exe\ncmd\nTASK CONSOLE\nViolette ADE - Desktop Gate Task Console\nJournal-backed FakeRuntime over Theia RPC. No Polycode, no production Canon.\nTask Alpha - Refactor greeterTask Beta - Draft release notes\nState: completed\nlastSeq: 9\nonline\ntask: alpha\nStartCancelOpen terminal\nOpen sample fileShow proposed diff\nlive: 9 | replayed: 0 | offline-runtime replayed: 0 | duplicates ignored: 0\nalpha#1Run started: Task Alpha - Refactor greeter\nalpha#2agent: Scanning the sample workspace for greeting code.\nalpha#3agent: Found sample-workspace/src/greeter.ts (9 lines).\nalpha#4agent: Preparing a safe, single-file refactor proposal.\nalpha#5\nApproval request: Apply refactor to greeter.ts\nReplace string concatenation in greet() with a template literal. No behavior change.\nApproved by the user\nalpha#6Approval approved (alpha-approval-1)\nalpha#7agent: Approval granted. Applying the staged change.\nalpha#8agent: Change staged at sample-workspace/src/greeter.proposed.ts.\nalpha#9Run finished: completed\n0\n0\nLn 8, Col 1\nLF\nUTF-8\nSpaces: 4\nPlain Text"
   },
   "passed": true,
   "finishedAt": "2026-12-11T16:03:52.519Z"

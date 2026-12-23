@@ -9,33 +9,33 @@
   "modules": [
     {
       "name": "node-pty",
-      "resolved": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\node-pty\\lib\\index.js",
+      "resolved": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\node-pty\\lib\\index.js",
       "loaded": true,
       "detail": "createTerminal present"
     },
     {
       "name": "keytar",
-      "resolved": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\keytar\\lib\\keytar.js",
+      "resolved": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\keytar\\lib\\keytar.js",
       "loaded": true,
       "detail": "getPassword present"
     },
     {
       "name": "drivelist",
-      "resolved": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\drivelist\\js\\index.js",
+      "resolved": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\drivelist\\js\\index.js",
       "loaded": true,
       "detail": "enumerated 1 drive(s)"
     },
     {
       "name": "native-keymap",
-      "resolved": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\native-keymap\\index.js",
+      "resolved": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\native-keymap\\index.js",
       "loaded": true,
       "detail": "key map entries: 155"
     },
     {
       "name": "@theia/ffmpeg",
-      "resolved": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
+      "resolved": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\@theia\\ffmpeg\\lib\\index.js",
       "loaded": true,
-      "detail": "ffmpeg path: D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\electron\\dist\\ffmpeg.dll"
+      "detail": "ffmpeg path: <workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\node_modules\\electron\\dist\\ffmpeg.dll"
     }
   ]
 }

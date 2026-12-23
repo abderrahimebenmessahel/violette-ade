@@ -1,6 +1,6 @@
 import { lstat, realpath, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { normalizeProjectPath } from "@novaade/contracts";
+import { normalizeProjectPath } from "@violette/contracts";
 import { protocolFailure, rethrowAsProtocolFailure, type ToolProtocolFailure } from "./errors.ts";
 import { isNotFound } from "./fs-durability.ts";
 

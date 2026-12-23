@@ -259,7 +259,7 @@ export class AutomationIpcServer {
     }
     server.on("error", error => {
       this.options.log?.(
-        `[novaade-automation] server error: ${redactText(error.message, [this.token], 256)}`,
+        `[violette-automation] server error: ${redactText(error.message, [this.token], 256)}`,
       );
     });
     this.running = true;
@@ -275,7 +275,7 @@ export class AutomationIpcServer {
     };
     writeEndpointRecord(this.paths, record);
     this.options.log?.(
-      `[novaade-automation] started profile=${this.options.profile} pid=${process.pid}`,
+      `[violette-automation] started profile=${this.options.profile} pid=${process.pid}`,
     );
   }
 
@@ -562,7 +562,7 @@ export class AutomationIpcServer {
         callback();
       } catch (error) {
         this.options.log?.(
-          `[novaade-automation] after-respond callback failed: ${redactText(
+          `[violette-automation] after-respond callback failed: ${redactText(
             error instanceof Error ? error.message : String(error),
             [this.token],
             256,

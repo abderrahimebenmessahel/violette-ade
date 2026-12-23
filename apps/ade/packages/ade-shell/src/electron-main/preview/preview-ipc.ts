@@ -35,8 +35,8 @@ import { PreviewStateStore } from "./state-store";
 
 export function resolvePreviewStateDir(): string {
   return (
-    process.env.NOVAADE_STATE_DIR ??
-    path.join(app.getPath("userData"), "novaade")
+    process.env.VIOLETTE_STATE_DIR ??
+    path.join(app.getPath("userData"), "violette")
   );
 }
 

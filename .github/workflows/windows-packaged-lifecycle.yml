@@ -6,7 +6,7 @@ name: Windows packaged lifecycle
 #   packaged lifecycle smoke.
 #
 # No prebuilt fallback is allowed here. The workflow rejects
-# NOVA_GATE_ALLOW_PREBUILT / NOVA_GATE_NATIVE_PREBUILT, then asserts that the
+# VIOLETTE_GATE_ALLOW_PREBUILT / VIOLETTE_GATE_NATIVE_PREBUILT, then asserts that the
 # three source-compiled addons were produced by this run and shipped into the
 # package unmodified. The artifact is never signed.
 
@@ -36,16 +36,16 @@ jobs:
       run:
         working-directory: spikes/theia-packaged-restart/app
     env:
-      NOVA_GATE_RESTART_DELAY_MS: '1500'
+      VIOLETTE_GATE_RESTART_DELAY_MS: '1500'
       # Standard-toolchain gate: a prebuilt fallback cannot satisfy it.
-      NOVA_GATE_CI_STANDARD_ONLY: '1'
-      NOVA_GATE_ALLOW_PREBUILT: ''
-      NOVA_GATE_NATIVE_PREBUILT: ''
+      VIOLETTE_GATE_CI_STANDARD_ONLY: '1'
+      VIOLETTE_GATE_ALLOW_PREBUILT: ''
+      VIOLETTE_GATE_NATIVE_PREBUILT: ''
       # Pin the native toolchain, not just "whatever windows-latest has".
       # check:prereqs and prepare:native both read these, so the check and the
       # compile path can never disagree.
-      NOVA_MSVC_VERSION: '14.44.35207'
-      NOVA_WINDOWS_SDK_VERSION: '10.0.26100.0'
+      VIOLETTE_MSVC_VERSION: '14.44.35207'
+      VIOLETTE_WINDOWS_SDK_VERSION: '10.0.26100.0'
 
     steps:
       - name: Checkout
@@ -122,7 +122,7 @@ jobs:
       - name: Upload unsigned package
         uses: actions/upload-artifact@v4
         with:
-          name: nova-ade-packaged-restart-unsigned
+          name: violette-ade-packaged-restart-unsigned
           path: spikes/theia-packaged-restart/app/dist/win-unpacked
           retention-days: 7
           if-no-files-found: error
@@ -131,7 +131,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nova-ade-packaged-restart-evidence
+          name: violette-ade-packaged-restart-evidence
           path: |
             spikes/theia-packaged-restart/evidence
             spikes/theia-packaged-restart/app/build-electron-production.log

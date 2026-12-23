@@ -14,13 +14,13 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, '..');
 const target = process.argv[2] ?? 'browser';
-const port = process.env.NOVA_GATE_PORT ?? '3100';
-const journal = process.env.NOVA_GATE_JOURNAL ?? path.join(appRoot, '.gate-data', target, 'events.jsonl');
+const port = process.env.VIOLETTE_GATE_PORT ?? '3100';
+const journal = process.env.VIOLETTE_GATE_JOURNAL ?? path.join(appRoot, '.gate-data', target, 'events.jsonl');
 const env = {
     ...process.env,
-    NOVA_GATE_JOURNAL: journal,
-    NOVA_GATE_PORT: port,
-    NOVA_ADE_SAMPLE_ROOT: process.env.NOVA_ADE_SAMPLE_ROOT ?? path.join(appRoot, 'sample-workspace')
+    VIOLETTE_GATE_JOURNAL: journal,
+    VIOLETTE_GATE_PORT: port,
+    VIOLETTE_ADE_SAMPLE_ROOT: process.env.VIOLETTE_ADE_SAMPLE_ROOT ?? path.join(appRoot, 'sample-workspace')
 };
 
 let command;

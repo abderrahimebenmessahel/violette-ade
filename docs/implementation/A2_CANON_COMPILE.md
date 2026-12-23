@@ -2,11 +2,11 @@
 
 - **Worker:** A2
 - **Branch / worktree:** `agent/a2-canon-compile` at
-  `D:/Nova ADE-worktrees/agent-a2-canon-compile`
+  `<workspace>-worktrees/agent-a2-canon-compile`
 - **Baseline:** tag `contracts-v2.0.0`, frozen integration commit
   `1185ddae75b41862954d04aceeb2e302698ec850` (contract `2.0.0`)
-- **Packages delivered:** `@novaade/canon`, `@novaade/compile`,
-  `@novaade/blob-store`
+- **Packages delivered:** `@violette/canon`, `@violette/compile`,
+  `@violette/blob-store`
 - **Frozen packages modified:** none. `packages/contracts/**`,
   `packages/conformance/**`, `packages/conformance-adversarial/**`,
   `docs/contracts/**`, `vendor/**`, and `spikes/**` are untouched.
@@ -15,7 +15,7 @@
 
 ## 1. Implemented behavior
 
-### 1.1 `@novaade/canon`
+### 1.1 `@violette/canon`
 
 Single-writer, append-only Canon format `2.0.0` implementing the frozen
 `CanonPort`, plus the runtime attestation component required by CMP-7a.
@@ -83,7 +83,7 @@ Single-writer, append-only Canon format `2.0.0` implementing the frozen
 - **Cost observation** (CANON-12): `verificationCost()` measures a full verify;
   §6 reports the measured numbers.
 
-### 1.2 `@novaade/compile`
+### 1.2 `@violette/compile`
 
 Pure, read-only `CompilePort.compile` implementation.
 
@@ -116,7 +116,7 @@ Pure, read-only `CompilePort.compile` implementation.
 - **Rendering** (CMP-6): CRLF/CR normalized to LF, sections joined with `\n\n`,
   `resultHash = SHA-256(prompt UTF-8)`.
 
-### 1.3 `@novaade/blob-store`
+### 1.3 `@violette/blob-store`
 
 - Exact content-addressed store keyed by SHA-256. `put` is durable before it
   returns: temp write → fsync → rename → directory fsync where supported.
@@ -126,7 +126,7 @@ Pure, read-only `CompilePort.compile` implementation.
   blob code; inventing one would be a contract change.
 - **No redaction or truncation API.** Canonical pre-images stay exact (SEC-8);
   provider-bound projections are a separate ephemeral representation.
-- The directory is injected; there is no hidden `.novaade` path, index, or
+- The directory is injected; there is no hidden `.violette` path, index, or
   metadata file.
 
 ### 1.4 Toolchain and build
@@ -151,7 +151,7 @@ Pure, read-only `CompilePort.compile` implementation.
 live in `packages/canon/test/reference-characterization.test.ts`; they are
 labelled reference-only and are never production requirements.
 
-| Upstream observation | Evidence | NOVAADE v2 requirement | A2 decision |
+| Upstream observation | Evidence | Violette ADE v2 requirement | A2 decision |
 |---|---|---|---|
 | Canon is newline-delimited JSON with `row_hash = SHA-256(JSON.stringify({row_index, ts, type, payload, prev_hash}))` | executed test; exact hash recomputed | Canonical JSON, branch id, row index, framing, commit marker (CANON-2/10) | **Reimplement** |
 | Malformed JSONL lines are silently skipped, including a torn final append | executed test: `verify()` reports valid and drops the line | Torn append must be detectable; repair requires a human (CANON-9/10) | **Reimplement** |
@@ -183,10 +183,10 @@ All commands were run in the A2 worktree with the installed lockfiles.
 |---|---|---|---|
 | blob-store | `npm test` (build + `node --test "test/**/*.test.ts"`) | **8/8 pass** | **8/8 pass** |
 | canon | `npm test` | **42 pass, 1 skipped, 0 fail** | **42 pass, 1 skipped, 0 fail** |
-| canon (Electron) | `NOVAADE_ELECTRON_BIN=<electron-45.4.1>/electron.exe node --test test/electron-node.test.ts` | **1/1 pass** | n/a |
+| canon (Electron) | `VIOLETTE_ELECTRON_BIN=<electron-45.4.1>/electron.exe node --test test/electron-node.test.ts` | **1/1 pass** | n/a |
 | compile | `npm test` | **24/24 pass** | **24/24 pass** |
 
-The single skip is the Electron smoke when `NOVAADE_ELECTRON_BIN` is unset; it
+The single skip is the Electron smoke when `VIOLETTE_ELECTRON_BIN` is unset; it
 reports the reason. With Electron 45.4.1 set it passes and the compiled
 packages run on embedded Node `24.22.3`. A separate smoke run used Node
 `22.24.0` directly and also passed.
@@ -276,7 +276,7 @@ executable evidence. `REC-14` (A1) and `RPC-7` (A6) are untouched.
 
 ### 4.1 Public surfaces
 
-- `@novaade/canon`
+- `@violette/canon`
   - `CanonStore` (`CanonPort` + `readVerified`, `attestSnapshot`,
     `sizeMetric`, `verificationCost`, `takeRepairTicket`, `takeLeaseBreak`,
     `inspectLease`)
@@ -284,9 +284,9 @@ executable evidence. `REC-14` (A1) and `RPC-7` (A6) are untouched.
     `scanBranchBytes`, `canonVerifyError`
   - `fsyncFile`, `fsyncDirectory`, `CanonAuditSink` (structurally compatible
     with the conformance kit's `FsAudit`)
-- `@novaade/compile`
+- `@violette/compile`
   - `PureCompiler` (`CompilePort`)
-- `@novaade/blob-store`
+- `@violette/blob-store`
   - `BlobStore`, `blobRefOf`, durability helpers/audit types
 
 ### 4.2 Startup order the runtime must follow
@@ -351,9 +351,9 @@ consumer expectation.
 - Each package: `npm ci --ignore-scripts && npm run build`.
 - `dist/index.js` is a self-contained ESM bundle (contracts inlined); only
   Node built-ins remain external. `dist/index.d.ts` references
-  `@novaade/contracts` types.
+  `@violette/contracts` types.
 - Build order for tests/integration: `contracts` is a file dependency;
-  `compile`'s integration test also imports the built `@novaade/canon`, so
+  `compile`'s integration test also imports the built `@violette/canon`, so
   build `canon` before running `compile` tests. The Electron smoke needs all
   three `dist` outputs.
 - No `node_modules` or `dist` is committed (`packages/*/.gitignore`).
@@ -361,7 +361,7 @@ consumer expectation.
 ### 4.5 Storage roots
 
 Injected only. Conventional composition is
-`<project>/.novaade/canon` and `<project>/.novaade/blobs`; the packages do not
+`<project>/.violette/canon` and `<project>/.violette/blobs`; the packages do not
 construct either path. Exact files, frames, lease/journal/quarantine shapes,
 and crash windows are in `packages/canon/STORAGE_LAYOUT.md`.
 
@@ -452,7 +452,7 @@ passes.
 
 ## 8. Exact integration risks for the coordinator
 
-1. **Build order.** `compile` tests import the built `@novaade/canon`; the
+1. **Build order.** `compile` tests import the built `@violette/canon`; the
    Electron smoke needs all three `dist` outputs. Build
    `blob-store`/`canon`/`compile` before integration tests. Package exports
    point at `dist`, so `npm ci` alone is not runnable.
@@ -466,7 +466,7 @@ passes.
 4. **Do not mix `verify()` + `readAll()`.** `verify()` reads the file; `readAll`
    is memory. Use `readVerified()`/`attestSnapshot()` for a single-read
    binding. This is the CMP-7a race the reference had.
-5. **Plain-object errors.** All port errors are `NovaError` objects, not
+5. **Plain-object errors.** All port errors are `VioletteError` objects, not
    `Error` instances. `assert.rejects` predicates and RPC mapping must accept
    objects (the frozen suite already does).
 6. **Same-process crash simulation.** A simulated in-process crash that throws

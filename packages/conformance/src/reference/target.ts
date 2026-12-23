@@ -33,13 +33,13 @@ import type {
   ToolState,
   ToolArguments,
   ToolName,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
-const PROJECT_ID = "novaade-project";
+const PROJECT_ID = "violette-project";
 const TASK_ID = "task-1";
 
 export const referenceTarget: ConformanceTarget = {
-  name: "novaade-reference-fakes",
+  name: "violette-reference-fakes",
   capabilities: {
     crashInjection: true,
     retentionSimulation: true,
@@ -51,7 +51,7 @@ export const referenceTarget: ConformanceTarget = {
   },
   async create(options: CreateSystemOptions): Promise<ConformanceSystem> {
     await mkdir(options.dir, { recursive: true });
-    await mkdir(join(options.dir, ".novaade", "canon"), { recursive: true });
+    await mkdir(join(options.dir, ".violette", "canon"), { recursive: true });
     const system = new ReferenceSystem({
       dir: options.dir,
       projectId: PROJECT_ID,

@@ -76,7 +76,7 @@
           "serverPid": 17792,
           "bootId": "ee6fcd99-16e9-4b22-af83-203e47bf1ca0",
           "startedAt": 1797004680677,
-          "journalPath": "D:\\Nova ADE-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
+          "journalPath": "<workspace>-worktrees\\theia-windows-desktop-gate\\spikes\\theia-windows-desktop-gate\\app\\.gate-data\\reconnect-2026-12-11T15-57-52-747Z\\events.jsonl",
           "journalEvents": 7,
           "port": 3211,
           "selftest": false,

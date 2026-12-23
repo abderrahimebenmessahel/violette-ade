@@ -284,7 +284,7 @@ The memo labels P5 “Restart/resume — PASS” and says “Process B reloaded 
 
 ### D4. P1 is not a self-contained test
 
-`harness/p1-baseline.mjs` does not run `npm test`. It reads a pre-existing `artifacts/p1-upstream-test.log` and hard-codes `exit_code: 1`. The log’s path references a **different worktree** (`C:\Users\rimob\.zcode\worktrees\8319\Nova ADE\...`), not the reviewed worktree. I independently ran `npm test` in the reviewed vendor tree and confirmed the same `MODULE_NOT_FOUND` result, so the conclusion stands. But P1 is a recorded observation, not a reproducible probe; a future re-run must execute the command rather than read a stale log.
+`harness/p1-baseline.mjs` does not run `npm test`. It reads a pre-existing `artifacts/p1-upstream-test.log` and hard-codes `exit_code: 1`. The log’s path references a **different worktree** (`C:\Users\user\.zcode\worktrees\8319\Violette ADE\...`), not the reviewed worktree. I independently ran `npm test` in the reviewed vendor tree and confirmed the same `MODULE_NOT_FOUND` result, so the conclusion stands. But P1 is a recorded observation, not a reproducible probe; a future re-run must execute the command rather than read a stale log.
 
 ### D5. “Deterministic full Compile” is not established
 

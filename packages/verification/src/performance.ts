@@ -6,8 +6,8 @@ import {
   externalWrite,
   proposeWrite,
   startRun,
-} from "@novaade/conformance";
-import type { ConformanceSystem, ConformanceTarget } from "@novaade/conformance";
+} from "@violette/conformance";
+import type { ConformanceSystem, ConformanceTarget } from "@violette/conformance";
 import { makeEntry } from "./manifest.js";
 import { PipeRpcClient } from "./pipe-client.js";
 import { runPowerShell } from "./powershell.js";
@@ -197,7 +197,7 @@ export async function runPerformance(input: {
       await mkdir(sidecarDir, { recursive: true });
       const spec = await input.composition.createSidecar({
         dir: sidecarDir,
-        projectId: "novaade-project",
+        projectId: "violette-project",
         taskId: "task-1",
       });
       client = PipeRpcClient.spawn(spec);

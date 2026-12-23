@@ -1,4 +1,4 @@
-# Theia Integration Map — Nova ADE Spike
+# Theia Integration Map — Violette ADE Spike
 
 Status: **evidence gathered** for a browser-target Theia shell with a custom task console
 and a deterministic FakeRuntime backend. Desktop/Electron packaging is **INCONCLUSIVE**
@@ -43,7 +43,7 @@ its own `package.json`.
 | Frontend DI | Inversify `ContainerModule` binding widget, client, contributions | `src/browser/task-frontend-module.ts` |
 | Backend DI | Inversify `ContainerModule` binding service + `ConnectionHandler` | `src/node/task-backend-module.ts` |
 | Startup/layout hook | `FrontendApplicationContribution.initializeLayout` + `onStart` | `src/browser/task-console-contribution.ts` |
-| Command palette entry | `CommandContribution` (`nova-ade:task-console.toggle`) | same |
+| Command palette entry | `CommandContribution` (`violette-ade:task-console.toggle`) | same |
 | Custom widget | `ReactWidget` subclass | `src/browser/task-console-widget.tsx` |
 | Frontend/backend service | `RpcConnectionHandler` + `WebSocketConnectionProvider.createProxy` | backend module / `task-runtime-client.ts` |
 | Editor opening | `OpenerService` + `open(uri)` | contribution, widget |
@@ -69,7 +69,7 @@ TaskConsoleWidget (React)                        FakeRuntimeServer (singleton)
   ▼                                               │  (deterministic script, timers,
 TaskRuntimeClient ── RpcProxy<FakeRuntimeService> ─┤   event log, approval state)
   │    WebSocketConnectionProvider.createProxy(     │
-  │      '/services/nova-ade/spike-task-runtime',   │
+  │      '/services/violette-ade/spike-task-runtime',   │
   │      this  ← FakeRuntimeClient target)          │
   │                                                │
   └── deliverEvent(event) ◄── client proxy ◄───────┘  RpcConnectionHandler factory

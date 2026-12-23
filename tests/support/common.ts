@@ -15,20 +15,20 @@ import {
   type EventPayloads,
   type EventType,
   type JsonValue,
-} from "@novaade/contracts";
-import type { ConformanceSystem } from "@novaade/conformance";
+} from "@violette/contracts";
+import type { ConformanceSystem } from "@violette/conformance";
 import type {
   PipeInitializeResult,
   PipeRpcClient,
   PipeSubscription,
-} from "@novaade/verification";
+} from "@violette/verification";
 
 export function hashOf(text: string): string {
   return sha256Hex(Buffer.from(text, "utf8"));
 }
 
 /**
- * A configured crash may surface as an Error or as a typed NovaError object,
+ * A configured crash may surface as an Error or as a typed VioletteError object,
  * depending on the target adapter. Both are acceptable evidence that the
  * injected process death fired; the durable state is what the case asserts.
  */
@@ -82,7 +82,7 @@ export async function pipeStartTask(
   init: PipeInitializeResult,
   message: string,
 ): Promise<{ runId: string; seq: number }> {
-  return client.request<{ runId: string; seq: number }>("novaade/command", {
+  return client.request<{ runId: string; seq: number }>("violette/command", {
     envelope: commandEnvelope({
       type: "command.task.start",
       payload: { objective: "A6 integration flow", message },
@@ -101,7 +101,7 @@ export async function pipeProposeWrite(
   content: string,
   baseContentHash: string,
 ): Promise<{ toolCallId: string; proposalHash: string; state: string }> {
-  return client.request("novaade/command", {
+  return client.request("violette/command", {
     envelope: commandEnvelope({
       type: "command.tool.propose",
       payload: {
@@ -123,7 +123,7 @@ export async function pipeDecide(
   proposalHash: string,
   decision: "approve" | "deny",
 ): Promise<{ state: string }> {
-  return client.request("novaade/command", {
+  return client.request("violette/command", {
     envelope: commandEnvelope({
       type: "command.tool.decide",
       payload: { toolCallId, proposalHash, decision, approvalId: null, reason: null },
@@ -141,7 +141,7 @@ export async function pipeExecute(
   toolCallId: string,
   proposalHash: string,
 ): Promise<{ status: string; error?: { code?: string } | null }> {
-  return client.request("novaade/command", {
+  return client.request("violette/command", {
     envelope: commandEnvelope({
       type: "command.tool.execute",
       payload: { toolCallId, proposalHash },
@@ -209,7 +209,7 @@ export async function appendFramedRow<TType extends EventType>(
   const events = await system.events();
   const last = events.at(-1);
   const branchId = last?.canonRef.branchId ?? "main";
-  const projectId = last?.projectId ?? "novaade-project";
+  const projectId = last?.projectId ?? "violette-project";
   const taskId = last?.taskId ?? "task-1";
   const seq = verify.rows;
   assert.equal(last === undefined ? 0 : last.seq + 1, seq, "branch head and seq disagree");

@@ -10,14 +10,14 @@ import * as path from "node:path";
 import {
   resolveAutomationPaths,
   type AutomationProfile,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   createAutomationServer,
   sanitizeCommandOutcome,
   type AutomationBackendSnapshot,
   type AutomationControlBinding,
   type AutomationReadBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 
 export const MCP_FIXTURE_SECRETS = {
   user: `sk${"-"}user-1234567890`,
@@ -83,7 +83,7 @@ function makeEvent(
 }
 
 export function createFakeAutomationState(): FakeAutomationState {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-mcp-fixture-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-mcp-fixture-"));
   const S = MCP_FIXTURE_SECRETS;
   const R = MCP_FIXTURE_RAW;
   const events: Record<string, unknown>[] = [
@@ -529,7 +529,7 @@ export async function startFakeAutomation(
     stateDir,
     profile,
     build: options.build ?? { e2e: profile === "e2e" },
-    adapter: "novaade-automation-adapter-readonly",
+    adapter: "violette-automation-adapter-readonly",
     backend: createFakeBackend(state),
     control:
       profile === "e2e" || options.withControl === true

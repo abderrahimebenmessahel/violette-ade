@@ -5,7 +5,7 @@
  * `E2E_BUILD` must be false in the committed source. This script asserts that,
  * stages the real runtime resources, and builds the Theia Electron target. The
  * packaged E2E check verifies that a build made this way never exposes
- * `window.__novaadeE2E`.
+ * `window.__violetteE2E`.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";

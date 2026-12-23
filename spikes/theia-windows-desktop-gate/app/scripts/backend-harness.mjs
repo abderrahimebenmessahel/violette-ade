@@ -5,9 +5,9 @@ import path from 'node:path';
 export function startBackend({ appRoot, journal, port, logPath, extraEnv = {} }) {
     const env = {
         ...process.env,
-        NOVA_GATE_JOURNAL: journal,
-        NOVA_GATE_PORT: String(port),
-        NOVA_ADE_SAMPLE_ROOT: path.join(appRoot, 'sample-workspace'),
+        VIOLETTE_GATE_JOURNAL: journal,
+        VIOLETTE_GATE_PORT: String(port),
+        VIOLETTE_ADE_SAMPLE_ROOT: path.join(appRoot, 'sample-workspace'),
         THEIA_CONFIG_DIR: path.join(path.dirname(logPath), 'theia-config'),
         ...extraEnv
     };
@@ -60,7 +60,7 @@ export function readJson(file) {
 
 export function chromeExecutable() {
     const candidates = [
-        process.env.NOVA_GATE_CHROME,
+        process.env.VIOLETTE_GATE_CHROME,
         'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
         'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
         'C:/Program Files/Google/Chrome/Application/chrome.exe',

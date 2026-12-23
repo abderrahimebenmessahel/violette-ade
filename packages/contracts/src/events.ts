@@ -1,4 +1,4 @@
-import type { NovaError } from "./errors.ts";
+import type { VioletteError } from "./errors.ts";
 import type { ToolName } from "./tool-types.ts";
 
 /**
@@ -51,7 +51,7 @@ export interface RunCompletedPayload {
 }
 
 export interface RunFailedPayload {
-  error: NovaError;
+  error: VioletteError;
 }
 
 export interface UserMessagePayload {
@@ -107,7 +107,7 @@ export interface ProviderAbortedPayload {
 
 export interface ProviderFailedPayload {
   requestHash: string | null;
-  error: NovaError;
+  error: VioletteError;
 }
 
 export interface ToolProposedPayload {
@@ -225,7 +225,7 @@ export interface ToolFailedPayload {
   commandId: string | null;
   toolName: ToolName;
   proposalHash: string;
-  error: NovaError;
+  error: VioletteError;
   sideEffectPossible: boolean;
   stage: "preflight" | "pre_start" | "post_start";
 }

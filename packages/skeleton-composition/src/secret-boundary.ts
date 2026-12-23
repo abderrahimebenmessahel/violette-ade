@@ -8,22 +8,22 @@
  * and it never logs or serializes the resolved value.
  *
  * A separate development/test source exists only for explicitly injected
- * tests. It is selected only when `NOVAADE_TEST_HOOKS=1` and an absolute
- * `NOVAADE_TEST_KEYCHAIN_FILE` path is supplied by the test harness; the
+ * tests. It is selected only when `VIOLETTE_TEST_HOOKS=1` and an absolute
+ * `VIOLETTE_TEST_KEYCHAIN_FILE` path is supplied by the test harness; the
  * normal production path uses the OS keychain source exclusively.
  */
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { novaError } from "@novaade/contracts";
+import { violetteError } from "@violette/contracts";
 import {
   createInjectedSecretBoundary,
   type SecretBoundary,
   type SecretSource,
-} from "@novaade/runtime-host";
+} from "@violette/runtime-host";
 
-export const PROVIDER_KEYCHAIN_SERVICE = "novaade.ade.provider";
+export const PROVIDER_KEYCHAIN_SERVICE = "violette.ade.provider";
 
 export interface KeytarLike {
   getPassword(service: string, account: string): Promise<string | null>;
@@ -48,12 +48,12 @@ function validateHandle(handle: string): void {
     handle.length > 256 ||
     !/^[A-Za-z0-9._:-]+$/.test(handle)
   ) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "invalid SecretRef");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "invalid SecretRef");
   }
 }
 
 function unavailable(message = "OS keychain is unavailable"): never {
-  throw novaError("PROVIDER_CONFIG_REQUIRED", message, {
+  throw violetteError("PROVIDER_CONFIG_REQUIRED", message, {
     details: { reason: "keychain_unavailable" },
   });
 }
@@ -144,7 +144,7 @@ export function createTestFileSecretSource(
   service = PROVIDER_KEYCHAIN_SERVICE,
 ): SecretSource {
   if (!path.isAbsolute(filePath)) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "test keychain path must be absolute");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "test keychain path must be absolute");
   }
   return {
     async read(handle: string): Promise<string | null> {
@@ -154,7 +154,7 @@ export function createTestFileSecretSource(
         parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "test keychain is unavailable", {
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "test keychain is unavailable", {
           details: { reason: "keychain_unavailable" },
         });
       }
@@ -164,7 +164,7 @@ export function createTestFileSecretSource(
         (parsed as Partial<TestKeychainFile>).version !== 1 ||
         !Array.isArray((parsed as Partial<TestKeychainFile>).entries)
       ) {
-        throw novaError("PROVIDER_CONFIG_REQUIRED", "test keychain is unavailable", {
+        throw violetteError("PROVIDER_CONFIG_REQUIRED", "test keychain is unavailable", {
           details: { reason: "keychain_unavailable" },
         });
       }
@@ -194,9 +194,9 @@ export function createRuntimeSecretBoundary(
   env: NodeJS.ProcessEnv = process.env,
   options: KeytarSecretSourceOptions = {},
 ): SecretBoundary {
-  const testFile = env["NOVAADE_TEST_KEYCHAIN_FILE"];
+  const testFile = env["VIOLETTE_TEST_KEYCHAIN_FILE"];
   if (
-    env["NOVAADE_TEST_HOOKS"] === "1" &&
+    env["VIOLETTE_TEST_HOOKS"] === "1" &&
     typeof testFile === "string" &&
     testFile.length > 0 &&
     path.isAbsolute(testFile)

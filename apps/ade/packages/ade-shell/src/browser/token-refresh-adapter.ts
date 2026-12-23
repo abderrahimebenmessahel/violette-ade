@@ -61,7 +61,7 @@ export class ConnectionTokenRefreshAdapter {
     if (this.fetchFn === undefined) {
       return { mode: this.mode, refreshed: false, fetched: false, reason: "fetch-unavailable", at };
     }
-    const url = `${this.pathname}${this.pathname.includes("?") ? "&" : "?"}novaTokenRefresh=${at}`;
+    const url = `${this.pathname}${this.pathname.includes("?") ? "&" : "?"}violetteTokenRefresh=${at}`;
     const controller = typeof AbortController === "function" ? new AbortController() : undefined;
     const timer = controller ? setTimeout(() => controller.abort(), this.timeoutMs) : undefined;
     try {

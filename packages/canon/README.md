@@ -1,4 +1,6 @@
-# `@novaade/canon` — Canon format 2.0.0 storage
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
+
+# `@violette/canon` — Canon format 2.0.0 storage
 
 Single-writer, append-only Canon storage implementing the frozen `CanonPort`
 plus runtime attestation. Contract: `docs/contracts/CONTRACTS.md` §11,
@@ -27,7 +29,7 @@ Static/standalone helpers: `inspectCanonLease`, `normalizeLeaseRecord`,
 ## Composition requirements
 
 - The composition root supplies `dir`; the package never invents a path.
-  A conventional layout is `<project>/.novaade/canon`.
+  A conventional layout is `<project>/.violette/canon`.
 - `init()` must complete before `append()`. A failed `init()` leaves no lock.
 - The caller appends the ticket payload as `canon.repaired` or
   `canon.lease_broken`; the store refuses any other append until it does.

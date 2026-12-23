@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/blob-store",
+  "name": "@violette/blob-store",
   "version": "2.0.0",
   "private": true,
-  "description": "NOVAADE exact content-addressed blob store for canonical pre/post images. Never redacts canonical bytes; provider projections are a separate representation.",
+  "description": "Violette ADE exact content-addressed blob store for canonical pre/post images. Never redacts canonical bytes; provider projections are a separate representation.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -25,11 +25,12 @@
     "test": "npm run build && node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
-  }
+  },
+  "license": "MIT"
 }

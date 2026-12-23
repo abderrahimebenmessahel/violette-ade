@@ -1,5 +1,5 @@
-import type { RpcMessage } from "@novaade/contracts";
-import { encodeRpcMessage, novaError } from "@novaade/contracts";
+import type { RpcMessage } from "@violette/contracts";
+import { encodeRpcMessage, violetteError } from "@violette/contracts";
 
 /** Structural view of the output side, so tests can use an in-memory stream. */
 export interface WritableLike {
@@ -40,13 +40,13 @@ export class FrameWriter {
 
   async write(message: RpcMessage): Promise<void> {
     if (this.closed) {
-      throw novaError("INTERNAL_ERROR", "sidecar output is closed");
+      throw violetteError("INTERNAL_ERROR", "sidecar output is closed");
     }
     const frame = encodeRpcMessage(message, this.maxFrameBytes);
     await new Promise<void>((resolve, reject) => {
       const fail = (error: Error): void => {
         this.pending.delete(fail);
-        reject(novaError("INTERNAL_ERROR", `sidecar output failed: ${error.message}`));
+        reject(violetteError("INTERNAL_ERROR", `sidecar output failed: ${error.message}`));
       };
       this.pending.add(fail);
       try {
@@ -55,7 +55,7 @@ export class FrameWriter {
           if (error !== undefined && error !== null) {
             this.closed = true;
             reject(
-              novaError("INTERNAL_ERROR", `sidecar output failed: ${error.message}`),
+              violetteError("INTERNAL_ERROR", `sidecar output failed: ${error.message}`),
             );
             return;
           }
@@ -65,7 +65,7 @@ export class FrameWriter {
         this.pending.delete(fail);
         this.closed = true;
         reject(
-          novaError(
+          violetteError(
             "INTERNAL_ERROR",
             `sidecar output write threw: ${error instanceof Error ? error.message : String(error)}`,
           ),

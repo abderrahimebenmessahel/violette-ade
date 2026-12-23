@@ -41,7 +41,7 @@ class MemoryKeychain implements KeychainAdapter {
 }
 
 function tempStateDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "novaade-provider-settings-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "violette-provider-settings-"));
 }
 
 function input(overrides: Partial<Parameters<ProviderSettingsService["saveSettings"]>[0]> = {}) {

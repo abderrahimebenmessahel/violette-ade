@@ -1,7 +1,7 @@
 {
   "manifestVersion": "1.0.0",
   "generatedAt": "2026-12-18T20:15:48.759Z",
-  "generator": "@novaade/verification - multi-task final integration",
+  "generator": "@violette/verification - multi-task final integration",
   "baseline": "integration/multitask-base ab7f2b7",
   "branch": "integration/multitask-final",
   "verifiedProductCommits": {
@@ -453,7 +453,7 @@
   },
   "packagedArtifacts": {
     "e2e": {
-      "executable": "D:\\Nova ADE\\apps\\ade\\dist-release2-e2e-final\\win-unpacked\\Nova ADE.exe",
+      "executable": "<workspace>\\apps\\ade\\dist-release2-e2e-final\\win-unpacked\\Violette ADE.exe",
       "executableSha256": "2b4d5adba030b4ca4af4ff56fb82f5159700bf3ad28d1c97c0384d11cfed72b9",
       "appAsarSha256": "cb39333c242c13865776fbb400113235059dde31d5319640e03a9df445e60358",
       "runtimeManifestSha256": "3e994d82dd56daba1ab9e2e79fffa7753f6cebb15b61dc290ad67a2f6dbf6b80",
@@ -462,7 +462,7 @@
       "variant": "e2e"
     },
     "normal": {
-      "executable": "D:\\Nova ADE\\apps\\ade\\dist-release2-normal-final\\win-unpacked\\Nova ADE.exe",
+      "executable": "<workspace>\\apps\\ade\\dist-release2-normal-final\\win-unpacked\\Violette ADE.exe",
       "executableSha256": "337d179a7dfdd2bcfe0648fdedecd05b04e4ddf06e2a2c5c29b874759bf79133",
       "appAsarSha256": "c92c446cb065f806cea87af150d33e2bd33b87bb3d1187412348f829c0e74130",
       "runtimeManifestSha256": "c077c89493d4e33c9265ea4af287d866db0f51716473cc02bff84d432c19e19e",

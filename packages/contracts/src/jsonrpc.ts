@@ -1,5 +1,5 @@
 import type { JsonValue } from "./canonical-json.ts";
-import { novaError, type NovaError } from "./errors.ts";
+import { violetteError, type VioletteError } from "./errors.ts";
 
 /**
  * JSON-RPC 2.0 over newline-delimited UTF-8 JSON on the sidecar's stdio.
@@ -14,13 +14,13 @@ import { novaError, type NovaError } from "./errors.ts";
  * - A partial frame at end of stream is an error, never silently ignored.
  */
 export const RPC_METHODS = {
-  initialize: "novaade/initialize",
-  command: "novaade/command",
-  subscribe: "novaade/subscribe",
-  unsubscribe: "novaade/unsubscribe",
-  ping: "novaade/ping",
-  shutdown: "novaade/shutdown",
-  event: "novaade/event",
+  initialize: "violette/initialize",
+  command: "violette/command",
+  subscribe: "violette/subscribe",
+  unsubscribe: "violette/unsubscribe",
+  ping: "violette/ping",
+  shutdown: "violette/shutdown",
+  event: "violette/event",
 } as const;
 
 export const DEFAULT_MAX_FRAME_BYTES = 1024 * 1024;
@@ -71,7 +71,7 @@ export function encodeRpcMessage(message: RpcMessage, maxFrameBytes = DEFAULT_MA
   const line = JSON.stringify(message);
   const bytes = Buffer.byteLength(line, "utf8");
   if (bytes > maxFrameBytes) {
-    throw novaError("FRAME_TOO_LARGE", `RPC frame is ${bytes} bytes; limit is ${maxFrameBytes}`, {
+    throw violetteError("FRAME_TOO_LARGE", `RPC frame is ${bytes} bytes; limit is ${maxFrameBytes}`, {
       retryable: false,
       details: { bytes, maxFrameBytes },
     });
@@ -79,7 +79,7 @@ export function encodeRpcMessage(message: RpcMessage, maxFrameBytes = DEFAULT_MA
   return `${line}\n`;
 }
 
-export function rpcErrorResponse(id: string | number | null, error: NovaError): RpcErrorResponse {
+export function rpcErrorResponse(id: string | number | null, error: VioletteError): RpcErrorResponse {
   return {
     jsonrpc: "2.0",
     id,
@@ -97,7 +97,7 @@ export function rpcErrorResponse(id: string | number | null, error: NovaError): 
 
 export type DecodeEvent =
   | { kind: "message"; value: RpcMessage }
-  | { kind: "error"; error: NovaError; fatal: false };
+  | { kind: "error"; error: VioletteError; fatal: false };
 
 export class JsonLineDecoder {
   private buffer = "";
@@ -132,7 +132,7 @@ export class JsonLineDecoder {
         events.push({
           kind: "error",
           fatal: false,
-          error: novaError("FRAME_TOO_LARGE", `RPC frame is ${frameBytes} bytes; limit is ${this.maxFrameBytes}`),
+          error: violetteError("FRAME_TOO_LARGE", `RPC frame is ${frameBytes} bytes; limit is ${this.maxFrameBytes}`),
         });
         continue;
       }
@@ -147,7 +147,7 @@ export class JsonLineDecoder {
           events.push({
             kind: "error",
             fatal: false,
-            error: novaError("PARSE_ERROR", "frame is not a JSON-RPC 2.0 message"),
+            error: violetteError("PARSE_ERROR", "frame is not a JSON-RPC 2.0 message"),
           });
           continue;
         }
@@ -156,7 +156,7 @@ export class JsonLineDecoder {
         events.push({
           kind: "error",
           fatal: false,
-          error: novaError("PARSE_ERROR", "frame is not valid JSON"),
+          error: violetteError("PARSE_ERROR", "frame is not valid JSON"),
         });
       }
     }
@@ -167,7 +167,7 @@ export class JsonLineDecoder {
       events.push({
         kind: "error",
         fatal: false,
-        error: novaError(
+        error: violetteError(
           "FRAME_TOO_LARGE",
           `unterminated RPC frame exceeded ${this.maxFrameBytes} bytes and was discarded`,
         ),
@@ -187,7 +187,7 @@ export class JsonLineDecoder {
       {
         kind: "error",
         fatal: false,
-        error: novaError("PARSE_ERROR", "stream ended inside an RPC frame"),
+        error: violetteError("PARSE_ERROR", "stream ended inside an RPC frame"),
       },
     ];
   }

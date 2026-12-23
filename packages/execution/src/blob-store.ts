@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { sha256Hex } from "@novaade/contracts";
+import { sha256Hex } from "@violette/contracts";
 import { BlobIntegrityError } from "./errors.ts";
 import { fsyncDirectory, fsyncFile } from "./fs-durability.ts";
 import type { BlobStorePort, ExecutionAuditSink } from "./types.ts";

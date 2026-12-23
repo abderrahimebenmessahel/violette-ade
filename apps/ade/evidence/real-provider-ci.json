@@ -4,7 +4,7 @@
     "id": 49851491943,
     "attempt": 1,
     "conclusion": "success",
-    "url": "https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/49851491943",
+    "url": "https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/49851491943",
     "headBranch": "task/real-provider-enablement",
     "headSha": "d57280e2c555b5ee83aeb2a9e9e9cf7fb9669327",
     "node": "22.24.0",
@@ -127,8 +127,8 @@
     "builtFromSource": true,
     "prebuiltFallback": false,
     "archiveDigests": {
-      "nova-ade-normal-unsigned-package": "sha256:16d566e432917acda549084f6c96206899164c10c28e7200f08c02c18b8fa348",
-      "nova-ade-e2e-unsigned-package": "sha256:c3b70de571e0bb14fb771e19b35877bef1f62a1c4bb23c8cf7306ef2801eb614",
+      "violette-ade-normal-unsigned-package": "sha256:16d566e432917acda549084f6c96206899164c10c28e7200f08c02c18b8fa348",
+      "violette-ade-e2e-unsigned-package": "sha256:c3b70de571e0bb14fb771e19b35877bef1f62a1c4bb23c8cf7306ef2801eb614",
       "walking-skeleton-verification": "sha256:64eb1723309f49e2a150dcf62a14cfc30b45f04fa4989463a193fc3a8cf4aa15",
       "packaged-e2e-evidence": "sha256:1804a4774c33b5738591d0ed5f3d29fdc8680dc8886402e9f63d10e89a20818a"
     }

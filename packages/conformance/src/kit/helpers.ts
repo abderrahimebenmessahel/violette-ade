@@ -15,11 +15,11 @@ import {
   type EventEnvelope,
   type EventPayloads,
   type EventType,
-  type NovaError,
-  type NovaErrorCode,
+  type VioletteError,
+  type VioletteErrorCode,
   type ProviderConfig,
   type SelectionInput,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { FakeProvider, type FakeProviderScript } from "../reference/provider.ts";
 import type {
   ConformanceScenario,
@@ -155,16 +155,16 @@ export async function compileWithDefaults(
   });
 }
 
-export async function expectNovaError(
+export async function expectVioletteError(
   promise: Promise<unknown>,
-  code: NovaErrorCode,
-): Promise<NovaError> {
+  code: VioletteErrorCode,
+): Promise<VioletteError> {
   try {
     await promise;
   } catch (error) {
-    const candidate = error as Partial<NovaError>;
+    const candidate = error as Partial<VioletteError>;
     assert.equal(candidate.code, code, `expected ${code}, got ${String(candidate.code)}: ${String(candidate.message)}`);
-    return error as NovaError;
+    return error as VioletteError;
   }
   assert.fail(`expected rejection with ${code}, but the promise resolved`);
 }
@@ -223,7 +223,7 @@ export async function appendFramedRow<T extends EventType>(
 ): Promise<number> {
   const { readFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const branchPath = join(system.root, ".novaade", "canon", "main.branch");
+  const branchPath = join(system.root, ".violette", "canon", "main.branch");
   const branchId = "main";
   let bytes: Buffer;
   try {
@@ -239,7 +239,7 @@ export async function appendFramedRow<T extends EventType>(
     type,
     payload,
     eventId: newUuid(),
-    projectId: "novaade-project",
+    projectId: "violette-project",
     taskId: "task-1",
     runId,
     timestamp: new Date().toISOString(),

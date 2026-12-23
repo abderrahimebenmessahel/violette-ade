@@ -3,7 +3,7 @@ import {
   READ_DEFAULT_LIMIT_BYTES,
   READ_MAX_LIMIT_BYTES,
   type ReadResultSummary,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { protocolFailure } from "./errors.ts";
 
 function isContinuationByte(byte: number): boolean {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "NOVAADE error schemas v2",
+  "title": "Violette ADE error schemas v2",
   "description": "Error objects, Canon failures, and verification results. Contract version 2.0.0.",
   "$defs": {
     "rpcErrorObject": {
@@ -220,7 +220,7 @@
           "$ref": "common.schema.json#/$defs/uuid"
         },
         "error": {
-          "$ref": "common.schema.json#/$defs/novaError"
+          "$ref": "common.schema.json#/$defs/violetteError"
         },
         "sideEffectPossible": {
           "type": "boolean"

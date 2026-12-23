@@ -67,7 +67,7 @@ export type ToolInvocation =
  * scope-aware proposal and cannot be replayed across projects/tasks/runs.
  */
 export interface ProposalCore {
-  kind: "novaade.tool-proposal";
+  kind: "violette.tool-proposal";
   contractVersion: string;
   projectId: string;
   taskId: string;

@@ -11,7 +11,7 @@ import {
   type EventType,
   type ToolOutcomeUnknownPayload,
   type UnresolvedSideEffect,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 export const PROJECT_ID = "review-project";
 export const TASK_ID = "review-task";
@@ -97,7 +97,7 @@ export function toolStartedRow(seq: number, toolCallId: string): EventEnvelope {
     baseContentHash: sha256Hex(Buffer.from("base")),
     plannedPostContentHash: sha256Hex(Buffer.from("post")),
     preImageRef: sha256Hex(Buffer.from("pre")),
-    tempFileName: ".novaade-tmp-x",
+    tempFileName: ".violette-tmp-x",
     raceDoctrine: RACE_DOCTRINE,
   });
 }

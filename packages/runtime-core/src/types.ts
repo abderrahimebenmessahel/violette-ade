@@ -12,7 +12,7 @@ import type {
   StreamFrame,
   ToolGateway,
   ToolName,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 
 /**
  * Host composition surface (structurally identical to A3's
@@ -97,7 +97,7 @@ export interface RuntimeCoreInitResult {
  * never fabricates an attestation.
  */
 export interface VerifiedSnapshotSource {
-  attestVerifiedSnapshot(): Promise<import("@novaade/contracts").CanonSnapshot>;
+  attestVerifiedSnapshot(): Promise<import("@violette/contracts").CanonSnapshot>;
 }
 
 /**

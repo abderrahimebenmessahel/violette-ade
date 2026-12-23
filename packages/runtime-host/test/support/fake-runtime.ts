@@ -7,8 +7,8 @@ import type {
   EventType,
   RunPolicy,
   RunState,
-} from "@novaade/contracts";
-import { buildEventDraft, novaError } from "@novaade/contracts";
+} from "@violette/contracts";
+import { buildEventDraft, violetteError } from "@violette/contracts";
 import type { HostedRuntime, RuntimeCore, RuntimeScope } from "../../src/composition/types.ts";
 import { BoundedEventQueue } from "../../src/transport/durable-transport.ts";
 
@@ -205,7 +205,7 @@ export class FakeRuntime implements HostedRuntime {
         const next = await queue.next();
         if (next.kind === "done") return;
         if (next.kind === "overflow") {
-          throw novaError("BACKPRESSURE", "fake subscriber queue overflowed", {
+          throw violetteError("BACKPRESSURE", "fake subscriber queue overflowed", {
             details: { lastDeliveredSeq: last, maxQueuedEvents: 512 },
           });
         }

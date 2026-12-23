@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { link, lstat, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
-import { EMPTY_CONTENT_HASH, sha256Hex, type ToolName } from "@novaade/contracts";
+import { EMPTY_CONTENT_HASH, sha256Hex, type ToolName } from "@violette/contracts";
 import {
   ToolProtocolFailure,
   buildProposalCore,

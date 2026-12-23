@@ -1,9 +1,9 @@
 {
-  "name": "@novaade/skeleton-composition",
+  "name": "@violette/skeleton-composition",
   "version": "0.1.0",
   "private": true,
   "description": "The real walking-skeleton composition: A1 runtime core, A2 Canon/Compile/Blob, A3 host transport, and A4 execution wired into one runtime, plus the A6 conformance target.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
@@ -16,9 +16,9 @@
     }
   },
   "bin": {
-    "novaade-runtime-composition": "./dist/index.js"
+    "violette-runtime-composition": "./dist/index.js"
   },
-  "novaade": {
+  "violette": {
     "walkingSkeletonComposition": "./dist/a6/index.js"
   },
   "engines": {
@@ -30,18 +30,18 @@
     "test": "npm run build && node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
-    "@novaade/blob-store": "file:../blob-store",
-    "@novaade/canon": "file:../canon",
-    "@novaade/compile": "file:../compile",
-    "@novaade/contracts": "file:../contracts",
-    "@novaade/execution": "file:../execution",
-    "@novaade/review": "file:../review",
-    "@novaade/runtime-core": "file:../runtime-core",
-    "@novaade/runtime-host": "file:../runtime-host"
+    "@violette/blob-store": "file:../blob-store",
+    "@violette/canon": "file:../canon",
+    "@violette/compile": "file:../compile",
+    "@violette/contracts": "file:../contracts",
+    "@violette/execution": "file:../execution",
+    "@violette/review": "file:../review",
+    "@violette/runtime-core": "file:../runtime-core",
+    "@violette/runtime-host": "file:../runtime-host"
   },
   "devDependencies": {
-    "@novaade/conformance": "file:../conformance",
-    "@novaade/verification": "file:../verification",
+    "@violette/conformance": "file:../conformance",
+    "@violette/verification": "file:../verification",
     "@types/node": "22.20.8",
     "esbuild": "0.25.12",
     "typescript": "5.9.3"

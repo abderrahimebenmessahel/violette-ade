@@ -9,7 +9,7 @@ import {
   CONTROL_TOOL_NAMES,
   READ_ONLY_TOOL_NAMES,
   parseAdapterArgv,
-} from "@novaade/mcp-adapter";
+} from "@violette/mcp-adapter";
 import {
   adapterArgs,
   connectMcpAdapter,
@@ -34,12 +34,12 @@ function writeInvalidToken(stateDir: string): void {
 }
 
 test("MCP initialize and tools/list expose the default read-only tool set", async () => {
-  const stateDir = tempDir("novaade-mcp-empty-");
+  const stateDir = tempDir("violette-mcp-empty-");
   let adapter: Awaited<ReturnType<typeof connectMcpAdapter>> | null = null;
   try {
     adapter = await connectMcpAdapter(adapterArgs({ stateDir }));
     const serverInfo = adapter.client.getServerVersion();
-    assert.equal(serverInfo?.name, "novaade-mcp");
+    assert.equal(serverInfo?.name, "violette-mcp");
     assert.equal(serverInfo?.version, "0.2.0");
     const capabilities = adapter.client.getServerCapabilities();
     assert.ok(capabilities !== undefined && capabilities.tools !== undefined);
@@ -50,7 +50,7 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
     for (const controlName of CONTROL_TOOL_NAMES) {
       assert.equal(names.includes(controlName), false, `${controlName} must not be listed by default`);
     }
-    const status = listed.tools.find(tool => tool.name === "novaade_status");
+    const status = listed.tools.find(tool => tool.name === "violette_status");
     assert.ok(status !== undefined);
     assert.deepEqual(status.inputSchema, {
       type: "object",
@@ -58,7 +58,7 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
       additionalProperties: false,
     });
     assert.equal(status.annotations?.readOnlyHint, true);
-    const events = listed.tools.find(tool => tool.name === "novaade_events");
+    const events = listed.tools.find(tool => tool.name === "violette_events");
     assert.ok(events !== undefined);
     assert.equal(events.inputSchema.type, "object");
     const eventProps = events.inputSchema.properties as Record<string, unknown>;
@@ -68,7 +68,7 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
         "limit" in eventProps &&
         "types" in eventProps,
     );
-    const listTasks = listed.tools.find(tool => tool.name === "novaade_list_tasks");
+    const listTasks = listed.tools.find(tool => tool.name === "violette_list_tasks");
     assert.ok(listTasks !== undefined);
     assert.equal(listTasks.annotations?.readOnlyHint, true);
     assert.deepEqual(listTasks.inputSchema, {
@@ -76,10 +76,10 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
       properties: {},
       additionalProperties: false,
     });
-    const review = listed.tools.find(tool => tool.name === "novaade_review");
+    const review = listed.tools.find(tool => tool.name === "violette_review");
     assert.ok(review !== undefined);
     assert.deepEqual(review.inputSchema.required, ["toolCallId"]);
-    const waitEvent = listed.tools.find(tool => tool.name === "novaade_wait_event");
+    const waitEvent = listed.tools.find(tool => tool.name === "violette_wait_event");
     assert.ok(waitEvent !== undefined);
     assert.ok("timeoutMs" in (waitEvent.inputSchema.properties as Record<string, unknown>));
 
@@ -92,20 +92,20 @@ test("MCP initialize and tools/list expose the default read-only tool set", asyn
 });
 
 test("state directory discovery matches CLI conventions without a --token flag", async () => {
-  const envStateDir = tempDir("novaade-mcp-env-");
-  const userDataDir = tempDir("novaade-mcp-userdata-");
+  const envStateDir = tempDir("violette-mcp-env-");
+  const userDataDir = tempDir("violette-mcp-userdata-");
   let adapter: Awaited<ReturnType<typeof connectMcpAdapter>> | null = null;
   try {
     writeInvalidToken(envStateDir);
-    adapter = await connectMcpAdapter([], { NOVAADE_STATE_DIR: envStateDir });
-    const viaEnv = await adapter.client.callTool({ name: "novaade_status", arguments: {} });
+    adapter = await connectMcpAdapter([], { VIOLETTE_STATE_DIR: envStateDir });
+    const viaEnv = await adapter.client.callTool({ name: "violette_status", arguments: {} });
     assert.equal(toolError(viaEnv).code, "AUTH_FAILED");
     await adapter.close();
     adapter = null;
 
-    writeInvalidToken(path.join(userDataDir, "novaade"));
+    writeInvalidToken(path.join(userDataDir, "violette"));
     adapter = await connectMcpAdapter(adapterArgs({ userDataDir }));
-    const viaUserData = await adapter.client.callTool({ name: "novaade_status", arguments: {} });
+    const viaUserData = await adapter.client.callTool({ name: "violette_status", arguments: {} });
     assert.equal(toolError(viaUserData).code, "AUTH_FAILED");
   } finally {
     await adapter?.close();
@@ -113,7 +113,7 @@ test("state directory discovery matches CLI conventions without a --token flag",
     fs.rmSync(userDataDir, { recursive: true, force: true });
   }
 
-  const fixtureStateDir = tempDir("novaade-mcp-config-");
+  const fixtureStateDir = tempDir("violette-mcp-config-");
   try {
     const parsed = parseAdapterArgv(["--profile", "e2e", "--state-dir", fixtureStateDir], {});
     assert.deepEqual(parsed, {
@@ -128,7 +128,7 @@ test("state directory discovery matches CLI conventions without a --token flag",
     assert.equal(userDataParsed.action, "serve");
     if (userDataParsed.action === "serve") {
       assert.equal(userDataParsed.profile, "read-only");
-      assert.equal(userDataParsed.stateDir, path.join(fixtureStateDir, "ud", "novaade"));
+      assert.equal(userDataParsed.stateDir, path.join(fixtureStateDir, "ud", "violette"));
     }
     assert.deepEqual(parseAdapterArgv(["--help"], {}), { action: "help" });
     assert.deepEqual(parseAdapterArgv(["--version"], {}), { action: "version" });
@@ -186,7 +186,7 @@ test("control tools require both adapter --profile e2e and an E2E automation ser
       [...READ_ONLY_TOOL_NAMES],
     );
     const refusedLocal = await adapter.client.callTool({
-      name: "novaade_start_task",
+      name: "violette_start_task",
       arguments: { taskId: "main", message: "should be refused" },
     });
     assert.equal(refusedLocal.isError, true);
@@ -206,7 +206,7 @@ test("control tools require both adapter --profile e2e and an E2E automation ser
     assert.deepEqual(names.slice(0, READ_ONLY_TOOL_NAMES.length), [...READ_ONLY_TOOL_NAMES]);
     assert.deepEqual(names.slice(READ_ONLY_TOOL_NAMES.length), [...CONTROL_TOOL_NAMES]);
     const started = await adapter.client.callTool({
-      name: "novaade_start_task",
+      name: "violette_start_task",
       arguments: {
         taskId: "main",
         message: "start the deterministic flow",
@@ -237,7 +237,7 @@ test("control tools require both adapter --profile e2e and an E2E automation ser
       [...READ_ONLY_TOOL_NAMES],
     );
     const refusedByServer = await adapter.client.callTool({
-      name: "novaade_start_task",
+      name: "violette_start_task",
       arguments: { taskId: "main", message: "server should reject" },
     });
     assert.equal(refusedByServer.isError, true);
@@ -262,11 +262,11 @@ test("tools/call validates arguments, returns typed errors, and rejects unknown 
   try {
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: fixture.stateDir }));
 
-    const status = await adapter.client.callTool({ name: "novaade_status", arguments: {} });
+    const status = await adapter.client.callTool({ name: "violette_status", arguments: {} });
     assert.equal(status.isError, false);
     const statusData = toolStructured<Record<string, unknown>>(status);
     assert.equal(statusData["profile"], "read-only");
-    assert.equal(statusData["adapter"], "novaade-automation-adapter-readonly");
+    assert.equal(statusData["adapter"], "violette-automation-adapter-readonly");
     assert.deepEqual(JSON.parse(toolText(status)), statusData);
 
     const invalidCases: Array<{
@@ -274,52 +274,52 @@ test("tools/call validates arguments, returns typed errors, and rejects unknown 
       args: Record<string, unknown>;
       expectMessage?: RegExp;
     }> = [
-      { name: "novaade_run", args: {}, expectMessage: /runId/ },
-      { name: "novaade_run", args: { runId: "" }, expectMessage: /runId/ },
-      { name: "novaade_events", args: { limit: 0 }, expectMessage: /limit/ },
-      { name: "novaade_events", args: { limit: 1001 }, expectMessage: /limit/ },
-      { name: "novaade_events", args: { afterSeq: -2 }, expectMessage: /afterSeq/ },
+      { name: "violette_run", args: {}, expectMessage: /runId/ },
+      { name: "violette_run", args: { runId: "" }, expectMessage: /runId/ },
+      { name: "violette_events", args: { limit: 0 }, expectMessage: /limit/ },
+      { name: "violette_events", args: { limit: 1001 }, expectMessage: /limit/ },
+      { name: "violette_events", args: { afterSeq: -2 }, expectMessage: /afterSeq/ },
       {
-        name: "novaade_events",
+        name: "violette_events",
         args: { types: "run.started" },
         expectMessage: /types/,
       },
       {
-        name: "novaade_events",
+        name: "violette_events",
         args: { types: Array.from({ length: 65 }, () => "run.started") },
         expectMessage: /types/,
       },
       {
-        name: "novaade_events",
+        name: "violette_events",
         args: { unexpected: MCP_FIXTURE_SECRETS.error },
         expectMessage: /Unknown argument/,
       },
       {
-        name: "novaade_review",
+        name: "violette_review",
         args: { toolCallId: "tool-1", includeContent: "yes" },
         expectMessage: /includeContent/,
       },
       {
-        name: "novaade_review",
+        name: "violette_review",
         args: { toolCallId: "x".repeat(257) },
         expectMessage: /toolCallId/,
       },
-      { name: "novaade_errors", args: { limit: 201 }, expectMessage: /limit/ },
-      { name: "novaade_wait_event", args: { timeoutMs: 300_001 }, expectMessage: /timeoutMs/ },
-      { name: "novaade_wait_event", args: { timeoutMs: -1 }, expectMessage: /timeoutMs/ },
+      { name: "violette_errors", args: { limit: 201 }, expectMessage: /limit/ },
+      { name: "violette_wait_event", args: { timeoutMs: 300_001 }, expectMessage: /timeoutMs/ },
+      { name: "violette_wait_event", args: { timeoutMs: -1 }, expectMessage: /timeoutMs/ },
       {
-        name: "novaade_start_task",
+        name: "violette_start_task",
         args: { taskId: "main", message: "x" },
         expectMessage: undefined,
       },
-      { name: "novaade_task", args: { taskId: "" }, expectMessage: /taskId/ },
+      { name: "violette_task", args: { taskId: "" }, expectMessage: /taskId/ },
       {
-        name: "novaade_events",
+        name: "violette_events",
         args: { taskId: "x".repeat(129) },
         expectMessage: /taskId/,
       },
       {
-        name: "novaade_events",
+        name: "violette_events",
         args: { taskId: "main", unexpected: true },
         expectMessage: /Unknown argument/,
       },
@@ -331,7 +331,7 @@ test("tools/call validates arguments, returns typed errors, and rejects unknown 
       });
       assert.equal(result.isError, true, `${invalid.name} must return a tool error`);
       const error = toolError(result);
-      if (invalid.name === "novaade_start_task") {
+      if (invalid.name === "violette_start_task") {
         assert.equal(error.code, "METHOD_FORBIDDEN");
         continue;
       }
@@ -348,16 +348,16 @@ test("tools/call validates arguments, returns typed errors, and rejects unknown 
     }
 
     await assert.rejects(
-      adapter.client.callTool({ name: "novaade_not_a_tool", arguments: {} }),
+      adapter.client.callTool({ name: "violette_not_a_tool", arguments: {} }),
       (error: unknown) => {
         const code = (error as { code?: unknown }).code;
         const message = error instanceof Error ? error.message : String(error);
-        return code === -32602 && /Unknown tool: novaade_not_a_tool/.test(message);
+        return code === -32602 && /Unknown tool: violette_not_a_tool/.test(message);
       },
     );
 
     // The adapter remains usable after protocol and validation errors.
-    const after = await adapter.client.callTool({ name: "novaade_task", arguments: {} });
+    const after = await adapter.client.callTool({ name: "violette_task", arguments: {} });
     assert.equal(after.isError, false);
     assert.ok(toolStructured<Record<string, unknown>>(after)["task"] !== undefined);
   } finally {
@@ -367,14 +367,14 @@ test("tools/call validates arguments, returns typed errors, and rejects unknown 
   }
 });
 
-test("novaade_wait_event honors its server-push timeout and request abort", async () => {
+test("violette_wait_event honors its server-push timeout and request abort", async () => {
   const fixture = await startFakeAutomation({ profile: "read-only" });
   let adapter: Awaited<ReturnType<typeof connectMcpAdapter>> | null = null;
   try {
     adapter = await connectMcpAdapter(adapterArgs({ stateDir: fixture.stateDir }));
     const startedAt = Date.now();
     const timedOut = await adapter.client.callTool({
-      name: "novaade_wait_event",
+      name: "violette_wait_event",
       arguments: {
         afterSeq: 11,
         types: ["never.happens"],
@@ -389,7 +389,7 @@ test("novaade_wait_event honors its server-push timeout and request abort", asyn
     const controller = new AbortController();
     const pending = adapter.client.callTool(
       {
-        name: "novaade_wait_event",
+        name: "violette_wait_event",
         arguments: { afterSeq: 11, types: ["never.happens"], timeoutMs: 10_000 },
       },
       undefined,
@@ -402,7 +402,7 @@ test("novaade_wait_event honors its server-push timeout and request abort", asyn
       clearTimeout(abortTimer);
     }
     const afterAbort = await adapter.client.callTool({
-      name: "novaade_status",
+      name: "violette_status",
       arguments: {},
     });
     assert.equal(afterAbort.isError, false);

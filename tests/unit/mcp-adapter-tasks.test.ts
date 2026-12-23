@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   CONTROL_TOOL_NAMES,
   READ_ONLY_TOOL_NAMES,
-} from "@novaade/mcp-adapter";
+} from "@violette/mcp-adapter";
 import {
   adapterArgs,
   connectMcpAdapter,
@@ -48,7 +48,7 @@ const CONTROL_CASES: ReadonlyArray<{
   args: Record<string, unknown>;
 }> = [
   {
-    tool: "novaade_start_task",
+    tool: "violette_start_task",
     method: "startTask",
     args: {
       taskId: TASK_A_ID,
@@ -57,12 +57,12 @@ const CONTROL_CASES: ReadonlyArray<{
     },
   },
   {
-    tool: "novaade_cancel_run",
+    tool: "violette_cancel_run",
     method: "cancelRun",
     args: { taskId: TASK_A_ID, reason: "cancel requested" },
   },
   {
-    tool: "novaade_decide_tool",
+    tool: "violette_decide_tool",
     method: "decideTool",
     args: {
       taskId: TASK_A_ID,
@@ -73,7 +73,7 @@ const CONTROL_CASES: ReadonlyArray<{
     },
   },
   {
-    tool: "novaade_execute_tool",
+    tool: "violette_execute_tool",
     method: "executeTool",
     args: {
       taskId: TASK_A_ID,
@@ -82,7 +82,7 @@ const CONTROL_CASES: ReadonlyArray<{
     },
   },
   {
-    tool: "novaade_reconcile_tool",
+    tool: "violette_reconcile_tool",
     method: "reconcileTool",
     args: {
       taskId: TASK_A_ID,
@@ -93,7 +93,7 @@ const CONTROL_CASES: ReadonlyArray<{
     },
   },
   {
-    tool: "novaade_restart_sidecar",
+    tool: "violette_restart_sidecar",
     method: "restartSidecar",
     args: { taskId: TASK_A_ID },
   },
@@ -147,13 +147,13 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       [...READ_ONLY_TOOL_NAMES],
     );
     for (const name of [
-      "novaade_task",
-      "novaade_run",
-      "novaade_events",
-      "novaade_errors",
-      "novaade_review",
-      "novaade_wait_event",
-      "novaade_processes",
+      "violette_task",
+      "violette_run",
+      "violette_events",
+      "violette_errors",
+      "violette_review",
+      "violette_wait_event",
+      "violette_processes",
     ]) {
       const tool = listedTools.tools.find(candidate => candidate.name === name);
       assert.ok(tool !== undefined, `${name} must be listed`);
@@ -170,7 +170,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       assert.equal(tool.annotations?.readOnlyHint, true);
     }
     const listTasksTool = listedTools.tools.find(
-      tool => tool.name === "novaade_list_tasks",
+      tool => tool.name === "violette_list_tasks",
     );
     assert.ok(listTasksTool !== undefined);
     assert.deepEqual(listTasksTool.inputSchema, {
@@ -184,7 +184,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
     assert.equal(listTasksTool.annotations?.openWorldHint, false);
 
     // list_tasks returns sanitized summaries for both tasks without raw fields.
-    const tasksResult = await callTool(adapter, "novaade_list_tasks", {});
+    const tasksResult = await callTool(adapter, "violette_list_tasks", {});
     assert.notEqual(tasksResult.isError, true, toolText(tasksResult));
     const tasksData = toolStructured<Record<string, unknown>>(tasksResult);
     assert.equal(tasksData["apiVersion"], "1.1");
@@ -210,7 +210,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       assert.equal(JSON.stringify(tasksData).includes(forbidden), false);
     }
     // list_tasks rejects unknown arguments (strict schema).
-    const listTasksInvalid = await callTool(adapter, "novaade_list_tasks", { taskId: TASK_A_ID });
+    const listTasksInvalid = await callTool(adapter, "violette_list_tasks", { taskId: TASK_A_ID });
     assert.equal(listTasksInvalid.isError, true);
     assert.equal(toolError(listTasksInvalid).code, "INVALID_PARAMS");
 
@@ -219,7 +219,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       [TASK_A_ID, TASK_A_RUN_ID],
       [TASK_B_ID, TASK_B_RUN_ID],
     ] as const) {
-      const result = await callTool(adapter, "novaade_task", { taskId });
+      const result = await callTool(adapter, "violette_task", { taskId });
       assert.notEqual(result.isError, true, toolText(result));
       const data = toolStructured<Record<string, unknown>>(result);
       const task = data["task"] as Record<string, unknown>;
@@ -230,7 +230,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
         [runId],
       );
       assertNoOtherTaskData(
-        "novaade_task",
+        "violette_task",
         serializedToolOutput(result),
         taskId,
         fixture.token,
@@ -242,7 +242,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       [TASK_A_ID, TASK_A_RUN_ID, TASK_A_TOOL_CALL_ID],
       [TASK_B_ID, TASK_B_RUN_ID, TASK_B_TOOL_CALL_ID],
     ] as const) {
-      const result: ToolCallResultShape = await callTool(adapter, "novaade_run", { taskId, runId, eventLimit: 100 });
+      const result: ToolCallResultShape = await callTool(adapter, "violette_run", { taskId, runId, eventLimit: 100 });
       assert.notEqual(result.isError, true, toolText(result));
       const data = toolStructured<Record<string, unknown>>(result);
       assert.equal(data["taskId"], taskId);
@@ -256,7 +256,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
         assert.equal(event["runId"], runId);
       }
       assertNoOtherTaskData(
-        "novaade_run",
+        "violette_run",
         serializedToolOutput(result),
         taskId,
         fixture.token,
@@ -266,11 +266,11 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       [TASK_A_ID, TASK_B_RUN_ID],
       [TASK_B_ID, TASK_A_RUN_ID],
     ] as const) {
-      const cross = await callTool(adapter, "novaade_run", { taskId, runId: foreignRunId });
+      const cross = await callTool(adapter, "violette_run", { taskId, runId: foreignRunId });
       assert.equal(cross.isError, true);
       assert.equal(toolError(cross).code, "RUN_NOT_FOUND");
       assertNoOtherTaskData(
-        "novaade_run(cross-task)",
+        "violette_run(cross-task)",
         serializedToolOutput(cross),
         taskId,
         fixture.token,
@@ -282,7 +282,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       [TASK_A_ID, TASK_A_RUN_ID],
       [TASK_B_ID, TASK_B_RUN_ID],
     ] as const) {
-      const result: ToolCallResultShape = await callTool(adapter, "novaade_events", { taskId, afterSeq: -1, limit: 100 });
+      const result: ToolCallResultShape = await callTool(adapter, "violette_events", { taskId, afterSeq: -1, limit: 100 });
       assert.notEqual(result.isError, true, toolText(result));
       const data = toolStructured<Record<string, unknown>>(result);
       assert.equal(data["taskId"], taskId);
@@ -297,18 +297,18 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
         });
       }
       assertNoOtherTaskData(
-        "novaade_events",
+        "violette_events",
         serializedToolOutput(result),
         taskId,
         fixture.token,
       );
     }
-    const foreignRunEvents = await callTool(adapter, "novaade_events", { taskId: TASK_A_ID, runId: TASK_B_RUN_ID, afterSeq: -1 });
+    const foreignRunEvents = await callTool(adapter, "violette_events", { taskId: TASK_A_ID, runId: TASK_B_RUN_ID, afterSeq: -1 });
     assert.notEqual(foreignRunEvents.isError, true);
     const foreignData = toolStructured<Record<string, unknown>>(foreignRunEvents);
     assert.deepEqual(foreignData["events"], []);
     assertNoOtherTaskData(
-      "novaade_events(foreign run filter)",
+      "violette_events(foreign run filter)",
       serializedToolOutput(foreignRunEvents),
       TASK_A_ID,
       fixture.token,
@@ -319,7 +319,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       [TASK_A_ID, TASK_A_RUN_ID, TASK_A_TOOL_CALL_ID, TASK_A_SIDECAR_PID],
       [TASK_B_ID, TASK_B_RUN_ID, TASK_B_TOOL_CALL_ID, TASK_B_SIDECAR_PID],
     ] as const) {
-      const errorsResult: ToolCallResultShape = await callTool(adapter, "novaade_errors", { taskId, limit: 50 });
+      const errorsResult: ToolCallResultShape = await callTool(adapter, "violette_errors", { taskId, limit: 50 });
       assert.notEqual(errorsResult.isError, true, toolText(errorsResult));
       const errorsData = toolStructured<Record<string, unknown>>(errorsResult);
       assert.equal(errorsData["taskId"], taskId);
@@ -330,13 +330,13 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
         assert.equal(entry["runId"], runId);
       }
       assertNoOtherTaskData(
-        "novaade_errors",
+        "violette_errors",
         serializedToolOutput(errorsResult),
         taskId,
         fixture.token,
       );
 
-      const processesResult: ToolCallResultShape = await callTool(adapter, "novaade_processes", { taskId });
+      const processesResult: ToolCallResultShape = await callTool(adapter, "violette_processes", { taskId });
       assert.notEqual(processesResult.isError, true, toolText(processesResult));
       const processesData = toolStructured<Record<string, unknown>>(processesResult);
       assert.equal(
@@ -349,18 +349,18 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       const otherPid = taskId === TASK_A_ID ? TASK_B_SIDECAR_PID : TASK_A_SIDECAR_PID;
       assert.equal(serializedToolOutput(processesResult).includes(String(otherPid)), false);
 
-      const reviewResult: ToolCallResultShape = await callTool(adapter, "novaade_review", { taskId, toolCallId });
+      const reviewResult: ToolCallResultShape = await callTool(adapter, "violette_review", { taskId, toolCallId });
       assert.notEqual(reviewResult.isError, true, toolText(reviewResult));
       const reviewData = toolStructured<Record<string, unknown>>(reviewResult);
       assert.equal(reviewData["runId"], runId);
       assertNoOtherTaskData(
-        "novaade_review",
+        "violette_review",
         serializedToolOutput(reviewResult),
         taskId,
         fixture.token,
       );
 
-      const waitResult: ToolCallResultShape = await callTool(adapter, "novaade_wait_event", {
+      const waitResult: ToolCallResultShape = await callTool(adapter, "violette_wait_event", {
           taskId,
           afterSeq: -1,
           types: ["run.started"],
@@ -371,7 +371,7 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       assert.equal(waitData["taskId"], taskId);
       assert.equal(waitData["runId"], runId);
       assertNoOtherTaskData(
-        "novaade_wait_event",
+        "violette_wait_event",
         serializedToolOutput(waitResult),
         taskId,
         fixture.token,
@@ -380,13 +380,13 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
 
     // Omitted taskId resolves to the focused/default task from getStatus.
     const statusA = toolStructured<Record<string, unknown>>(
-      await callTool(adapter, "novaade_status", {}),
+      await callTool(adapter, "violette_status", {}),
     );
     assert.equal(
       (statusA["task"] as Record<string, unknown>)["taskId"],
       TASK_A_ID,
     );
-    const defaultTaskA = await callTool(adapter, "novaade_task", {});
+    const defaultTaskA = await callTool(adapter, "violette_task", {});
     assert.equal(
       (toolStructured<Record<string, unknown>>(defaultTaskA)["task"] as Record<string, unknown>)[
         "taskId"
@@ -394,50 +394,50 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       TASK_A_ID,
     );
     const defaultEventsA = toolStructured<Record<string, unknown>>(
-      await callTool(adapter, "novaade_events", {}),
+      await callTool(adapter, "violette_events", {}),
     );
     assert.equal(defaultEventsA["taskId"], TASK_A_ID);
 
     fixture.setFocusedTaskId(TASK_B_ID);
     const statusB = toolStructured<Record<string, unknown>>(
-      await callTool(adapter, "novaade_status", {}),
+      await callTool(adapter, "violette_status", {}),
     );
     assert.equal(
       (statusB["task"] as Record<string, unknown>)["taskId"],
       TASK_B_ID,
     );
-    const defaultTaskB = await callTool(adapter, "novaade_task", {});
+    const defaultTaskB = await callTool(adapter, "violette_task", {});
     assert.equal(
       (toolStructured<Record<string, unknown>>(defaultTaskB)["task"] as Record<string, unknown>)[
         "taskId"
       ],
       TASK_B_ID,
     );
-    const defaultRunB = await callTool(adapter, "novaade_run", { runId: TASK_B_RUN_ID });
+    const defaultRunB = await callTool(adapter, "violette_run", { runId: TASK_B_RUN_ID });
     assert.notEqual(defaultRunB.isError, true, toolText(defaultRunB));
     assert.equal(toolStructured<Record<string, unknown>>(defaultRunB)["taskId"], TASK_B_ID);
-    const defaultEventsB = await callTool(adapter, "novaade_events", { afterSeq: -1 });
+    const defaultEventsB = await callTool(adapter, "violette_events", { afterSeq: -1 });
     assert.notEqual(defaultEventsB.isError, true, toolText(defaultEventsB));
     assert.equal(
       toolStructured<Record<string, unknown>>(defaultEventsB)["taskId"],
       TASK_B_ID,
     );
     const defaultErrorsB = toolStructured<Record<string, unknown>>(
-      await callTool(adapter, "novaade_errors", {}),
+      await callTool(adapter, "violette_errors", {}),
     );
     assert.equal(defaultErrorsB["taskId"], TASK_B_ID);
     const defaultProcessesB = toolStructured<Record<string, unknown>>(
-      await callTool(adapter, "novaade_processes", {}),
+      await callTool(adapter, "violette_processes", {}),
     );
     assert.equal(
       (defaultProcessesB["sidecar"] as Record<string, unknown>)["pid"],
       TASK_B_SIDECAR_PID,
     );
     const defaultReviewB = toolStructured<Record<string, unknown>>(
-      await callTool(adapter, "novaade_review", { toolCallId: TASK_B_TOOL_CALL_ID }),
+      await callTool(adapter, "violette_review", { toolCallId: TASK_B_TOOL_CALL_ID }),
     );
     assert.equal(defaultReviewB["runId"], TASK_B_RUN_ID);
-    const defaultWaitB = await callTool(adapter, "novaade_wait_event", { afterSeq: -1, types: ["run.started"], timeoutMs: 5_000 });
+    const defaultWaitB = await callTool(adapter, "violette_wait_event", { afterSeq: -1, types: ["run.started"], timeoutMs: 5_000 });
     assert.notEqual(defaultWaitB.isError, true, toolText(defaultWaitB));
     assert.equal(
       toolStructured<Record<string, unknown>>(defaultWaitB)["runId"],
@@ -464,25 +464,25 @@ test("task-scoped read tools list, run, and page events per task with no cross-t
       name: string;
       args: Record<string, unknown>;
     }> = [
-      { name: "novaade_task", args: { taskId: MISSING_TASK_ID } },
+      { name: "violette_task", args: { taskId: MISSING_TASK_ID } },
       {
-        name: "novaade_run",
+        name: "violette_run",
         args: { taskId: MISSING_TASK_ID, runId: TASK_A_RUN_ID },
       },
       {
-        name: "novaade_events",
+        name: "violette_events",
         args: { taskId: MISSING_TASK_ID, afterSeq: -1 },
       },
-      { name: "novaade_errors", args: { taskId: MISSING_TASK_ID } },
+      { name: "violette_errors", args: { taskId: MISSING_TASK_ID } },
       {
-        name: "novaade_review",
+        name: "violette_review",
         args: { taskId: MISSING_TASK_ID, toolCallId: TASK_A_TOOL_CALL_ID },
       },
       {
-        name: "novaade_wait_event",
+        name: "violette_wait_event",
         args: { taskId: MISSING_TASK_ID, afterSeq: -1, timeoutMs: 5_000 },
       },
-      { name: "novaade_processes", args: { taskId: MISSING_TASK_ID } },
+      { name: "violette_processes", args: { taskId: MISSING_TASK_ID } },
     ];
     for (const wrong of wrongTaskCases) {
       const result = await callTool(adapter, wrong.name, wrong.args);
@@ -648,7 +648,7 @@ test("control tools require an explicit taskId and forward it to the backend", a
 
     // A control call with an explicit unknown taskId surfaces the backend's
     // typed TASK_NOT_FOUND outcome without any cross-task result.
-    const wrongTask = await callTool(adapter, "novaade_start_task", {
+    const wrongTask = await callTool(adapter, "violette_start_task", {
         taskId: MISSING_TASK_ID,
         message: "must not reach another task",
       });
@@ -663,7 +663,7 @@ test("control tools require an explicit taskId and forward it to the backend", a
     assert.equal(serializedToolOutput(wrongTask).includes(TASK_B_MARKER), false);
 
     // Forwarding is task-specific: the same tool with taskId B gets B's result.
-    const toTaskB = await callTool(adapter, "novaade_restart_sidecar", { taskId: TASK_B_ID });
+    const toTaskB = await callTool(adapter, "violette_restart_sidecar", { taskId: TASK_B_ID });
     assert.notEqual(toTaskB.isError, true, toolText(toTaskB));
     const outcomeB = toolStructured<Record<string, unknown>>(toTaskB);
     assert.equal(outcomeB["ok"], true);

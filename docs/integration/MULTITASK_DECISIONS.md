@@ -1,6 +1,6 @@
 # Multi-Task Product Decisions
 
-- **Status:** Binding product decisions for the NOVAADE multi-task milestone (v0.3.0).
+- **Status:** Binding product decisions for the Violette ADE multi-task milestone (v0.3.0).
 - **Date:** 2026-12-18
 - **Authority:** Manager decisions recorded for the multi-task implementation milestone.
 - **Baseline:** tag `walking-skeleton-v0.2.0` (`main` `1d3293f`) plus the MCP adapter

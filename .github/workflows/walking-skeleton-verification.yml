@@ -2,10 +2,9 @@ name: Walking skeleton verification
 
 # A6 production-workspace gate. This extends the proven standard Windows build
 # path (Node 22.24.0 / npm 10.9.9, standard MSVC + Windows SDK, unsigned
-# packaging) to the composed NOVAADE workspace.
+# packaging) to the composed Violette ADE workspace.
 #
-# It never makes the private repository public, never signs an artifact, and
-# never substitutes a prebuilt/fake native module. Baseline (frozen reference
+# It never signs an artifact, and never substitutes a prebuilt/fake native module. Baseline (frozen reference
 # fakes) and real-composition results are separate manifest entries.
 #
 # workflow_dispatch.inputs.strict = true turns required NOT_RUN entries into a
@@ -54,12 +53,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NOVA_MSVC_VERSION: '14.44.35207'
-  NOVA_WINDOWS_SDK_VERSION: '10.0.26100.0'
-  NOVA_ENFORCE_NATIVE_TOOLCHAIN: '1'
-  NOVA_GATE_ALLOW_PREBUILT: ''
-  NOVA_GATE_NATIVE_PREBUILT: ''
-  NOVA_ALLOW_PREBUILT: ''
+  VIOLETTE_MSVC_VERSION: '14.44.35207'
+  VIOLETTE_WINDOWS_SDK_VERSION: '10.0.26100.0'
+  VIOLETTE_ENFORCE_NATIVE_TOOLCHAIN: '1'
+  VIOLETTE_GATE_ALLOW_PREBUILT: ''
+  VIOLETTE_GATE_NATIVE_PREBUILT: ''
+  VIOLETTE_ALLOW_PREBUILT: ''
 
 jobs:
   verify:
@@ -123,19 +122,19 @@ jobs:
       - name: Runtime provider and policy tests
         shell: pwsh
         run: |
-          npm run -w @novaade/runtime-core test
+          npm run -w @violette/runtime-core test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Sidecar secret-boundary and composition tests
         shell: pwsh
         run: |
-          npm run -w @novaade/skeleton-composition test
+          npm run -w @violette/skeleton-composition test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Runtime host configuration tests
         shell: pwsh
         run: |
-          npm run -w @novaade/runtime-host test
+          npm run -w @violette/runtime-host test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # MT-17 wire-neutrality gate: frozen contracts schemas/catalogs,
@@ -172,6 +171,9 @@ jobs:
       - name: Upload verification manifest and evidence
         if: always()
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
           name: walking-skeleton-verification
           path: |
@@ -249,7 +251,7 @@ jobs:
       - name: Reject prebuilt fallbacks before compiling anything
         shell: pwsh
         run: |
-          if ($env:NOVA_GATE_ALLOW_PREBUILT -or $env:NOVA_GATE_NATIVE_PREBUILT -or $env:NOVA_ALLOW_PREBUILT) {
+          if ($env:VIOLETTE_GATE_ALLOW_PREBUILT -or $env:VIOLETTE_GATE_NATIVE_PREBUILT -or $env:VIOLETTE_ALLOW_PREBUILT) {
             Write-Error 'prebuilt/gate variables must be empty in the final packaged job'
             exit 1
           }
@@ -279,7 +281,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm --prefix apps/ade run verify:unsigned
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $e2eExe = Join-Path (Get-Location) 'apps\ade\dist-release2\win-unpacked\Nova ADE.exe'
+          $e2eExe = Join-Path (Get-Location) 'apps\ade\dist-release2\win-unpacked\Violette ADE.exe'
           if (-not (Test-Path -LiteralPath $e2eExe)) {
             Write-Error 'the designated E2E package did not produce an executable'
             exit 1
@@ -298,7 +300,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm --prefix apps/ade run verify:unsigned
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $normalExe = Join-Path (Get-Location) 'apps\ade\dist-release2\win-unpacked\Nova ADE.exe'
+          $normalExe = Join-Path (Get-Location) 'apps\ade\dist-release2\win-unpacked\Violette ADE.exe'
           if (-not (Test-Path -LiteralPath $normalExe)) {
             Write-Error 'the normal package did not produce an executable'
             exit 1
@@ -353,8 +355,8 @@ jobs:
               compositionSha256 = $compositionHash
             }
           }
-          $e2eExe = Join-Path (Get-Location) 'apps\ade\dist-release2-e2e\win-unpacked\Nova ADE.exe'
-          $normalExe = Join-Path (Get-Location) 'apps\ade\dist-release2\win-unpacked\Nova ADE.exe'
+          $e2eExe = Join-Path (Get-Location) 'apps\ade\dist-release2-e2e\win-unpacked\Violette ADE.exe'
+          $normalExe = Join-Path (Get-Location) 'apps\ade\dist-release2\win-unpacked\Violette ADE.exe'
           $e2e = Get-PackageFacts -Name 'e2e' -ExePath $e2eExe -ExpectedVariant 'e2e'
           $normal = Get-PackageFacts -Name 'normal' -ExePath $normalExe -ExpectedVariant 'production'
           $record = [ordered]@{
@@ -374,18 +376,22 @@ jobs:
           "e2e_path=$($e2e.executable)" >> $env:GITHUB_OUTPUT
           "normal_path=$($normal.executable)" >> $env:GITHUB_OUTPUT
 
+      - name: Echo packaged artifact hashes to the job log
+        shell: pwsh
+        run: Get-Content -LiteralPath artifacts/verification/packaged/packaged-artifact.json -Raw
+
       - name: Normal-build checks and packaged product scenarios
         shell: pwsh
         env:
-          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
-          NOVAADE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
+          VIOLETTE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
+          VIOLETTE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
         run: |
-          if (-not (Test-Path -LiteralPath $env:NOVAADE_NORMAL_APP)) {
-            Write-Error "normal package missing: $env:NOVAADE_NORMAL_APP"
+          if (-not (Test-Path -LiteralPath $env:VIOLETTE_NORMAL_APP)) {
+            Write-Error "normal package missing: $env:VIOLETTE_NORMAL_APP"
             exit 1
           }
-          if (-not (Test-Path -LiteralPath $env:NOVAADE_PACKAGED_APP)) {
-            Write-Error "E2E package missing: $env:NOVAADE_PACKAGED_APP"
+          if (-not (Test-Path -LiteralPath $env:VIOLETTE_PACKAGED_APP)) {
+            Write-Error "E2E package missing: $env:VIOLETTE_PACKAGED_APP"
             exit 1
           }
           npm --prefix apps/ade run test:packaged
@@ -402,9 +408,9 @@ jobs:
       - name: Real packaged E2E and packaged artifact profile
         shell: pwsh
         env:
-          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
-          NOVAADE_REQUIRE_PACKAGED_APP: '1'
-          NOVAADE_REQUIRE_ARTIFACT_SCAN: '1'
+          VIOLETTE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
+          VIOLETTE_REQUIRE_PACKAGED_APP: '1'
+          VIOLETTE_REQUIRE_ARTIFACT_SCAN: '1'
         run: |
           # A missing control surface is a FAIL. A package that still ships the
           # old test runtime under test-resources/test-runtime is a FAIL.
@@ -416,9 +422,9 @@ jobs:
       - name: Packaged multi-task E2E (E2E-MT-01..E2E-MT-04)
         shell: pwsh
         env:
-          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
-          NOVAADE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
-          NOVAADE_REQUIRE_PACKAGED_APP: '1'
+          VIOLETTE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
+          VIOLETTE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
+          VIOLETTE_REQUIRE_PACKAGED_APP: '1'
         run: |
           # Real designated E2E build + real A1-A4 sidecars with task-scoped
           # Automation API 1.1 control, plus the normal-package regression and
@@ -429,10 +435,10 @@ jobs:
       - name: Packaged preview E2E (E2E-PV-01..E2E-PV-05)
         shell: pwsh
         env:
-          NOVAADE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
-          NOVAADE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
-          NOVAADE_REQUIRE_PACKAGED_APP: '1'
-          NOVAADE_REQUIRE_ARTIFACT_SCAN: '1'
+          VIOLETTE_PACKAGED_APP: ${{ steps.artifact.outputs.e2e_path }}
+          VIOLETTE_NORMAL_APP: ${{ steps.artifact.outputs.normal_path }}
+          VIOLETTE_REQUIRE_PACKAGED_APP: '1'
+          VIOLETTE_REQUIRE_ARTIFACT_SCAN: '1'
         run: |
           # Packaged browser-preview E2E: two-task state/restart, navigation
           # negatives and opt-in, the context pipeline through the real sidecar
@@ -443,7 +449,7 @@ jobs:
       - name: Preview security and functional cases (real Electron)
         shell: pwsh
         env:
-          NOVAADE_REQUIRE_PREVIEW_ELECTRON: '1'
+          VIOLETTE_REQUIRE_PREVIEW_ELECTRON: '1'
         run: |
           # ADR-0005 §7 PV-SEC/PV-FUN/PV-WN cases against the real preview
           # core, real Electron 45 WebContentsView probes and the real sidecar.
@@ -458,6 +464,9 @@ jobs:
       - name: Upload packaged evidence tied to commit and artifact hash
         if: always()
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
           name: packaged-e2e-evidence
           path: |
@@ -474,8 +483,11 @@ jobs:
       - name: Upload unsigned normal package
         if: always() && steps.artifact.outputs.normal_path != ''
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
-          name: nova-ade-normal-unsigned-package
+          name: violette-ade-normal-unsigned-package
           path: apps/ade/dist-release2/win-unpacked
           retention-days: 7
           if-no-files-found: warn
@@ -483,8 +495,11 @@ jobs:
       - name: Upload unsigned E2E package
         if: always() && steps.artifact.outputs.e2e_path != ''
         uses: actions/upload-artifact@v4
+        # Artifact upload is non-blocking for GitHub's artifact storage quota failure mode
+        # (uploads can be rejected when account storage is full); all verification/test steps remain gating.
+        continue-on-error: true
         with:
-          name: nova-ade-e2e-unsigned-package
+          name: violette-ade-e2e-unsigned-package
           path: apps/ade/dist-release2-e2e/win-unpacked
           retention-days: 7
           if-no-files-found: warn

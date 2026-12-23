@@ -13,7 +13,7 @@ import {
   sanitizeUrl,
   type AutomationEvent,
   type AutomationHello,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import {
   AutomationStartupError,
   createAutomationServer,
@@ -21,7 +21,7 @@ import {
   type AutomationBackendSnapshot,
   type AutomationControlBinding,
   type AutomationReadBackend,
-} from "@novaade/automation-api/server";
+} from "@violette/automation-api/server";
 
 const fixtureSecret = (label: string): string => `sk${"-"}${label}${"-"}1234567890`;
 const SECRET_USER = fixtureSecret("user");
@@ -52,7 +52,7 @@ interface FakeState {
 }
 
 function tempDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "novaade-automation-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "violette-automation-"));
 }
 
 function makeEvent(
@@ -266,7 +266,7 @@ async function startServer(
     stateDir: state.dir,
     profile: options.profile ?? "read-only",
     build: options.build ?? { e2e: false },
-    adapter: "novaade-automation-adapter-readonly",
+    adapter: "violette-automation-adapter-readonly",
     backend: fakeBackend(state),
     control: options.control ?? null,
     log: line => logs.push(line),
@@ -360,7 +360,7 @@ test("server requires a high-entropy token, rejects wrong tokens, and never logs
     try {
       const hello = client.hello as AutomationHello;
       assert.equal(hello.profile, "read-only");
-      assert.equal(hello.adapter, "novaade-automation-adapter-readonly");
+      assert.equal(hello.adapter, "violette-automation-adapter-readonly");
       assert.equal(JSON.stringify(hello).includes(token), false);
     } finally {
       client.close();
@@ -414,7 +414,7 @@ test("e2e profile requires both build-time and explicit control binding gates", 
         stateDir: state.dir,
         profile: "e2e",
         build: { e2e: false },
-        adapter: "novaade-automation-adapter-readonly",
+        adapter: "violette-automation-adapter-readonly",
         backend: fakeBackend(state),
         control: controlBinding([]),
       }),
@@ -427,7 +427,7 @@ test("e2e profile requires both build-time and explicit control binding gates", 
         stateDir: state.dir,
         profile: "e2e",
         build: { e2e: true },
-        adapter: "novaade-automation-adapter-readonly",
+        adapter: "violette-automation-adapter-readonly",
         backend: fakeBackend(state),
         control: null,
       }),

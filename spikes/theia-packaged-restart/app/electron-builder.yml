@@ -1,6 +1,6 @@
-appId: dev.novaade.theia-packaged-restart-gate
-productName: Nova ADE Packaged Restart Gate
-copyright: Nova ADE build reproducibility gate (unsigned, not for distribution)
+appId: dev.violette.theia-packaged-restart-gate
+productName: Violette ADE Packaged Restart Gate
+copyright: Violette ADE build reproducibility gate (unsigned, not for distribution)
 
 directories:
   output: dist

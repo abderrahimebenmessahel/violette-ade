@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { validateEventEnvelope } from "@novaade/contracts";
+import { validateEventEnvelope } from "@violette/contracts";
 import {
   disposeDir,
   draft,

@@ -2,7 +2,7 @@
 
 This directory contains an unmodified extraction of the pinned
 `@polylogicai/polycode@2.0.0-rc.0` npm tarball, retained only as an MIT-licensed
-reference implementation for NOVAADE.
+reference implementation for Violette ADE.
 
 **Do not import, require, bundle, execute, or ship this directory.** It is not wired into
 any application build. See [ADR-0001](../../docs/adr/ADR-0001-polycode-pivot.md).
@@ -36,7 +36,7 @@ The source contains, among other things:
 - CLI and MCP entrypoints;
 - a hard-coded tool execution switch and an unsandboxed Windows bash fallback.
 
-None of these paths are enabled, executed, or imported by NOVAADE. The presence of this
+None of these paths are enabled, executed, or imported by Violette ADE. The presence of this
 source in the repository is not a grant to run it or to treat it as a dependency.
 
 ## Reuse rules
@@ -51,4 +51,4 @@ The MIT copyright and permission notice must remain with any copied or substanti
 adapted code. The Polycode name and visual identity are not licensed for product use.
 
 The upstream package `README.md` in this directory is part of the unmodified extraction
-and is not the NOVAADE reference policy; this file is.
+and is not the Violette ADE reference policy; this file is.

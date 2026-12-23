@@ -82,7 +82,7 @@ export class WorktreeManager {
         "the opened project is not a Git repository; refusing to create a task",
       );
     }
-    const expectedBranch = `novaade/${record.taskId}`;
+    const expectedBranch = `violette/${record.taskId}`;
     if (record.branchName !== expectedBranch) {
       throw new TaskHostError(
         "TASK_WORKTREE_INVALID",

@@ -12,7 +12,7 @@ import {
   type ToolArguments,
   type ToolName,
   type WriteToolArguments,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { protocolFailure, rethrowAsProtocolFailure } from "./errors.ts";
 import type { ToolEventScope } from "./types.ts";
 
@@ -117,7 +117,7 @@ export function buildProposalCore(input: {
   normalized: NormalizedArguments;
 }): ProposalCore {
   return {
-    kind: "novaade.tool-proposal",
+    kind: "violette.tool-proposal",
     contractVersion: CONTRACT_VERSION,
     projectId: input.scope.projectId,
     taskId: input.scope.taskId,
@@ -150,7 +150,7 @@ export interface ProposalVerificationInput {
 export function verifyStoredProposal(input: ProposalVerificationInput): ProposalCore {
   const { proposal, scope, toolName, proposalHash } = input;
 
-  if (proposal.kind !== "novaade.tool-proposal") {
+  if (proposal.kind !== "violette.tool-proposal") {
     throw proposalMismatch("stored proposal has the wrong kind");
   }
   if (proposal.contractVersion !== CONTRACT_VERSION) {

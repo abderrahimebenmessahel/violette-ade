@@ -1,6 +1,8 @@
-# @novaade/conformance
+Part of Violette ADE — see the [root README](../../README.md) for upstream attribution.
 
-Executable conformance kit and reference fakes for the NOVAADE `2.0.0` runtime
+# @violette/conformance
+
+Executable conformance kit and reference fakes for the Violette ADE `2.0.0` runtime
 contracts.
 
 ## Run the self-tests
@@ -19,7 +21,7 @@ framing, and security tests (71 tests total on this branch).
 Implement `ConformanceTarget` / `ConformanceSystem` from `src/kit/target.ts`, then:
 
 ```ts
-import { runConformance } from "@novaade/conformance";
+import { runConformance } from "@violette/conformance";
 
 const results = await runConformance(myTarget);
 ```

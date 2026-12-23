@@ -6,16 +6,16 @@ import test from "node:test";
 import {
   AutomationClient,
   AutomationClientError,
-} from "@novaade/automation-api";
-import { createAutomationServer } from "@novaade/automation-api/server";
-import { readStoredCanonRows } from "@novaade/verification";
+} from "@violette/automation-api";
+import { createAutomationServer } from "@violette/automation-api/server";
+import { readStoredCanonRows } from "@violette/verification";
 import { RealSidecarTestBackend } from "../support/real-sidecar-backend.js";
 
 test(
   "E2E automation control reaches the real A3 sidecar and produces real durable Canon events",
   { timeout: 120_000 },
   async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "novaade-automation-sidecar-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "violette-automation-sidecar-"));
     let backend: RealSidecarTestBackend | null = null;
     let server: ReturnType<typeof createAutomationServer> | null = null;
     let client: AutomationClient | null = null;
@@ -27,7 +27,7 @@ test(
         stateDir: path.join(dir, "app-state"),
         profile: "e2e",
         build: { e2e: true },
-        adapter: "novaade-automation-adapter-readonly",
+        adapter: "violette-automation-adapter-readonly",
         backend: readBackend,
         control,
       });

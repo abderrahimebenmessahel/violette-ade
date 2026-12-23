@@ -6,14 +6,14 @@ import type {
   EventEnvelope,
   EventType,
   JsonValue,
-  NovaError,
+  VioletteError,
   RpcErrorResponse,
   RpcMessage,
   RunState,
   StreamFrame,
   ToolArguments,
   ToolName,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   CONTRACT_VERSION,
   JsonLineDecoder,
@@ -23,16 +23,16 @@ import {
   encodeRpcMessage,
   eventEnvelopeError,
   isEventType,
-  isNovaError,
+  isVioletteError,
   isRpcResponse,
-  novaError,
+  violetteError,
   validateCommandEnvelope,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { SidecarSubscription } from "./subscription.ts";
 import type { SidecarIo } from "./transport.ts";
 
-const SUBSCRIPTION_FAILED = "novaade/subscription_failed";
-const SUBSCRIPTION_ENDED = "novaade/subscription_ended";
+const SUBSCRIPTION_FAILED = "violette/subscription_failed";
+const SUBSCRIPTION_ENDED = "violette/subscription_ended";
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_FRAME_BYTES = 4 * 1024 * 1024;
 const DEFAULT_MAX_QUEUED_EVENTS = 2_048;
@@ -112,19 +112,19 @@ export interface SidecarClientOptions {
 interface PendingEntry {
   method: string;
   resolve: (value: unknown) => void;
-  reject: (error: NovaError) => void;
+  reject: (error: VioletteError) => void;
   timer: NodeJS.Timeout;
 }
 
 interface TerminalWaiter {
   runId: string;
   resolve: (event: EventEnvelope) => void;
-  reject: (error: NovaError) => void;
+  reject: (error: VioletteError) => void;
   timer: NodeJS.Timeout;
 }
 
 /**
- * Typed client for the NOVAADE sidecar boundary.
+ * Typed client for the Violette ADE sidecar boundary.
  *
  * It maps exactly to the frozen JSON-RPC methods and event schemas. It never
  * allocates durable `seq` values, never invents a second wire protocol, and
@@ -139,7 +139,7 @@ export class SidecarClient {
   private readonly orphanEvents = new Map<string, EventEnvelope[]>();
   private readonly terminals = new Map<string, EventEnvelope>();
   private readonly terminalWaiters: TerminalWaiter[] = [];
-  private readonly protocolErrors: NovaError[] = [];
+  private readonly protocolErrors: VioletteError[] = [];
   private readonly streamListeners = new Set<(frame: StreamFrame) => void>();
   private initialized: InitializeResult | null = null;
   private activeRunId: string | null = null;
@@ -218,7 +218,7 @@ export class SidecarClient {
     return this.stderrBuffer;
   }
 
-  protocolErrorLog(): readonly NovaError[] {
+  protocolErrorLog(): readonly VioletteError[] {
     return this.protocolErrors;
   }
 
@@ -236,11 +236,11 @@ export class SidecarClient {
     const raw = await this.requestInternal<unknown>(RPC_METHODS.initialize, {
       contractVersion: params.contractVersion ?? CONTRACT_VERSION,
       protocolVersion: params.protocolVersion ?? RPC_PROTOCOL_VERSION,
-      client: { name: "@novaade/client-sdk", version: "0.1.0" },
+      client: { name: "@violette/client-sdk", version: "0.1.0" },
     });
     const result = parseInitializeResult(raw);
     if (result.contractVersion !== CONTRACT_VERSION) {
-      throw novaError("SCHEMA_VERSION_UNSUPPORTED", "sidecar reported an unsupported contract version", {
+      throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "sidecar reported an unsupported contract version", {
         details: { expected: CONTRACT_VERSION, received: result.contractVersion },
       });
     }
@@ -418,7 +418,7 @@ export class SidecarClient {
     const resolved =
       typeof subscription === "string" ? this.active.get(subscription) : subscription;
     if (resolved === undefined) {
-      throw novaError("INVALID_PARAMS", "unknown subscription", {
+      throw violetteError("INVALID_PARAMS", "unknown subscription", {
         details: { subscriptionId: typeof subscription === "string" ? subscription : "ended" },
       });
     }
@@ -431,7 +431,7 @@ export class SidecarClient {
       }, { timeoutMs: 5_000 });
     } catch (error) {
       // An already-removed server subscription is not an error for the caller.
-      if (isNovaError(error) && error.code === "INVALID_PARAMS") return;
+      if (isVioletteError(error) && error.code === "INVALID_PARAMS") return;
       throw error;
     }
   }
@@ -465,10 +465,10 @@ export class SidecarClient {
    */
   async reconnect(io: SidecarIo): Promise<ReconnectResult> {
     if (this.stateValue === "attached") {
-      throw novaError("INVALID_PARAMS", "client is already attached");
+      throw violetteError("INVALID_PARAMS", "client is already attached");
     }
     if (this.reconnecting) {
-      throw novaError("INVALID_PARAMS", "reconnect is already in progress");
+      throw violetteError("INVALID_PARAMS", "reconnect is already in progress");
     }
     this.reconnecting = true;
     const created: SidecarSubscription[] = [];
@@ -523,7 +523,7 @@ export class SidecarClient {
     const existing = this.terminals.get(resolvedRunId);
     if (existing !== undefined) return Promise.resolve(existing);
     if (this.stateValue !== "attached") {
-      return Promise.reject(novaError("INTERNAL_ERROR", "sidecar is not attached"));
+      return Promise.reject(violetteError("INTERNAL_ERROR", "sidecar is not attached"));
     }
     return new Promise<EventEnvelope>((resolve, reject) => {
       let waiter: TerminalWaiter | null = null;
@@ -533,7 +533,7 @@ export class SidecarClient {
           if (index >= 0) this.terminalWaiters.splice(index, 1);
         }
         reject(
-          novaError("INTERNAL_ERROR", "timed out waiting for the run terminal state", {
+          violetteError("INTERNAL_ERROR", "timed out waiting for the run terminal state", {
             details: { runId: resolvedRunId },
           }),
         );
@@ -563,13 +563,13 @@ export class SidecarClient {
     this.stateValue = "closed";
     const io = this.io;
     this.detachIo();
-    const cause = novaError("INTERNAL_ERROR", "client is closed");
+    const cause = violetteError("INTERNAL_ERROR", "client is closed");
     for (const [id, entry] of [...this.pending]) {
       this.pending.delete(id);
       clearTimeout(entry.timer);
       entry.reject(
         entry.method === RPC_METHODS.command
-          ? novaError(
+          ? violetteError(
               "COMMAND_OUTCOME_UNKNOWN",
               "the client closed before the command outcome was reported",
               { details: { method: entry.method } },
@@ -597,7 +597,7 @@ export class SidecarClient {
     meta: CommandMeta,
   ): CommandEnvelope<TType> {
     if (this.initialized === null) {
-      throw novaError("INVALID_PARAMS", "initialize() must complete before building a command");
+      throw violetteError("INVALID_PARAMS", "initialize() must complete before building a command");
     }
     return buildCommandEnvelope({
       type,
@@ -615,7 +615,7 @@ export class SidecarClient {
   private requireRunId(runId?: string): string {
     const resolved = runId ?? this.activeRunId;
     if (typeof resolved !== "string" || resolved.length === 0) {
-      throw novaError(
+      throw violetteError(
         "INVALID_PARAMS",
         "runId is required: start a task first or pass runId explicitly",
       );
@@ -628,7 +628,7 @@ export class SidecarClient {
     maxQueuedEvents: number,
   ): Promise<SidecarSubscription> {
     if (!Number.isSafeInteger(afterSeq) || afterSeq < -1) {
-      return Promise.reject(novaError("INVALID_PARAMS", "afterSeq must be an integer >= -1"));
+      return Promise.reject(violetteError("INVALID_PARAMS", "afterSeq must be an integer >= -1"));
     }
     return this.requestInternal<SidecarSubscription>(
       RPC_METHODS.subscribe,
@@ -638,7 +638,7 @@ export class SidecarClient {
           const result = asRecord(value);
           const subscriptionId = result?.["subscriptionId"];
           if (typeof subscriptionId !== "string" || subscriptionId.length === 0) {
-            throw novaError("INTERNAL_ERROR", "sidecar returned an invalid subscribe result");
+            throw violetteError("INTERNAL_ERROR", "sidecar returned an invalid subscribe result");
           }
           let subscription!: SidecarSubscription;
           subscription = new SidecarSubscription({
@@ -676,7 +676,7 @@ export class SidecarClient {
   ): Promise<T> {
     if (this.stateValue !== "attached" || this.io === null) {
       return Promise.reject(
-        novaError("INTERNAL_ERROR", "client is not attached to a sidecar", {
+        violetteError("INTERNAL_ERROR", "client is not attached to a sidecar", {
           details: { method },
         }),
       );
@@ -697,9 +697,9 @@ export class SidecarClient {
             resolve(config.transform === undefined ? (value as T) : config.transform(value));
           } catch (error) {
             reject(
-              isNovaError(error)
+              isVioletteError(error)
                 ? error
-                : novaError(
+                : violetteError(
                     "INTERNAL_ERROR",
                     error instanceof Error ? error.message : String(error),
                   ),
@@ -721,7 +721,7 @@ export class SidecarClient {
       if (entry === undefined) return;
       this.pending.delete(id);
       clearTimeout(entry.timer);
-      entry.reject(toNovaError(error));
+      entry.reject(toVioletteError(error));
     });
     return promise;
   }
@@ -729,7 +729,7 @@ export class SidecarClient {
   private async writeFrame(message: RpcMessage): Promise<void> {
     const io = this.io;
     if (io === null || this.stateValue !== "attached") {
-      throw novaError("INTERNAL_ERROR", "client is not attached to a sidecar");
+      throw violetteError("INTERNAL_ERROR", "client is not attached to a sidecar");
     }
     const line = encodeRpcMessage(message, this.maxFrameBytes);
     const accepted = io.stdin.write(line);
@@ -752,7 +752,7 @@ export class SidecarClient {
       this.pending.delete(responseId);
       clearTimeout(entry.timer);
       if ("error" in message) {
-        entry.reject(rpcErrorToNovaError(message.error));
+        entry.reject(rpcErrorToVioletteError(message.error));
       } else {
         entry.resolve(message.result);
       }
@@ -793,7 +793,7 @@ export class SidecarClient {
         if (typeof subscriptionId !== "string") return;
         const subscription = this.active.get(subscriptionId);
         if (subscription === undefined) return;
-        subscription.fail(rpcErrorToNovaError(record?.["error"]));
+        subscription.fail(rpcErrorToVioletteError(record?.["error"]));
         return;
       }
       case SUBSCRIPTION_ENDED: {
@@ -862,13 +862,13 @@ export class SidecarClient {
     if (this.stateValue !== "attached") return;
     this.stateValue = "disconnected";
     this.detachIo();
-    const lost = novaError("INTERNAL_ERROR", message);
+    const lost = violetteError("INTERNAL_ERROR", message);
     for (const [id, entry] of [...this.pending]) {
       this.pending.delete(id);
       clearTimeout(entry.timer);
       entry.reject(
         entry.method === RPC_METHODS.command
-          ? novaError(
+          ? violetteError(
               "COMMAND_OUTCOME_UNKNOWN",
               "the sidecar exited before the command outcome was reported",
               { details: { method: entry.method } },
@@ -879,7 +879,7 @@ export class SidecarClient {
     for (const subscription of this.active.values()) {
       if (subscription.isEnded) continue;
       subscription.fail(
-        novaError("INTERNAL_ERROR", "sidecar connection lost; reconnect and resync", {
+        violetteError("INTERNAL_ERROR", "sidecar connection lost; reconnect and resync", {
           details: { lastDeliveredSeq: subscription.lastSeq },
         }),
       );
@@ -887,20 +887,20 @@ export class SidecarClient {
     for (const waiter of this.terminalWaiters.splice(0)) {
       clearTimeout(waiter.timer);
       waiter.reject(
-        novaError("INTERNAL_ERROR", "sidecar connection lost before the run terminal state"),
+        violetteError("INTERNAL_ERROR", "sidecar connection lost before the run terminal state"),
       );
     }
   }
 
-  private timeoutError(method: string): NovaError {
+  private timeoutError(method: string): VioletteError {
     if (method === RPC_METHODS.command) {
-      return novaError(
+      return violetteError(
         "COMMAND_OUTCOME_UNKNOWN",
         "the command did not report an outcome before the timeout",
         { details: { method } },
       );
     }
-    return novaError("INTERNAL_ERROR", `RPC request ${method} timed out`, {
+    return violetteError("INTERNAL_ERROR", `RPC request ${method} timed out`, {
       details: { method },
     });
   }
@@ -920,11 +920,11 @@ function parseInitializeResult(value: unknown): InitializeResult {
     typeof record["runState"] !== "string" ||
     !Array.isArray(record["methods"])
   ) {
-    throw novaError("INTERNAL_ERROR", "sidecar returned an invalid initialize result");
+    throw violetteError("INTERNAL_ERROR", "sidecar returned an invalid initialize result");
   }
   const runId = record["runId"];
   if (runId !== undefined && runId !== null && typeof runId !== "string") {
-    throw novaError("INTERNAL_ERROR", "sidecar returned an invalid initialize runId");
+    throw violetteError("INTERNAL_ERROR", "sidecar returned an invalid initialize runId");
   }
   return record as unknown as InitializeResult;
 }
@@ -947,8 +947,8 @@ function isEventEnvelopeShape(value: unknown): value is EventEnvelope {
   );
 }
 
-function rpcErrorToNovaError(value: unknown): NovaError {
-  if (isNovaError(value)) return value;
+function rpcErrorToVioletteError(value: unknown): VioletteError {
+  if (isVioletteError(value)) return value;
   const candidate = asRecord(value) as
     | (RpcErrorResponse["error"] & {
         data?: { code?: unknown; retryable?: unknown; details?: unknown };
@@ -956,7 +956,7 @@ function rpcErrorToNovaError(value: unknown): NovaError {
     | null;
   if (candidate !== null && typeof candidate.data?.code === "string") {
     return {
-      code: candidate.data.code as NovaError["code"],
+      code: candidate.data.code as VioletteError["code"],
       message:
         typeof candidate.message === "string" && candidate.message.length > 0
           ? candidate.message
@@ -967,12 +967,12 @@ function rpcErrorToNovaError(value: unknown): NovaError {
         : { details: asRecord(candidate.data.details) as Record<string, never> }),
     };
   }
-  return novaError("INTERNAL_ERROR", "malformed RPC error object");
+  return violetteError("INTERNAL_ERROR", "malformed RPC error object");
 }
 
-function toNovaError(error: unknown): NovaError {
-  if (isNovaError(error)) return error;
-  return novaError(
+function toVioletteError(error: unknown): VioletteError {
+  if (isVioletteError(error)) return error;
+  return violetteError(
     "INTERNAL_ERROR",
     error instanceof Error ? error.message : String(error),
   );

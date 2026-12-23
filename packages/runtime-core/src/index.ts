@@ -1,5 +1,5 @@
 /**
- * @novaade/runtime-core — NOVAADE walking-skeleton runtime kernel.
+ * @violette/runtime-core — Violette ADE walking-skeleton runtime kernel.
  *
  * Composition entry point:
  *
@@ -110,4 +110,4 @@ export type {
   ToolGateway,
   ToolName,
   ToolState,
-} from "@novaade/contracts";
+} from "@violette/contracts";

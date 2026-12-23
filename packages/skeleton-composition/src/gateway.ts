@@ -2,7 +2,7 @@ import {
   CONTRACT_VERSION,
   buildEventDraft,
   canonicalJson,
-  novaError,
+  violetteError,
   type CanonPort,
   type DecisionResult,
   type DurableEventDraft,
@@ -24,7 +24,7 @@ import {
   type ToolReconciledPayload,
   type ToolStartedPayload,
   type ToolState,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   ExecutionGateway,
   computeProposalHash,
@@ -39,7 +39,7 @@ import {
   type ToolEventScope,
   type ToolExecutionHost,
   type ToolExecutionOutcome,
-} from "@novaade/execution";
+} from "@violette/execution";
 import type { CompositionBlobs } from "./blobs.ts";
 import { maybeCrash, type CompositionFaults } from "./faults.ts";
 
@@ -154,13 +154,13 @@ export class RealToolGateway implements ToolGateway {
     try {
       normalized = normalizeArguments(input.toolName, input.args);
     } catch (error) {
-      // A proposal rejection before any durable row is a typed NovaError, not
+      // A proposal rejection before any durable row is a typed VioletteError, not
       // an internal wrapper error, and it emits no tool event.
       if (isToolProtocolFailure(error)) throw error.error;
       throw error;
     }
     const core = {
-      kind: "novaade.tool-proposal",
+      kind: "violette.tool-proposal",
       contractVersion: CONTRACT_VERSION,
       projectId: input.projectId,
       taskId: input.taskId,
@@ -261,9 +261,9 @@ export class RealToolGateway implements ToolGateway {
     },
   ): Promise<DecisionResult> {
     const stored = await this.loadProposal(input.toolCallId);
-    if (stored === null) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+    if (stored === null) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
     if (stored.proposalHash !== input.proposalHash) {
-      throw novaError("APPROVAL_MISMATCH", "approval does not match the exact proposal hash", {
+      throw violetteError("APPROVAL_MISMATCH", "approval does not match the exact proposal hash", {
         details: { expected: stored.proposalHash, received: input.proposalHash },
       });
     }
@@ -318,13 +318,13 @@ export class RealToolGateway implements ToolGateway {
     input: ToolEventScope & { toolCallId: string; proposalHash: string },
   ): Promise<ToolExecuteResult> {
     const stored = await this.loadProposal(input.toolCallId);
-    if (stored === null) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+    if (stored === null) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
     if (stored.proposalHash !== input.proposalHash) {
-      throw novaError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
+      throw violetteError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
     }
     const approval = await this.loadApproval(input.toolCallId);
     if (approval === null || approval.proposalHash !== stored.proposalHash) {
-      throw novaError("TOOL_NOT_APPROVED", "no durable approval matches this proposal");
+      throw violetteError("TOOL_NOT_APPROVED", "no durable approval matches this proposal");
     }
 
     // A1 has already absorbed a duplicate commandId before calling us. This
@@ -449,9 +449,9 @@ export class RealToolGateway implements ToolGateway {
     },
   ): Promise<ReconcileResult> {
     const stored = await this.loadProposal(input.toolCallId);
-    if (stored === null) throw novaError("TOOL_NOT_FOUND", "unknown toolCallId");
+    if (stored === null) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
     if (typeof input.decisionId !== "string" || input.decisionId.length === 0) {
-      throw novaError("INVALID_PARAMS", "decisionId is required for user reconciliation");
+      throw violetteError("INVALID_PARAMS", "decisionId is required for user reconciliation");
     }
 
     const started = await this.loadStarted(input.toolCallId);

@@ -9,7 +9,7 @@
  *  - The service exposes journal/native/terminal probes for evidence.
  */
 
-export const GATE_RUNTIME_PATH = '/services/nova-ade/gate-runtime';
+export const GATE_RUNTIME_PATH = '/services/violette-ade/gate-runtime';
 
 export type TaskId = string;
 
@@ -151,7 +151,7 @@ export interface GateRuntimeService {
     getGateInfo(): Promise<GateInfo>;
     getNativeInfo(): Promise<NativeProbeResult>;
     runPtyProbe(): Promise<PtyProbeResult>;
-    /** Test-only: writes JSON to the path in NOVA_GATE_RESULT. */
+    /** Test-only: writes JSON to the path in VIOLETTE_GATE_RESULT. */
     writeGateResult(result: unknown): Promise<string>;
 }
 

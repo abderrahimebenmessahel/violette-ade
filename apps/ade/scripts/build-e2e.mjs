@@ -8,7 +8,7 @@
  * claims an E2E build.
  *
  * The surface is additionally gated at runtime: the backend must be launched
- * with NOVAADE_E2E=1 and a NOVAADE_E2E_ROOT.
+ * with VIOLETTE_E2E=1 and a VIOLETTE_E2E_ROOT.
  */
 import { spawnSync } from "node:child_process";
 import {

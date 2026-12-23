@@ -1,8 +1,8 @@
 {
-  "name": "@novaade/client-sdk",
+  "name": "@violette/client-sdk",
   "version": "0.1.0",
   "private": true,
-  "description": "Typed NOVAADE sidecar client: frozen JSON-RPC methods, durable subscriptions, reconnect, terminal state.",
+  "description": "Typed Violette ADE sidecar client: frozen JSON-RPC methods, durable subscriptions, reconnect, terminal state.",
   "type": "module",
   "exports": {
     ".": {
@@ -19,10 +19,11 @@
     "test": "npm run build && node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
-    "@novaade/contracts": "file:../contracts"
+    "@violette/contracts": "file:../contracts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
     "typescript": "5.9.3"
-  }
+  },
+  "license": "MIT"
 }

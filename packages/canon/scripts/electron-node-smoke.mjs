@@ -3,7 +3,7 @@
  *
  * Runs the compiled (bundled, plain-JS) A2 packages under Electron's embedded
  * Node using ELECTRON_RUN_AS_NODE=1. It imports no TypeScript and no
- * `@novaade/contracts` source, so success proves the build output does not rely
+ * `@violette/contracts` source, so success proves the build output does not rely
  * on Node's type stripping.
  *
  * Usage:
@@ -44,7 +44,7 @@ const platform =
         ? "darwin"
         : "other";
 
-const dir = await mkdtemp(join(tmpdir(), "novaade-a2-electron-"));
+const dir = await mkdtemp(join(tmpdir(), "violette-a2-electron-"));
 const summary = { ok: false, node: process.version, electronRunAsNode: process.env.ELECTRON_RUN_AS_NODE === "1" };
 try {
   const blobs = new BlobStore({ dir: join(dir, "blobs") });

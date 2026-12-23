@@ -10,8 +10,8 @@ import {
   AutomationClient,
   AutomationClientError,
   READ_ONLY_METHODS,
-} from "@novaade/automation-api";
-import { createAutomationServer } from "@novaade/automation-api/server";
+} from "@violette/automation-api";
+import { createAutomationServer } from "@violette/automation-api/server";
 import {
   CANON_VERSION,
   COMMAND_TYPES,
@@ -20,12 +20,12 @@ import {
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
   TOOL_NAMES,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import {
   CaseNotApplicable,
   checkWireNeutrality,
   type VerificationCase,
-} from "@novaade/verification";
+} from "@violette/verification";
 import {
   E2E_INITIAL_CONTENT,
   E2E_TARGET_PATH,
@@ -525,7 +525,7 @@ export const multitaskDeliveryCases: VerificationCase[] = [
         assert.equal(terminalCalls.length, 1);
 
         // Terminal/merge are not agent tools or automation methods.
-        const automation = await import("@novaade/automation-api");
+        const automation = await import("@violette/automation-api");
         assert.deepEqual([...TOOL_NAMES].sort(), ["edit", "read", "write"]);
         assert.equal(
           [...automation.READ_ONLY_METHODS].some((method: string) =>
@@ -666,7 +666,7 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           false,
           "UI view models expose no deletion surface",
         );
-        const automation = await import("@novaade/automation-api");
+        const automation = await import("@violette/automation-api");
         assert.equal(
           [...automation.READ_ONLY_METHODS].some((method: string) => /remove|delete/i.test(method)),
           false,
@@ -720,7 +720,7 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           "TASK_LIMIT_REACHED",
         );
         assert.equal(
-          git(fixtureA.root, ["branch", "--list", "novaade/task-*"])
+          git(fixtureA.root, ["branch", "--list", "violette/task-*"])
             .split(/\r?\n/).filter(line => line.trim().length > 0).length,
           20,
           "21st active task created no Git branch",
@@ -751,7 +751,7 @@ export const multitaskDeliveryCases: VerificationCase[] = [
         const one = await supLimits.createTask({ title: "Limit one" });
         const two = await supLimits.createTask({ title: "Limit two" });
         const branches = () =>
-          git(fixtureLimits.root, ["branch", "--list", "novaade/task-*"])
+          git(fixtureLimits.root, ["branch", "--list", "violette/task-*"])
             .split(/\r?\n/)
             .filter(line => line.trim().length > 0).length;
         assert.equal(branches(), 2);
@@ -965,7 +965,7 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           stateDir: readOnlyStateDir,
           profile: "read-only",
           build: { e2e: false },
-          adapter: "novaade-automation-adapter-readonly",
+          adapter: "violette-automation-adapter-readonly",
           backend,
         });
         await serverReadOnly.start();
@@ -1128,7 +1128,7 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           stateDir: e2eStateDir,
           profile: "e2e",
           build: { e2e: true },
-          adapter: "novaade-automation-adapter-readonly",
+          adapter: "violette-automation-adapter-readonly",
           backend,
           control: { methods: {} },
         });
@@ -1253,13 +1253,13 @@ export const multitaskDeliveryCases: VerificationCase[] = [
         ],
       );
       assert.deepEqual(RPC_METHODS, {
-        initialize: "novaade/initialize",
-        command: "novaade/command",
-        subscribe: "novaade/subscribe",
-        unsubscribe: "novaade/unsubscribe",
-        ping: "novaade/ping",
-        shutdown: "novaade/shutdown",
-        event: "novaade/event",
+        initialize: "violette/initialize",
+        command: "violette/command",
+        subscribe: "violette/subscribe",
+        unsubscribe: "violette/unsubscribe",
+        ping: "violette/ping",
+        shutdown: "violette/shutdown",
+        event: "violette/event",
       });
       // Frozen packages/catalogs/schemas hash-identical to the baseline.
       const wire = checkWireNeutrality(ctx.workspaceRoot);

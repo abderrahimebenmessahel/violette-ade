@@ -1,5 +1,5 @@
 /**
- * Canonical TypeScript client for the NOVAADE Automation API.
+ * Canonical TypeScript client for the Violette ADE Automation API.
  *
  * It speaks only the versioned local IPC protocol. It never imports RuntimeCore
  * or any runtime package and never opens a network listener or TCP connection.
@@ -73,7 +73,7 @@ export class AutomationClientError extends Error {
 }
 
 export interface AutomationClientOptions {
-  /** Backend state directory (Electron `<userData>/novaade` or --state-dir). */
+  /** Backend state directory (Electron `<userData>/violette` or --state-dir). */
   stateDir?: string;
   /**
    * Test-only explicit token. The CLI never passes a token on argv/env; it

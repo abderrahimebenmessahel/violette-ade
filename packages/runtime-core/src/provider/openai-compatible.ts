@@ -1,8 +1,8 @@
 import {
   ProviderAbortError,
   isToolName,
-  novaError,
-  type NovaError,
+  violetteError,
+  type VioletteError,
   type ProviderConfig,
   type ProviderFrame,
   type ProviderMessage,
@@ -10,7 +10,7 @@ import {
   type ProviderRequest,
   type SecretRef,
   type ToolDefinition,
-} from "@novaade/contracts";
+} from "@violette/contracts";
 import { decodeOpenAIStream } from "./openai-stream.ts";
 import { serializeProviderArguments, type RuntimeProviderMessage } from "./batch.ts";
 import { validateProviderEndpoint } from "./endpoint-policy.ts";
@@ -64,10 +64,10 @@ const MAX_PROVIDER_TIMEOUT_MS = 10 * 60_000;
 
 function validateOptions(options: OpenAICompatibleOptions): URL {
   if (typeof options.providerId !== "string" || options.providerId.length === 0) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "providerId is required");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "providerId is required");
   }
   if (typeof options.model !== "string" || options.model.length === 0) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "model is required");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "model is required");
   }
   const endpoint = validateProviderEndpoint({
     baseUrl: options.baseUrl,
@@ -76,7 +76,7 @@ function validateOptions(options: OpenAICompatibleOptions): URL {
     allowPrivateNetwork: options.allowPrivateNetwork === true,
   });
   if (!endpoint.ok) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", endpoint.message, {
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", endpoint.message, {
       details: { reason: endpoint.reason },
     });
   }
@@ -89,14 +89,14 @@ function validateOptions(options: OpenAICompatibleOptions): URL {
     typeof credential.handle !== "string" ||
     credential.handle.length === 0
   ) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "credential must be an explicit SecretRef");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "credential must be an explicit SecretRef");
   }
   if (
     typeof options.maxOutputBytes !== "number" ||
     !Number.isSafeInteger(options.maxOutputBytes) ||
     options.maxOutputBytes < 1
   ) {
-    throw novaError("PROVIDER_CONFIG_REQUIRED", "maxOutputBytes must be a positive integer");
+    throw violetteError("PROVIDER_CONFIG_REQUIRED", "maxOutputBytes must be a positive integer");
   }
   const timeoutMs = options.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS;
   if (
@@ -105,7 +105,7 @@ function validateOptions(options: OpenAICompatibleOptions): URL {
     timeoutMs < 1 ||
     timeoutMs > MAX_PROVIDER_TIMEOUT_MS
   ) {
-    throw novaError(
+    throw violetteError(
       "PROVIDER_CONFIG_REQUIRED",
       `timeoutMs must be an integer in [1, ${MAX_PROVIDER_TIMEOUT_MS}]`,
     );
@@ -113,33 +113,33 @@ function validateOptions(options: OpenAICompatibleOptions): URL {
   return base;
 }
 
-function statusFailure(status: number): NovaError {
+function statusFailure(status: number): VioletteError {
   if (status >= 300 && status < 400) {
-    return novaError("PROVIDER_FAILED", "provider redirects are not allowed", {
+    return violetteError("PROVIDER_FAILED", "provider redirects are not allowed", {
       details: { reason: "redirect_blocked", status },
     });
   }
   if (status === 401 || status === 403) {
-    return novaError("PROVIDER_FAILED", "provider authentication failed", {
+    return violetteError("PROVIDER_FAILED", "provider authentication failed", {
       details: { reason: "authentication_failed", status },
     });
   }
   if (status === 429) {
-    return novaError("PROVIDER_FAILED", "provider rate limit exceeded", {
+    return violetteError("PROVIDER_FAILED", "provider rate limit exceeded", {
       details: { reason: "rate_limited", status },
     });
   }
   if (status === 408 || status === 504) {
-    return novaError("PROVIDER_FAILED", "provider request timed out", {
+    return violetteError("PROVIDER_FAILED", "provider request timed out", {
       details: { reason: "timeout", status },
     });
   }
   if (status >= 500) {
-    return novaError("PROVIDER_FAILED", "provider returned a server error", {
+    return violetteError("PROVIDER_FAILED", "provider returned a server error", {
       details: { reason: "provider_unavailable", status },
     });
   }
-  return novaError("PROVIDER_FAILED", "provider rejected the request", {
+  return violetteError("PROVIDER_FAILED", "provider rejected the request", {
     details: { reason: "request_rejected", status },
   });
 }
@@ -153,7 +153,7 @@ function toWireMessages(messages: readonly ProviderMessage[]): unknown[] {
     // Runtime-internal assistant tool-call batch extension: preserve the
     // complete assistant tool_calls array before its tool results. The HTTP
     // body is the standard OpenAI-compatible shape; the extension is never
-    // serialized into NOVAADE Canon/RPC/events.
+    // serialized into Violette ADE Canon/RPC/events.
     const toolCalls = (message as RuntimeProviderMessage).toolCalls;
     if (message.role === "assistant" && Array.isArray(toolCalls) && toolCalls.length > 0) {
       wire["tool_calls"] = toolCalls.map((call) => ({
@@ -224,7 +224,7 @@ export class OpenAICompatibleProvider implements ProviderPort {
     const base = validateOptions(options);
     const fetchImpl = deps.fetch ?? defaultFetch();
     if (fetchImpl === null || typeof fetchImpl !== "function") {
-      throw novaError(
+      throw violetteError(
         "PROVIDER_CONFIG_REQUIRED",
         "no fetch implementation is available; inject one explicitly",
       );
@@ -272,13 +272,13 @@ export class OpenAICompatibleProvider implements ProviderPort {
     try {
       const response = await this.openResponse(request, controller.signal);
       if (response.redirected === true) {
-        throw novaError("PROVIDER_FAILED", "provider redirects are not allowed", {
+        throw violetteError("PROVIDER_FAILED", "provider redirects are not allowed", {
           details: { reason: "redirect_blocked", status: response.status },
         });
       }
       const body = response.body;
       if (body === null) {
-        throw novaError("PROVIDER_FAILED", "provider returned no response body", {
+        throw violetteError("PROVIDER_FAILED", "provider returned no response body", {
           details: { reason: "empty_body" },
         });
       }
@@ -286,7 +286,7 @@ export class OpenAICompatibleProvider implements ProviderPort {
       yield* decodeOpenAIStream({ signal: controller.signal, maxBytes, body });
     } catch (error) {
       if (timedOut) {
-        throw novaError("PROVIDER_FAILED", "provider request timed out", {
+        throw violetteError("PROVIDER_FAILED", "provider request timed out", {
           details: { reason: "timeout" },
         });
       }
@@ -307,12 +307,12 @@ export class OpenAICompatibleProvider implements ProviderPort {
     try {
       secret = await this.deps.secrets.resolve(this.options.credential);
     } catch {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved", {
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved", {
         details: { reason: "credential_unavailable" },
       });
     }
     if (typeof secret !== "string" || secret.length === 0) {
-      throw novaError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved", {
+      throw violetteError("PROVIDER_CONFIG_REQUIRED", "provider credential could not be resolved", {
         details: { reason: "credential_unavailable" },
       });
     }
@@ -344,12 +344,12 @@ export class OpenAICompatibleProvider implements ProviderPort {
       });
     } catch (error) {
       if (isAbort(error) || signal.aborted) throw new ProviderAbortError();
-      throw novaError("PROVIDER_FAILED", "provider request failed", {
+      throw violetteError("PROVIDER_FAILED", "provider request failed", {
         details: { reason: "network_error" },
       });
     }
     if (response.redirected === true) {
-      throw novaError("PROVIDER_FAILED", "provider redirects are not allowed", {
+      throw violetteError("PROVIDER_FAILED", "provider redirects are not allowed", {
         details: { reason: "redirect_blocked", status: response.status },
       });
     }
@@ -358,7 +358,7 @@ export class OpenAICompatibleProvider implements ProviderPort {
       throw statusFailure(response.status);
     }
     if (response.body === null) {
-      throw novaError("PROVIDER_FAILED", "provider returned no response body", {
+      throw violetteError("PROVIDER_FAILED", "provider returned no response body", {
         details: { reason: "empty_body" },
       });
     }

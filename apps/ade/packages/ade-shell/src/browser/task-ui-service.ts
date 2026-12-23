@@ -119,7 +119,7 @@ export class MultiTaskUiService {
       });
       this.attachFocusReporting();
       await controller.initialize();
-      const routeTask = readQuery("novaTask");
+      const routeTask = readQuery("violetteTask");
       if (
         routeTask !== null &&
         controller.state?.tasks.some(task => task.record.taskId === routeTask) === true &&

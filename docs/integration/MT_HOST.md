@@ -78,7 +78,7 @@ Error contract: task-level rejections throw `TaskHostError` with internal codes
 `TASK_STARTUP_FAILED`, `INVALID_PARAMS`. `TASK_CANON_LOCKED` and `TASK_STARTUP_FAILED`
 are host-local only (never runtime wire codes) and carry the sanitized sidecar cause in
 `error.causeCode` / `error.cause` (`{code, message}`). Runtime command outcomes still use
-the existing frozen `NovaError` catalog. M2 should map `TaskHostError` to the UI as a
+the existing frozen `VioletteError` catalog. M2 should map `TaskHostError` to the UI as a
 local task error (never to a runtime wire code).
 `startRun` throws `TASK_CONCURRENCY_LIMIT` before building/sending
 `command.task.start`; focus activation under saturation returns
@@ -196,7 +196,7 @@ are rejected (`assertSlotTransition`).
 `TaskStorageLayout` resolves each task to
 `<stateDir>/projects/<projectKey>/tasks/<taskId>/{worktree,canon,blobs}`.
 `assertValid` enforces: absolute paths; `storageDir === taskRoot(taskId)`;
-`worktreePath === <storageDir>/worktree`; `branchName === novaade/<taskId>`;
+`worktreePath === <storageDir>/worktree`; `branchName === violette/<taskId>`;
 `canonBranchId === taskId` (v1); storage/worktree/Canon/blobs outside the project root
 (lexical **and** canonical/realpath); no Canon/blob overlap; no overlap with any other
 task; no symlink/reparse escape. Canon and blobs are siblings of the worktree and
@@ -221,7 +221,7 @@ Preflight is read-only on startup/activation/view and reports:
 | `manual_merge_required` | task branch and current project base head have diverged | reported; blocks merge; resume allowed (binding ADR §2.3) |
 | `storage_invalid` | path/symlink overlap, layout violation, git inspection failure | unavailable; no writer |
 
-`git worktree add -b novaade/task-<16hex> <worktreePath> <baseCommit>` is the only
+`git worktree add -b violette/task-<16hex> <worktreePath> <baseCommit>` is the only
 creation command; existing paths/branches are refused. If record persistence fails,
 rollback removes only the just-created clean worktree with non-force
 `git worktree remove`; no branch is deleted (v0.3.0 has no automatic branch deletion).
@@ -320,10 +320,10 @@ cancellation recovery steps, any run still `running` or `blocked` is terminalize
   resumed (`command.task.start` is never invoked, no provider driver is recreated).
 
 **Schema check (CONTRACT_ISSUE check):** in frozen
-`packages/contracts/schemas/v2/common.schema.json`, `novaError.details` is
+`packages/contracts/schemas/v2/common.schema.json`, `violetteError.details` is
 `{ "type": "object" }` (open object; `additionalProperties` unrestricted).
-`run.failed.payload.error` references `novaError` and `provider.failed.payload.error`
-references `novaError`; therefore `details.reason: "app_closed"` validates against the
+`run.failed.payload.error` references `violetteError` and `provider.failed.payload.error`
+references `violetteError`; therefore `details.reason: "app_closed"` validates against the
 frozen schema unchanged. **No CONTRACT_ISSUE; no schema change was made.**
 
 Frozen-conformance compatibility: the in-process crash-recovery fixtures
@@ -442,7 +442,7 @@ Commands/results on this branch (Node 22.24.0 / npm 10.9.9, root workspace insta
 
 - `npm run build` (16 workspaces) — PASS
 - `node --test "tests/dist/unit/*.test.js"` — 53/53 PASS
-- `npm test -w @novaade/runtime-core` — 44/44 PASS (includes frozen conformance
+- `npm test -w @violette/runtime-core` — 44/44 PASS (includes frozen conformance
   scenarios against RuntimeCore; interruption tests 3/3 PASS)
 - `tsc -p apps/ade/packages/ade-shell/tsconfig.host-test.json` and
   `node --test "apps/ade/packages/ade-shell/lib-test/test/host/*.test.js"` — 32/32 PASS
@@ -463,7 +463,7 @@ and multi-task release readiness are out of scope for this host commit.
 ## 11. CONTRACT_ISSUE
 
 None. No frozen contract/schema change was required; `details.reason: "app_closed"` is
-permitted by the open `novaError.details` schema (verified above). No new durable
+permitted by the open `violetteError.details` schema (verified above). No new durable
 command, event type, error code, RPC method, or Canon format change was introduced.
 `TASK_CANON_LOCKED` and `TASK_STARTUP_FAILED` are host-local `TaskHostError` codes only;
 the sanitized cause code (`CANON_LOCKED`, `PROVIDER_CONFIG_REQUIRED`, …) comes from the

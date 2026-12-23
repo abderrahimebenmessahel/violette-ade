@@ -3,7 +3,7 @@
  * Standard Windows toolchain assertion for the production workspace.
  *
  * The A6 CI gate may not fall back to prebuilt binaries or fake native modules.
- * When NOVA_ENFORCE_NATIVE_TOOLCHAIN=1 (CI), this asserts the pinned MSVC and
+ * When VIOLETTE_ENFORCE_NATIVE_TOOLCHAIN=1 (CI), this asserts the pinned MSVC and
  * Windows SDK are actually installed by the image. Locally the check reports
  * NOT_APPLICABLE instead of failing a developer without Visual Studio.
  */
@@ -19,9 +19,9 @@ if (process.platform !== "win32") {
 }
 
 for (const [name, expected] of Object.entries({
-  NOVA_GATE_ALLOW_PREBUILT: "1",
-  NOVA_GATE_NATIVE_PREBUILT: "1",
-  NOVA_ALLOW_PREBUILT: "1",
+  VIOLETTE_GATE_ALLOW_PREBUILT: "1",
+  VIOLETTE_GATE_NATIVE_PREBUILT: "1",
+  VIOLETTE_ALLOW_PREBUILT: "1",
 })) {
   if (process.env[name] === expected) {
     console.error(`[native-toolchain] FAIL: ${name}=1 is a prebuilt fallback and is prohibited`);
@@ -29,15 +29,15 @@ for (const [name, expected] of Object.entries({
   }
 }
 
-if (process.env["NOVA_ENFORCE_NATIVE_TOOLCHAIN"] !== "1") {
+if (process.env["VIOLETTE_ENFORCE_NATIVE_TOOLCHAIN"] !== "1") {
   console.log(
-    "[native-toolchain] NOT_APPLICABLE: NOVA_ENFORCE_NATIVE_TOOLCHAIN is not 1 (local run)",
+    "[native-toolchain] NOT_APPLICABLE: VIOLETTE_ENFORCE_NATIVE_TOOLCHAIN is not 1 (local run)",
   );
   process.exit(0);
 }
 
-const msvcExpected = process.env["NOVA_MSVC_VERSION"] ?? "14.44.35207";
-const sdkExpected = process.env["NOVA_WINDOWS_SDK_VERSION"] ?? "10.0.26100.0";
+const msvcExpected = process.env["VIOLETTE_MSVC_VERSION"] ?? "14.44.35207";
+const sdkExpected = process.env["VIOLETTE_WINDOWS_SDK_VERSION"] ?? "10.0.26100.0";
 
 const vswhere = [
   "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer\\vswhere.exe",
@@ -86,7 +86,7 @@ if (!existsSync(pinnedCl)) {
   process.exit(FAIL);
 }
 
-const sdkRoot = process.env["NOVA_WINDOWS_SDK_ROOT"] ?? "C:\\Program Files (x86)\\Windows Kits\\10";
+const sdkRoot = process.env["VIOLETTE_WINDOWS_SDK_ROOT"] ?? "C:\\Program Files (x86)\\Windows Kits\\10";
 const pinnedSdkHeader = path.join(sdkRoot, "Include", sdkExpected, "um", "windows.h");
 if (!existsSync(pinnedSdkHeader)) {
   console.error(

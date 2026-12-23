@@ -6,7 +6,7 @@
   },
   "build": "npm run build:prod (committed E2E_BUILD = false; normal composition staged)",
   "package": {
-    "executable": "apps/ade/dist-release-normalb/win-unpacked/Nova ADE.exe",
+    "executable": "apps/ade/dist-release-normalb/win-unpacked/Violette ADE.exe",
     "executableSha256": "554713c43bfa3113f3f651b4e4544f942b298e68743e22a1a50f27eb511c0614",
     "executableBytes": 249978368,
     "appAsar": "apps/ade/dist-release-normalb/win-unpacked/resources/app.asar",

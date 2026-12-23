@@ -1,4 +1,4 @@
-# NOVAADE Release Notes — Browser Preview 0.4.0
+# Violette ADE Release Notes — Browser Preview 0.4.0
 
 ## Release identity
 
@@ -6,11 +6,11 @@
 |---|---|
 | Release name | **Browser Preview 0.4.0** |
 | Release tag | `walking-skeleton-v0.4.0` |
-| Repository | `abderrahimebenmessahel/nova-ade-ci` (**private**) |
+| Repository | `abderrahimebenmessahel/violette-ade` |
 | Branch verified by CI | `integration/preview-final` |
 | **Exact CI-tested commit** | `6972680be4e12d694d7e9814a999a8741eef4955` |
 | Workflow | **Walking skeleton verification** |
-| **Workflow run** | [50922747060](https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/50922747060), attempt **1**, event `workflow_dispatch` (`strict=true`, `run_packaged=true`) |
+| **Workflow run** | [50922747060](https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/50922747060), attempt **1**, event `workflow_dispatch` (`strict=true`, `run_packaged=true`) |
 | Run conclusion | **success** (both jobs) |
 | Job 1 | Workspace verification — success (`157195284570`): **169 PASS, 0 FAIL, 36 NOT_RUN (0 blocking), 40 NOT_APPLICABLE**; real integration step `48 pass, 0 fail, 9 not-run (0 blocking)`; conformance/security/performance step `169 pass, 0 fail, 36 not-run (0 blocking), 40 not-applicable` |
 | Job 2 | Packaged Windows E2E (final integrated app) — success (`157205593688`): packaged E2E/security **22 PASS, 0 FAIL, 1 NOT_RUN (0 blocking)**; packaged E2E-MT **6 PASS** (`E2E-MT-01..04` 4 real + 2 static); packaged E2E-PV **7 PASS** (`E2E-PV-01..05` 5 real + 2 static); packaged preview security/functional **24 PASS** (`PV-SEC-01..10`, `PV-FUN-01..10`, `PV-WN-01..02` 22 real + 2 static), 0 FAIL, 0 NOT_RUN; packaged smoke **172/172** across 14 scenarios |
@@ -53,7 +53,7 @@ Non-blocking `NOT_RUN` entries:
   bridge; preview page JavaScript cannot reach Node, Electron, IPC, or app
   credentials.
 - **Per-task in-memory session partition:** each preview session is
-  `novaade-preview-<sha256(projectId NUL taskId)[:32]>` with no `persist:`
+  `violette-preview-<sha256(projectId NUL taskId)[:32]>` with no `persist:`
   prefix (`session.fromPartition`), never `session.defaultSession`. Synthetic
   task previews on the same loopback origin have isolated cookies/localStorage/
   IndexedDB; release/archive/removal clears storage, cache and connections; the
@@ -87,7 +87,7 @@ Non-blocking `NOT_RUN` entries:
   anomaly panel, bound banner and notification strip are hidden on the Browser
   tab; the task list stays reachable in a compact scroll region); per-task
   composer drafts are kept in window memory across task/tab switches.
-- **Packaged restart:** the Nova ADE shell widget is registered with the Theia
+- **Packaged restart:** the Violette ADE shell widget is registered with the Theia
   `WidgetManager` so restored layouts recreate it; after app restart the
   sidebar is visible and per-task URL/history/device restore while opt-ins,
   cookies and staged chips do not.
@@ -108,8 +108,8 @@ Non-blocking `NOT_RUN` entries:
   ≤ 2 KiB, `accessibleName` ≤ 512 B, `outerHTMLSnippet` ≤ 8 KiB, UTF-8-safe
   truncation with explicit flags. The selected element's bounded, redacted
   excerpt travels inside the existing `command.task.start.message` as a
-  clearly delimited, JSON-escaped `<novaade-preview-context version="1"
-  trust="untrusted-data">…</novaade-preview-context>` block; the top-level
+  clearly delimited, JSON-escaped `<violette-preview-context version="1"
+  trust="untrusted-data">…</violette-preview-context>` block; the top-level
   `ContextAttachment` remains the allowlisted metadata+hashes shape (no
   `localOnly`/`screenshot`/`visibleText` top-level fields). **Metadata-only**
   mode omits the `excerpt` property entirely. Excerpt text is stored in Canon
@@ -143,10 +143,10 @@ Non-blocking `NOT_RUN` entries:
 
 ### MCP adapter 0.2.0 task scoping (included)
 
-- `@novaade/mcp-adapter` **0.2.0** (merged from
+- `@violette/mcp-adapter` **0.2.0** (merged from
   `task/mcp-adapter-task-scoping`, `e46c35d`) is included over v0.3.0. It is a
   thin stdio MCP adapter over the Automation API 1.1 with task-scoped reads
-  and `novaade_list_tasks`: 10 read-only tools by default and 6 gated
+  and `violette_list_tasks`: 10 read-only tools by default and 6 gated
   `--profile e2e` control tools. It is a developer surface and is not shipped
   in the desktop package.
 
@@ -197,7 +197,7 @@ no prebuilt fallback (`signed: false`, `builtFromSource: true`,
 
 | Item | Normal (`production`) | Designated E2E (`e2e`) |
 |---|---|---|
-| `Nova ADE.exe` SHA-256 | `44fef500b760b56ba696236655fa800cc9171993e9d543803f5fdfeeaeba8761` | `c75aecb64479d4769afce1f922c911c3d2866ceb3c1e79aeee390d3ed9fce8fd` |
+| `Violette ADE.exe` SHA-256 | `44fef500b760b56ba696236655fa800cc9171993e9d543803f5fdfeeaeba8761` | `c75aecb64479d4769afce1f922c911c3d2866ceb3c1e79aeee390d3ed9fce8fd` |
 | Executable bytes | 249,978,368 | 249,978,368 |
 | `resources/app.asar` SHA-256 | `bd800d407320870dab359242206fb748b42d0b0df3d9e47577dc6e5dadbe2589` | `a4891836f227040a70d09d5d133c188599abd0e2fdcfe8cb7751b09b2d2eb7b7` |
 | `app.asar` bytes | 156,769,129 | 156,791,639 |
@@ -210,8 +210,8 @@ Private workflow artifacts from run `50922747060`:
 
 | Artifact | ID | Size |
 |---|---|---|
-| `nova-ade-normal-unsigned-package` | `17492561365` | 216,134,762 B |
-| `nova-ade-e2e-unsigned-package` | `17491173733` | 216,140,953 B |
+| `violette-ade-normal-unsigned-package` | `17492561365` | 216,134,762 B |
+| `violette-ade-e2e-unsigned-package` | `17491173733` | 216,140,953 B |
 | `walking-skeleton-verification` (workspace evidence) | `17491527084` | 371,451 B |
 | `packaged-e2e-evidence` | `17490559519` | 123,231 B |
 
@@ -246,7 +246,7 @@ This release does **not** claim any of the following:
 
 - **No screenshots.** No screenshot or page-capture API exists in preview code;
   no screenshot files are produced or persisted.
-- **No dev-server spawning.** Nova ADE does not start or manage dev servers for
+- **No dev-server spawning.** Violette ADE does not start or manage dev servers for
   the preview; the user runs the server in the task terminal.
 - **No custom viewport or rotation.** Only the fixed device presets exist.
 - **No mobile layout-viewport emulation.** Presets use exact desktop-style CSS
@@ -254,7 +254,7 @@ This release does **not** claim any of the following:
 - **External HTTPS opt-in is not persisted.** Exact-origin opt-ins are
   per-task and session-only; a restart requires a fresh opt-in.
 - **No signing, installer, or auto-update.** Artifacts are unsigned unpacked
-  Windows packages kept as private CI artifacts; no signing, installer,
+  Windows packages kept as CI artifacts; no signing, installer,
   auto-update, public release, or public artifacts are produced.
 - **No power-loss durability claim.** Windows directory durability remains
   reported honestly as `unsupported_platform`; no power-loss guarantee is
@@ -278,7 +278,7 @@ This release does **not** claim any of the following:
 ## Evidence locations
 
 - Private workflow run and artifacts:
-  <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/50922747060>
+  <https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/50922747060>
 - Packaged hashes: CI `packaged-artifact.json` (uploaded in
   `packaged-e2e-evidence`, artifact `17490559519`) and the table above
 - Binding design and decisions:

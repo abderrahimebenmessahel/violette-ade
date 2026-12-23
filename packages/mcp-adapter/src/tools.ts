@@ -5,7 +5,7 @@
  * available. Control tools map only to existing gated control methods and are
  * exposed only when both the adapter and the Automation API server are in the
  * E2E profile. No tool re-implements framing, auth, sanitization, or event
- * waiting: every call goes through @novaade/automation-api.
+ * waiting: every call goes through @violette/automation-api.
  */
 import {
   AutomationClientError,
@@ -13,7 +13,7 @@ import {
   type AutomationClient,
   type AutomationEvent,
   type AutomationProfile,
-} from "@novaade/automation-api";
+} from "@violette/automation-api";
 import type { JsonSchema } from "./validate.ts";
 
 export interface ToolAnnotations {
@@ -168,10 +168,10 @@ const OPTIONAL_TASK_ID_DESCRIPTION =
 
 export const TOOLS: readonly ToolDefinition[] = [
   {
-    name: "novaade_status",
-    title: "Nova ADE status",
+    name: "violette_status",
+    title: "Violette ADE status",
     description:
-      "Get Nova ADE runtime, backend/sidecar PID, contract/protocol, provider summary, task counts, and active automation profile/methods. Read-only diagnostics.",
+      "Get Violette ADE runtime, backend/sidecar PID, contract/protocol, provider summary, task counts, and active automation profile/methods. Read-only diagnostics.",
     profile: "read-only",
     automationMethod: "getStatus",
     annotations: readOnlyAnnotations(),
@@ -179,8 +179,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     invoke: client => client.getStatus(),
   },
   {
-    name: "novaade_provider_status",
-    title: "Nova ADE provider status",
+    name: "violette_provider_status",
+    title: "Violette ADE provider status",
     description:
       "Get sanitized provider configuration status and runtime provider summary. Never returns SecretRef values, credentials, or URL credentials/query strings.",
     profile: "read-only",
@@ -190,8 +190,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     invoke: client => client.getProviderStatus(),
   },
   {
-    name: "novaade_list_tasks",
-    title: "Nova ADE task list",
+    name: "violette_list_tasks",
+    title: "Violette ADE task list",
     description:
       "List sanitized task summaries (task ids, titles, states, branch/worktree metadata, runtime slots, counters, and limits). Metadata only; no events, file content, or other task data.",
     profile: "read-only",
@@ -201,8 +201,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     invoke: client => client.listTasks(),
   },
   {
-    name: "novaade_task",
-    title: "Nova ADE task snapshot",
+    name: "violette_task",
+    title: "Violette ADE task snapshot",
     description:
       "Get the sanitized task snapshot for the scoped task: runs, tool metadata, pending approvals, unresolved outcomes, and optional batch diagnostics. No raw events or file content. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -219,8 +219,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       client.getTask({ taskId: await resolveTaskId(client, params) }),
   },
   {
-    name: "novaade_run",
-    title: "Nova ADE run detail",
+    name: "violette_run",
+    title: "Violette ADE run detail",
     description:
       "Get sanitized detail for one run in the scoped task: state, provider turn summaries, tools, approvals, errors, and bounded sanitized events. Raw provider text and file content are omitted. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -252,8 +252,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     },
   },
   {
-    name: "novaade_events",
-    title: "Nova ADE durable events",
+    name: "violette_events",
+    title: "Violette ADE durable events",
     description:
       "Page sanitized durable Canon events for the scoped task in ascending seq order after afterSeq. Supports a bounded limit and event type allowlist. Raw payload fields are never returned. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -296,8 +296,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     },
   },
   {
-    name: "novaade_errors",
-    title: "Nova ADE recent errors",
+    name: "violette_errors",
+    title: "Violette ADE recent errors",
     description:
       "Get recent sanitized error entries for the scoped task (provider/run/tool failures and unresolved outcomes) joined with provider/tool/batch metadata, newest first, plus runtime state. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -326,8 +326,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     },
   },
   {
-    name: "novaade_processes",
-    title: "Nova ADE runtime processes",
+    name: "violette_processes",
+    title: "Violette ADE runtime processes",
     description:
       "Get explicit backend PID and scoped-task sidecar PID/state/liveness plus the observed process list. Read-only diagnostics. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -344,8 +344,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       client.getRuntimeProcesses({ taskId: await resolveTaskId(client, params) }),
   },
   {
-    name: "novaade_review",
-    title: "Nova ADE review document",
+    name: "violette_review",
+    title: "Violette ADE review document",
     description:
       "Get review metadata for a tool call in the scoped task. Content is metadata-only (before/after/diff text null) unless includeContent=true is explicitly set, which returns bounded (64 KiB per field) redacted content. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -373,8 +373,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       }),
   },
   {
-    name: "novaade_wait_event",
-    title: "Nova ADE wait for event",
+    name: "violette_wait_event",
+    title: "Violette ADE wait for event",
     description:
       "Wait for the first matching durable event in the scoped task using a server-pushed subscription (no polling or fixed sleeps). Optional afterSeq defaults to the current task head; timeout defaults to 30000 ms and is bounded. Optional taskId defaults to the focused/default task reported by getStatus.",
     profile: "read-only",
@@ -428,8 +428,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     },
   },
   {
-    name: "novaade_start_task",
-    title: "Nova ADE start task (E2E control)",
+    name: "violette_start_task",
+    title: "Violette ADE start task (E2E control)",
     description:
       "Control profile only: start a product run in the required task through the existing command.task.start backend operation. Requires taskId, the adapter --profile e2e, and an E2E automation server.",
     profile: "control",
@@ -465,8 +465,8 @@ export const TOOLS: readonly ToolDefinition[] = [
     },
   },
   {
-    name: "novaade_cancel_run",
-    title: "Nova ADE cancel run (E2E control)",
+    name: "violette_cancel_run",
+    title: "Violette ADE cancel run (E2E control)",
     description:
       "Control profile only: request cancellation of the current run in the required task through the existing command.run.cancel backend operation. Requires taskId, the adapter --profile e2e, and an E2E automation server.",
     profile: "control",
@@ -492,8 +492,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       }),
   },
   {
-    name: "novaade_decide_tool",
-    title: "Nova ADE decide tool (E2E control)",
+    name: "violette_decide_tool",
+    title: "Violette ADE decide tool (E2E control)",
     description:
       "Control profile only: record approve/deny for an exact (toolCallId, proposalHash) in the required task through the existing command.tool.decide backend operation. This records a decision only and does not execute. Requires taskId, the adapter --profile e2e, and an E2E automation server.",
     profile: "control",
@@ -529,8 +529,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       }),
   },
   {
-    name: "novaade_execute_tool",
-    title: "Nova ADE execute tool (E2E control)",
+    name: "violette_execute_tool",
+    title: "Violette ADE execute tool (E2E control)",
     description:
       "Control profile only: execute an approved proposal exactly once in the required task through the existing command.tool.execute backend operation. Requires taskId, the adapter --profile e2e, and an E2E automation server.",
     profile: "control",
@@ -554,8 +554,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       }),
   },
   {
-    name: "novaade_reconcile_tool",
-    title: "Nova ADE reconcile tool (E2E control)",
+    name: "violette_reconcile_tool",
+    title: "Violette ADE reconcile tool (E2E control)",
     description:
       "Control profile only: resolve an outcome_unknown tool in the required task through the existing command.tool.reconcile backend operation. Requires taskId, the adapter --profile e2e, and an E2E automation server.",
     profile: "control",
@@ -592,8 +592,8 @@ export const TOOLS: readonly ToolDefinition[] = [
       }),
   },
   {
-    name: "novaade_restart_sidecar",
-    title: "Nova ADE restart sidecar (E2E control)",
+    name: "violette_restart_sidecar",
+    title: "Violette ADE restart sidecar (E2E control)",
     description:
       "Control profile only: restart the real sidecar for the required task through the existing product backend lifecycle operation. Requires taskId, the adapter --profile e2e, and an E2E automation server.",
     profile: "control",

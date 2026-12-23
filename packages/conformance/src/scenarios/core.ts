@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { EMPTY_CONTENT_HASH, newUuid, sha256Hex } from "@novaade/contracts";
+import { EMPTY_CONTENT_HASH, newUuid, sha256Hex } from "@violette/contracts";
 import {
   EMPTY_HASH,
   assertContiguous,
   compileWithDefaults,
   eventsOfType,
-  expectNovaError,
+  expectVioletteError,
   externalWrite,
   newFakeProvider,
   proposeRead,
@@ -26,11 +26,11 @@ export const duplicateCommandScenario = scenario(
     const system = await ctx.newSystem();
     try {
       await startRun(system);
-      await expectNovaError(
+      await expectVioletteError(
         system.startTask({ objective: "second", message: "second" }),
         "RUN_ALREADY_ACTIVE",
       );
-      await expectNovaError(
+      await expectVioletteError(
         system.propose({ toolName: "bash" as never, args: { path: "x" } as never }),
         "TOOL_NOT_ALLOWED",
       );
@@ -76,7 +76,7 @@ export const duplicateCommandScenario = scenario(
       assert.equal(eventsOfType(events, "tool.finished").length, 1);
       assert.equal(eventsOfType(events, "command.completed").length, 4);
 
-      await expectNovaError(
+      await expectVioletteError(
         system.execute({
           toolCallId: first.toolCallId,
           proposalHash: first.proposalHash,
@@ -119,14 +119,14 @@ export const cancelBeforeToolEffectScenario = scenario(
       assert.equal(eventsOfType(events, "tool.cancelled").length, 1);
       assert.equal(eventsOfType(events, "run.cancelled").length, 1, "exactly one terminal cancel event");
 
-      await expectNovaError(
+      await expectVioletteError(
         system.execute({
           toolCallId: proposal.toolCallId,
           proposalHash: proposal.proposalHash,
         }),
         "RUN_TERMINAL",
       );
-      await expectNovaError(
+      await expectVioletteError(
         system.appendSessionSummary({ summary: "too late" }),
         "RUN_TERMINAL",
       );
@@ -219,15 +219,15 @@ export const unknownOutcomeBlocksScenario = scenario(
       assert.equal(eventsOfType(events, "run.blocked").length, 1);
       assert.equal(await readProjectFile(system, "doc.txt"), "external interference\n");
 
-      await expectNovaError(
+      await expectVioletteError(
         system.propose({
           toolName: "write",
           args: { path: "other.txt", content: "x\n", baseContentHash: EMPTY_CONTENT_HASH },
         }),
         "RUN_BLOCKED",
       );
-      await expectNovaError(system.completeRun(), "RUN_HAS_UNRESOLVED_OUTCOMES");
-      await expectNovaError(
+      await expectVioletteError(system.completeRun(), "RUN_HAS_UNRESOLVED_OUTCOMES");
+      await expectVioletteError(
         system.startTurn(newFakeProvider({ text: "should not run" })),
         "RUN_BLOCKED",
       );
@@ -257,7 +257,7 @@ export const unknownOutcomeBlocksScenario = scenario(
         () =>
           new ReferenceCompiler().compile({
             compileId: newUuid(),
-            projectId: "novaade-project",
+            projectId: "violette-project",
             taskId: "task-1",
             runId: "run",
             canon: snapshot,
@@ -417,7 +417,7 @@ export const oversizedUserInputScenario = scenario(
       assert.equal(before.ok, true);
       const huge = "x".repeat(200_000);
 
-      await expectNovaError(
+      await expectVioletteError(
         compileWithDefaults(system, huge, {
           budget: { maxPromptBytes: 8_192, maxEstimatedTokens: 2_048 },
         }),

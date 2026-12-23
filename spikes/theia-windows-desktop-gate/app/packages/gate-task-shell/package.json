@@ -1,9 +1,9 @@
 {
-  "name": "@nova-ade/gate-task-shell",
+  "name": "@violette/gate-task-shell",
   "version": "0.0.0",
   "private": true,
   "description": "Gate extension: task console, persistent event journal, per-connection routing, native/terminal probes.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "main": "lib/common/protocol.js",
   "typings": "lib/common/protocol.d.ts",
   "scripts": {

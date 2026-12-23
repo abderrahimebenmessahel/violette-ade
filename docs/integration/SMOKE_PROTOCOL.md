@@ -58,7 +58,7 @@ When a required step fails, the smoke stops and records FAIL:
 - **Observed product output:** exactly those 7 and 6 bytes with matching
   hashes; the product result is accepted.
 - **Original v2 outcome:** FAIL (`SCENARIO2_TRAILING_LF_MISMATCH`) recorded in
-  `D:\novaade-live-smoke-2-evidence\LIVE_PROVIDER_SMOKE_V2.json`; no mutation
+  `<evidence-dir>\LIVE_PROVIDER_SMOKE_V2.json`; no mutation
   was retried and no file was rewritten.
 - **Amended acceptance:** completed as a separate documented task
   (v2.1) on the same package/user-data/project; sanitized PASS evidence:

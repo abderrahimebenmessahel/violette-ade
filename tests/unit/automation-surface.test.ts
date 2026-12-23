@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { READ_ONLY_METHODS, resolveAutomationPaths } from "@novaade/automation-api";
-import { inspectAutomationArtifactMarkers } from "@novaade/verification";
+import { READ_ONLY_METHODS, resolveAutomationPaths } from "@violette/automation-api";
+import { inspectAutomationArtifactMarkers } from "@violette/verification";
 
 const repoRoot = process.cwd();
 const shellRoot = path.join(repoRoot, "apps", "ade", "packages", "ade-shell");
@@ -47,7 +47,7 @@ test("automation client/server code never imports RuntimeCore or a runtime packa
   for (const relative of files) {
     const text = stripComments(read(relative));
     assert.equal(
-      /(?:from|require\(|import\()\s*["'][^"']*(?:runtime-core|runtime-host|skeleton-composition|@novaade\/execution)["']/i.test(
+      /(?:from|require\(|import\()\s*["'][^"']*(?:runtime-core|runtime-host|skeleton-composition|@violette\/execution)["']/i.test(
         text,
       ),
       false,
@@ -71,7 +71,7 @@ test("the normal build automation stub contains no E2E control methods or fault 
     assert.equal(stub.includes(name), false, `normal stub must not contain ${name}`);
   }
   assert.equal(stub.includes("sidecar.crash"), false);
-  assert.equal(stub.includes("__novaadeAutomationE2E"), false);
+  assert.equal(stub.includes("__violetteAutomationE2E"), false);
   assert.match(stub, /return null;/);
 });
 
@@ -88,7 +88,7 @@ test("the E2E template contains every control method and the named fault adapter
   for (const name of CONTROL_NAMES) {
     assert.equal(template.includes(name), true, `E2E template must implement ${name}`);
   }
-  assert.match(template, /__novaadeAutomationE2E/);
+  assert.match(template, /__violetteAutomationE2E/);
   assert.match(template, /sidecar\.crash/);
   assert.match(template, /process\.kill\(pid, "SIGKILL"\)/);
   const buildScript = read("apps/ade/scripts/build-e2e.mjs");
@@ -99,20 +99,20 @@ test("Theia automation adapter is disabled by default and gates E2E control on b
   const service = read(
     "apps/ade/packages/ade-shell/src/node/automation/automation-service.ts",
   );
-  assert.match(service, /NOVAADE_AUTOMATION/);
+  assert.match(service, /VIOLETTE_AUTOMATION/);
   assert.match(service, /if \(!launch\.enabled\) return;/);
   assert.match(service, /if \(!E2E_BUILD \|\| input\.e2e\.build !== true \|\| input\.e2e\.enabled !== true\)/);
   assert.match(service, /if \(launch\.profile === "e2e"\)/);
-  assert.match(service, /AUTOMATION_ADAPTER_MARKER = "novaade-automation-adapter-readonly"/);
+  assert.match(service, /AUTOMATION_ADAPTER_MARKER = "violette-automation-adapter-readonly"/);
   // The normal stub is the committed file; the E2E template is only copied by
   // build-e2e.mjs.
   assert.match(read("apps/ade/scripts/build-prod.mjs"), /E2E_BUILD = false/);
 });
 
 test("automation transport uses a state-derived local endpoint and never opens TCP", () => {
-  const paths = resolveAutomationPaths(path.join(path.parse(process.cwd()).root, "novaade-state-test"));
+  const paths = resolveAutomationPaths(path.join(path.parse(process.cwd()).root, "violette-state-test"));
   if (process.platform === "win32") {
-    assert.equal(paths.endpoint.startsWith("\\\\.\\pipe\\novaade-automation-"), true);
+    assert.equal(paths.endpoint.startsWith("\\\\.\\pipe\\violette-automation-"), true);
   } else {
     assert.equal(paths.endpoint.endsWith(".sock"), true);
   }
@@ -125,8 +125,8 @@ test("automation transport uses a state-derived local endpoint and never opens T
 });
 
 test("artifact marker inspection enforces normal/E2E automation surface separation", () => {
-  const readOnly = Buffer.from("novaade-automation-adapter-readonly", "utf8");
-  const e2e = Buffer.from("__novaadeAutomationE2E", "utf8");
+  const readOnly = Buffer.from("violette-automation-adapter-readonly", "utf8");
+  const e2e = Buffer.from("__violetteAutomationE2E", "utf8");
   const fault = Buffer.from("armNamedFault", "utf8");
   const normalOk = inspectAutomationArtifactMarkers(
     Buffer.concat([Buffer.from("prefix"), readOnly]),

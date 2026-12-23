@@ -14,7 +14,7 @@ This document records a **real executed run**, not a committed workflow file.
 
 | item | value |
 |---|---|
-| repository | <https://github.com/abderrahimebenmessahel/nova-ade-ci> |
+| repository | <https://github.com/abderrahimebenmessahel/violette-ade> |
 | visibility | **PRIVATE** (`gh repo view` → `isPrivate: true`; never made public) |
 | remote branches | `integration/walking-skeleton-base` (`45cdafe`), `task/ci-standard-toolchain` (`db2726a`) — nothing else |
 | branch tested | `task/ci-standard-toolchain` |
@@ -30,9 +30,9 @@ pushed tree is about 4.2 MiB of source, docs and evidence.
 
 | run | attempt | commit | result | wall clock | URL |
 |---|---|---|---|---|---|
-| `48978867562` | 1 | `af3e3c3` | failure — CI tooling defect in `verify:unsigned` | 3 m 33 s | <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48978867562> |
-| `48980277777` | 1 | `db2726a` | **success** | 3 m 50 s | <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48980277777/attempts/1> |
-| `48980277777` | 2 | `db2726a` | **success** (same-commit determinism rerun) | 5 m 01 s | <https://github.com/abderrahimebenmessahel/nova-ade-ci/actions/runs/48980277777/attempts/2> |
+| `48978867562` | 1 | `af3e3c3` | failure — CI tooling defect in `verify:unsigned` | 3 m 33 s | <https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48978867562> |
+| `48980277777` | 1 | `db2726a` | **success** | 3 m 50 s | <https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48980277777/attempts/1> |
+| `48980277777` | 2 | `db2726a` | **success** (same-commit determinism rerun) | 5 m 01 s | <https://github.com/abderrahimebenmessahel/violette-ade/actions/runs/48980277777/attempts/2> |
 
 Run `48978867562` is the only failed run and it failed at the *verification*
 step, after the standard native compile and packaging had already succeeded on
@@ -70,9 +70,9 @@ From `evidence/ci-preflight.json`, `evidence/prerequisites.json` and
 | Node | `v22.24.0` (pinned, `actions/setup-node`) |
 | npm | `10.9.9` (bundled with Node 22.24.0) |
 | Visual Studio | `Visual Studio Enterprise 2026`, `18.12.12412.261`, at `C:\Program Files\Microsoft Visual Studio\18\Enterprise` |
-| MSVC toolset used | **`14.44.35207`** (pinned through `NOVA_MSVC_VERSION`) |
+| MSVC toolset used | **`14.44.35207`** (pinned through `VIOLETTE_MSVC_VERSION`) |
 | MSVC also installed on image | `14.29.30133`, `14.52.37025` |
-| Windows SDK used | **`10.0.26100.0`** (pinned through `NOVA_WINDOWS_SDK_VERSION`; the only SDK installed) |
+| Windows SDK used | **`10.0.26100.0`** (pinned through `VIOLETTE_WINDOWS_SDK_VERSION`; the only SDK installed) |
 | compilers | `…\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe`, `…\link.exe` |
 | Electron headers | `https://electronjs.org/headers/v45.4.1/node-v45.4.1-headers.tar.gz` (349,884 B) |
 | Electron import lib | `https://electronjs.org/headers/v45.4.1/win-x64/node.lib` (1,338,352 B) |
@@ -96,12 +96,12 @@ failing assertion.
 
 **Prebuilt fallback**
 
-- Job env sets `NOVA_GATE_ALLOW_PREBUILT: ''` and `NOVA_GATE_NATIVE_PREBUILT: ''`
-  and `NOVA_GATE_CI_STANDARD_ONLY: '1'`.
+- Job env sets `VIOLETTE_GATE_ALLOW_PREBUILT: ''` and `VIOLETTE_GATE_NATIVE_PREBUILT: ''`
+  and `VIOLETTE_GATE_CI_STANDARD_ONLY: '1'`.
 - `ci:preflight` fails if either variable is non-empty or if a fallback marker
   directory exists (`noPrebuiltAllowFlag`, `noPrebuiltSource`,
   `noPrebuiltFallbackFiles`).
-- `check:prereqs` with `NOVA_GATE_CI_STANDARD_ONLY=1` cannot be satisfied by the
+- `check:prereqs` with `VIOLETTE_GATE_CI_STANDARD_ONLY=1` cannot be satisfied by the
   prebuilt path at all; it requires the standard toolchain.
 - `ci:assert-standard` fails unless `native-prepare.json` has
   `mode: standard-vs-build-tools`, `reproducible: true`, a Visual Studio path,
@@ -122,7 +122,7 @@ failing assertion.
 
 - `verify:no-shims` scans `packages/gate-task-shell/src`, `scripts`, `lib`,
   `src-gen` and `dist/win-unpacked/resources` for
-  `Module._load =`, `NOVA_ADE_DRIVELIST_SHIM`, `drivelist-shim`,
+  `Module._load =`, `VIOLETTE_ADE_DRIVELIST_SHIM`, `drivelist-shim`,
   `prepare-native-stub` and the old spike placeholder text.
 - Observed: `noForbiddenPatterns: true`, `findings: []`.
 - `ci:assert-standard` consumes `no-shims.json` and fails if it did not pass.
@@ -182,15 +182,15 @@ scenario script is unchanged from the committed gate.
 
 ## 7. Artifacts
 
-Both artifacts are **private** (private repository) and were uploaded by the
-run. Retention: package 7 days, evidence 14 days.
+Both artifacts were uploaded by the run as CI artifacts. Retention: package 7
+days, evidence 14 days.
 
 | attempt | artifact | id | size | zip SHA-256 |
 |---|---|---|---|---|
-| 1 | `nova-ade-packaged-restart-unsigned` | 16618354319 | 214,188,518 B | `3f89b5755479c624e803d230105064498789e05f266b88d5df95d81309b780e2` |
-| 1 | `nova-ade-packaged-restart-evidence` | 16618454114 | 400,669 B | `7da731613beb090ea9012d38269ecaf240880121e5479925189aa726c58596bc` |
-| 2 | `nova-ade-packaged-restart-unsigned` | 16620144358 | 214,188,521 B | `dad1cdb0735c20ad49fcbd1cf3ab5c572cfff1d0004b06c320cf55c44cb5c478` |
-| 2 | `nova-ade-packaged-restart-evidence` | 16620688485 | 400,769 B | `e6703ac68e2532b1ac4edc59b3fadaa8fe6be1625e0b22a9862598794a6b3483` |
+| 1 | `violette-ade-packaged-restart-unsigned` | 16618354319 | 214,188,518 B | `3f89b5755479c624e803d230105064498789e05f266b88d5df95d81309b780e2` |
+| 1 | `violette-ade-packaged-restart-evidence` | 16618454114 | 400,669 B | `7da731613beb090ea9012d38269ecaf240880121e5479925189aa726c58596bc` |
+| 2 | `violette-ade-packaged-restart-unsigned` | 16620144358 | 214,188,521 B | `dad1cdb0735c20ad49fcbd1cf3ab5c572cfff1d0004b06c320cf55c44cb5c478` |
+| 2 | `violette-ade-packaged-restart-evidence` | 16620688485 | 400,769 B | `e6703ac68e2532b1ac4edc59b3fadaa8fe6be1625e0b22a9862598794a6b3483` |
 
 `win-unpacked`: **546,160,327 B**, 300 files, `app.asar` **155,905,276 B**.
 
@@ -199,7 +199,7 @@ The evidence files cited throughout this document (`ci-preflight.json`,
 `native-prepare.json`, `unsigned.json`, `no-shims.json`,
 `ci-standard-toolchain.json`, `packaged-lifecycle.json`, `package-metrics.json`,
 the scenario journals/logs and the screenshots) are the ones inside the
-`nova-ade-packaged-restart-evidence` artifact of that run. The repository keeps
+`violette-ade-packaged-restart-evidence` artifact of that run. The repository keeps
 the pre-CI local evidence in `spikes/theia-packaged-restart/evidence`; each CI
 evidence artifact also carries that baseline under
 `evidence/committed-baseline/`, moved aside so it cannot be mistaken for a
@@ -207,7 +207,7 @@ result of the run.
 
 Packaged executable SHA-256:
 
-| attempt | `Nova ADE Packaged Restart Gate.exe` |
+| attempt | `Violette ADE Packaged Restart Gate.exe` |
 |---|---|
 | 1 | `3382a891bae7835cc590803ac9d0611d4ff56b1ef64d3311cb5fd971895f27fb` |
 | 2 | `ca86b4d56f3d39e4deaaee324642136f3c158fd082adb836b2472b9a847121ed` |
@@ -248,7 +248,7 @@ fallback introduced):
   `evidence/committed-baseline` before the run and writes
   `evidence/run-context.json`, so every root evidence file is produced by that
   run; the summary marks unrun sections instead of showing stale passes.
-- `check:prereqs` reads the same `NOVA_MSVC_VERSION` / `NOVA_WINDOWS_SDK_VERSION`
+- `check:prereqs` reads the same `VIOLETTE_MSVC_VERSION` / `VIOLETTE_WINDOWS_SDK_VERSION`
   pins as `prepare:native` and verifies the pinned MSVC/SDK are installed; the
   previous code compared against the newest installed toolset, which on this
   image is `14.52.37025` and would have rejected a correctly pinned build.
@@ -303,15 +303,14 @@ change and was out of scope here; it should not be claimed until measured.
 
 ## 11. How to reproduce
 
-Manual prerequisites: `gh` authenticated with `repo` + `workflow` scopes, and a
-**private** repository. Then:
+Manual prerequisites: `gh` authenticated with `repo` + `workflow` scopes. Then:
 
 ```bash
 git push origin integration/walking-skeleton-base task/ci-standard-toolchain
-gh run list --repo abderrahimebenmessahel/nova-ade-ci
-gh run view <run-id> --repo abderrahimebenmessahel/nova-ade-ci --log
-gh run download <run-id> --repo abderrahimebenmessahel/nova-ade-ci \
-  -n nova-ade-packaged-restart-evidence
+gh run list --repo abderrahimebenmessahel/violette-ade
+gh run view <run-id> --repo abderrahimebenmessahel/violette-ade --log
+gh run download <run-id> --repo abderrahimebenmessahel/violette-ade \
+  -n violette-ade-packaged-restart-evidence
 ```
 
 Local equivalent of the CI path (needs the Visual Studio Build Tools and SDK):
@@ -319,13 +318,13 @@ Local equivalent of the CI path (needs the Visual Studio Build Tools and SDK):
 ```bash
 cd spikes/theia-packaged-restart/app
 npm ci --ignore-scripts
-NOVA_GATE_CI_STANDARD_ONLY=1 npm run check:prereqs
-NOVA_GATE_CI_STANDARD_ONLY=1 npm run prepare:native
+VIOLETTE_GATE_CI_STANDARD_ONLY=1 npm run check:prereqs
+VIOLETTE_GATE_CI_STANDARD_ONLY=1 npm run prepare:native
 npm run build:electron:prod
 npm run package:win
 npm run verify:unsigned
 npm run verify:no-shims
-NOVA_GATE_CI_STANDARD_ONLY=1 npm run ci:assert-standard
+VIOLETTE_GATE_CI_STANDARD_ONLY=1 npm run ci:assert-standard
 npm run test:unit
 npm run test:packaged
 ```

@@ -9,13 +9,13 @@ import {
   sha256Hex,
   type ProviderFrame,
   type ProviderPort,
-} from "@novaade/contracts";
-import { eventsOfType, newFakeProvider } from "@novaade/conformance";
+} from "@violette/contracts";
+import { eventsOfType, newFakeProvider } from "@violette/conformance";
 import { ScriptedProvider } from "../src/index.ts";
 import { HarnessSystem } from "./support/harness.ts";
 
 async function makeRoot(name: string): Promise<string> {
-  return mkdtemp(join(tmpdir(), `novaade-a1-${name}-`));
+  return mkdtemp(join(tmpdir(), `violette-a1-${name}-`));
 }
 
 async function externalWrite(root: string, path: string, content: string): Promise<string> {

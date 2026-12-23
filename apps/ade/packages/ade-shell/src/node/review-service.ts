@@ -14,8 +14,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { mutationRecordFrom, ReviewService as A4ReviewService } from "@novaade/review";
-import type { MutationReview } from "@novaade/review";
+import { mutationRecordFrom, ReviewService as A4ReviewService } from "@violette/review";
+import type { MutationReview } from "@violette/review";
 import type { ReviewDocument, ReviewFile } from "../common/rpc";
 import type { ToolView } from "../common/view-model";
 

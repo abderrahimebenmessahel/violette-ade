@@ -9,7 +9,7 @@
 import * as crypto from "node:crypto";
 import { previewError } from "../../common/preview";
 
-export const PREVIEW_PARTITION_PREFIX = "novaade-preview-";
+export const PREVIEW_PARTITION_PREFIX = "violette-preview-";
 
 export function previewSessionPartition(projectId: string, taskId: string): string {
   if (typeof projectId !== "string" || projectId.length === 0) {
