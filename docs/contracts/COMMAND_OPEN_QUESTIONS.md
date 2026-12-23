@@ -16,7 +16,7 @@
 | Resource quotas | No CPU/memory/disk/fork quotas; explicit ADR and approval-card non-claim. |
 | Approval oracle | Policy approval for `command` is rejected; `AgentLoopOptions.approve` is not used for command. |
 | Proposal blob access | Trusted backend only for selected task (`sessionTaskId`); never JSON-RPC/Automation. |
-| Mixed-version subscriptions | Concurrent 2.0.0 + 2.1.0 subscriptions on one task are a non-claim; a 2.0.0 peer receiving a 2.1.0 row rejects typed and may reinitialize as 2.1.0. |
+| Mixed-version subscriptions | Unsupported in v0.5.0. The app negotiates `LATEST_CONTRACT_VERSION` (2.1.0); a 2.0.0 session stays on 2.0.0 runs and sees only 2.0.0 rows. Receiving a 2.1.0 row on a 2.0.0 session is out of contract (current shell fails closed through its unsupported-version path; no typed protocol error or reinitialize promise). |
 
 ## Deferred future items (non-blocking, labeled)
 

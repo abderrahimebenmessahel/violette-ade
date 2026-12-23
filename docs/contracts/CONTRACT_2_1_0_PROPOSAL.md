@@ -92,28 +92,51 @@ Version is selected when a run starts and immutable for that run:
 
 | Trigger | Run version | Behavior |
 |---|---|---|
-| `command.task.start` envelope `schemaVersion: "2.0.0"` | `2.0.0` | Legacy tool surface (`read`/`write`/`edit`). All run-scoped events use `schemaVersion: "2.0.0"`. Proposals use `ProposalCore.contractVersion: "2.0.0"`; v0.4.0 proposal hashes unchanged. `command` not offered/proposed/accepted. |
-| `command.task.start` envelope `schemaVersion: "2.1.0"` | `2.1.0` | Tool surface adds `command`. All run-scoped events use `schemaVersion: "2.1.0"`. Proposals use `contractVersion: "2.1.0"`. |
+| `command.task.start` envelope `schemaVersion: "2.0.0"` | `2.0.0` | Legacy tool surface (`read`/`write`/`edit`). All run-scoped events and stream frames use `schemaVersion: "2.0.0"`. Proposals use `ProposalCore.contractVersion: "2.0.0"`; v0.4.0 proposal hashes unchanged. `command` not offered/proposed/accepted. |
+| `command.task.start` envelope `schemaVersion: "2.1.0"` | `2.1.0` | Tool surface adds `command`. All run-scoped events and stream frames use `schemaVersion: "2.1.0"`. Proposals use `contractVersion: "2.1.0"`. |
 
 Binding API deltas:
 
 - `SidecarServer` forwards `envelope.schemaVersion` into
   `RuntimeCore.startTask` and into every command targeting an existing run.
+  Its proposal gate and command handlers validate tool names with the addressed
+  run's `contractVersion` and `isToolNameForVersion(version, value)` — never
+  legacy `isToolName`: a 2.1.0 run accepts `command.tool.propose` with
+  `toolName: "command"`; a 2.0.0 run rejects it `TOOL_NOT_ALLOWED` with no
+  Canon row.
 - `RuntimeCore.startTask` accepts
   `contractVersion: ContractVersion`, stores it on the run record, and stamps
-  every run-scoped event from that stored version — never from the global
-  `CONTRACT_VERSION`.
+  every run-scoped event and stream frame from that stored version — never
+  from the global `CONTRACT_VERSION`.
 - `RuntimeCore.propose/decide/execute/reconcile/cancel/appendSessionSummary`
   accept the command envelope version and verify it equals the addressed run's
   version; mismatch is `SCHEMA_VERSION_UNSUPPORTED` with no Canon row.
+- **Stream frames:** `provider.delta`, `provider.tool_call`, and command
+  `tool.progress` frames are stamped with the run's `contractVersion`;
+  `startTurn` and the frame builders receive the run version rather than
+  reading the legacy constant. The runtime supplies a `CommandProgressSink`
+  bound to `(runId, toolCallId, run.contractVersion)` into
+  `begin.run(signal, progressSink)`; the executor emits `CommandProgressChunk`
+  values and the runtime wraps them into `tool.progress` StreamFrames and
+  publishes via the existing stream hub. Executor/gateway never construct
+  StreamFrames.
 - The runtime emits `toolDefinitionsForRun(run.contractVersion)` in provider
-  requests. Provider `tool_call` frames are validated against the run's allowed
-  set **before any stream frame is emitted**; a 2.0.0 run can never emit a
-  frame containing `command`. Disallowed calls fail with `PROVIDER_FAILED` (or
-  `TOOL_NOT_ALLOWED` at proposal if somehow admitted) without emitting a frame.
+  requests. Provider stream parsing (`packages/runtime-core/src/provider/
+  openai-stream.ts` and any other parser) parses raw tool names and defers
+  validation to the runtime; provider `tool_call` frames are validated against
+  the run's allowed set **before any stream frame is emitted**; a 2.0.0 run
+  can never emit a frame containing `command`. Disallowed calls fail with
+  `PROVIDER_FAILED` (or `TOOL_NOT_ALLOWED` at proposal if somehow admitted)
+  without emitting a frame.
 - Host `ToolScope` carries `contractVersion`; `ToolGateway.propose/decide/
   reconcile/begin/execute` use it for `ProposalCore.contractVersion` and every
   tool.* row they emit, never the global `CONTRACT_VERSION`.
+- Execution verification/normalization (`packages/execution/src/proposal.ts`
+  `verifyStoredProposal`/`normalizeArguments` and `gateway.ts`) uses the
+  proposal/ToolScope `contractVersion`, `isToolNameForVersion`,
+  `isMutatingTool`, `requiresBaseContentHash`, and `normalizeCommandCwd`;
+  `command` has `baseContentHash: null`, and no execution check compares a
+  proposal against legacy `CONTRACT_VERSION`.
 - Runtime-scoped events (`runtime.started`, `runtime.restarted`,
   `canon.repaired`, `canon.lease_broken`) remain 2.0.0-schema events;
   `RuntimeStartedPayload.contractVersion` stays `"2.0.0"`. The v2.1 event
@@ -126,9 +149,12 @@ Binding API deltas:
 - Sequential runs on one branch may contain 2.0.0 rows then 2.1.0 rows; v2.1
   Canon verification accepts both, v2.0 rejects 2.1.0 rows with
   `SCHEMA_VERSION_UNSUPPORTED`.
-- **Mixed-version subscriptions are a non-claim.** A 2.0.0 subscriber receiving
-  a 2.1.0 row rejects it typedly and may reinitialize as 2.1.0; concurrent
-  mixed-version streaming on one task is not guaranteed.
+- **Mixed-version subscriptions are unsupported in v0.5.0.** The app always
+  negotiates `LATEST_CONTRACT_VERSION` (2.1.0); a 2.0.0 session stays on 2.0.0
+  runs and sees only 2.0.0 rows. Receiving a 2.1.0 row on a 2.0.0 session is
+  out of contract: the current shell fails closed through its
+  unsupported-version path, with no typed protocol error or reinitialize
+  promise. Per-session event filtering is not added.
 
 ### 1.4 JSON-RPC initialize
 
@@ -136,9 +162,10 @@ Binding API deltas:
 - `violette/initialize` accepts `contractVersion: "2.0.0" | "2.1.0"` and returns
   the requested version; omitted means `"2.0.0"`.
 - Unsupported requested version returns `SCHEMA_VERSION_UNSUPPORTED`.
-- `packages/client-sdk/src/client.ts` must accept the negotiated version (and
-  request `LATEST_CONTRACT_VERSION` or explicit version), not compare against
-  the legacy global.
+- `packages/client-sdk/src/client.ts` must accept the negotiated version; the
+  app always negotiates `LATEST_CONTRACT_VERSION` (2.1.0), while explicit
+  `2.0.0` initialization remains for frozen 2.0.0 compatibility clients. Never
+  compare against the legacy global as the only supported version.
 - A 2.0.0 client/suite against a 2.1.0 sidecar starts 2.0.0 runs and sees only
   2.0.0-valid rows.
 
@@ -179,9 +206,11 @@ Binding API deltas:
   unchanged; `TOOL_NAMES_2_1_0`, `MUTATING_TOOL_NAMES_2_1_0`,
   `TOOL_DEFINITIONS_2_1_0`, `toolDefinitionsForRun` are new.
 - `isToolName` (legacy helper) remains true for the 3 legacy tool names unless
-  callers use `isToolNameForVersion`; runtime/proposal code uses the versioned
-  predicate. `isMutatingTool` returns true for `command`; a separate
-  `requiresBaseContentHash` returns true only for `write`/`edit`.
+  callers use `isToolNameForVersion`; SidecarServer, runtime/provider, and
+  execution/proposal code use the versioned predicate. `isMutatingTool` returns
+  true for `command`; a separate `requiresBaseContentHash` returns true only
+  for `write`/`edit`. Execution normalizes command arguments with
+  `normalizeCommandCwd` and accepts `baseContentHash: null` for `command`.
 - `bash`, `shell`, `exec`, and every other name remain `TOOL_NOT_ALLOWED`.
 
 ### 2.2 Argument schema (`common.schema.json` v2.1)
@@ -252,25 +281,46 @@ events.
 | `tool.outcome_unknown` | Existing shape; `reason: "crash_after_started"` or `"kill_failed"`; evidence `targetPath: cwd`, all hashes/temp/preImage null/false. |
 | `tool.reconciled` | Existing shape; for command only `mode: "user_decision"`, `decidedBy: "user"`, non-empty `decisionId`; `hash_evidence` rejected. |
 | `tool.result_projected` | Existing shape; `toolName: "command"`, content-free summary; metadata hashes/sizes/truncation/redaction labels; 4 KiB projection content is ephemeral. |
-| `tool.progress` stream frame | Existing `durable:false` frame; payload extends `{message}` with optional `toolCallId`, `channel`, `chunkSeq`; redacted ≤2 KiB UTF-8 command chunks. |
+| `tool.progress` stream frame | Existing `durable:false` frame; payload extends `{message}` with optional `toolCallId`, `channel`, `chunkSeq`; runtime-built and version-stamped (`schemaVersion = run.contractVersion`), redacted ≤2 KiB UTF-8 command chunks; executor emits `CommandProgressChunk` only and never constructs StreamFrames. |
 
 **Split-lock execution transaction for ALL tools (CR-01):**
 
-1. Under lock: admit, validate, append+fsync `tool.started`, register per-
-   `(runId, toolCallId)` `AbortController`, mark executing, release lock.
-2. Execute outside lock, passing additive `signal?: AbortSignal` to the host
-   `ToolGateway.execute` input (not a wire change).
+1. Under lock: admit/validate the tool, verify run contract version and
+   proposal/approval binding (thrown approval/proposal mismatches remain thrown
+   with no tool event, unchanged 2.0.0 behavior), then call `ToolGateway.begin`.
+   - If `begin` returns `{status:"rejected", error, stage:"preflight",
+     sideEffectPossible:false}`: append+fsync `tool.failed` from `approved`
+     using the existing error mapping (no `tool.started`, no controller), emit
+     any dependent run transition, release the lock, and return the failed
+     result. STALE_BASE, PATH_ESCAPE, TARGET_NOT_FILE, and command pre-spawn
+     cwd/preflight rejection use this path.
+   - If `begin` returns `{status:"started", started, run}`: append+fsync
+     `tool.started` (for file tools this follows/encapsulates existing
+     pre-image persistence; for command it precedes spawn), register per
+     `(runId, toolCallId)` `AbortController`, mark executing, release lock.
+2. Execute outside lock, passing additive `signal?: AbortSignal` (inside
+   `run(signal, progressSink)`) to the host gateway input (not a wire change).
+   For commands the runtime supplies a `CommandProgressSink` bound to
+   `(runId, toolCallId, run.contractVersion)`; the executor emits
+   `CommandProgressChunk`s and the runtime wraps them into `tool.progress`
+   StreamFrames (`durable:false`, `schemaVersion = run.contractVersion`) and
+   publishes them via the existing stream hub.
 3. Under lock: append/fsync the single terminal tool event, then any run
-   transition; remove controller/executing marker.
+   transition; remove controller/executing marker. Spawn failure after
+   `tool.started` remains `stage: "pre_start"`.
 
 `command.run.cancel` locks, durably emits `run.cancel_requested`, aborts the
 registered controller synchronously, releases, waits for the tool terminal
-outcome, then locks and emits `run.cancelled(stage: "tool")`. First durable
-terminal outcome wins; cancel after terminal only terminalizes the run; no tool
-event follows `run.cancelled` (TRANS-11). Timeout racing cancel: actual
-terminator decides `COMMAND_TIMEOUT` vs `COMMAND_CANCELLED`; user cancel still
-terminalizes run cancelled. Duplicate cancel is idempotent; kill failure is
-`tool.outcome_unknown(kill_failed)`. Timeout wall-clock covers spawn → tree
+outcome, then locks and appends the cancel command receipt before emitting
+`run.cancelled(stage: "tool")`. First durable terminal outcome wins; cancel
+after terminal only terminalizes the run; no command receipt is emitted
+post-terminal (duplicates/replays after terminal emit no durable events). No
+run-work `provider.*`/`tool.*`/`run.*` event follows a terminal run event,
+except the frozen task-safety exception: post-terminal `tool.reconciled` for a
+task-scoped unresolved outcome (REC-14, erratum 2.0.1). Timeout racing cancel:
+actual terminator decides `COMMAND_TIMEOUT` vs `COMMAND_CANCELLED`; user cancel
+still terminalizes run cancelled. Duplicate cancel is idempotent; kill failure
+is `tool.outcome_unknown(kill_failed)`. Timeout wall-clock covers spawn → tree
 reaped including bounded ≤5 s kill grace. Details in ADR §4.2–4.3 and
 [COMMAND_TOOL_INTERFACE](COMMAND_TOOL_INTERFACE.md).
 
@@ -301,7 +351,9 @@ references (`../v2/event.schema.json`) resolve exactly as validated.
   `stdout`/`stderr` stream summaries; `additionalProperties:false`.
 - `streamFrame.payload` `tool.progress` branch: required `message` (1..2048),
   optional `toolCallId` uuid, `channel` stdout|stderr, `chunkSeq` integer ≥0;
-  `additionalProperties:false`.
+  `additionalProperties:false`. Every stream frame (`provider.delta`,
+  `provider.tool_call`, `tool.progress`) is runtime-built and stamped with the
+  run `contractVersion`; executor/gateway never construct StreamFrames.
 - Existing `readResultSummary`, `blobResultRef`, `runPolicy`, etc. unchanged.
 
 ### 4.2 `command.schema.json` v2.1
@@ -374,7 +426,7 @@ New `VioletteErrorCode` values:
 | Code | Producer | Meaning |
 |---|---|---|
 | `COMMAND_TIMEOUT` | command executor/gateway | Timeout elapsed and tree was killed/reaped. `tool.failed`, `stage: "post_start"`, `sideEffectPossible: true`, `command.timeout:true`, `termination:"timed_out"`. |
-| `COMMAND_CANCELLED` | command executor/gateway | Run cancellation killed/reaped tree. `tool.failed`, `stage:"post_start"`, `sideEffectPossible:true`, `termination:"cancelled"`; then `run.cancelled(stage:"tool")`. |
+| `COMMAND_CANCELLED` | command executor/gateway | Run cancellation killed/reaped tree. `tool.failed`, `stage:"post_start"`, `sideEffectPossible:true`, `termination:"cancelled"`; cancel command receipt appended before `run.cancelled(stage:"tool")`. |
 | `COMMAND_SPAWN_FAILED` | command executor/gateway | Shell/child could not start. `tool.failed`, `stage:"pre_start"`, `sideEffectPossible:false`, `termination:"spawn_failed"`. |
 
 Reused: `TOOL_NOT_ALLOWED` (2.0.0/unknown), `INVALID_PARAMS` (args/single-line/
@@ -413,7 +465,7 @@ The wire-neutrality gate currently freezes `packages/contracts`,
 | `src/events.ts` | change | Add command result/stream types; optional `command` on finished/failed; `process_exit_observed`; `kill_failed`; command progress payload fields. |
 | `src/errors.ts` | change | Add 3 command codes. |
 | `src/agent.ts` | change (comments) | `ToolApprovalOracle`/`AgentLoopOptions.approve` docs: hook is for `write`/`edit` only and is never invoked for `command` (no type-level wide-open command oracle). |
-| `src/ports/tool-gateway.ts` | change | Host-level additive only: `ToolScope.contractVersion: ContractVersion` (gateway ProposalCore/tool-event rows use the run version, not the global); optional `signal?: AbortSignal` on `ToolExecuteInput`/`execute`; optional `command?: CommandResultSummary \| null` on `ToolExecuteResult`; optional two-phase `begin?(input: ToolBeginInput): Promise<ToolBeginResult>` with host-only `ToolBeginInput`/`ToolBeginResult`/`ToolRunOutcome`/`ToolTerminalEvent` types. No wire change. |
+| `src/ports/tool-gateway.ts` | change | Host-level additive only: `ToolScope.contractVersion: ContractVersion` (gateway ProposalCore/tool-event rows use the run version, not the global); optional `signal?: AbortSignal` on `ToolExecuteInput`/`execute`; optional `command?: CommandResultSummary \| null` on `ToolExecuteResult`; optional two-phase `begin?(input: ToolBeginInput): Promise<ToolBeginResult>` with host-only `ToolBeginInput`/`ToolBeginResult` (discriminated `started` with `run(signal, progress?: CommandProgressSink)` or `rejected` with typed `error`, `stage:"preflight"`, `sideEffectPossible:false`)/`ToolRunOutcome`/`ToolTerminalEvent`/`CommandProgressSink` types. No wire change. |
 | `src/index.ts` | change (comment) | Update package comment to 2.1.0/two schema sets; export list unchanged. |
 | `schemas/v2.1/{index,common,command,event,errors,ports}.*` | add | Copy the validated drafts from `docs/contracts/proposals/v2.1/` unchanged at freeze. |
 | `package.json`, `package-lock.json`, `README.md` | change | Version 2.1.0 and two-schema-set description. |
@@ -454,19 +506,27 @@ surface.
 ### Non-frozen implementation surface
 
 - `packages/runtime-core/src/{runtime-core,types}.ts`,
-  `runtime-core/src/provider/{tool-result,batch}.ts`,
+  `runtime-core/src/provider/{tool-result,batch,openai-stream,openai-compatible}.ts`,
   `runtime-core/src/state/projection.ts`: split-lock transaction/cancel
-  controller, run version stamping, per-run tool definitions/provider call
-  validation, command projection, recovery/reconcile without file evidence,
-  command status/exits.
+  controller (including `begin` rejected/started and `CommandProgressSink`
+  wiring), run version stamping for events and stream frames, per-run tool
+  definitions/provider raw-name parsing and call validation before frames,
+  command projection, recovery/reconcile without file evidence, command
+  status/exits.
 - `packages/runtime-host/src/composition/types.ts`, `compose.ts`,
   `rpc/sidecar-server.ts`: forward/validate envelope versions, initialize
-  negotiation, expose `contractVersion`/signal in host APIs.
+  negotiation, versioned `isToolNameForVersion` proposal/command handler gate
+  (accept `command` for 2.1.0, reject `TOOL_NOT_ALLOWED` with no row for 2.0.0),
+  expose `contractVersion`/signal/progress sink in host APIs.
 - `packages/skeleton-composition/src/gateway.ts`: two-phase split-lock host
-  gateway, signal handling, command summary/sideEffect/error mapping, skip
-  temp/evidence cleanup for command.
+  gateway (`started`/`rejected`), signal/progress wiring to the runtime sink,
+  command summary/sideEffect/error mapping, skip temp/evidence cleanup for
+  command.
 - `packages/execution/src/{gateway,types,proposal,path-guard,projection,errors}.ts`
-  + new command executor (shell/argv/env/kill/caps/stream).
+  + new command executor (shell/argv/env/kill/caps/stream): use proposal/
+  ToolScope `contractVersion`, `isToolNameForVersion`, `isMutatingTool`,
+  `requiresBaseContentHash`, and `normalizeCommandCwd`; command base hash null;
+  never compare against legacy `CONTRACT_VERSION`.
 - `packages/client-sdk/src/client.ts`: negotiated version acceptance/default.
 - `packages/compile/src/compiler.ts`: **source-only decoupling** — replace the
   global `CONTRACT_VERSION` used for the packet header/provenance with a
@@ -525,9 +585,11 @@ surface.
 - **Suites:** frozen 2.0.0 conformance/compile suites pass unchanged for 2.0.0
   runs; new 2.1 suite separate with its own count gate.
 - **Peers:** a 2.0.0 peer starting/joining a 2.0.0 run sees only 2.0.0 rows and
-  no command; a peer receiving a 2.1.0 row rejects `SCHEMA_VERSION_UNSUPPORTED`
-  and may reinitialize as 2.1.0. Concurrent mixed-version subscriptions are a
-  non-claim.
+  no command. Mixed-version subscriptions are unsupported in v0.5.0: the app
+  always negotiates `LATEST_CONTRACT_VERSION` (2.1.0); a 2.0.0 session stays
+  on 2.0.0 runs and sees only 2.0.0 rows. Receiving a 2.1.0 row on a 2.0.0
+  session is out of contract (current shell fails closed through its
+  unsupported-version path; no typed protocol error or reinitialize promise).
 - **Conclusion:** **2.1.0 is additive-safe under this remediated design**,
   assuming implementation follows the run-scoped version threading, legacy
   constants, unchanged frozen suites/schemas, split-lock transaction, and

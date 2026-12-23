@@ -231,12 +231,31 @@ export interface ToolRunOutcome {
   result: Omit<ToolExecuteResult, "seq" | "replayed">;
 }
 
-export interface ToolBeginResult {
+export interface CommandProgressSink {
+  /** Runtime-owned; bound to (runId, toolCallId, run.contractVersion). */
+  publish(chunk: CommandProgressChunk): void;
+}
+
+export interface ToolBeginStarted {
+  status: "started";
   /** Preflight complete; runtime appends/fsyncs this under lock before release. */
   started: ToolStartedPayload;
-  /** Executes OUTSIDE the runtime lock; signal aborts on cancel/timeout. */
-  run(signal: AbortSignal): Promise<ToolRunOutcome>;
+  /**
+   * Executes OUTSIDE the runtime lock; signal aborts on cancel/timeout.
+   * `progress` is runtime-owned and bound to (runId, toolCallId, run version).
+   */
+  run(signal: AbortSignal, progress?: CommandProgressSink): Promise<ToolRunOutcome>;
 }
+
+export interface ToolBeginRejected {
+  status: "rejected";
+  /** Typed pre-start error; runtime appends tool.failed from approved, no tool.started. */
+  error: VioletteError;
+  stage: "preflight";
+  sideEffectPossible: false;
+}
+
+export type ToolBeginResult = ToolBeginStarted | ToolBeginRejected;
 
 export interface ToolGateway {
   propose(...): Promise<ProposalResult>;
@@ -251,14 +270,34 @@ export interface ToolGateway {
 
 Normative RuntimeCore transaction for **all tools**:
 
-1. Under lock: admit/validate, check run version/approval, call `begin`,
-   append+fsync `tool.started`, register a per-`(runId, toolCallId)`
-   `AbortController`, mark the tool `executing`, release the lock.
-2. Outside lock: await `beginResult.run(controller.signal)`; the host executes
-   file/command work and checks the signal.
+1. Under lock: admit/validate against current run/task state and verify the run
+   contract version and proposal/approval binding (thrown approval/proposal
+   mismatches remain thrown with no tool event, unchanged 2.0.0 behavior); call
+   `begin`.
+   - If `begin` returns `{ status: "rejected", error, stage: "preflight",
+     sideEffectPossible: false }`: append+fsync `tool.failed` from `approved`
+     using the existing error mapping (no `tool.started`, no controller), emit
+     any dependent run transition, release the lock, and return the failed
+     result. STALE_BASE, PATH_ESCAPE, TARGET_NOT_FILE, and command pre-spawn
+     cwd/preflight rejection use this path; spawn failure after started stays
+     `stage: "pre_start"`.
+   - If `begin` returns `{ status: "started", started, run }`: append+fsync
+     `tool.started`, register a per-`(runId, toolCallId)` `AbortController`,
+     mark the tool `executing`, release the lock.
+2. Outside lock: await `run(controller.signal, progressSink)`; the host
+   executes file/command work and checks the signal. For commands the runtime
+   supplies a `CommandProgressSink` bound to `(runId, toolCallId,
+   run.contractVersion)`; the executor emits redacted `CommandProgressChunk`s
+   (`channel`/`chunkSeq`/`message`) and the runtime wraps each into the
+   existing `tool.progress` `StreamFrame` (`durable:false`, `schemaVersion =
+   run.contractVersion`, payload `{message, toolCallId, channel, chunkSeq}`) and
+   publishes it via the existing stream hub. Executor and gateway never
+   construct `StreamFrame`s.
 3. Under lock: append+fsync `outcome.terminal` exactly once, emit any dependent
-   run transition, remove controller/executing marker. No tool event after a
-   terminal run event (TRANS-11).
+   run transition, remove controller/executing marker. No run-work
+   `provider.*`/`tool.*`/`run.*` event after a terminal run event, except the
+   frozen REC-14 post-terminal `tool.reconciled` for a task-scoped unresolved
+   outcome.
 4. A host missing `begin` fails closed with `INTERNAL_ERROR` (or implements
    `begin`); there is no lock-held fallback in 2.1.0.
 
@@ -307,27 +346,44 @@ export interface RuntimeCore {
 
 - Run record stores `contractVersion`; every run-scoped `emit` takes the stored
   version. Runtime-scoped events use `schemaVersion: "2.0.0"` and
-  `RuntimeStartedPayload.contractVersion: "2.0.0"`.
+  `RuntimeStartedPayload.contractVersion: "2.0.0"`. **Every stream frame**
+  (`provider.delta`, `provider.tool_call`, `tool.progress`) is stamped with the
+  run's `contractVersion`; `startTurn` and the frame builders receive the run
+  version (not global `CONTRACT_VERSION`).
 - `contractVersion` is required on `startTask` and on every run-scoped method
   (`propose`, `decide`, `execute`, `reconcile`, `cancel`,
   `appendSessionSummary`); `SidecarServer` supplies `envelope.schemaVersion` for
   all wire commands and direct in-process callers pass the same version.
   Existing-run commands with a version different from the run's version return
   `SCHEMA_VERSION_UNSUPPORTED` before any Canon row/receipt.
+- `SidecarServer`'s proposal gate and command handlers validate tool names with
+  the addressed run's `contractVersion` and
+  `isToolNameForVersion(version, value)` (never legacy `isToolName`): a 2.1.0
+  run accepts `command.tool.propose` with `toolName: "command"`; a 2.0.0 run
+  rejects it `TOOL_NOT_ALLOWED` with no Canon row.
 - `initialize` accepts requested `"2.0.0" | "2.1.0"` (omitted → 2.0.0), records
   it per logical session, and returns that version. `SidecarServer` forwards
   `envelope.schemaVersion` for every command; `client-sdk` accepts the
   negotiated version and defaults to `LATEST_CONTRACT_VERSION` for explicit
   2.1 clients.
-- Provider turns use `toolDefinitionsForRun(run.contractVersion)`; provider
-  `tool_call` names are checked against the run allowed set before any
-  `provider.tool_call` frame is emitted. A 2.0.0 run rejects `command` without
-  emitting a frame.
+- Provider stream parsing (`packages/runtime-core/src/provider/openai-stream.ts`
+  and any other parser) parses raw tool names without the legacy `isToolName`
+  gate and defers validation to the runtime. Provider turns use
+  `toolDefinitionsForRun(run.contractVersion)`; provider `tool_call` names are
+  checked against the run allowed set before any `provider.tool_call` frame is
+  emitted. A 2.0.0 run rejects `command` without emitting a frame.
 - `ToolGateway.propose`/`decide`/`reconcile`/`begin`/`execute` receive
   `ToolScope.contractVersion` from the run record; the gateway uses that version
   for `ProposalCore.contractVersion`, `tool.proposed`/approval/reconcile rows,
   and `ToolExecuteResult` (never global `CONTRACT_VERSION`), so a 2.0.0 run
   keeps 2.0.0 proposal hashes and rows and a 2.1.0 run emits 2.1.0 rows.
+- Execution verification and normalization
+  (`packages/execution/src/proposal.ts` `verifyStoredProposal`/
+  `normalizeArguments` and `gateway.ts`) use the proposal/ToolScope
+  `contractVersion`, `isToolNameForVersion`, `isMutatingTool`,
+  `requiresBaseContentHash`, and `normalizeCommandCwd`; `command` has
+  `baseContentHash: null`, and no execution check compares a proposal against
+  the legacy `CONTRACT_VERSION`.
 - **Approval rule:** the runtime rejects an approval with `approvedBy:
   "policy"` for `toolName: "command"` with `TOOL_NOT_APPROVED` (details
   `reason: "command_requires_user_approval"`) and leaves the proposal
@@ -343,7 +399,7 @@ export interface RuntimeCore {
 
 - `command.run.cancel` acquires lock → durable `run.cancel_requested` → aborts
   registered tool controller synchronously → releases → waits for tool terminal
-  outcome → lock → `run.cancelled(stage: "tool")`.
+  outcome → lock → command receipt → `run.cancelled(stage: "tool")`.
 - First durable terminal tool outcome wins; cancel after terminal only
   terminalizes the run; timeout-vs-cancel: actual process terminator selects
   `COMMAND_TIMEOUT` vs `COMMAND_CANCELLED`; user cancel still terminalizes run
@@ -353,9 +409,16 @@ export interface RuntimeCore {
 - Duplicate cancel is idempotent; kill failure emits
   `tool.outcome_unknown(reason: "kill_failed")` (running run blocks; cancelling
   run completes cancelled with unresolved retained).
-- Tests: cancel before start, during execute, after exit before terminal,
-  timeout racing cancel, duplicate cancel, kill failure, and no tool event
-  after `run.cancelled`.
+- **Post-terminal rule:** no run-work `provider.*`, `tool.*`, or `run.*` event
+  follows a terminal run event for that run, except the frozen task-safety
+  exception: a post-terminal `tool.reconciled` for a task-scoped unresolved
+  outcome (REC-14, erratum 2.0.1). Command receipts are completed before
+  `run.cancelled`; no command receipt is emitted post-terminal, and
+  duplicate/replayed cancels after terminal emit no durable events.
+- Tests: preflight rejection before `tool.started`, cancel before start, during
+  execute, after exit before terminal, timeout racing cancel, duplicate cancel,
+  kill failure, and no run-work `provider.*`/`tool.*`/`run.*` event after
+  `run.cancelled` except the REC-14 post-terminal `tool.reconciled` exception.
 
 ---
 
@@ -381,7 +444,7 @@ export interface CommandBlobWriter {
 export interface CommandProgressChunk {
   channel: "stdout" | "stderr";
   chunkSeq: number;
-  /** Redacted UTF-8 text, <=2 KiB. */
+  /** Redacted UTF-8 text, <=2 KiB. Executor emits chunks only; never StreamFrames. */
   message: string;
 }
 
@@ -395,7 +458,10 @@ export interface CommandExecutionRequest {
   signal: AbortSignal;
   /** Task-local content-addressed store for raw stdout/stderr prefixes. */
   blobs: CommandBlobWriter;
-  /** Best-effort ephemeral streaming; bounded/redacted by executor. */
+  /**
+   * Wired by the gateway to the runtime-supplied CommandProgressSink
+   * (`run(signal, progressSink)`); best-effort, bounded/redacted by executor.
+   */
   onProgress?: (chunk: CommandProgressChunk) => void;
   /** Test-only boundary hooks; production leaves undefined. */
   hooks?: CommandExecutorHooks;
@@ -423,6 +489,16 @@ export interface CommandExecutorPort {
   execute(request: CommandExecutionRequest): Promise<CommandExecutionOutcome>;
 }
 ```
+
+**Progress handoff (normative):** the runtime creates a `CommandProgressSink`
+bound to `(runId, toolCallId, run.contractVersion)` and passes it to
+`beginResult.run(signal, progressSink)`. The gateway wires
+`CommandExecutionRequest.onProgress = chunk => progressSink.publish(chunk)`.
+The executor emits redacted `CommandProgressChunk`s only; the **runtime** wraps
+each chunk into the existing `tool.progress` `StreamFrame` (`durable:false`,
+`schemaVersion = run.contractVersion`, payload `{ message, toolCallId, channel,
+chunkSeq }`) and publishes it through the existing stream hub. Executor and
+gateway never construct `StreamFrame`s.
 
 ### 4.1 Executor implementation rules
 
@@ -613,9 +689,14 @@ export interface CommandReconciliationView {
   the same approval flow.
 - Automation responses expose sanitized metadata only: no command text, raw
   output, proposal blob, or secret values.
-- `client-sdk` initialize negotiation: request explicit version
-  (`LATEST_CONTRACT_VERSION` by default for 2.1 clients), accept the returned
-  negotiated version; 2.0.0 clients against 2.1 sidecars get 2.0.0.
+- `client-sdk` initialize negotiation: the app always negotiates
+  `LATEST_CONTRACT_VERSION` (2.1.0); explicit 2.0.0 initialization is for
+  frozen 2.0.0 compatibility clients. Accept the returned negotiated version;
+  2.0.0 clients against 2.1 sidecars get 2.0.0.
+- Mixed-version subscriptions are unsupported in v0.5.0: a 2.0.0 session stays
+  on 2.0.0 runs and sees only 2.0.0 rows; receiving a 2.1.0 row on a 2.0.0
+  session is out of contract (current shell fails closed through its
+  unsupported-version path; no typed protocol error or reinitialize promise).
 - Existing 2.0.0 conformance/compile suites remain unchanged and pass against
   the 2.1.0 runtime for 2.0.0 runs; new `packages/conformance-2.1/` suite has
   its own scenario-count gate; Compile format/provenance stay `2.0.0` (the
@@ -636,9 +717,13 @@ export interface CommandReconciliationView {
   failure.
 - Redaction table is shared/heuristic; expand it in one place and test known
   shapes (incl. proxies/npm/agent env in negative env tests).
-- New 2.1 tests: CMD-V01..V16 in ADR §6.2, including split-lock cancel matrix,
-  timeout race/duplicate/kill failure, no event after `run.cancelled`,
-  non-zero exit semantics, blob persistence failure, quoting/control chars,
-  env variants, task disk metric/retention including command blobs, mixed
-  snapshot + Compile of a branch with one 2.0.0 and one 2.1.0 row, strict v2.1
-  schema probes, and frozen 2.0.0 suite compatibility.
+- New 2.1 tests: CMD-V01..V16 in ADR §6.2, including preflight rejection before
+  `tool.started`, split-lock cancel matrix, timeout race/duplicate/kill failure,
+  no post-terminal run-work event (REC-14 `tool.reconciled` exception only),
+  non-zero exit semantics, blob persistence failure, runtime-built
+  `tool.progress` frames with run-version stamping, quoting/control chars, env
+  variants, task disk metric/retention including command blobs, mixed snapshot
+  + Compile of a branch with one 2.0.0 and one 2.1.0 row, strict v2.1 schema
+  probes, and frozen 2.0.0 suite compatibility. Real-path checks: command
+  propose through JSON-RPC accepted for 2.1.0 and rejected for 2.0.0;
+  provider/execution versioned gates accept 2.1.0 command and reject 2.0.0.
