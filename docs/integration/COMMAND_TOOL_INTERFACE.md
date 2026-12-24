@@ -1,7 +1,9 @@
 # Command Tool Interface (v0.5.0 Design — Remediated)
 
-- **Status:** Binding interface design for contract `2.1.0`; design only, not
-  implementation authorization or contract freeze.
+- **Status:** Accepted interface design record for contract `2.1.0` (historical);
+  the frozen normative contract is
+  [CONTRACTS_2_1_0.md](../contracts/CONTRACTS_2_1_0.md), with schemas frozen at
+  `packages/contracts/schemas/v2.1/`.
 - **Baseline:** `walking-skeleton-v0.4.0` (`main` `2916cf6`; product `6972680`);
   review baseline `docs/agent-command-v0.5.0-design` `7a29baf`.
 - **Companion documents:**
@@ -77,7 +79,8 @@ export function normalizeCommandCwd(input: string): string;
 // and inside-worktree checks in the execution path guard.
 ```
 
-`commandToolArguments` JSON Schema (draft v2.1; exact file at
+`commandToolArguments` JSON Schema (frozen v2.1 at
+`packages/contracts/schemas/v2.1/common.schema.json`; accepted design copy at
 `docs/contracts/proposals/v2.1/common.schema.json`):
 
 ```json
@@ -108,7 +111,7 @@ unresolved `$ref`).
 
 ---
 
-## 2. Result shapes and draft schema changes
+## 2. Result shapes and v2.1 schema changes
 
 ```ts
 import type { BlobResultRef, VioletteError, ToolName, ToolState } from "@violette/contracts";
@@ -176,9 +179,9 @@ export interface ToolExecuteResult {
 New `VioletteErrorCode` values: `COMMAND_TIMEOUT`, `COMMAND_CANCELLED`,
 `COMMAND_SPAWN_FAILED`.
 
-Exact draft schema deltas are in
-`docs/contracts/proposals/v2.1/{common,command,event,errors,ports}.schema.json`
-and `index.json`; `v2.1` uses const `schemaVersion: "2.1.0"`, rejects
+Exact v2.1 schema deltas are frozen at
+`packages/contracts/schemas/v2.1/{common,command,event,errors,ports}.schema.json`
+and `index.json` (accepted design copies in `docs/contracts/proposals/v2.1/`); `v2.1` uses const `schemaVersion: "2.1.0"`, rejects
 runtime-scoped event types, conditionally requires `command` +
 `process_exit_observed` on `tool.finished` for command, and makes
 `canonSnapshot.rows` a oneOf of v2/v2.1 event schemas.
@@ -709,9 +712,7 @@ export interface CommandReconciliationView {
 
 - Use the run's contract version for every row/proposal in that run; legacy
   constants remain 2.0.0 for existing code/tests.
-- Do not edit `packages/contracts/schemas/v2/**`; copy validated drafts from
-  `docs/contracts/proposals/v2.1/` to `packages/contracts/schemas/v2.1/` at
-  freeze.
+- Do not edit `packages/contracts/schemas/v2/**`; `packages/contracts/schemas/v2.1/` is frozen from accepted design copies in `docs/contracts/proposals/v2.1/`.
 - Keep `ProposalCore` shape; command uses `baseContentHash: null`.
 - Keep `CommandResultSummary` free of output text; null blob only on persistence
   failure.

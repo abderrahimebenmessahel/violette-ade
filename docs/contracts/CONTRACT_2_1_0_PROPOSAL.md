@@ -1,8 +1,10 @@
 # Contract 2.1.0 Proposal — Agent Command Execution (Remediated)
 
-- **Status:** Proposal for additive wire contract `2.1.0`. **Design only**; not
-  frozen, not implemented, and not an authorization to change frozen 2.0.0
-  artifacts.
+- **Status:** Accepted design record for additive wire contract `2.1.0`; the
+  frozen normative contract is [CONTRACTS_2_1_0.md](CONTRACTS_2_1_0.md) and
+  its freeze record is [CONTRACTS_FREEZE_V2_1.md](CONTRACTS_FREEZE_V2_1.md).
+  This proposal is retained as historical design evidence; it does not modify
+  frozen 2.0.0 artifacts.
 - **Baseline:** `walking-skeleton-v0.4.0` (`main` `2916cf6`; product `6972680`);
   review baseline `docs/agent-command-v0.5.0-design` `7a29baf`; frozen contract
   `2.0.0` at tag `contracts-v2.0.0` (`1185dda`).
@@ -23,11 +25,13 @@ existing `tool.*` lifecycle and ephemeral `tool.progress` frames. It adds no new
 command/event type, JSON-RPC method, RPC protocol version, or Canon framing
 change.
 
-Draft v2.1 JSON Schemas live at
-`docs/contracts/proposals/v2.1/{common,command,event,errors,ports}.schema.json`
-plus `index.json`. They strict-compile under Ajv 8 and pass the boundary probes
-recorded in [COMMAND_DESIGN_REMEDIATION](../decisions/COMMAND_DESIGN_REMEDIATION.md);
-at freeze they become `packages/contracts/schemas/v2.1/` unchanged.
+The validated v2.1 JSON Schemas are frozen at
+`packages/contracts/schemas/v2.1/{common,command,event,errors,ports}.schema.json`
+plus `index.json`; the accepted design copies remain at
+`docs/contracts/proposals/v2.1/`. They strict-compile under Ajv 8 and passed the
+54 boundary probes recorded in
+[COMMAND_DESIGN_REMEDIATION](../decisions/COMMAND_DESIGN_REMEDIATION.md); the
+frozen copies are unchanged from those design copies.
 
 ---
 
@@ -38,7 +42,7 @@ at freeze they become `packages/contracts/schemas/v2.1/` unchanged.
 | Artifact | Version | Rule |
 |---|---|---|
 | `packages/contracts/schemas/v2/**` | `2.0.0` | **Byte-identical, never edited.** Still validates exactly the 2.0.0 documents. `schemas/v2/index.json` LF/git-blob SHA-256 remains `a8da6464905883e7da69a9578433f416b80d7d63c1567a792dffec47cfa8cf5c` (freeze digest). Baseline hashing is canonical LF (see §8). |
-| `packages/contracts/schemas/v2.1/**` | `2.1.0` | New schema set (five schema files + `index.json`), drafted under `docs/contracts/proposals/v2.1/`. Validates 2.1.0 commands/events/ports and includes `command`. |
+| `packages/contracts/schemas/v2.1/**` | `2.1.0` | New frozen schema set (five schema files + `index.json`), copied unchanged from accepted design copies under `docs/contracts/proposals/v2.1/`. Validates 2.1.0 commands/events/ports and includes `command`. |
 | `packages/contracts/schemas/v1/**` | historical | Untouched; never read. |
 
 A 2.1.0 validator selects the schema set from envelope `schemaVersion`:
@@ -140,9 +144,10 @@ Binding API deltas:
 - Runtime-scoped events (`runtime.started`, `runtime.restarted`,
   `canon.repaired`, `canon.lease_broken`) remain 2.0.0-schema events;
   `RuntimeStartedPayload.contractVersion` stays `"2.0.0"`. The v2.1 event
-  schema explicitly rejects runtime-scoped event types (draft
-  `event.schema.json` top-level `if type in runtime-scoped then not
-  schemaVersion=2.1.0`), so the rule is schema-enforced.
+  schema explicitly rejects runtime-scoped event types
+  (`packages/contracts/schemas/v2.1/event.schema.json` top-level
+  `if type in runtime-scoped then not schemaVersion=2.1.0`), so the rule is
+  schema-enforced.
 - `command.task.start` receipts (`command.received`/`completed`, runId null)
   use the new run's version. A crash after receipt before `run.started` uses
   the receipt row's `schemaVersion` as the recovery fallback (MD-03).
@@ -326,11 +331,12 @@ reaped including bounded ≤5 s kill grace. Details in ADR §4.2–4.3 and
 
 ---
 
-## 4. Draft v2.1 schema deltas
+## 4. Accepted v2.1 schema deltas
 
-Draft files: `docs/contracts/proposals/v2.1/common.schema.json`,
+Accepted design files: `docs/contracts/proposals/v2.1/common.schema.json`,
 `command.schema.json`, `event.schema.json`, `errors.schema.json`,
-`ports.schema.json`, `index.json`. They are copies of v2 extended as follows;
+`ports.schema.json`, `index.json` (frozen unchanged at
+`packages/contracts/schemas/v2.1/`). They are copies of v2 extended as follows;
 frozen v2 files are unchanged. A runtime validator registers the v2 and v2.1
 sets under sibling bases (`v2/...`, `v2.1/...`) so the v2.1 mixed-snapshot
 references (`../v2/event.schema.json`) resolve exactly as validated.
@@ -467,7 +473,7 @@ The wire-neutrality gate currently freezes `packages/contracts`,
 | `src/agent.ts` | change (comments) | `ToolApprovalOracle`/`AgentLoopOptions.approve` docs: hook is for `write`/`edit` only and is never invoked for `command` (no type-level wide-open command oracle). |
 | `src/ports/tool-gateway.ts` | change | Host-level additive only: `ToolScope.contractVersion: ContractVersion` (gateway ProposalCore/tool-event rows use the run version, not the global); optional `signal?: AbortSignal` on `ToolExecuteInput`/`execute`; optional `command?: CommandResultSummary \| null` on `ToolExecuteResult`; optional two-phase `begin?(input: ToolBeginInput): Promise<ToolBeginResult>` with host-only `ToolBeginInput`/`ToolBeginResult` (discriminated `started` with `run(signal, progress?: CommandProgressSink)` or `rejected` with typed `error`, `stage:"preflight"`, `sideEffectPossible:false`)/`ToolRunOutcome`/`ToolTerminalEvent`/`CommandProgressSink` types. No wire change. |
 | `src/index.ts` | change (comment) | Update package comment to 2.1.0/two schema sets; export list unchanged. |
-| `schemas/v2.1/{index,common,command,event,errors,ports}.*` | add | Copy the validated drafts from `docs/contracts/proposals/v2.1/` unchanged at freeze. |
+| `schemas/v2.1/{index,common,command,event,errors,ports}.*` | add | Copy the accepted design schemas from `docs/contracts/proposals/v2.1/` unchanged (frozen). |
 | `package.json`, `package-lock.json`, `README.md` | change | Version 2.1.0 and two-schema-set description. |
 
 **Byte-identical unchanged:** `schemas/v2/**`, `schemas/v1/**`,
@@ -494,7 +500,7 @@ files.
 | `IMPLEMENTATION_GUIDE.md` | change | Split-lock A1/A3/A4 obligations, command executor, version threading. |
 | `CONTRACT_2_1_0_PROPOSAL.md` | change | This remediated proposal. |
 | `COMMAND_OPEN_QUESTIONS.md` | add | No blocking questions; deferred items labeled. |
-| `proposals/v2.1/{common,command,event,errors,ports}.schema.json`, `index.json` | add | Draft validated schema set (this design commit). |
+| `proposals/v2.1/{common,command,event,errors,ports}.schema.json`, `index.json` | add | Accepted design copy of the schema set (frozen copies are `packages/contracts/schemas/v2.1/`). |
 
 **Byte-identical unchanged in `docs/contracts`:** `ERRATA_2_0_1.md`,
 `OPEN_QUESTIONS.md`, `V2_SKELETON_LIMITATIONS.md`, and historical
@@ -557,8 +563,8 @@ surface.
    This fixes MD-01 (the current baseline records Windows CRLF
    `57265d42…` while the freeze record uses LF `a8da…`).
 4. Run the new 2.1 suite and the frozen 2.0.0 suite (unchanged) against a 2.1.0
-   runtime for 2.0.0 runs; run strict Ajv on the v2.1 drafts/boundary docs.
-5. At 2.1 freeze, copy drafts to `packages/contracts/schemas/v2.1/`, run
+   runtime for 2.0.0 runs; run strict Ajv on the frozen v2.1 schemas/boundary docs.
+5. At 2.1 freeze, copy the accepted design schemas to `packages/contracts/schemas/v2.1/`, run
    `node scripts/wire-neutrality.mjs --write-baseline`, review that the baseline
    diff contains exactly §6's frozen-file set, and commit with the 2.1 contract.
    The 2.0 freeze remains tag `contracts-v2.0.0` and the canonical v2 digest

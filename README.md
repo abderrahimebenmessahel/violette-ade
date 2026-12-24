@@ -118,7 +118,8 @@ npm run clean:install        # clean install + npm ci
 npm run typecheck            # all workspaces
 npm run build                # all workspaces
 npm run test:unit            # A6 unit tests
-npm run test:conformance     # frozen suites: 71 + 30 tests
+npm run test:conformance     # frozen 2.0.0 suites: 71 + 30 tests
+npm run test:conformance-2.1 # contract 2.1.0 command-tool suite: 22 tests
 node packages/verification/dist/cli/verify.js --only conformance --mode real --reporter human
 node packages/verification/dist/cli/verify.js --only integration --mode real --reporter human
 node scripts/wire-neutrality.mjs
@@ -136,9 +137,11 @@ Windows toolchain path, the verification suites and the packaged jobs.
 
 ### Documentation index
 
-- Contracts and conformance: [`docs/contracts/`](docs/contracts/), including
-  [`CONTRACTS.md`](docs/contracts/CONTRACTS.md)
-- Architecture decisions: [`docs/adr/`](docs/adr/) (ADR-0001 … ADR-0005) and
+- Contracts and conformance: [`docs/contracts/`](docs/contracts/) (index:
+  [`README.md`](docs/contracts/README.md)), including contract 2.0.0
+  [`CONTRACTS.md`](docs/contracts/CONTRACTS.md) and frozen contract 2.1.0
+  [`CONTRACTS_2_1_0.md`](docs/contracts/CONTRACTS_2_1_0.md)
+- Architecture decisions: [`docs/adr/`](docs/adr/) (ADR-0001 … ADR-0006) and
   [`docs/decisions/`](docs/decisions/)
 - Implementation notes: [`docs/implementation/A1_RUNTIME_CORE.md`](docs/implementation/A1_RUNTIME_CORE.md)
   through [`A6_VERIFICATION.md`](docs/implementation/A6_VERIFICATION.md)

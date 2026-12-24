@@ -1,8 +1,10 @@
 # ADR-0006: Agent Command Execution (the `command` Tool)
 
-- **Status:** Accepted — binding design decision, remediated after adversarial
-  review. This document does not authorize product implementation or freeze the
-  contract.
+- **Status:** Accepted design decision (historical record), remediated after
+  adversarial review. The frozen normative contract is
+  [CONTRACTS_2_1_0.md](../contracts/CONTRACTS_2_1_0.md) with freeze record
+  [CONTRACTS_FREEZE_V2_1.md](../contracts/CONTRACTS_FREEZE_V2_1.md); schemas
+  are frozen at `packages/contracts/schemas/v2.1/`.
 - **Date:** 2026-12-22
 - **Review baseline:** `docs/agent-command-v0.5.0-design` at `7a29baf`
   (review at [COMMAND_CONTRACT_REVIEW](../decisions/COMMAND_CONTRACT_REVIEW.md));
@@ -15,6 +17,7 @@
   [ADR-0003](ADR-0003-windows-first-runtime-sidecar-hypothesis.md),
   [ADR-0004](ADR-0004-task-isolation-and-worktrees.md),
   [CONTRACTS](../contracts/CONTRACTS.md),
+  [CONTRACTS_2_1_0](../contracts/CONTRACTS_2_1_0.md),
   [CONTRACT_2_1_0_PROPOSAL](../contracts/CONTRACT_2_1_0_PROPOSAL.md),
   [COMMAND_TOOL_INTERFACE](../integration/COMMAND_TOOL_INTERFACE.md),
   [COMMAND_OPEN_QUESTIONS](../contracts/COMMAND_OPEN_QUESTIONS.md),
@@ -168,7 +171,7 @@ trusted local approval UI after proposal hash verification.
 
 ## 2. Contract delta
 
-The exact machine-readable delta, draft schema set, and frozen-file list are in
+The exact machine-readable delta, accepted schema set, and frozen-file list are in
 [CONTRACT_2_1_0_PROPOSAL.md](../contracts/CONTRACT_2_1_0_PROPOSAL.md). The
 binding rules are:
 
@@ -195,12 +198,12 @@ binding rules are:
   fields (null file hashes). `tool.finished`/`tool.failed` carry stream blob
   refs/hashes/sizes and truncation flags. `tool.result_projected.summary` is
   content-free.
-- **Schema set:** draft files are in
-  `docs/contracts/proposals/v2.1/` and become
-  `packages/contracts/schemas/v2.1/` only at freeze.
-  `packages/contracts/schemas/v2/**` remains byte-identical and still validates
-  2.0.0 documents. A 2.1.0 validator dispatches by envelope `schemaVersion` to
-  the 2.0.0 or 2.1.0 schema set; it never guesses.
+- **Schema set:** frozen v2.1 files are in
+  `packages/contracts/schemas/v2.1/`; the accepted design copies remain in
+  `docs/contracts/proposals/v2.1/`. `packages/contracts/schemas/v2/**` remains
+  byte-identical and still validates 2.0.0 documents. A 2.1.0 validator
+  dispatches by envelope `schemaVersion` to the 2.0.0 or 2.1.0 schema set; it
+  never guesses.
 - **RPC and Canon:** JSON-RPC protocol `2.0`, methods, and framing are
   unchanged. `initialize` accepts requested `2.0.0` or `2.1.0`, omits → 2.0.0,
   and replies with the requested version. Canon framing and `canonVersion` stay
@@ -330,7 +333,7 @@ Binding rules:
 - bidi/format controls U+061C, U+200E, U+200F, U+202A–U+202E,
   U+2060–U+2064, U+2066–U+2069.
 
-The draft v2.1 `commandToolArguments` schema encodes this as a `pattern`; the
+The v2.1 `commandToolArguments` schema encodes this as a `pattern`; the
 runtime also enforces the 8,192 UTF-8 byte limit (the schema `maxLength` is a
 code-point upper bound). This removes newline splitting, terminal escape
 injection, and bidi display spoofing from the approval surface.
@@ -872,6 +875,6 @@ allowlist, timeout bounds, and no-GC retention.
 - [x] Output caps, mandatory projection content, blob persistence/retention/disk metric, redaction.
 - [x] Crash unknown only; user reconciliation; no temp/hash evidence/cleanup for command; task-scoped block.
 - [x] DoS non-claim in ADR and approval card; retention binding; env precise wording.
-- [x] Draft v2.1 schemas under `docs/contracts/proposals/v2.1/` strict-Ajv validated; mixed snapshot and boundary probes pass.
+- [x] v2.1 schemas frozen at `packages/contracts/schemas/v2.1/` strict-Ajv validated; mixed snapshot and boundary probes pass.
 - [x] Frozen 2.0.0 suites unchanged plan; new 2.1.0 suite separate; exact frozen-file list and baseline update in proposal.
 - [x] No product implementation or contract freeze in this design task.

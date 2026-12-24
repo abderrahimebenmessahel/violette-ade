@@ -21,6 +21,7 @@
     "build": "node scripts/run-workspaces.mjs build",
     "test:unit": "npm run build && node --test \"tests/dist/unit/*.test.js\"",
     "test:conformance": "npm run -w @violette/conformance test && npm run -w @violette/conformance-adversarial test",
+    "test:conformance-2.1": "npm run -w @violette/conformance-2.1 test",
     "test:integration": "npm run build && node packages/verification/dist/cli/verify.js --only integration --reporter human",
     "test:e2e": "npm run build && node packages/verification/dist/cli/verify.js --only e2e --reporter human",
     "package": "node scripts/run-workspaces.mjs package",
