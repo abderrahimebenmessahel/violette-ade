@@ -1,8 +1,8 @@
 {
   "name": "@violette/contracts",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "Violette ADE runtime contracts 2.0.0: versioned envelopes, events, commands, ports, state machines, Canon framing, schemas.",
+  "description": "Violette ADE runtime contracts 2.0.0 + additive 2.1.0 (command tool): versioned envelopes, events, commands, ports, state machines, Canon framing, schemas.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

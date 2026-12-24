@@ -188,6 +188,45 @@ export interface BlobResultRef {
   hash: string;
 }
 
+/** Stored stdout/stderr prefix summary for a 2.1.0 command result. */
+export interface CommandStreamSummary {
+  /** Exact stored prefix (<=1 MiB); null only when persistence failed. */
+  blob: BlobResultRef | null;
+  /** Total bytes observed on this stream, including bytes beyond stored cap. */
+  totalBytes: number;
+  /** true iff output was truncated or blob persistence failed. */
+  truncated: boolean;
+}
+
+/** Metadata-only command result summary; never contains output text. */
+export interface CommandResultSummary {
+  /** "." for worktree root or normalized project-relative cwd. */
+  cwd: string;
+  /** Includes spawn -> tree reaped incl. kill grace. */
+  timeoutMs: number;
+  shell: "cmd.exe" | "sh";
+  /** Integer only when termination === "exited". */
+  exitCode: number | null;
+  /** OS signal name if any. */
+  signal: string | null;
+  /** Spawn -> reopen/reap duration. */
+  durationMs: number;
+  /** true iff termination === "timed_out". */
+  timeout: boolean;
+  termination: "exited" | "timed_out" | "cancelled" | "spawn_failed";
+  stdout: CommandStreamSummary;
+  stderr: CommandStreamSummary;
+}
+
+/** Ephemeral redacted `tool.progress` payload for command streaming (2.1.0). */
+export interface CommandProgressPayload {
+  /** Redacted text chunk, <=2 KiB UTF-8. */
+  message: string;
+  toolCallId: string;
+  channel: "stdout" | "stderr";
+  chunkSeq: number;
+}
+
 /** Byte range returned by a `read`. Applies to the stored blob, not the file. */
 export interface ReadResultSummary {
   offset: number;
@@ -217,7 +256,13 @@ export interface ToolFinishedPayload {
   read: ReadResultSummary | null;
   patch: PatchSummary | null;
   directorySync: "fsynced" | "unsupported_platform" | "not_applicable";
-  verification: "content_hash" | "read_completed";
+  verification: "content_hash" | "read_completed" | "process_exit_observed";
+  /**
+   * 2.1.0 command summary. Required non-null and verification
+   * "process_exit_observed" for toolName "command"; for other tools the value,
+   * if present, must be null.
+   */
+  command?: CommandResultSummary | null;
 }
 
 export interface ToolFailedPayload {
@@ -228,6 +273,8 @@ export interface ToolFailedPayload {
   error: VioletteError;
   sideEffectPossible: boolean;
   stage: "preflight" | "pre_start" | "post_start";
+  /** 2.1.0 command summary; non-command tools may only send null if present. */
+  command?: CommandResultSummary | null;
 }
 
 export interface ReconciliationEvidence {
@@ -243,7 +290,7 @@ export interface ToolOutcomeUnknownPayload {
   toolCallId: string;
   commandId: string;
   proposalHash: string;
-  reason: "crash_after_started" | "post_verify_mismatch" | "external_race";
+  reason: "crash_after_started" | "post_verify_mismatch" | "external_race" | "kill_failed";
   evidence: ReconciliationEvidence;
 }
 
@@ -443,7 +490,13 @@ export const RENDERABLE_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>
  */
 export type StreamFramePayload =
   | { text: string }
-  | { message: string }
+  | {
+      message: string;
+      /** Optional 2.1.0 command progress extensions. */
+      toolCallId?: string;
+      channel?: "stdout" | "stderr";
+      chunkSeq?: number;
+    }
   | {
       providerToolCallId: string;
       toolName: ToolName;

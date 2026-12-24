@@ -60,7 +60,10 @@ export type VioletteErrorCode =
   | "PARSE_ERROR"
   | "INVALID_PARAMS"
   | "METHOD_NOT_FOUND"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "COMMAND_TIMEOUT"
+  | "COMMAND_CANCELLED"
+  | "COMMAND_SPAWN_FAILED";
 
 /**
  * Structured error carried in events, tool results, and JSON-RPC responses.

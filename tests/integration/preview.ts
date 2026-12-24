@@ -2193,7 +2193,7 @@ const functionalCases: VerificationCase[] = [
 const wireNeutralityCases: VerificationCase[] = [
   {
     id: "PV-WN-01",
-    title: "Frozen wire surface unchanged (96 files), contract 2.0.0 / RPC 2.0 / catalogs closed",
+    title: "Frozen wire surface unchanged (120 files), contract 2.0.0 legacy + 2.1.0 frozen / RPC 2.0 / catalogs closed",
     layer: "integration",
     requirement: REQUIREMENT,
     owners: ["B3"],
@@ -2201,7 +2201,7 @@ const wireNeutralityCases: VerificationCase[] = [
       requireReal(ctx, "PV-WN-01");
       const result = checkWireNeutrality(ctx.workspaceRoot);
       assert.equal(result.ok, true, result.message);
-      assert.equal(result.checkedFiles, 96, "96 frozen contract/conformance files are unchanged");
+      assert.equal(result.checkedFiles, 120, "120 frozen contract/conformance files are unchanged");
       assert.deepEqual(result.differences, []);
       assert.equal(CONTRACT_VERSION, "2.0.0");
       assert.equal(RPC_PROTOCOL_VERSION, "2.0");

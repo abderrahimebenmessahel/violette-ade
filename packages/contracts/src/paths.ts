@@ -52,3 +52,21 @@ export function isWithinProject(candidate: string, root: string): boolean {
     normalizedCandidate.startsWith(`${normalizedRoot}/`)
   );
 }
+
+/**
+ * Normalize a command tool `cwd` to project-relative POSIX form.
+ * Omitted/`"."` means the task worktree root and is stored as `"."`.
+ * Absolute, drive-qualified, UNC, `..`, and control-character paths are
+ * rejected by the existing project path rules; the execution path guard still
+ * performs the realpath directory and inside-worktree checks before spawning.
+ */
+export function normalizeCommandCwd(input: string): string {
+  if (typeof input !== "string" || input.length === 0) {
+    throw violetteError("INVALID_PARAMS", "cwd must be a non-empty string");
+  }
+  if (input.length > 1024) {
+    throw violetteError("INVALID_PARAMS", "cwd exceeds 1024 characters");
+  }
+  if (input === ".") return ".";
+  return normalizeProjectPath(input);
+}

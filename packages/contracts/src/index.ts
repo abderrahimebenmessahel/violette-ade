@@ -1,12 +1,14 @@
 /**
- * Violette ADE runtime contracts 2.0.0 (frozen).
+ * Violette ADE runtime contracts 2.0.0 and additive 2.1.0 (command tool).
  *
- * No imports from Theia, Polycode, or any vendor reference tree are permitted
- * here. See docs/contracts/CONTRACTS.md and the JSON Schemas under
- * `schemas/v2/`. The `schemas/v1/` set is retained as historical evidence of
- * what the adversarial review examined; it is not a compatibility promise.
+ * 2.0.0 remains frozen under `schemas/v2/`; 2.1.0 is the additive frozen
+ * contract under `schemas/v2.1/` (normative text:
+ * docs/contracts/CONTRACTS_2_1_0.md). Legacy 2.0.0 constants and catalog
+ * exports stay unchanged; 2.1.0 additions are explicit. No imports from Theia,
+ * Polycode, or any vendor reference tree are permitted here.
  */
 export * from "./version.ts";
+export * from "./schema-dispatch.ts";
 export * from "./canonical-json.ts";
 export * from "./ids.ts";
 export * from "./errors.ts";

@@ -353,6 +353,12 @@ async function main(): Promise<void> {
         expectedTests: 30,
         id: "FROZEN-SUITE-ADVERSARIAL",
       },
+      {
+        label: "contract 2.1.0 command-tool suite",
+        packageDirectory: path.join(workspaceRoot, "packages", "conformance-2.1"),
+        expectedTests: 22,
+        id: "CONFORMANCE-2_1",
+      },
     ]) {
       const result = runFrozenNodeSuite(suite);
       entries.push(

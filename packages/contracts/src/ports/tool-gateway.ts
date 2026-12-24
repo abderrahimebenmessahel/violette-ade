@@ -2,8 +2,10 @@ import type { CommandType } from "../commands.ts";
 import type { VioletteError } from "../errors.ts";
 import type { CanonVerifyResult } from "./canon.ts";
 import type { EventEnvelope } from "../envelope.ts";
+import type { CommandResultSummary } from "../events.ts";
 import type { ToolName } from "../tool-types.ts";
 import type { ToolState } from "../state-machines.ts";
+import type { ContractVersion } from "../version.ts";
 
 export interface ProposalResult {
   toolCallId: string;
@@ -36,6 +38,8 @@ export interface ToolExecuteResult {
   error: VioletteError | null;
   seq: number;
   replayed: boolean;
+  /** 2.1.0 command result summary; null for non-command tools if present. */
+  command?: CommandResultSummary | null;
 }
 
 export interface ReconcileResult {
@@ -52,7 +56,71 @@ export interface ToolScope {
   projectId: string;
   taskId: string;
   runId: string;
+  /**
+   * Additive host-only run contract version (not a wire field). 2.1.0 hosts
+   * supply it for ProposalCore/tool rows; legacy 2.0.0 callers may omit it.
+   */
+  contractVersion?: ContractVersion;
 }
+
+/** Redacted command progress chunk emitted by an executor (2.1.0). */
+export interface CommandProgressChunk {
+  channel: "stdout" | "stderr";
+  chunkSeq: number;
+  /** Redacted UTF-8 text, <=2 KiB. */
+  message: string;
+}
+
+/** Runtime-owned progress sink bound to (runId, toolCallId, contractVersion). */
+export interface CommandProgressSink {
+  publish(chunk: CommandProgressChunk): void;
+}
+
+export interface ToolExecuteInput extends ToolScope {
+  toolCallId: string;
+  proposalHash: string;
+  /** Additive host-level cancellation signal; not a wire field. */
+  signal?: AbortSignal;
+}
+
+export interface ToolBeginInput extends ToolScope {
+  toolCallId: string;
+  proposalHash: string;
+}
+
+export type ToolTerminalEvent =
+  | { type: "tool.finished"; payload: import("../events.ts").ToolFinishedPayload }
+  | { type: "tool.failed"; payload: import("../events.ts").ToolFailedPayload }
+  | {
+      type: "tool.outcome_unknown";
+      payload: import("../events.ts").ToolOutcomeUnknownPayload;
+    };
+
+export interface ToolRunOutcome {
+  terminal: ToolTerminalEvent;
+  result: Omit<ToolExecuteResult, "seq" | "replayed">;
+}
+
+export interface ToolBeginStarted {
+  status: "started";
+  /** Preflight complete; runtime appends/fsyncs this under lock before release. */
+  started: import("../events.ts").ToolStartedPayload;
+  /**
+   * Executes outside the runtime lock; signal aborts on cancel/timeout.
+   * `progress` is runtime-owned and bound to (runId, toolCallId, run version).
+   */
+  run(signal: AbortSignal, progress?: CommandProgressSink): Promise<ToolRunOutcome>;
+}
+
+export interface ToolBeginRejected {
+  status: "rejected";
+  /** Typed pre-start error; runtime appends tool.failed from approved, no tool.started. */
+  error: VioletteError;
+  stage: "preflight";
+  sideEffectPossible: false;
+}
+
+export type ToolBeginResult = ToolBeginStarted | ToolBeginRejected;
 
 /**
  * Host-controlled tool boundary.
@@ -64,7 +132,8 @@ export interface ToolScope {
  *   the recorded result and performs no second mutation.
  * - After an `outcome_unknown`, `execute` is refused until `reconcile`.
  * - No implementation may retry a mutation automatically.
- * - The only mutation tools are read/write/edit; no shell.
+ * - 2.0.0 mutation tools are read/write/edit; contract 2.1.0 adds the
+ *   explicitly approved command tool and the optional two-phase `begin` hook.
  */
 export interface ToolGateway {
   propose(input: ToolScope & { toolName: ToolName; args: unknown }): Promise<ProposalResult>;
@@ -77,7 +146,10 @@ export interface ToolGateway {
       reason: string | null;
     },
   ): Promise<DecisionResult>;
-  execute(input: ToolScope & { toolCallId: string; proposalHash: string }): Promise<ToolExecuteResult>;
+  /** Legacy/host-compatible path; signal is additive and ignored by old hosts. */
+  execute(input: ToolExecuteInput): Promise<ToolExecuteResult>;
+  /** 2.1.0 host-composition requirement for ALL tools (read/write/edit/command). */
+  begin?(input: ToolBeginInput): Promise<ToolBeginResult>;
   reconcile(
     input: ToolScope & {
       toolCallId: string;

@@ -66,7 +66,11 @@ export type ToolApprovalOracle = (input: {
 export interface AgentLoopOptions {
   /** Explicit conversation prefix. Defaults to durable user/assistant history. */
   messages?: readonly ProviderMessage[];
-  /** Policy hook for `write`/`edit`. Reads are always policy-approved. */
+  /**
+   * Policy hook for `write`/`edit`. Reads are always policy-approved. The hook
+   * applies only to `write`/`edit` and is never invoked for `command` (2.1.0);
+   * command approval is always an explicit durable user decision.
+   */
   approve?: ToolApprovalOracle;
   /** Overrides `RunPolicy.maxToolIterations` only when smaller. */
   maxToolIterations?: number;

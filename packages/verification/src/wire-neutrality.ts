@@ -1,12 +1,13 @@
 /**
- * Wire-neutrality gate (MT-17).
+ * Wire-neutrality gate (MT-17 / 2.1.0 freeze).
  *
- * The multi-task milestone must not change the frozen runtime wire: contract
- * 2.0.0, RPC 2.0, Canon 2.0.0, frozen schemas/catalogs and the conformance
- * packages. This module records a deterministic SHA-256 baseline of every
- * source/schema/doc file in the frozen paths and verifies the working tree
- * against it. It is independent of git history so it also works in a shallow
- * CI checkout.
+ * The frozen runtime wire must not change: contract 2.0.0 (schemas/v2,
+ * conformance, conformance-adversarial), additive contract 2.1.0
+ * (schemas/v2.1, conformance-2.1), and docs/contracts. This module records a
+ * deterministic SHA-256 baseline of every source/schema/doc file in the frozen
+ * paths and verifies the working tree against it. Hashing uses canonical LF
+ * bytes so Windows and POSIX checkouts produce the same digest. It is
+ * independent of git history so it also works in a shallow CI checkout.
  */
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
@@ -16,6 +17,7 @@ export const WIRE_FROZEN_PATHS = [
   "packages/contracts",
   "packages/conformance",
   "packages/conformance-adversarial",
+  "packages/conformance-2.1",
   "docs/contracts",
 ] as const;
 
@@ -43,9 +45,34 @@ export interface WireNeutralityResult {
 }
 
 const SKIP_DIRECTORIES = new Set(["node_modules", "dist", "lib", ".git"]);
+/**
+ * The 2.1.0 freeze record lives under docs/contracts and carries the baseline
+ * digest; hashing it into the baseline would be self-referential. It is
+ * evidence metadata, not a frozen wire artifact.
+ */
+const SKIP_FILES = new Set(["docs/contracts/CONTRACTS_FREEZE_V2_1.md"]);
 
 function sha256(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+/** Hash canonical LF bytes so CRLF and LF checkouts agree. */
+function canonicalLf(bytes: Buffer): Buffer {
+  let hasCrlf = false;
+  for (let index = 0; index < bytes.length - 1; index += 1) {
+    if (bytes[index] === 0x0d && bytes[index + 1] === 0x0a) {
+      hasCrlf = true;
+      break;
+    }
+  }
+  if (!hasCrlf) return bytes;
+  const out: number[] = [];
+  for (let index = 0; index < bytes.length; index += 1) {
+    const byte = bytes[index];
+    if (byte === 0x0d && bytes[index + 1] === 0x0a) continue;
+    if (byte !== undefined) out.push(byte);
+  }
+  return Buffer.from(out);
 }
 
 export function listFrozenFiles(workspaceRoot: string): string[] {
@@ -58,7 +85,7 @@ export function listFrozenFiles(workspaceRoot: string): string[] {
       const relative = `${relativeDir}/${entry.name}`.replace(/\\/g, "/");
       if (entry.isDirectory()) {
         walk(absolute, relative);
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() && !SKIP_FILES.has(relative)) {
         results.push(relative);
       }
     }
@@ -75,14 +102,14 @@ export function listFrozenFiles(workspaceRoot: string): string[] {
 
 export function buildWireNeutralityBaseline(workspaceRoot: string): WireNeutralityBaseline {
   const files = listFrozenFiles(workspaceRoot).map(relative => {
-    const bytes = fs.readFileSync(path.join(workspaceRoot, ...relative.split("/")));
+    const bytes = canonicalLf(fs.readFileSync(path.join(workspaceRoot, ...relative.split("/"))));
     return { path: relative, sha256: sha256(bytes), bytes: bytes.length };
   });
   return {
     schemaVersion: 1,
     description:
-      "Frozen wire surface baseline for MT-17: packages/contracts (schemas + source catalogs), " +
-      "packages/conformance, packages/conformance-adversarial and docs/contracts.",
+      "Frozen wire surface baseline: packages/contracts (schemas v2/v2.1 + source catalogs), " +
+      "packages/conformance, packages/conformance-adversarial, packages/conformance-2.1 and docs/contracts.",
     frozenPaths: [...WIRE_FROZEN_PATHS],
     files,
   };
@@ -143,7 +170,9 @@ export function checkWireNeutrality(
       differences.push({ kind: "added", path: relative });
       continue;
     }
-    const bytes = fs.readFileSync(path.join(workspaceRoot, ...relative.split("/")));
+    const bytes = canonicalLf(
+      fs.readFileSync(path.join(workspaceRoot, ...relative.split("/"))),
+    );
     if (sha256(bytes) !== expectedFile.sha256) {
       differences.push({ kind: "changed", path: relative });
     }

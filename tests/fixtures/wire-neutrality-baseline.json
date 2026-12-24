@@ -1,17 +1,33 @@
 {
   "schemaVersion": 1,
-  "description": "Frozen wire surface baseline for MT-17: packages/contracts (schemas + source catalogs), packages/conformance, packages/conformance-adversarial and docs/contracts.",
+  "description": "Frozen wire surface baseline: packages/contracts (schemas v2/v2.1 + source catalogs), packages/conformance, packages/conformance-adversarial, packages/conformance-2.1 and docs/contracts.",
   "frozenPaths": [
     "packages/contracts",
     "packages/conformance",
     "packages/conformance-adversarial",
+    "packages/conformance-2.1",
     "docs/contracts"
   ],
   "files": [
     {
+      "path": "docs/contracts/COMMAND_OPEN_QUESTIONS.md",
+      "sha256": "3bb4c1c87f1f4fe3e8229a306e5bbb2f9904569a28a8d6134cf955f88d4828be",
+      "bytes": 2869
+    },
+    {
       "path": "docs/contracts/CONTRACTS.md",
       "sha256": "b0990b95bdd712226f9ecea014b3c025377520a9d38ffe0d30212812416fa5eb",
       "bytes": 45884
+    },
+    {
+      "path": "docs/contracts/CONTRACTS_2_1_0.md",
+      "sha256": "4d9f52e605f46b4a67a665a1bcdbe63f751a5de8de39d0a6d97d05f91981d98d",
+      "bytes": 21217
+    },
+    {
+      "path": "docs/contracts/CONTRACT_2_1_0_PROPOSAL.md",
+      "sha256": "e3b48ff29c048e9b2258ffc06e4a493d3b5fc4d7e51b1a4cb877fc8c77787b30",
+      "bytes": 36745
     },
     {
       "path": "docs/contracts/ERRATA_2_0_1.md",
@@ -29,6 +45,11 @@
       "bytes": 7186
     },
     {
+      "path": "docs/contracts/README.md",
+      "sha256": "3c4e837ab723e4db1436866ef18736ea167cfe616682f7a8adfdbabedf6eaf65",
+      "bytes": 2009
+    },
+    {
       "path": "docs/contracts/TRACEABILITY.md",
       "sha256": "94919cc0f14289baf4a1e5b6922dc655734d47523ff9ec5199edad4bc08523de",
       "bytes": 23217
@@ -37,6 +58,71 @@
       "path": "docs/contracts/V2_SKELETON_LIMITATIONS.md",
       "sha256": "dbadbb1cba306c360909db31979bbe3f32aff4427c0b614c9f2838e6a5d4505a",
       "bytes": 5589
+    },
+    {
+      "path": "docs/contracts/proposals/v2.1/command.schema.json",
+      "sha256": "7f0d0e1ea5a2c3ccd8158c806a730abf1b0cd41fbf9182f2e00b28f078cc677f",
+      "bytes": 8911
+    },
+    {
+      "path": "docs/contracts/proposals/v2.1/common.schema.json",
+      "sha256": "053f5d5e6ae0b13cf0948d598f5959ab1884e843f8f7ca03e976cc6be4fae97e",
+      "bytes": 23094
+    },
+    {
+      "path": "docs/contracts/proposals/v2.1/errors.schema.json",
+      "sha256": "27605b35f37afd285661d83823d01a79a9ef3d5a126ed3429ffc399610a0537a",
+      "bytes": 5577
+    },
+    {
+      "path": "docs/contracts/proposals/v2.1/event.schema.json",
+      "sha256": "929652929eee637f1806a51a0c2010a45fbe0d22b0b1c502bdd27d31113ee919",
+      "bytes": 38979
+    },
+    {
+      "path": "docs/contracts/proposals/v2.1/index.json",
+      "sha256": "7f60ce746325c103089d2d9acece69d467f7dde64663b9ab388921658730a1c9",
+      "bytes": 1828
+    },
+    {
+      "path": "docs/contracts/proposals/v2.1/ports.schema.json",
+      "sha256": "f7daefb0ea9ede34eadb0100d8ef58f6c7cf87dee43cbcc4edca7307d5855125",
+      "bytes": 28361
+    },
+    {
+      "path": "packages/conformance-2.1/README.md",
+      "sha256": "278eff1978062220767250da1206a512f8bc7839de763f612692be9aa82823bc",
+      "bytes": 543
+    },
+    {
+      "path": "packages/conformance-2.1/package.json",
+      "sha256": "e8372be86bedcb64314e1cfef228d5ff4345f41fe9ce6a401bc818a720ed9ac0",
+      "bytes": 653
+    },
+    {
+      "path": "packages/conformance-2.1/src/index.ts",
+      "sha256": "07890b58743ba2a907246cae1cb30e409c481a35d260769b4f6b4fc49441266a",
+      "bytes": 4234
+    },
+    {
+      "path": "packages/conformance-2.1/test/cmd-v01-v16.test.ts",
+      "sha256": "633f9d92f5f511032e8bd4eccb2ed77c78edba83bbb861d7e952f0031d6eadc7",
+      "bytes": 16756
+    },
+    {
+      "path": "packages/conformance-2.1/test/contract-surface.test.ts",
+      "sha256": "0f2c1a1540e7bc0d9c3a0fbf0ba44894499fd8ed65ad3020c46898d71f4fad37",
+      "bytes": 13448
+    },
+    {
+      "path": "packages/conformance-2.1/test/schemas.test.ts",
+      "sha256": "1b52038319834afb76dd9f7a465da8aceb98f83a8293ef2966b01f672c5fba16",
+      "bytes": 2675
+    },
+    {
+      "path": "packages/conformance-2.1/tsconfig.json",
+      "sha256": "7b54d1af9f7b9b3bc71b602295fa60db6709ae876d56fcea7286350f16299f4a",
+      "bytes": 464
     },
     {
       "path": "packages/conformance-adversarial/.gitignore",
@@ -300,8 +386,8 @@
     },
     {
       "path": "packages/contracts/README.md",
-      "sha256": "1c3089c958d713794e09554e7f50090f014fb76ac97dca2fffd6aaebe61821ba",
-      "bytes": 1930
+      "sha256": "79214494e3417213b34480b6892bd1b092b8edfa6f50f2f21e51f1a916d57f4b",
+      "bytes": 2266
     },
     {
       "path": "packages/contracts/package-lock.json",
@@ -310,8 +396,8 @@
     },
     {
       "path": "packages/contracts/package.json",
-      "sha256": "578059daff1fdf5fb3e5f1b1f4138372010c6463851b8b03bc0577798c5527dc",
-      "bytes": 530
+      "sha256": "c4cc1c24141d4b712129795bc48bde15ead47188b4b23436e6619cc9d382cc4a",
+      "bytes": 562
     },
     {
       "path": "packages/contracts/schemas/v1/command.schema.json",
@@ -342,6 +428,36 @@
       "path": "packages/contracts/schemas/v1/ports.schema.json",
       "sha256": "40b59e8a8cb8e88bc97bbc21cf447f453639cdb23fb73efb4c6b114259162c89",
       "bytes": 23754
+    },
+    {
+      "path": "packages/contracts/schemas/v2.1/command.schema.json",
+      "sha256": "7f0d0e1ea5a2c3ccd8158c806a730abf1b0cd41fbf9182f2e00b28f078cc677f",
+      "bytes": 8911
+    },
+    {
+      "path": "packages/contracts/schemas/v2.1/common.schema.json",
+      "sha256": "053f5d5e6ae0b13cf0948d598f5959ab1884e843f8f7ca03e976cc6be4fae97e",
+      "bytes": 23094
+    },
+    {
+      "path": "packages/contracts/schemas/v2.1/errors.schema.json",
+      "sha256": "27605b35f37afd285661d83823d01a79a9ef3d5a126ed3429ffc399610a0537a",
+      "bytes": 5577
+    },
+    {
+      "path": "packages/contracts/schemas/v2.1/event.schema.json",
+      "sha256": "929652929eee637f1806a51a0c2010a45fbe0d22b0b1c502bdd27d31113ee919",
+      "bytes": 38979
+    },
+    {
+      "path": "packages/contracts/schemas/v2.1/index.json",
+      "sha256": "7f60ce746325c103089d2d9acece69d467f7dde64663b9ab388921658730a1c9",
+      "bytes": 1828
+    },
+    {
+      "path": "packages/contracts/schemas/v2.1/ports.schema.json",
+      "sha256": "f7daefb0ea9ede34eadb0100d8ef58f6c7cf87dee43cbcc4edca7307d5855125",
+      "bytes": 28361
     },
     {
       "path": "packages/contracts/schemas/v2/command.schema.json",
@@ -375,8 +491,8 @@
     },
     {
       "path": "packages/contracts/src/agent.ts",
-      "sha256": "6a85fd4b9ec177ee651f956ac8e2c0e6379176c206ea1c3007f27ca927b0ee4e",
-      "bytes": 2406
+      "sha256": "982e9d3b677738d4054bb3c2a10cf8b38e9333d619cf2f3414e7afb8de576e0c",
+      "bytes": 2570
     },
     {
       "path": "packages/contracts/src/budget.ts",
@@ -410,8 +526,8 @@
     },
     {
       "path": "packages/contracts/src/errors.ts",
-      "sha256": "2af59b1c7b5ff2cfd8918dd941ba034a616f77868112ec387e9629f0fe1c39ec",
-      "bytes": 3450
+      "sha256": "5c48b5bcebfc2bc4ca7b33af0e23e3c9bf5417b1ddaf5fcb48960e85cc49abe4",
+      "bytes": 3523
     },
     {
       "path": "packages/contracts/src/event-consumer.ts",
@@ -420,8 +536,8 @@
     },
     {
       "path": "packages/contracts/src/events.ts",
-      "sha256": "7c6b38c7ece11a9cd8c6eae31eec96c7d583159a42ef93ecbdf562a6262812e5",
-      "bytes": 12582
+      "sha256": "b2c7bc37bf8d7c9a887355ba135903e5e384b07b0943516e9e324fd84a4c9e8a",
+      "bytes": 14508
     },
     {
       "path": "packages/contracts/src/ids.ts",
@@ -430,8 +546,8 @@
     },
     {
       "path": "packages/contracts/src/index.ts",
-      "sha256": "cc6f4568d4880226c8aeb7074c3734a4bed666f625521695bee7e476d2b29ab9",
-      "bytes": 1055
+      "sha256": "447ba1f57e93f8ede4801b15e31014030730ca6477ceac7354bcc584a1c071fc",
+      "bytes": 1158
     },
     {
       "path": "packages/contracts/src/jsonrpc.ts",
@@ -440,8 +556,8 @@
     },
     {
       "path": "packages/contracts/src/paths.ts",
-      "sha256": "eba9cd07815890379e4ad4b265b8e04f02f42676f7a25e2aa40724578e7d0053",
-      "bytes": 1918
+      "sha256": "78dcfaba6b9b12649c1b4c15a2bf5a5da06c905b06f774d36cf0fa7e98a825cd",
+      "bytes": 2673
     },
     {
       "path": "packages/contracts/src/ports/canon.ts",
@@ -465,8 +581,13 @@
     },
     {
       "path": "packages/contracts/src/ports/tool-gateway.ts",
-      "sha256": "f7f692c26add8d76e47e91f0533c1583904b37ae46b44eca9b511111169111ae",
-      "bytes": 2996
+      "sha256": "275b0ebc5385903b53e9b455052c7338db7d95daec13a957a8a7b7efc2c117ad",
+      "bytes": 5575
+    },
+    {
+      "path": "packages/contracts/src/schema-dispatch.ts",
+      "sha256": "92abecb1c5181fd5a923aec4cf838df4327ea2399ac30b5d7823510fd9b0a0b9",
+      "bytes": 2236
     },
     {
       "path": "packages/contracts/src/state-machines.ts",
@@ -475,13 +596,13 @@
     },
     {
       "path": "packages/contracts/src/tool-types.ts",
-      "sha256": "d87ff380ba1431eadb606cbbac2293e4b65969114be948a1873de256f6f56b37",
-      "bytes": 4750
+      "sha256": "945331e70266529f14307d743bb72fcae4c7676f80acf4d9c6b509a9407d883b",
+      "bytes": 9677
     },
     {
       "path": "packages/contracts/src/version.ts",
-      "sha256": "b9e3bd9e1b132498e6879a72d737897402c51697e56a42539112bca28006727f",
-      "bytes": 1183
+      "sha256": "b524ace7b45e32d180fa0d0aadce1630db05e665d9b8be38ba268caa66df80b5",
+      "bytes": 1331
     },
     {
       "path": "packages/contracts/tsconfig.json",

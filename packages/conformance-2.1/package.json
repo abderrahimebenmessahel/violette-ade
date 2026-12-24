@@ -1,0 +1,26 @@
+{
+  "name": "@violette/conformance-2.1",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Violette ADE contract 2.1.0 command-tool conformance suite: schema boundaries, contract surface, CMD-V01..V16.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "test": "npm run typecheck && node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@violette/contracts": "file:../contracts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "ajv": "^8.17.1",
+    "typescript": "^5.8.3"
+  },
+  "license": "MIT"
+}

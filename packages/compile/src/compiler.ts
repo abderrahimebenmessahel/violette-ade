@@ -1,5 +1,4 @@
 import {
-  CONTRACT_VERSION,
   RENDERABLE_EVENT_TYPES,
   computeSnapshotDigest,
   estimateTokensFromBytes,
@@ -20,6 +19,13 @@ import {
   type ToolOutcomeUnknownPayload,
   type UnresolvedSideEffect,
 } from "@violette/contracts";
+
+/**
+ * Compile packet format/provenance version. Keep this decoupled from the
+ * run/global contract version: contract 2.1.0 does not change the Compile
+ * packet format or its provenance version.
+ */
+const COMPILE_PACKET_VERSION = "2.0.0" as const;
 
 /**
  * Pure, read-only Compile implementation (CMP-1..CMP-14).
@@ -83,7 +89,7 @@ export class PureCompiler implements CompilePort {
     const line = (text: string): string => normalizeNewlines(text);
 
     const headerSection = [
-      `[violette compile-packet v${CONTRACT_VERSION}]`,
+      `[violette compile-packet v${COMPILE_PACKET_VERSION}]`,
       `project_id: ${request.projectId}`,
       `task_id: ${request.taskId}`,
       `run_id: ${request.runId}`,
@@ -272,7 +278,7 @@ export class PureCompiler implements CompilePort {
     mandatoryRowIndices.sort((a, b) => a - b);
 
     const provenance: CompileProvenance = {
-      contractVersion: CONTRACT_VERSION,
+      contractVersion: COMPILE_PACKET_VERSION,
       compileId: request.compileId,
       canonBranchId: request.canon.branchId,
       canonRowCount: request.canon.rowCount,
