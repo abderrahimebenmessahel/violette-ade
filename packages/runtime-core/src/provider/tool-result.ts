@@ -1,6 +1,7 @@
 import {
   PROVIDER_TOOL_RESULT_MAX_BYTES,
   sha256Hex,
+  type CommandResultSummary,
   type EventEnvelope,
   type ToolExecuteResult,
   type ToolFinishedPayload,
@@ -8,20 +9,38 @@ import {
 import type { BlobStorePort } from "../types.ts";
 
 /**
- * Provider-bound redaction (SEC-8 / AGENT-5).
+ * Provider-bound redaction (SEC-8 / SEC-11).
  *
- * Canonical blobs keep exact pre-images; this filter applies only to the copy
- * sent to a provider. It is conservative and heuristic: it catches common
- * credential shapes and does not claim arbitrary user content is secret-free
- * (§18.17 of CONTRACTS.md).
+ * Canonical blobs keep exact pre-images and raw command output; this filter
+ * applies only to the copy sent to a provider. It is conservative and
+ * heuristic: it catches common credential shapes and does not claim arbitrary
+ * user content is secret-free (§18.17 of CONTRACTS.md).
  */
 const PROJECTION_PATTERNS: ReadonlyArray<{ kind: string; pattern: RegExp }> = [
+  {
+    kind: "private-key",
+    pattern:
+      /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+  },
   { kind: "openai", pattern: /sk-[A-Za-z0-9_-]{16,}/g },
   { kind: "aws", pattern: /AKIA[0-9A-Z]{16}/g },
+  { kind: "google", pattern: /AIza[0-9A-Za-z_-]{35}/g },
   { kind: "github", pattern: /gh[pousr]_[A-Za-z0-9]{20,}/g },
   { kind: "slack", pattern: /xox[baprs]-[A-Za-z0-9-]{10,}/g },
-  { kind: "private-key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
-  { kind: "bearer", pattern: /Bearer\s+[A-Za-z0-9._-]{20,}/g },
+  { kind: "huggingface", pattern: /hf_[A-Za-z0-9]{20,}/g },
+  { kind: "bearer", pattern: /Bearer\s+[A-Za-z0-9._~+/=-]{16,}/gi },
+  { kind: "basic", pattern: /Basic\s+[A-Za-z0-9+/=]{12,}/gi },
+  {
+    kind: "url-credentials",
+    pattern: /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^/\s:@]+):([^/\s@]+)@/g,
+  },
+  {
+    // Common `api_key=...`, `token: ...`, `password = ...` assignments. Values
+    // already replaced by an earlier rule are not re-matched.
+    kind: "assignment",
+    pattern:
+      /\b(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|token|secret|password|passwd|pwd)\b("?\s*[:=]\s*)("(?!\[REDACTED:)[^"\n]*"|'(?!\[REDACTED:)[^'\n]*'|(?!\[REDACTED:)[^\s"',;]+)/gi,
+  },
 ];
 
 export function redactProjection(text: string): { text: string; redactions: string[] } {
@@ -31,10 +50,13 @@ export function redactProjection(text: string): { text: string; redactions: stri
     const pattern = new RegExp(entry.pattern.source, entry.pattern.flags);
     if (pattern.test(result)) {
       redactions.push(entry.kind);
-      result = result.replace(
-        new RegExp(entry.pattern.source, entry.pattern.flags),
-        `[REDACTED:${entry.kind}]`,
-      );
+      const replacement =
+        entry.kind === "url-credentials"
+          ? `$1[REDACTED:${entry.kind}]@`
+          : entry.kind === "assignment"
+            ? `$1$2[REDACTED:${entry.kind}]`
+            : `[REDACTED:${entry.kind}]`;
+      result = result.replace(new RegExp(entry.pattern.source, entry.pattern.flags), replacement);
     }
   }
   return { text: result, redactions };
@@ -96,6 +118,27 @@ function lastFinished(
   return null;
 }
 
+function commandSummaryFor(
+  executed: ToolExecuteResult,
+  events: readonly EventEnvelope[],
+): CommandResultSummary | null {
+  if (executed.command !== undefined && executed.command !== null) {
+    return executed.command;
+  }
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index];
+    if (event === undefined) continue;
+    if (
+      (event.type === "tool.finished" || event.type === "tool.failed") &&
+      event.payload.toolCallId === executed.toolCallId
+    ) {
+      const command = event.payload.command;
+      if (command !== undefined && command !== null) return command;
+    }
+  }
+  return null;
+}
+
 function metadataJson(executed: ToolExecuteResult): string {
   return JSON.stringify({
     toolCallId: executed.toolCallId,
@@ -108,6 +151,86 @@ function metadataJson(executed: ToolExecuteResult): string {
         ? null
         : { code: executed.error.code, message: executed.error.message },
   });
+}
+
+const COMMAND_EXCERPT_MAX_BYTES = 1_200;
+
+function capExcerptText(text: string, maxBytes: number): string {
+  const bytes = Buffer.from(text, "utf8");
+  if (bytes.length <= maxBytes) return text;
+  return Buffer.from(sliceUtf8Range(bytes, 0, maxBytes).content).toString("utf8");
+}
+
+async function readCommandBlobText(
+  blobs: BlobStorePort | undefined,
+  summary: CommandResultSummary | null,
+  stream: "stdout" | "stderr",
+): Promise<string> {
+  const ref = summary?.[stream].blob ?? null;
+  if (ref === null || blobs === undefined) return "";
+  try {
+    const bytes = await blobs.read(ref.ref);
+    if (bytes === null) return "";
+    return Buffer.from(bytes).toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Command projection (contract 2.1.0): deterministic metadata that MUST
+ * include exitCode/termination/timeout/durationMs/signal plus bounded,
+ * redacted stdout/stderr excerpts and blob sizes/truncation indicators. The
+ * raw output blobs stay local and unredacted; only this projection leaves
+ * toward the provider and it is never written to Canon.
+ */
+async function buildCommandOriginal(
+  input: ProjectionBuildInput,
+): Promise<string> {
+  const { executed } = input;
+  const summary = commandSummaryFor(executed, input.events);
+  const [stdoutText, stderrText] = await Promise.all([
+    readCommandBlobText(input.blobs, summary, "stdout"),
+    readCommandBlobText(input.blobs, summary, "stderr"),
+  ]);
+  const metadata = {
+    toolCallId: executed.toolCallId,
+    providerToolCallId: input.providerToolCallId,
+    toolName: executed.toolName,
+    status: executed.status,
+    targetPath: executed.targetPath,
+    error:
+      executed.error === null
+        ? null
+        : { code: executed.error.code, message: executed.error.message },
+    exitCode: summary?.exitCode ?? null,
+    termination: summary?.termination ?? null,
+    timeout: summary?.timeout ?? null,
+    durationMs: summary?.durationMs ?? null,
+    signal: summary?.signal ?? null,
+    cwd: summary?.cwd ?? null,
+    timeoutMs: summary?.timeoutMs ?? null,
+    shell: summary?.shell ?? null,
+    stdout: {
+      blob: summary?.stdout.blob ?? null,
+      totalBytes: summary?.stdout.totalBytes ?? 0,
+      truncated: summary?.stdout.truncated ?? false,
+    },
+    stderr: {
+      blob: summary?.stderr.blob ?? null,
+      totalBytes: summary?.stderr.totalBytes ?? 0,
+      truncated: summary?.stderr.truncated ?? false,
+    },
+  };
+  const stdoutExcerpt = capExcerptText(stdoutText, COMMAND_EXCERPT_MAX_BYTES);
+  const stderrExcerpt = capExcerptText(stderrText, COMMAND_EXCERPT_MAX_BYTES);
+  return [
+    JSON.stringify(metadata),
+    "--- stdout ---",
+    stdoutExcerpt,
+    "--- stderr ---",
+    stderrExcerpt,
+  ].join("\n");
 }
 
 /**
@@ -139,6 +262,8 @@ export async function buildToolResultProjection(
     } else {
       original = "";
     }
+  } else if (executed.toolName === "command") {
+    original = await buildCommandOriginal(input);
   } else {
     original = metadataJson(executed);
   }

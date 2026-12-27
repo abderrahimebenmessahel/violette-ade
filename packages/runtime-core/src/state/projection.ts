@@ -1,9 +1,11 @@
 import {
   applyRunEvent,
   applyToolEvent,
+  isSupportedContractVersion,
   isTerminalRunState,
   violetteError,
   type CommandType,
+  type ContractVersion,
   type EventEnvelope,
   type EventType,
   type VioletteError,
@@ -29,6 +31,8 @@ export interface CommandOutcomeRecord {
 export interface RunRecord {
   runId: string;
   state: RunState;
+  /** Run-scoped contract version, stamped on the durable `run.started` row. */
+  contractVersion: ContractVersion;
   policy: RunPolicy;
   unresolved: Set<string>;
   reconciledSinceBlock: string[];
@@ -206,9 +210,15 @@ export class RuntimeProjection {
             details: { runId: event.runId, seq: event.seq },
           });
         }
+        if (!isSupportedContractVersion(event.schemaVersion)) {
+          throw violetteError("CANON_INTEGRITY", "run.started carries an unsupported contract version", {
+            details: { runId: event.runId, schemaVersion: event.schemaVersion, seq: event.seq },
+          });
+        }
         this.runs.set(event.runId, {
           runId: event.runId,
           state: "running",
+          contractVersion: event.schemaVersion,
           policy: event.payload.policy,
           unresolved: new Set<string>(),
           reconciledSinceBlock: [],
@@ -433,6 +443,7 @@ export function reconstructFromEvents(
           status: "succeeded",
           postContentHash: event.payload.postContentHash,
           error: null,
+          ...(event.payload.command === undefined ? {} : { command: event.payload.command }),
           seq: event.seq,
           replayed: true,
         };
@@ -446,6 +457,7 @@ export function reconstructFromEvents(
           status: "failed",
           postContentHash: null,
           error: event.payload.error,
+          ...(event.payload.command === undefined ? {} : { command: event.payload.command }),
           seq: event.seq,
           replayed: true,
         };
@@ -460,6 +472,7 @@ export function reconstructFromEvents(
           status: "outcome_unknown",
           postContentHash: null,
           error: null,
+          ...(tool?.toolName === "command" ? { command: null } : {}),
           seq: event.seq,
           replayed: true,
         };
