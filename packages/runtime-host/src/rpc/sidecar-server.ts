@@ -17,14 +17,16 @@ import {
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
   eventEnvelopeError,
+  isSupportedContractVersion,
   isVioletteError,
   isRpcRequest,
   isSha256Hex,
   isSlugId,
-  isToolName,
+  isToolNameForVersion,
   violetteError,
   rpcErrorResponse,
   validateCommandEnvelope,
+  type ContractVersion,
 } from "@violette/contracts";
 import type { HostedRuntime, ProviderSummary, RuntimeScope } from "../composition/types.ts";
 import { FrameWriter, type WritableLike } from "../transport/frame-writer.ts";
@@ -102,6 +104,7 @@ export class SidecarServer {
   private readonly inFlight = new Set<Promise<void>>();
   private readonly pumps = new Set<Promise<void>>();
   private readonly streamQueue: StreamFrame[] = [];
+  private readonly runVersions = new Map<string, ContractVersion>();
   private readonly maxStreamQueue = MAX_STREAM_QUEUE;
   private streamPump: Promise<void> = Promise.resolve();
   private droppedStreamFrames = 0;
@@ -246,10 +249,10 @@ export class SidecarServer {
   private async handle(message: RpcRequest): Promise<void> {
     switch (message.method) {
       case RPC_METHODS.initialize: {
-        this.assertInitializeVersions(message.params);
+        const negotiatedVersion = this.assertInitializeVersions(message.params);
         const headSeq = await this.runtime.transport.headSeq();
         const result: InitializeResult = {
-          contractVersion: CONTRACT_VERSION,
+          contractVersion: negotiatedVersion,
           protocolVersion: RPC_PROTOCOL_VERSION,
           sessionId: randomUUID(),
           projectId: this.runtime.scope.projectId,
@@ -297,7 +300,12 @@ export class SidecarServer {
           throw eventEnvelopeError(envelope, validation.issues);
         }
         this.assertScope(envelope as CommandEnvelope);
-        const result = await this.dispatch(envelope as CommandEnvelope);
+        const commandEnvelope = envelope as CommandEnvelope;
+        const runVersion = await this.resolveEnvelopeRunVersion(commandEnvelope);
+        const result = await this.dispatch(commandEnvelope, runVersion);
+        if (commandEnvelope.type === "command.task.start") {
+          await this.recordStartedRunVersion(result, runVersion);
+        }
         await this.sendSuccess(message.id, result ?? { ok: true });
         return;
       }
@@ -342,7 +350,10 @@ export class SidecarServer {
     }
   }
 
-  private async dispatch(envelope: CommandEnvelope): Promise<unknown> {
+  private async dispatch(
+    envelope: CommandEnvelope,
+    runVersion: ContractVersion,
+  ): Promise<unknown> {
     const commandId = envelope.commandId;
     switch (envelope.type) {
       case "command.task.start": {
@@ -351,6 +362,7 @@ export class SidecarServer {
           objective: requireString(payload, "objective"),
           message: requireString(payload, "message"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       case "command.run.cancel": {
@@ -358,22 +370,26 @@ export class SidecarServer {
         return this.runtime.core.cancel({
           reason: optionalNullableString(payload, "reason"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       case "command.tool.propose": {
         const payload: unknown = envelope.payload;
         const toolName = field(payload, "toolName");
-        if (!isToolName(toolName)) {
-          // TOOL-1: only read/write/edit exist; bash and friends never reach
-          // the runtime.
-          throw violetteError("TOOL_NOT_ALLOWED", "the only tools are read, write, and edit", {
-            details: { toolName: String(toolName) },
-          });
+        if (!isToolNameForVersion(runVersion, toolName)) {
+          // Versioned gate: a 2.0.0 run rejects `command` (and any unknown
+          // tool) at the boundary before the runtime sees the command.
+          throw violetteError(
+            "TOOL_NOT_ALLOWED",
+            `tool ${String(toolName)} is not in the ${runVersion} tool surface`,
+            { details: { toolName: String(toolName), contractVersion: runVersion } },
+          );
         }
         return this.runtime.core.propose({
           toolName,
           args: field(payload, "arguments"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       case "command.tool.decide": {
@@ -389,6 +405,7 @@ export class SidecarServer {
           approvalId: optionalNullableString(payload, "approvalId"),
           reason: optionalNullableString(payload, "reason"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       case "command.tool.execute": {
@@ -397,6 +414,7 @@ export class SidecarServer {
           toolCallId: requireString(payload, "toolCallId"),
           proposalHash: requireSha(payload, "proposalHash"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       case "command.tool.reconcile": {
@@ -411,6 +429,7 @@ export class SidecarServer {
           decisionId: requireString(payload, "decisionId"),
           note: optionalNullableString(payload, "note"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       case "command.session.note": {
@@ -421,6 +440,7 @@ export class SidecarServer {
         return this.runtime.core.appendSessionSummary({
           summary: requireString(payload, "summary"),
           commandId,
+          contractVersion: runVersion,
         });
       }
       default:
@@ -523,17 +543,24 @@ export class SidecarServer {
     await this.writer.write(rpcErrorResponse(id, error));
   }
 
-  private assertInitializeVersions(params: JsonValue | undefined): void {
-    if (params === undefined) return;
+  private assertInitializeVersions(params: JsonValue | undefined): ContractVersion {
+    if (params === undefined) return CONTRACT_VERSION;
     if (typeof params !== "object" || params === null || Array.isArray(params)) {
       throw invalidParams("initialize params must be an object");
     }
     const record = params as Record<string, unknown>;
-    const contractVersion = record["contractVersion"];
-    if (contractVersion !== undefined && contractVersion !== CONTRACT_VERSION) {
-      throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "unsupported contract version", {
-        details: { expected: CONTRACT_VERSION, received: String(contractVersion) },
-      });
+    const requested = record["contractVersion"];
+    let contractVersion: ContractVersion = CONTRACT_VERSION;
+    if (requested !== undefined) {
+      if (!isSupportedContractVersion(requested)) {
+        throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "unsupported contract version", {
+          details: {
+            supported: "2.0.0|2.1.0",
+            received: String(requested),
+          },
+        });
+      }
+      contractVersion = requested;
     }
     const protocolVersion = record["protocolVersion"];
     if (protocolVersion !== undefined && protocolVersion !== RPC_PROTOCOL_VERSION) {
@@ -541,6 +568,90 @@ export class SidecarServer {
         details: { expected: RPC_PROTOCOL_VERSION, received: String(protocolVersion) },
       });
     }
+    return contractVersion;
+  }
+
+  /**
+   * Resolve a run's contract version from cached task-start results or, across
+   * a sidecar restart, from the durable `run.started` row. A command targeting
+   * an existing run must use exactly that version.
+   */
+  private async resolveEnvelopeRunVersion(
+    envelope: CommandEnvelope,
+  ): Promise<ContractVersion> {
+    if (!isSupportedContractVersion(envelope.schemaVersion)) {
+      throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "unsupported contract version", {
+        details: { received: String(envelope.schemaVersion) },
+      });
+    }
+    const envelopeVersion = envelope.schemaVersion;
+    if (envelope.type === "command.task.start" || envelope.runId === null) {
+      return envelopeVersion;
+    }
+    const runVersion = await this.resolveRunVersion(envelope.runId);
+    if (runVersion !== null && runVersion !== envelopeVersion) {
+      throw violetteError(
+        "SCHEMA_VERSION_UNSUPPORTED",
+        "command contract version does not match the addressed run",
+        {
+          details: {
+            contractVersion: envelopeVersion,
+            runContractVersion: runVersion,
+            runId: envelope.runId,
+          },
+        },
+      );
+    }
+    return runVersion ?? envelopeVersion;
+  }
+
+  private async recordStartedRunVersion(
+    result: unknown,
+    envelopeVersion: ContractVersion,
+  ): Promise<void> {
+    if (typeof result !== "object" || result === null || Array.isArray(result)) return;
+    const runId = (result as Record<string, unknown>)["runId"];
+    if (typeof runId !== "string" || runId.length === 0) return;
+    const existing = await this.resolveRunVersion(runId);
+    if (existing !== null && existing !== envelopeVersion) {
+      throw violetteError(
+        "SCHEMA_VERSION_UNSUPPORTED",
+        "command contract version does not match the addressed run",
+        {
+          details: {
+            contractVersion: envelopeVersion,
+            runContractVersion: existing,
+            runId,
+          },
+        },
+      );
+    }
+    if (existing === null) this.runVersions.set(runId, envelopeVersion);
+  }
+
+  private async resolveRunVersion(runId: string): Promise<ContractVersion | null> {
+    const cached = this.runVersions.get(runId);
+    if (cached !== undefined) return cached;
+    const canon = this.runtime.canon;
+    if (canon === undefined) return null;
+    let events: readonly EventEnvelope[];
+    try {
+      events = await canon.readAll();
+    } catch {
+      return null;
+    }
+    let version: ContractVersion | null = null;
+    for (const event of events) {
+      if (
+        event.type === "run.started" &&
+        event.runId === runId &&
+        isSupportedContractVersion(event.schemaVersion)
+      ) {
+        version = event.schemaVersion;
+      }
+    }
+    if (version !== null) this.runVersions.set(runId, version);
+    return version;
   }
 
   private assertScope(envelope: CommandEnvelope): void {

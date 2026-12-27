@@ -32,6 +32,7 @@
   "dependencies": {
     "@violette/blob-store": "file:../blob-store",
     "@violette/canon": "file:../canon",
+    "@violette/command-exec": "file:../command-exec",
     "@violette/compile": "file:../compile",
     "@violette/contracts": "file:../contracts",
     "@violette/execution": "file:../execution",

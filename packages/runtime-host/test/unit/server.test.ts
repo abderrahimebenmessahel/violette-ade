@@ -64,7 +64,7 @@ describe("JSON-RPC sidecar server (in-process stdio)", () => {
     const { client, server } = await harness();
     try {
       const init = await client.initialize();
-      assert.equal(init.contractVersion, "2.0.0");
+      assert.equal(init.contractVersion, "2.1.0");
       assert.equal(init.protocolVersion, "2.0");
       assert.equal(init.runState, "idle");
       assert.equal(init.runId, null);
@@ -72,6 +72,10 @@ describe("JSON-RPC sidecar server (in-process stdio)", () => {
       assert.ok(init.methods.includes("violette/command"));
       assert.match(init.sessionId, /^[0-9a-f-]{36}$/);
 
+      const legacyInit = await client.initialize({ contractVersion: "2.0.0" });
+      assert.equal(legacyInit.contractVersion, "2.0.0");
+      const latestInit = await client.initialize({ contractVersion: "2.1.0" });
+      assert.equal(latestInit.contractVersion, "2.1.0");
       await assert.rejects(client.initialize({ contractVersion: "1.0.0" }), (error: unknown) => {
         assert.equal((error as { code?: string }).code, "SCHEMA_VERSION_UNSUPPORTED");
         return true;
@@ -223,6 +227,119 @@ describe("JSON-RPC sidecar server (in-process stdio)", () => {
           "reconcile",
           "appendSessionSummary",
         ],
+      );
+      for (const call of runtime.calls) {
+        assert.equal(
+          (call.input as { contractVersion?: string }).contractVersion,
+          "2.0.0",
+          `${call.method} carries the envelope version`,
+        );
+      }
+    } finally {
+      await client.close();
+      await server.stop();
+    }
+  });
+
+  it("forwards envelope schemaVersion and gates commands against the addressed run version", async () => {
+    const { runtime, client, server } = await harness();
+    try {
+      await client.initialize({ contractVersion: "2.1.0" });
+      const start = await client.command(
+        envelope("command.task.start", { objective: "v21", message: "go" }, null, {
+          schemaVersion: "2.1.0",
+        }),
+      );
+      assert.equal((start as { runId?: string }).runId, "run-1");
+      assert.equal(
+        (runtime.calls[0]?.input as { contractVersion?: string }).contractVersion,
+        "2.1.0",
+      );
+
+      await client.command(
+        envelope(
+          "command.tool.propose",
+          { toolName: "command", arguments: { command: "echo hi" } as never },
+          "run-1",
+          { schemaVersion: "2.1.0" },
+        ),
+      );
+      const proposeCall = runtime.calls.at(-1);
+      assert.equal(proposeCall?.method, "propose");
+      assert.equal(
+        (proposeCall?.input as { toolName?: string; contractVersion?: string }).toolName,
+        "command",
+      );
+      assert.equal(
+        (proposeCall?.input as { contractVersion?: string }).contractVersion,
+        "2.1.0",
+      );
+
+      const callsBeforeMismatch = runtime.calls.length;
+      await assert.rejects(
+        client.command(
+          envelope(
+            "command.tool.propose",
+            { toolName: "read", arguments: { path: "a.txt" } as never },
+            "run-1",
+            { schemaVersion: "2.0.0" },
+          ),
+        ),
+        (error: unknown) => (error as { code?: string }).code === "SCHEMA_VERSION_UNSUPPORTED",
+      );
+      assert.equal(runtime.calls.length, callsBeforeMismatch, "mismatched version never dispatches");
+
+      await client.command(
+        envelope("command.run.cancel", { reason: "stop" }, "run-1", { schemaVersion: "2.1.0" }),
+      );
+      assert.equal(
+        (runtime.calls.at(-1)?.input as { contractVersion?: string }).contractVersion,
+        "2.1.0",
+      );
+    } finally {
+      await client.close();
+      await server.stop();
+    }
+  });
+
+  it("a 2.0.0 run rejects a command proposal at the sidecar boundary with no dispatch", async () => {
+    const { runtime, client, server } = await harness();
+    try {
+      await client.initialize({ contractVersion: "2.0.0" });
+      await client.command(
+        envelope("command.task.start", { objective: "legacy", message: "go" }, null, {
+          schemaVersion: "2.0.0",
+        }),
+      );
+      const callsBefore = runtime.calls.length;
+      await assert.rejects(
+        client.command(
+          envelope(
+            "command.tool.propose",
+            { toolName: "command", arguments: { command: "echo hi" } as never },
+            "run-1",
+            { schemaVersion: "2.0.0" },
+          ),
+        ),
+        (error: unknown) => {
+          const record = error as { code?: string; details?: Record<string, unknown> };
+          return (
+            record.code === "TOOL_NOT_ALLOWED" && record.details?.["contractVersion"] === "2.0.0"
+          );
+        },
+      );
+      assert.equal(runtime.calls.length, callsBefore, "2.0.0 command proposal never dispatches");
+      await client.command(
+        envelope(
+          "command.tool.propose",
+          { toolName: "read", arguments: { path: "a.txt" } as never },
+          "run-1",
+          { schemaVersion: "2.0.0" },
+        ),
+      );
+      assert.equal(
+        (runtime.calls.at(-1)?.input as { contractVersion?: string }).contractVersion,
+        "2.0.0",
       );
     } finally {
       await client.close();

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type {
+  CanonPort,
   DurableEventDraft,
   EventEnvelope,
   EventPayloads,
@@ -37,6 +38,7 @@ export class FakeRuntime implements HostedRuntime {
   readonly startup = { runState: "idle" as RunState, runId: null };
   readonly core: RuntimeCore;
   readonly transport: EventTransport;
+  readonly canon: CanonPort;
   nextStartResult: unknown = { runId: "run-1", replayed: false, seq: 0 };
   nextProposeResult: unknown = {
     toolCallId: "tool-1",
@@ -54,6 +56,22 @@ export class FakeRuntime implements HostedRuntime {
   private runIdValue: string | null = null;
 
   constructor() {
+    this.canon = {
+      branchId: this.scope.branchId,
+      readAll: () => Promise.resolve([...this.log]),
+      readAfter: (seq) => Promise.resolve(this.log.filter((event) => event.seq > seq)),
+      headSeq: () => Promise.resolve(this.log.length - 1),
+      verify: () =>
+        Promise.resolve({
+          ok: true,
+          rows: this.log.length,
+          lastRowHash: "0".repeat(64),
+          lastSeq: this.log.length - 1,
+          fileBytes: 0,
+        }),
+      append: (draft) => Promise.resolve(this.appendDraft(draft)),
+      close: () => Promise.resolve(),
+    };
     this.transport = {
       append: (draft) => Promise.resolve(this.appendDraft(draft)),
       subscribe: (afterSeq) => this.subscribe(afterSeq),
@@ -75,7 +93,12 @@ export class FakeRuntime implements HostedRuntime {
         record("startTask", input);
         this.runIdValue = "run-1";
         this.runStateValue = "running";
-        this.emit("run.started", { objective: input.objective, policy: POLICY }, "run-1");
+        this.emit(
+          "run.started",
+          { objective: input.objective, policy: POLICY },
+          "run-1",
+          input.contractVersion,
+        );
         return Promise.resolve(this.nextStartResult);
       },
       cancel: (input) => {
@@ -145,6 +168,7 @@ export class FakeRuntime implements HostedRuntime {
     type: T,
     payload: EventPayloads[T],
     runId: string | null = this.runIdValue,
+    schemaVersion?: string,
   ): EventEnvelope {
     const draft = buildEventDraft({
       type,
@@ -154,6 +178,7 @@ export class FakeRuntime implements HostedRuntime {
       taskId: this.scope.taskId,
       runId,
       timestamp: new Date().toISOString(),
+      ...(schemaVersion === undefined ? {} : { schemaVersion }),
     });
     return this.appendDraft(draft as DurableEventDraft);
   }

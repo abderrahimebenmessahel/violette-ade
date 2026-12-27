@@ -1,5 +1,6 @@
 import type {
   CanonLeaseBrokenPayload,
+  ContractVersion,
   CanonLeaseOverrideRequest,
   CanonLeaseRecord,
   CanonPort,
@@ -188,12 +189,22 @@ export interface RuntimeCore {
    * this settles.
    */
   init(): Promise<RuntimeCoreInitResult>;
-  startTask(input: { objective: string; message: string; commandId?: string }): Promise<unknown>;
-  cancel(input?: { reason?: string | null; commandId?: string }): Promise<unknown>;
+  startTask(input: {
+    objective: string;
+    message: string;
+    commandId?: string;
+    contractVersion: ContractVersion;
+  }): Promise<unknown>;
+  cancel(input?: {
+    reason?: string | null;
+    commandId?: string;
+    contractVersion: ContractVersion;
+  }): Promise<unknown>;
   propose(input: {
     toolName: ToolName;
     args: unknown;
     commandId?: string;
+    contractVersion: ContractVersion;
   }): Promise<unknown>;
   decide(input: {
     toolCallId: string;
@@ -202,11 +213,13 @@ export interface RuntimeCore {
     approvalId: string | null;
     reason: string | null;
     commandId?: string;
+    contractVersion: ContractVersion;
   }): Promise<unknown>;
   execute(input: {
     toolCallId: string;
     proposalHash: string;
     commandId?: string;
+    contractVersion: ContractVersion;
   }): Promise<unknown>;
   reconcile(input: {
     toolCallId: string;
@@ -214,8 +227,13 @@ export interface RuntimeCore {
     decisionId: string;
     note: string | null;
     commandId?: string;
+    contractVersion: ContractVersion;
   }): Promise<unknown>;
-  appendSessionSummary(input: { summary: string; commandId?: string }): Promise<unknown>;
+  appendSessionSummary(input: {
+    summary: string;
+    commandId?: string;
+    contractVersion: ContractVersion;
+  }): Promise<unknown>;
   runState(): RunState;
   runId(): string | null;
   /**
@@ -282,6 +300,8 @@ export interface HostedRuntime {
   readonly core: RuntimeCore;
   readonly transport: EventTransport;
   readonly startup: RuntimeCoreInitResult;
+  /** Optional read-only Canon view used to resolve run contract versions. */
+  readonly canon?: CanonPort;
   /** Optional ephemeral StreamFrame producer. */
   readonly streams?: StreamSource;
   /** Additive provider status for the initialize result and the shell UI. */

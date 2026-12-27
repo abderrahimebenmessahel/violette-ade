@@ -55,9 +55,9 @@ function capture(): Capture {
   };
 }
 
-function initializeResult() {
+function initializeResult(contractVersion = "2.0.0") {
   return {
-    contractVersion: "2.0.0",
+    contractVersion,
     protocolVersion: "2.0",
     sessionId: "00000000-0000-4000-8000-000000000001",
     projectId: "project-1",
@@ -86,11 +86,16 @@ describe("typed sidecar client", () => {
       assert.equal(initializeRequest?.method, "violette/initialize");
       assert.deepEqual(
         (initializeRequest?.params as { contractVersion?: string }).contractVersion,
-        "2.0.0",
+        "2.1.0",
       );
-      c.respond({ jsonrpc: "2.0", id: initializeRequest?.id, result: initializeResult() });
+      c.respond({
+        jsonrpc: "2.0",
+        id: initializeRequest?.id,
+        result: initializeResult("2.1.0"),
+      });
       const init = await initPromise;
       assert.equal(init.projectId, "project-1");
+      assert.equal(init.contractVersion, "2.1.0");
 
       const startPromise = client.startTask({ objective: "o", message: "m" });
       const startRequest = c.requests().at(-1);
@@ -100,7 +105,7 @@ describe("typed sidecar client", () => {
       assert.equal(startEnvelope["runId"], null);
       assert.equal(startEnvelope["projectId"], "project-1");
       assert.equal(startEnvelope["taskId"], "task-1");
-      assert.equal(startEnvelope["schemaVersion"], "2.0.0");
+      assert.equal(startEnvelope["schemaVersion"], "2.1.0");
       assert.equal(startEnvelope["timestamp"], "2026-12-14T10:00:00.000Z");
       assert.match(String(startEnvelope["commandId"]), UUID);
       assert.equal(startEnvelope["seq"], null);
@@ -121,6 +126,7 @@ describe("typed sidecar client", () => {
         c.requests().at(-1)?.params as { envelope: Record<string, unknown> }
       ).envelope;
       assert.equal(cancelEnvelope["runId"], "run-1");
+      assert.equal(cancelEnvelope["schemaVersion"], "2.1.0");
       assert.deepEqual(cancelEnvelope["payload"], { reason: "stop" });
       c.respond({ jsonrpc: "2.0", id: c.requests().at(-1)?.id, result: { ok: true } });
       await cancelPromise;
@@ -141,6 +147,75 @@ describe("typed sidecar client", () => {
       });
       assert.equal(client.state, "attached");
       assert.match(String(startEnvelope["timestamp"]), TIMESTAMP);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it("supports explicit 2.0.0 initialization and the returned negotiated version", async () => {
+    const versionCases = [
+      { requested: "2.0.0", returned: "2.0.0" },
+      { requested: "2.1.0", returned: "2.0.0" },
+      { requested: "2.1.0", returned: "2.1.0" },
+    ] as const;
+    for (const versionCase of versionCases) {
+      const c = capture();
+      const client = SidecarClient.attach(c.io, {
+        now: () => "2026-12-14T10:00:00.000Z",
+        requestTimeoutMs: 2_000,
+      });
+      try {
+        const initPromise = client.initialize({ contractVersion: versionCase.requested });
+        const request = c.requests().at(-1);
+        assert.equal(
+          (request?.params as { contractVersion?: string }).contractVersion,
+          versionCase.requested,
+        );
+        c.respond({
+          jsonrpc: "2.0",
+          id: request?.id,
+          result: initializeResult(versionCase.returned),
+        });
+        const init = await initPromise;
+        assert.equal(init.contractVersion, versionCase.returned);
+
+        const startPromise = client.startTask({ objective: "o", message: "m" });
+        const startRequest = c.requests().at(-1);
+        const envelope = (
+          startRequest?.params as { envelope: Record<string, unknown> }
+        ).envelope;
+        assert.equal(
+          envelope["schemaVersion"],
+          versionCase.returned,
+          "commands use the negotiated version",
+        );
+        c.respond({
+          jsonrpc: "2.0",
+          id: startRequest?.id,
+          result: { runId: "run-1", replayed: false, seq: 0 },
+        });
+        await startPromise;
+      } finally {
+        await client.close();
+      }
+    }
+  });
+
+  it("rejects an initialize result with an unsupported contract version", async () => {
+    const c = capture();
+    const client = SidecarClient.attach(c.io, { requestTimeoutMs: 2_000 });
+    try {
+      const initPromise = client.initialize();
+      const request = c.requests().at(-1);
+      c.respond({
+        jsonrpc: "2.0",
+        id: request?.id,
+        result: initializeResult("9.9.9"),
+      });
+      await assert.rejects(initPromise, (error: unknown) => {
+        assert.equal((error as { code?: string }).code, "SCHEMA_VERSION_UNSUPPORTED");
+        return true;
+      });
     } finally {
       await client.close();
     }

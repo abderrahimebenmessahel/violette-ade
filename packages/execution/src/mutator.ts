@@ -4,9 +4,12 @@ import {
   RACE_DOCTRINE,
   READ_DEFAULT_LIMIT_BYTES,
   sha256Hex,
+  type NormalizedCommandToolArguments,
   type PatchSummary,
   type ReadResultSummary,
   type StoredProposal,
+  type StoredProposal2_1_0,
+  type ToolArguments,
   type ToolStartedPayload,
 } from "@violette/contracts";
 import { countDiffLines, simpleDisplayDiff } from "./diff.ts";import { protocolFailure, ToolProtocolFailure } from "./errors.ts";
@@ -51,6 +54,20 @@ export interface MutationOutcome {
   directorySync: "fsynced" | "unsupported_platform";
   preImageRef: string;
   tempFileName: string;
+}
+
+export interface PreparedMutation {
+  proposal: StoredProposal2_1_0;
+  started: ToolStartedPayload;
+  target: string;
+  path: string;
+  current: Buffer;
+  newBytes: Buffer;
+  plannedPostContentHash: string;
+  tempPath: string;
+  tempFileName: string;
+  preImageRef: string;
+  mustExist: boolean;
 }
 
 export interface ReadOutcome {
@@ -132,7 +149,7 @@ export class FileMutator {
     return this.guard;
   }
 
-  async read(proposal: StoredProposal): Promise<ReadOutcome> {
+  async read(proposal: StoredProposal2_1_0): Promise<ReadOutcome> {
     if (proposal.toolName !== "read") {
       throw protocolFailure(
         "INVALID_PARAMS",
@@ -176,7 +193,336 @@ export class FileMutator {
     }
   }
 
-  async apply(proposal: StoredProposal, ctx: MutationContext): Promise<MutationOutcome> {
+  /**
+   * Split-lock read preflight: resolve the path, enforce the link policy, and
+   * validate the requested byte range without reading the content yet. A
+   * preflight failure becomes a `ToolBeginRejected` in the gateway.
+   */
+  async preflightRead(proposal: StoredProposal2_1_0): Promise<void> {
+    if (proposal.toolName !== "read") {
+      throw protocolFailure(
+        "INVALID_PARAMS",
+        "read preflight requires a read proposal",
+        "preflight",
+        false,
+      );
+    }
+    const path = proposalPath(proposal);
+    const target = await this.guard.resolveExisting(path);
+    let opened: OpenRegularFile;
+    try {
+      opened = await openRegularFile(target);
+    } catch (error) {
+      throw mapOpenFailure(error, path);
+    }
+    try {
+      if (opened.nlink !== null && opened.nlink > 1) {
+        throw protocolFailure(
+          "PATH_HARD_LINK",
+          "target has multiple hard links; refusing to read outside content",
+          "preflight",
+          false,
+          { path, nlink: String(opened.nlink) },
+        );
+      }
+      const args = proposal.arguments as { offset?: number; limit?: number };
+      const offset = typeof args.offset === "number" ? args.offset : 0;
+      const limit = typeof args.limit === "number" ? args.limit : READ_DEFAULT_LIMIT_BYTES;
+      if (!Number.isSafeInteger(offset) || offset < 0) {
+        throw protocolFailure(
+          "INVALID_PARAMS",
+          "read offset must be a non-negative integer",
+          "preflight",
+          false,
+        );
+      }
+      if (!Number.isSafeInteger(limit) || limit < 1) {
+        throw protocolFailure(
+          "INVALID_PARAMS",
+          "read limit must be a positive integer",
+          "preflight",
+          false,
+        );
+      }
+      if (offset > opened.size) {
+        throw protocolFailure(
+          "INVALID_PARAMS",
+          `read offset ${offset} is past the end of the file (${opened.size} bytes)`,
+          "preflight",
+          false,
+        );
+      }
+    } finally {
+      await opened.handle.close().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Split-lock write/edit preflight and durable pre-image:
+   *  1. confinement + link policy + current-bytes/base-hash preflight
+   *  2. pre-image persisted and fsynced through the injected blob store
+   * Returns the exact `tool.started` payload the runtime appends under its lock.
+   * The content mutation itself happens later in `runPrepared` outside the lock.
+   */
+  async prepareMutation(
+    proposal: StoredProposal2_1_0,
+    ctx: { toolCallId: string; commandId: string },
+  ): Promise<PreparedMutation> {
+    try {
+      return await this.prepareMutationInner(proposal, ctx);
+    } catch (error) {
+      if (error instanceof BoundaryAbort) throw error.cause;
+      throw error;
+    }
+  }
+
+  private async prepareMutationInner(
+    proposal: StoredProposal2_1_0,
+    ctx: { toolCallId: string; commandId: string },
+  ): Promise<PreparedMutation> {
+    if (proposal.toolName !== "write" && proposal.toolName !== "edit") {
+      throw protocolFailure(
+        "INVALID_PARAMS",
+        "prepareMutation requires a write or edit proposal",
+        "preflight",
+        false,
+      );
+    }
+    const path = proposalPath(proposal);
+    const mustExist = proposal.toolName === "edit";
+    const baseContentHash = proposal.baseContentHash;
+    if (baseContentHash === null) {
+      throw protocolFailure(
+        "INVALID_PARAMS",
+        "mutating proposal is missing its baseContentHash",
+        "preflight",
+        false,
+      );
+    }
+    const target = mustExist
+      ? await this.guard.resolveExisting(path)
+      : await this.guard.resolveForCreate(path);
+    const current = await this.readCurrent(target, mustExist, path);
+    const currentHash = sha256Hex(current);
+    if (currentHash !== baseContentHash) {
+      throw protocolFailure(
+        "STALE_BASE",
+        "file changed since the proposal was created",
+        "preflight",
+        false,
+        { expected: baseContentHash, observed: currentHash },
+      );
+    }
+    const newBytes = computeNewContent(proposal, current);
+    const plannedPostContentHash = sha256Hex(newBytes);
+
+    let preImageRef: string;
+    try {
+      const preImage = await this.blobs.put(current);
+      preImageRef = preImage.ref;
+    } catch (error) {
+      throw protocolFailure(
+        "INTERNAL_ERROR",
+        `pre-image persistence failed: ${messageOf(error)}`,
+        "preflight",
+        false,
+      );
+    }
+    await this.boundary("after_preimage_persist");
+
+    const tempFileName = tempNameFor(ctx.toolCallId);
+    const tempPath = join(dirname(target), tempFileName);
+    const started: ToolStartedPayload = {
+      toolCallId: ctx.toolCallId,
+      commandId: ctx.commandId,
+      toolName: proposal.toolName,
+      proposalHash: proposal.proposalHash,
+      targetPath: path,
+      baseContentHash,
+      plannedPostContentHash,
+      preImageRef,
+      tempFileName,
+      raceDoctrine: RACE_DOCTRINE,
+    };
+    await this.boundary("before_started_persist");
+    return {
+      proposal,
+      started,
+      target,
+      path,
+      current,
+      newBytes,
+      plannedPostContentHash,
+      tempPath,
+      tempFileName,
+      preImageRef,
+      mustExist,
+    };
+  }
+
+  /**
+   * Completes a prepared write/edit outside the runtime lock. The caller has
+   * already persisted `tool.started`; this runs the temp write, revalidation,
+   * atomic rename, directory fsync, post-verify, and display patch.
+   */
+  async runPrepared(
+    proposal: StoredProposal2_1_0,
+    prepared: PreparedMutation,
+  ): Promise<MutationOutcome> {
+    try {
+      return await this.runPreparedInner(proposal, prepared);
+    } catch (error) {
+      if (error instanceof BoundaryAbort) throw error.cause;
+      throw error;
+    }
+  }
+
+  private async runPreparedInner(
+    proposal: StoredProposal2_1_0,
+    prepared: PreparedMutation,
+  ): Promise<MutationOutcome> {
+    const {
+      target,
+      path,
+      current,
+      newBytes,
+      plannedPostContentHash,
+      tempPath,
+      tempFileName,
+      preImageRef,
+      mustExist,
+    } = prepared;
+    let renamed = false;
+    let tempCreated = false;
+    try {
+      await this.boundary("after_started_persist");
+      let tempHandle;
+      try {
+        tempHandle = await open(tempPath, "wx");
+        tempCreated = true;
+        await tempHandle.writeFile(newBytes);
+        this.audit?.record("temp.write", tempPath, String(newBytes.length));
+        await this.boundary("after_temp_written");
+        await tempHandle.sync();
+        this.audit?.record("temp.fsync", tempPath, null);
+        await this.boundary("after_temp_fsynced");
+      } finally {
+        if (tempHandle !== undefined) await tempHandle.close().catch(() => undefined);
+      }
+
+      await this.boundary("before_revalidate");
+      let revalidatedTarget: string;
+      let revalidated: Buffer;
+      try {
+        revalidatedTarget = mustExist
+          ? await this.guard.resolveExisting(path)
+          : await this.guard.resolveForCreate(path);
+        if (revalidatedTarget !== target) {
+          throw protocolFailure(
+            "PATH_CHANGED",
+            "target resolved to a different file during execution",
+            "pre_start",
+            false,
+            { path },
+          );
+        }
+        revalidated = await this.readCurrent(revalidatedTarget, mustExist, path);
+      } catch (error) {
+        if (error instanceof ToolProtocolFailure && error.stage === "preflight") {
+          throw new ToolProtocolFailure(error.error, "pre_start", false);
+        }
+        throw error;
+      }
+      const revalidatedHash = sha256Hex(revalidated);
+      this.audit?.record("target.revalidate", target, revalidatedHash);
+      if (revalidatedHash !== proposal.baseContentHash) {
+        throw protocolFailure(
+          "STALE_BASE",
+          "file changed while the tool was executing; rename aborted",
+          "pre_start",
+          false,
+          { expected: proposal.baseContentHash ?? "", observed: revalidatedHash },
+        );
+      }
+
+      await this.boundary("before_rename");
+      await rename(tempPath, target);
+      renamed = true;
+      this.audit?.record("target.rename", target, null);
+      await this.boundary("after_rename");
+
+      const directorySync = await fsyncDirectory(dirname(target));
+      this.audit?.record("target.fsync_dir", dirname(target), directorySync);
+
+      await this.boundary("before_post_verify");
+      const post = await this.readRegular(target, false, path);
+      const postBytes = post === null ? Buffer.alloc(0) : post;
+      const observedPostHash = sha256Hex(postBytes);
+      this.audit?.record("target.read_back", target, String(postBytes.length));
+      if (observedPostHash !== plannedPostContentHash) {
+        throw protocolFailure(
+          "POST_HASH_MISMATCH",
+          "content after rename does not match the planned post hash",
+          "post_start",
+          true,
+          { planned: plannedPostContentHash, observed: observedPostHash },
+        );
+      }
+      await this.boundary("after_post_verify");
+
+      const patchText = simpleDisplayDiff(
+        current.toString("utf8"),
+        newBytes.toString("utf8"),
+        path,
+      );
+      const patchBytes = Buffer.from(patchText, "utf8");
+      let patch: PatchSummary | null = null;
+      try {
+        const patchBlob = await this.blobs.put(patchBytes);
+        const stats = countDiffLines(patchText);
+        patch = {
+          hash: patchBlob.ref,
+          bytes: patchBytes.length,
+          addedLines: stats.addedLines,
+          removedLines: stats.removedLines,
+        };
+      } catch (error) {
+        this.audit?.record("patch.persist_failed", path, messageOf(error));
+      }
+
+      return {
+        targetPath: path,
+        postContentHash: plannedPostContentHash,
+        patch,
+        directorySync,
+        preImageRef,
+        tempFileName,
+      };
+    } catch (error) {
+      if (error instanceof BoundaryAbort) throw error.cause;
+      if (error instanceof ToolProtocolFailure) {
+        if (renamed) {
+          if (error.sideEffectPossible) throw error;
+          throw new ToolProtocolFailure(error.error, "post_start", true);
+        }
+        if (!error.sideEffectPossible && tempCreated) {
+          await removeIfExists(tempPath);
+          this.audit?.record("temp.remove", tempPath, "failure_cleanup");
+        }
+        throw error;
+      }
+      if (!renamed) {
+        if (tempCreated) {
+          await removeIfExists(tempPath);
+          this.audit?.record("temp.remove", tempPath, "failure_cleanup");
+        }
+        throw protocolFailure("INTERNAL_ERROR", messageOf(error), "pre_start", false);
+      }
+      throw protocolFailure("INTERNAL_ERROR", messageOf(error), "post_start", true);
+    }
+  }
+
+  async apply(proposal: StoredProposal2_1_0, ctx: MutationContext): Promise<MutationOutcome> {
     try {
       return await this.applyInner(proposal, ctx);
     } catch (error) {
@@ -189,7 +535,7 @@ export class FileMutator {
   }
 
   private async applyInner(
-    proposal: StoredProposal,
+    proposal: StoredProposal2_1_0,
     ctx: MutationContext,
   ): Promise<MutationOutcome> {
     if (proposal.toolName === "read") {
@@ -547,7 +893,7 @@ function mapOpenFailure(error: unknown, path: string): ToolProtocolFailure {
   throw error;
 }
 
-function proposalPath(proposal: StoredProposal): string {
+function proposalPath(proposal: StoredProposal2_1_0): string {
   const args = proposal.arguments as { path?: unknown };
   if (typeof args.path !== "string") {
     throw protocolFailure(
@@ -560,7 +906,7 @@ function proposalPath(proposal: StoredProposal): string {
   return args.path;
 }
 
-function computeNewContent(proposal: StoredProposal, current: Buffer): Buffer {
+function computeNewContent(proposal: StoredProposal2_1_0, current: Buffer): Buffer {
   if (proposal.toolName === "write") {
     const args = proposal.arguments as { content: string };
     return Buffer.from(args.content, "utf8");
