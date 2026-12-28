@@ -32,7 +32,13 @@ import type {
   ReviewDocument,
   RuntimeConnectionInfo,
 } from "../../common/rpc";
+import type {
+  CommandOutputReadResult,
+  CommandProposalReadResult,
+} from "../../common/command-view-model";
 import type { TaskSnapshot, ToolView } from "../../common/view-model";
+import { CommandProposalReaderImpl } from "../command-proposal-reader";
+import { CommandOutputReaderImpl } from "../command-output-reader";
 import { emptyConnection } from "../runtime/host";
 import {
   createTaskRuntimeHost,
@@ -1916,6 +1922,167 @@ export class TaskSupervisor {
         ],
       });
       return reviewService.getReview({ projectRoot: paths.projectRoot, tool });
+    });
+  }
+
+  // -------------------------------------------------------- command reads
+
+  /**
+   * Backend-only command proposal reader for the selected task. The task id
+   * comes from the trusted session; this method never searches or falls back
+   * to another task's blob store. It verifies the proposal is the durable
+   * command proposal for this task/tool/hash before returning its detail.
+   */
+  async readCommandProposal(
+    sessionTaskId: string,
+    input: {
+      toolCallId: string;
+      proposalRef: string;
+      expectedProposalHash: string;
+    },
+  ): Promise<CommandProposalReadResult> {
+    const notFound = (message: string): CommandProposalReadResult => ({
+      ok: false,
+      error: { code: "PROPOSAL_NOT_FOUND", message },
+    });
+    const mismatch = (message: string): CommandProposalReadResult => ({
+      ok: false,
+      error: { code: "PROPOSAL_HASH_MISMATCH", message },
+    });
+    const record = this.peekTask(sessionTaskId);
+    if (record === null) {
+      return notFound("The selected task does not exist.");
+    }
+    const snapshot = this.getTaskSnapshot(sessionTaskId);
+    const tool = snapshot?.tools[input.toolCallId];
+    if (snapshot === null || tool === undefined) {
+      return notFound("The command proposal for this tool call was not found in the selected task.");
+    }
+    if (tool.toolName !== "command") {
+      return notFound("The selected tool call is not a command proposal.");
+    }
+    if (tool.proposalHash !== input.expectedProposalHash) {
+      return mismatch("The expected proposal hash does not match the task's durable proposal.");
+    }
+    let paths: ReturnType<TaskStorageLayout["pathsFor"]>;
+    try {
+      paths = this.layout.pathsFor(record);
+    } catch {
+      return notFound("The selected task has no valid blob store.");
+    }
+    const reader = new CommandProposalReaderImpl(id =>
+      id === record.taskId
+        ? { projectId: this.projectId, taskId: record.taskId, blobDir: paths.blobDir }
+        : null,
+    );
+    return reader.readCommandProposal({
+      sessionTaskId,
+      toolCallId: input.toolCallId,
+      proposalRef: input.proposalRef,
+      expectedProposalHash: input.expectedProposalHash,
+    });
+  }
+
+  /** Backend-only bounded/redacted command output excerpt reader for one task. */
+  async readCommandOutput(
+    sessionTaskId: string,
+    toolCallId: string,
+  ): Promise<CommandOutputReadResult> {
+    const record = this.peekTask(sessionTaskId);
+    if (record === null) {
+      return {
+        ok: false,
+        error: { code: "TASK_NOT_FOUND", message: "The selected task does not exist." },
+      };
+    }
+    const snapshot = this.getTaskSnapshot(sessionTaskId);
+    const tool = snapshot?.tools[toolCallId];
+    if (snapshot === null || tool === undefined || tool.toolName !== "command") {
+      return {
+        ok: false,
+        error: {
+          code: "TOOL_NOT_FOUND",
+          message: "The command tool call was not found in the selected task.",
+        },
+      };
+    }
+    const summary = tool.command ?? null;
+    if (summary === null) {
+      return {
+        ok: false,
+        error: {
+          code: "OUTPUT_NOT_FOUND",
+          message: "No command result summary is available for this tool call.",
+        },
+      };
+    }
+    let paths: ReturnType<TaskStorageLayout["pathsFor"]>;
+    try {
+      paths = this.layout.pathsFor(record);
+    } catch {
+      return {
+        ok: false,
+        error: { code: "TASK_NOT_FOUND", message: "The selected task has no valid blob store." },
+      };
+    }
+    const reader = new CommandOutputReaderImpl(id =>
+      id === record.taskId ? { blobDir: paths.blobDir } : null,
+    );
+    return reader.readCommandOutput({
+      sessionTaskId,
+      toolCallId,
+      stdout: summary.stdout,
+      stderr: summary.stderr,
+    });
+  }
+
+  /** E2E-only: propose a command through the fixed command tool surface. */
+  async proposeCommand(
+    taskId: string,
+    input: { command: string; cwd?: string | null; timeoutMs?: number | null },
+  ): Promise<CommandOutcome> {
+    return this.serialize(async () => {
+      const record = this.task(taskId);
+      if (record.state === "archived") {
+        throw new TaskHostError("TASK_ARCHIVED", `task '${taskId}' is archived`);
+      }
+      const activation = await this.activateUnlocked(taskId, "focus", true);
+      if (activation.state !== "live") {
+        throw new TaskHostError(
+          activation.state === "waiting" ? "TASK_CONCURRENCY_LIMIT" : "TASK_STATE_CONFLICT",
+          "task runtime is not live",
+        );
+      }
+      const slot = this.slotFor(taskId);
+      const host = slot.host;
+      if (host === null) throw new TaskHostError("TASK_NOT_LIVE", "task runtime is not live");
+      const snapshot = host.snapshot();
+      const runId = snapshot.currentRunId;
+      if (runId === null) {
+        return localError("RUN_NOT_FOUND", "Start a task before proposing a command.");
+      }
+      const args: Record<string, unknown> = { command: input.command };
+      if (typeof input.cwd === "string" && input.cwd.length > 0) args.cwd = input.cwd;
+      if (
+        typeof input.timeoutMs === "number" &&
+        Number.isSafeInteger(input.timeoutMs)
+      ) {
+        args.timeoutMs = input.timeoutMs;
+      }
+      slot.inFlightCommands += 1;
+      try {
+        await this.touchTaskUnlocked(taskId);
+        return await host.command(
+          "command.tool.propose",
+          {
+            toolName: "command",
+            arguments: args as unknown as CommandPayloads["command.tool.propose"]["arguments"],
+          },
+          runId,
+        );
+      } finally {
+        slot.inFlightCommands -= 1;
+      }
     });
   }
 

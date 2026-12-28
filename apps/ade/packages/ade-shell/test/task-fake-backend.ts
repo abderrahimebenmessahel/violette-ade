@@ -1,5 +1,10 @@
 import type { EventEnvelope, EventType } from "../src/common/contracts";
 import type { CommandOutcome, ReviewDocument } from "../src/common/rpc";
+import type {
+  CommandOutputReadResult,
+  CommandProposalReadResult,
+  ProposeCommandInput,
+} from "../src/common/command-view-model";
 import { TaskStore } from "../src/common/view-model";
 import type {
   AdeMultiTaskService,
@@ -48,6 +53,15 @@ export interface FakeBackendOptions {
   ) => Promise<CommandOutcome>;
   mergeOutcomes?: Map<string, MergeOutcome>;
   terminalResult?: (taskId: string) => TerminalOpenResult;
+  commandProposalImpl?: (input: {
+    toolCallId: string;
+    proposalRef: string;
+    expectedProposalHash: string;
+  }) => Promise<CommandProposalReadResult> | CommandProposalReadResult;
+  commandOutputImpl?: (input: {
+    toolCallId: string;
+  }) => Promise<CommandOutputReadResult> | CommandOutputReadResult;
+  proposeCommandImpl?: (input: ProposeCommandInput) => Promise<CommandOutcome>;
 }
 
 export interface FakeBackendHandle {
@@ -66,6 +80,13 @@ export interface FakeBackendHandle {
     decideTool: ToolDecisionInput[];
     reconcileTool: Array<{ taskId: string; input: Record<string, unknown> }>;
     getReview: Array<{ taskId: string; toolCallId: string }>;
+    getCommandProposal: Array<{
+      toolCallId: string;
+      proposalRef: string;
+      expectedProposalHash: string;
+    }>;
+    getCommandOutput: Array<{ toolCallId: string }>;
+    proposeCommand: ProposeCommandInput[];
     markTaskViewed: Array<{ taskId: string; throughSeq: number }>;
     mergeTask: MergeTaskInput[];
     openTerminalInWorktree: string[];
@@ -83,6 +104,7 @@ export interface FakeBackendHandle {
       projectId?: string;
       runId?: string | null;
       timestamp?: string;
+      schemaVersion?: string;
     },
   ): EventEnvelope;
   subscribeEvents(taskId: string, afterSeq?: number): EventEnvelope[];
@@ -126,6 +148,9 @@ export function createFakeBackend(options: FakeBackendOptions = {}): FakeBackend
     decideTool: [],
     reconcileTool: [],
     getReview: [],
+    getCommandProposal: [],
+    getCommandOutput: [],
+    proposeCommand: [],
     markTaskViewed: [],
     mergeTask: [],
     openTerminalInWorktree: [],
@@ -218,6 +243,7 @@ export function createFakeBackend(options: FakeBackendOptions = {}): FakeBackend
       branchId: eventOptions.branchId ?? task.record.canonBranchId,
       projectId: eventOptions.projectId ?? projectId,
       timestamp: eventOptions.timestamp,
+      schemaVersion: eventOptions.schemaVersion,
     });
     nextSeq.set(taskId, seq + 1);
     eventsByTask.get(taskId)!.push(event);
@@ -429,6 +455,30 @@ export function createFakeBackend(options: FakeBackendOptions = {}): FakeBackend
     async reconcileTool(taskId: string, input) {
       calls.reconcileTool.push({ taskId, input: { ...input } });
       return { ok: true, commandId: "cmd-reconcile", result: {}, replayed: false };
+    },
+    async getCommandProposal(input) {
+      calls.getCommandProposal.push({ ...input });
+      if (options.commandProposalImpl !== undefined) {
+        return options.commandProposalImpl(input);
+      }
+      return {
+        ok: false,
+        error: { code: "PROPOSAL_NOT_FOUND", message: "fake: no proposal blob" },
+      };
+    },
+    async getCommandOutput(input) {
+      calls.getCommandOutput.push({ ...input });
+      if (options.commandOutputImpl !== undefined) {
+        return options.commandOutputImpl(input);
+      }
+      return { ok: true, stdout: null, stderr: null };
+    },
+    async proposeCommand(input) {
+      calls.proposeCommand.push({ ...input });
+      if (options.proposeCommandImpl !== undefined) {
+        return options.proposeCommandImpl(input);
+      }
+      return fakeOutcomeError("INVALID_PARAMS", "fake: proposeCommand not configured");
     },
     async getReview(taskId: string, toolCallId: string): Promise<ReviewDocument> {
       calls.getReview.push({ taskId, toolCallId });

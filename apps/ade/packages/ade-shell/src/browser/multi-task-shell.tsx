@@ -104,9 +104,58 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
     };
   }, [controller]);
 
+  const selectedSnapshotForCommands =
+    controller !== null && controller.mode === "multi" && selectedTaskId !== null
+      ? controller.snapshotFor(selectedTaskId)
+      : null;
+  const commandSeq = selectedSnapshotForCommands?.lastSeq ?? -1;
+  const commandToolsSignature =
+    selectedSnapshotForCommands === null
+      ? ""
+      : Object.values(selectedSnapshotForCommands.tools)
+          .filter(tool => tool.toolName === "command")
+          .map(
+            tool =>
+              `${tool.toolCallId}:${tool.phase}:${tool.proposalHash}:${tool.proposalRef ?? ""}`,
+          )
+          .join("|");
+
+  // Load verified local proposal detail and bounded output excerpts through the
+  // trusted backend port for the selected task only. Both helpers dedupe and
+  // never send a taskId; the backend scopes reads to the session's selection.
+  React.useEffect(() => {
+    if (controller === null || controller.mode !== "multi" || selectedTaskId === null) return;
+    const snapshot = controller.snapshotFor(selectedTaskId);
+    if (snapshot === null) return;
+    for (const tool of Object.values(snapshot.tools)) {
+      if (tool.toolName !== "command") continue;
+      void controller.ensureCommandProposal(selectedTaskId, tool);
+      if (
+        tool.phase === "succeeded" ||
+        tool.phase === "failed" ||
+        tool.phase === "outcome_unknown" ||
+        tool.phase === "reconciled"
+      ) {
+        void controller.ensureCommandOutput(selectedTaskId, tool.toolCallId);
+      }
+    }
+  }, [controller, selectedTaskId, commandSeq, commandToolsSignature]);
+
   if (controller === null || controller.mode !== "multi") return null;
 
   const state = controller.state;
+  const commandLookup = {
+    proposal: (taskId: string, toolCallId: string, proposalHash: string) =>
+      controller.commandProposalState(taskId, toolCallId, proposalHash),
+    output: (taskId: string, toolCallId: string) =>
+      controller.commandOutputState(taskId, toolCallId),
+  };
+  const platform =
+    state?.connection.platform ??
+    selectedTaskSummary?.runtime.connection.platform ??
+    (typeof navigator !== "undefined" && typeof navigator.platform === "string"
+      ? navigator.platform
+      : null);
   const view = buildTaskConsoleView(state, {
     snapshots: controller.snapshotLookup,
     archivedExpanded,
@@ -116,6 +165,8 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
     selectedActionError: controller.selectedActionError(),
     mergeFlow: controller.mergeFlow,
     error: controller.error,
+    commands: commandLookup,
+    platform,
   });
   const createDialog = buildCreateTaskDialogView({
     open: dialogOpen,
@@ -327,6 +378,11 @@ export const MultiTaskShell: React.FC<MultiTaskShellProps> = ({
       onDecide={(taskId, approval, decision) => {
         void run(() =>
           controller.decideTool(taskId, approval, decision, null),
+        );
+      }}
+      onDecideCommand={(taskId, approval, decision) => {
+        void run(() =>
+          controller.decideCommandTool(taskId, approval, decision, null),
         );
       }}
       onResolve={(taskId, toolCallId, resolution, note) => {

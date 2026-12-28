@@ -7,6 +7,17 @@ import type {
   ProviderSettingsView,
   ReviewDocument,
 } from "../common/rpc";
+import {
+  buildCommandApprovalCardView,
+  buildCommandTranscriptViews,
+  isCommandProposalDetail,
+  sanitizeCommandProposalDetail,
+  type CommandApprovalCardView,
+  type CommandConsoleLookup,
+  type CommandOutputState,
+  type CommandProposalState,
+} from "../common/command-view-model";
+import { CommandApprovalCard, CommandTranscriptCard } from "./command-widgets";
 import type {  ApprovalView,
   RunView,
   TaskSnapshot,
@@ -678,6 +689,10 @@ const Shell: React.FC<ShellProps> = ({
   const [message, setMessage] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [selectedRun, setSelectedRun] = React.useState<string | "all">("all");
+  const [commandProposals, setCommandProposals] = React.useState<Record<string, CommandProposalState>>({});
+  const [commandOutputs, setCommandOutputs] = React.useState<Record<string, CommandOutputState>>({});
+  const commandProposalLoading = React.useRef<Set<string>>(new Set());
+  const commandOutputLoading = React.useRef<Set<string>>(new Set());
   const transcriptRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -703,6 +718,169 @@ const Shell: React.FC<ShellProps> = ({
     const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 160;
     if (nearBottom) element.scrollTop = element.scrollHeight;
   }, [snapshot?.lastSeq, snapshot?.streams.length]);
+
+  const snapshotTaskId = snapshot?.taskId ?? project?.taskId ?? "";
+  const commandToolsSignature =
+    snapshot === null
+      ? ""
+      : Object.values(snapshot.tools)
+          .filter(tool => tool.toolName === "command")
+          .map(
+            tool =>
+              `${tool.toolCallId}:${tool.proposalHash}:${tool.proposalRef ?? ""}:${tool.phase}:${tool.command === undefined ? "" : "s"}`,
+          )
+          .join("|");
+
+  // Load verified local proposal detail and bounded output excerpts for the
+  // legacy single-task console through the same backend-only port.
+  React.useEffect(() => {
+    const current = client.snapshot;
+    if (current === null || snapshotTaskId.length === 0) return;
+    const taskId = snapshotTaskId;
+    for (const tool of Object.values(current.tools)) {
+      if (tool.toolName !== "command") continue;
+      const key = `${tool.toolCallId}:${tool.proposalHash}`;
+      if (commandProposals[key] === undefined && !commandProposalLoading.current.has(key)) {
+        const ref = typeof tool.proposalRef === "string" ? tool.proposalRef : "";
+        if (!/^[0-9a-f]{64}$/.test(ref)) {
+          setCommandProposals(previous =>
+            previous[key] !== undefined
+              ? previous
+              : {
+                  ...previous,
+                  [key]: {
+                    status: "missing",
+                    error: {
+                      code: "PROPOSAL_NOT_FOUND",
+                      message: "The local proposal blob reference is unavailable for this approval.",
+                    },
+                  },
+                },
+          );
+        } else {
+          commandProposalLoading.current.add(key);
+          void client
+            .getCommandProposal({
+              toolCallId: tool.toolCallId,
+              proposalRef: ref,
+              expectedProposalHash: tool.proposalHash,
+            })
+            .then(result => {
+              commandProposalLoading.current.delete(key);
+              setCommandProposals(previous => {
+                if (previous[key] !== undefined) return previous;
+                if (result.ok) {
+                  const detail = result.detail;
+                  if (
+                    isCommandProposalDetail(detail) &&
+                    detail.taskId === taskId &&
+                    detail.toolCallId === tool.toolCallId &&
+                    detail.proposalHash === tool.proposalHash
+                  ) {
+                    return {
+                      ...previous,
+                      [key]: {
+                        status: "verified",
+                        detail: sanitizeCommandProposalDetail(detail),
+                      },
+                    };
+                  }
+                  return {
+                    ...previous,
+                    [key]: {
+                      status: "hash_mismatch",
+                      error: {
+                        code: "PROPOSAL_HASH_MISMATCH",
+                        message:
+                          "The verified proposal detail does not match the displayed approval.",
+                      },
+                    },
+                  };
+                }
+                return {
+                  ...previous,
+                  [key]: {
+                    status:
+                      result.error.code === "PROPOSAL_HASH_MISMATCH"
+                        ? "hash_mismatch"
+                        : "missing",
+                    error: { code: result.error.code, message: result.error.message },
+                  },
+                };
+              });
+            })
+            .catch(() => {
+              commandProposalLoading.current.delete(key);
+              setCommandProposals(previous =>
+                previous[key] !== undefined
+                  ? previous
+                  : {
+                      ...previous,
+                      [key]: {
+                        status: "missing",
+                        error: {
+                          code: "PROPOSAL_NOT_FOUND",
+                          message: "The local proposal blob could not be read.",
+                        },
+                      },
+                    },
+              );
+            });
+        }
+      }
+      const terminal =
+        tool.phase === "succeeded" ||
+        tool.phase === "failed" ||
+        tool.phase === "outcome_unknown" ||
+        tool.phase === "reconciled";
+      if (
+        terminal &&
+        tool.command !== undefined &&
+        tool.command !== null &&
+        commandOutputs[tool.toolCallId] === undefined &&
+        !commandOutputLoading.current.has(tool.toolCallId)
+      ) {
+        commandOutputLoading.current.add(tool.toolCallId);
+        void client
+          .getCommandOutput({ toolCallId: tool.toolCallId })
+          .then(result => {
+            commandOutputLoading.current.delete(tool.toolCallId);
+            setCommandOutputs(previous => {
+              if (previous[tool.toolCallId] !== undefined) return previous;
+              if (result.ok) {
+                return {
+                  ...previous,
+                  [tool.toolCallId]: {
+                    stdout: result.stdout,
+                    stderr: result.stderr,
+                    loaded: true,
+                  },
+                };
+              }
+              return {
+                ...previous,
+                [tool.toolCallId]: {
+                  stdout: null,
+                  stderr: null,
+                  loaded: true,
+                  error: { code: result.error.code, message: result.error.message },
+                },
+              };
+            });
+          })
+          .catch(() => {
+            commandOutputLoading.current.delete(tool.toolCallId);
+          });
+      }
+    }
+  }, [
+    client,
+    snapshotTaskId,
+    snapshot?.lastSeq,
+    commandToolsSignature,
+    commandProposals,
+    commandOutputs,
+  ]);
 
   const run = snapshot?.currentRun ?? null;
   const runs = snapshot?.runs ?? [];
@@ -730,6 +908,80 @@ const Shell: React.FC<ShellProps> = ({
     void act(() => client.reconcileTool(toolCallId, resolution, note));
   };
 
+  const legacyTaskId = snapshotTaskId.length > 0 ? snapshotTaskId : "main";
+  const legacyPlatform =
+    connection?.platform ??
+    (typeof navigator !== "undefined" && typeof navigator.platform === "string"
+      ? navigator.platform
+      : null);
+  const commandLookup: CommandConsoleLookup = {
+    proposal: (_taskId, toolCallId, proposalHash) =>
+      commandProposals[`${toolCallId}:${proposalHash}`],
+    output: (_taskId, toolCallId) => commandOutputs[toolCallId],
+  };
+  const commandTranscripts =
+    snapshot === null
+      ? []
+      : buildCommandTranscriptViews({
+          taskId: legacyTaskId,
+          tools: snapshot.tools,
+          lookup: commandLookup,
+          platform: legacyPlatform,
+          taskBlocked: snapshot.unresolvedOutcomes.length > 0,
+        });
+  const commandApprovalCards: CommandApprovalCardView[] =
+    snapshot === null
+      ? []
+      : snapshot.pendingApprovals
+          .filter(approval => approval.toolName === "command")
+          .map(approval => {
+            const key = `${approval.toolCallId}:${approval.proposalHash}`;
+            const loaded = commandProposals[key];
+            const state =
+              loaded ??
+              (approval.proposalRef === undefined
+                ? {
+                    status: "missing" as const,
+                    error: {
+                      code: "PROPOSAL_NOT_FOUND",
+                      message: "The local proposal blob reference is unavailable for this approval.",
+                    },
+                  }
+                : undefined);
+            return buildCommandApprovalCardView({
+              taskId: legacyTaskId,
+              approval: {
+                toolCallId: approval.toolCallId,
+                proposalHash: approval.proposalHash,
+                proposalRef: approval.proposalRef ?? null,
+                summary: approval.summary,
+                targetPath: approval.targetPath,
+                baseContentHash: approval.baseContentHash,
+              },
+              worktreePath: project?.root ?? "",
+              platform: legacyPlatform,
+              state: state ?? null,
+              busy,
+              archived: false,
+              bound: true,
+            });
+          });
+  const decideCommand = (
+    card: CommandApprovalCardView,
+    decision: "approve" | "deny",
+  ): void => {
+    if (decision === "approve" && (card.proposalIntegrity !== "verified" || !card.canDecide)) {
+      return;
+    }
+    if (decision === "deny" && card.canDeny === false) return;
+    void act(() => client.decideTool(card.toolCallId, card.proposalHash, decision, null));
+  };
+  const commandToolIds = new Set(
+    Object.values(snapshot?.tools ?? {})
+      .filter(tool => tool.toolName === "command")
+      .map(tool => tool.toolCallId),
+  );
+
   const start = (): void => {
     const text = message;
     if (!providerConfigured) return;
@@ -744,7 +996,12 @@ const Shell: React.FC<ShellProps> = ({
     // Runtime-scoped events explain the transport and stay visible for every
     // run selection.
     if (event.taskId === null) return true;
-    return selectedRun === "all" || event.runId === selectedRun;
+    if (selectedRun !== "all" && event.runId !== selectedRun) return false;
+    if (event.type.startsWith("tool.")) {
+      const id = (event.payload as { toolCallId?: unknown } | null)?.toolCallId;
+      if (typeof id === "string" && commandToolIds.has(id)) return false;
+    }
+    return true;
   });
   const visibleStreams = (snapshot?.streams ?? []).filter(
     stream => selectedRun === "all" || stream.runId === selectedRun,
@@ -940,34 +1197,58 @@ const Shell: React.FC<ShellProps> = ({
           </div>
 
           <div style={{ flex: 1, overflowY: "auto", padding: "0 10px 6px" }} ref={transcriptRef} data-testid="transcript">
-            {snapshot && snapshot.unresolvedOutcomes.length > 0 ? (
+            {snapshot && snapshot.unresolvedOutcomes.filter(item => snapshot.tools[item.toolCallId]?.toolName !== "command").length > 0 ? (
               <div data-testid="unresolved-panel">
                 <div style={{ fontSize: 11, fontWeight: "bold", color: colors.danger, marginTop: 6 }}>
-                  Task-scoped unresolved outcomes ({snapshot.unresolvedOutcomes.length})
+                  Task-scoped unresolved outcomes ({snapshot.unresolvedOutcomes.filter(item => snapshot.tools[item.toolCallId]?.toolName !== "command").length})
                 </div>
                 <div style={{ fontSize: 10, color: colors.muted }}>
                   These remain after a cancelled or terminal run and continue to block mutations in
                   later runs until reconciled.
                 </div>
-                {snapshot.unresolvedOutcomes.map(unresolved => (
-                  <UnresolvedCard
-                    key={unresolved.toolCallId}
-                    unresolved={unresolved}
-                    tool={snapshot.tools[unresolved.toolCallId]}
-                    busy={busy}
-                    onResolve={resolve}
-                    onOpenReview={toolCallId => void onOpenReview(toolCallId)}
-                  />
-                ))}
+                {snapshot.unresolvedOutcomes
+                  .filter(item => snapshot.tools[item.toolCallId]?.toolName !== "command")
+                  .map(unresolved => (
+                    <UnresolvedCard
+                      key={unresolved.toolCallId}
+                      unresolved={unresolved}
+                      tool={snapshot.tools[unresolved.toolCallId]}
+                      busy={busy}
+                      onResolve={resolve}
+                      onOpenReview={toolCallId => void onOpenReview(toolCallId)}
+                    />
+                  ))}
               </div>
             ) : null}
 
-            {events.length === 0 ? (
+            {events.length === 0 && commandTranscripts.length === 0 && commandApprovalCards.length === 0 ? (
               <div style={{ color: colors.muted, fontSize: 11, padding: "10px 0" }}>
                 No runs yet. Write a message below and start the first run. Events are durable and
                 replay after a backend restart; the shell never allocates seq.
               </div>
             ) : null}
+
+            {commandApprovalCards.map(card => (
+              <CommandApprovalCard
+                key={card.toolCallId}
+                approval={card}
+                taskId={legacyTaskId}
+                onDecide={decideCommand}
+              />
+            ))}
+
+            {commandTranscripts.map(transcript => (
+              <CommandTranscriptCard
+                key={transcript.toolCallId}
+                transcript={transcript}
+                taskId={legacyTaskId}
+                busy={busy}
+                archived={false}
+                onReconcile={(_taskId, toolCallId, resolution, note) =>
+                  resolve(toolCallId, resolution, note)
+                }
+              />
+            ))}
 
             {events.map(event => (
               <TranscriptEvent

@@ -30,14 +30,51 @@ import {
 } from "@violette/client-sdk";
 import {
   CONTRACT_VERSION,
+  LATEST_CONTRACT_VERSION,
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
+  isSupportedContractVersion,
   isVioletteError,
   type CommandEnvelope,
   type EventEnvelope,
   type VioletteError,
   type StreamFrame,
 } from "../../common/contracts";
+
+/** Minimal initializer shape used by version negotiation (tests included). */
+export interface RuntimeInitializer {
+  initialize(params?: {
+    contractVersion?: string;
+    protocolVersion?: string;
+  }): Promise<InitializeResult>;
+}
+
+/**
+ * Contract negotiation (CONTRACTS_2_1_0 §2 / COMMAND_TOOL_INTERFACE §7):
+ * the app always requests LATEST_CONTRACT_VERSION (2.1.0) first and accepts
+ * the sidecar's negotiated version. A legacy 2.0.0-only sidecar answers
+ * SCHEMA_VERSION_UNSUPPORTED; the app retries once with 2.0.0 so frozen 2.0.0
+ * runs stay command-free instead of failing to start.
+ */
+export async function negotiateRuntimeInitialize(
+  client: RuntimeInitializer,
+  requestedVersion: string = LATEST_CONTRACT_VERSION,
+  legacyVersion: string = CONTRACT_VERSION,
+): Promise<InitializeResult> {
+  try {
+    return await client.initialize({ contractVersion: requestedVersion });
+  } catch (error) {
+    const unsupported =
+      (isVioletteError(error) && error.code === "SCHEMA_VERSION_UNSUPPORTED") ||
+      (typeof error === "object" &&
+        error !== null &&
+        (error as { code?: unknown }).code === "SCHEMA_VERSION_UNSUPPORTED");
+    if (requestedVersion !== legacyVersion && unsupported) {
+      return await client.initialize({ contractVersion: legacyVersion });
+    }
+    throw error;
+  }
+}
 
 export interface RuntimeProviderConfig {
   providerId: string;
@@ -276,7 +313,7 @@ class StdioRuntimeClient implements RuntimeClientSdk {
   }
 
   async initialize(): Promise<RuntimeInitializeResult> {
-    const result = await this.client.initialize();
+    const result = await negotiateRuntimeInitialize(this.client);
     this.validate(result);
     return {
       contractVersion: result.contractVersion,
@@ -404,10 +441,10 @@ class StdioRuntimeClient implements RuntimeClientSdk {
   }
 
   protected validate(result: InitializeResult): void {
-    if (result.contractVersion !== CONTRACT_VERSION) {
+    if (!isSupportedContractVersion(result.contractVersion)) {
       throw {
         code: "SCHEMA_VERSION_UNSUPPORTED",
-        message: `sidecar contractVersion ${result.contractVersion} is not ${CONTRACT_VERSION}`,
+        message: `sidecar contractVersion ${result.contractVersion} is not a supported contract version`,
         retryable: false,
       } satisfies VioletteError;
     }
