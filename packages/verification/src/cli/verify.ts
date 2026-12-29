@@ -20,6 +20,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { runCases } from "../cases.js";
+import {
+  CONFORMANCE_2_1_EXPECTED_TESTS,
+  evaluateCommandCaseGate,
+  evaluateCommandChecklist,
+  type CommandChecklistResult,
+} from "../command.js";
 import { createReferenceComposition } from "../composition/reference.js";
 import { assertRealTarget, loadRealComposition } from "../composition/load.js";
 import {
@@ -424,17 +430,21 @@ async function main(): Promise<void> {
 
   let integrationCases: VerificationCase[] = [];
   let e2eCases: VerificationCase[] = [];
+  let allIntegrationCases: VerificationCase[] | null = null;
+  let allE2eCases: VerificationCase[] | null = null;
   try {
     if (options.only.has("integration")) {
+      allIntegrationCases = await loadCases(workspaceRoot, "integration");
       integrationCases = filterCases(
-        await loadCases(workspaceRoot, "integration"),
+        allIntegrationCases,
         options.caseFilter,
         options.excludeCaseFilter,
       );
     }
     if (options.only.has("e2e")) {
+      allE2eCases = await loadCases(workspaceRoot, "e2e");
       e2eCases = filterCases(
-        await loadCases(workspaceRoot, "e2e"),
+        allE2eCases,
         options.caseFilter,
         options.excludeCaseFilter,
       );
@@ -454,6 +464,80 @@ async function main(): Promise<void> {
         requirement: "A6 objective 3/4 — executable integration and E2E tests",
         reason: error instanceof Error ? error.message : String(error),
         blocking: true,
+      }),
+    );
+  }
+
+  // Command-tool (contract 2.1.0) case gate and traceability checklist. These
+  // are separate from the frozen count gates (71/30/46 and conformance-2.1=22),
+  // which remain unchanged in the conformance section above.
+  let commandChecklist: CommandChecklistResult | null = null;
+  if (allIntegrationCases !== null || allE2eCases !== null) {
+    const gate = evaluateCommandCaseGate({
+      ...(allIntegrationCases === null
+        ? {}
+        : { integrationCaseIds: allIntegrationCases.map((testCase) => testCase.id) }),
+      ...(allE2eCases === null
+        ? {}
+        : { e2eCaseIds: allE2eCases.map((testCase) => testCase.id) }),
+    });
+    entries.push(
+      makeEntry({
+        id: "COMMAND-CASE-GATE",
+        title: "Command-tool case IDs and count gates (INT-CMD-01..18, E2E-CMD-01..06)",
+        layer: "build",
+        mode: "static",
+        status: gate.ok ? "PASS" : "FAIL",
+        owners: ["C5", "A6"],
+        requirement:
+          "ADR-0006 §6.2 / C5 — command cases exist with new IDs; frozen count gates 71/30/46 and conformance-2.1 22 unchanged",
+        ...(gate.ok
+          ? {
+              detail: `observed ${gate.observedIntegration}/${gate.expectedIntegration} command integration case(s) and ${gate.observedE2e}/${gate.expectedE2e} command E2E case(s); frozen suite gates unchanged (71/30/46; 2.1 suite ${CONFORMANCE_2_1_EXPECTED_TESTS})`,
+            }
+          : { reason: gate.problems.join("; ") }),
+        blocking: true,
+        evidence: [
+          "packages/verification/src/command.ts",
+          "tests/integration/command.ts",
+          "tests/e2e/command.ts",
+        ],
+      }),
+    );
+    commandChecklist = evaluateCommandChecklist({
+      ...(allIntegrationCases === null
+        ? {}
+        : { integrationCaseIds: allIntegrationCases.map((testCase) => testCase.id) }),
+      ...(allE2eCases === null
+        ? {}
+        : { e2eCaseIds: allE2eCases.map((testCase) => testCase.id) }),
+    });
+    await writeJson(path.join(artifactsDir, "command-checklist.json"), {
+      generatedAt: new Date().toISOString(),
+      ...commandChecklist,
+    });
+    const covered = commandChecklist.items.filter((item) => item.status === "covered").length;
+    const deferred = commandChecklist.items.filter((item) => item.status === "deferred").length;
+    entries.push(
+      makeEntry({
+        id: "COMMAND-CHECKLIST",
+        title: "Contract 2.1.0 command-tool traceability checklist (CMD-V01..CMD-V16)",
+        layer: "build",
+        mode: "static",
+        status: commandChecklist.ok ? "PASS" : "FAIL",
+        owners: ["C5", "A6"],
+        requirement:
+          "ADR-0006 §6.2 / C5 — 2.1.0 command-tool items map to executable evidence; frozen 2.0.0 traceability matrix unchanged",
+        ...(commandChecklist.ok
+          ? {
+              detail: `${covered} covered / ${deferred} deferred CMD-V item(s); conformance-2.1 suite ${CONFORMANCE_2_1_EXPECTED_TESTS} tests; frozen 71/30/46 unchanged`,
+            }
+          : { reason: commandChecklist.problems.join("; ") }),
+        blocking: true,
+        evidence: [
+          "packages/verification/src/command.ts",
+          "artifacts/verification/command-checklist.json",
+        ],
       }),
     );
   }
@@ -709,6 +793,18 @@ async function main(): Promise<void> {
       detail: row.statusDetail,
     })),
     limitations,
+    ...(commandChecklist === null
+      ? {}
+      : {
+          commandChecklist: {
+            contractVersion: commandChecklist.contractVersion,
+            ok: commandChecklist.ok,
+            covered: commandChecklist.items.filter((item) => item.status === "covered").length,
+            deferred: commandChecklist.items.filter((item) => item.status === "deferred").length,
+            total: commandChecklist.items.length,
+            problems: commandChecklist.problems,
+          },
+        }),
   });
   const expectedPartialOrUncovered = [
     "TOOL-11",

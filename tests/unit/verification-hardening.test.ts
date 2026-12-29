@@ -104,13 +104,37 @@ test("security profiles scan production source and record every exclusion", () =
     artifactsDir: path.join(workspaceRoot, "artifacts", "verification"),
   });
   const runtime = check.profiles.find((profile) => profile.id === "runtime-production");
+  const command = check.profiles.find((profile) => profile.id === "command-production");
   const shell = check.profiles.find((profile) => profile.id === "shell-production");
   assert.ok(runtime !== undefined);
+  assert.ok(command !== undefined);
   assert.ok(shell !== undefined);
   // The old scan failed on test fixtures and the Theia shell; the scoped
   // profiles must find no production finding there.
   assert.equal(runtime.status, "PASS", JSON.stringify(runtime.findings.slice(0, 5)));
   assert.equal(shell.status, "PASS", JSON.stringify(shell.findings.slice(0, 5)));
+  // packages/command-exec is scanned with an explicit allowance table for its
+  // intentional fixed-shell/taskkill launches (shell:false only). When the
+  // package is not present in this tree the profile is an honest NOT_RUN.
+  if (command.status === "PASS") {
+    assert.ok(
+      command.roots.some((root) => root.includes("packages/command-exec")),
+      "command profile scans packages/command-exec",
+    );
+    assert.ok(command.filesScanned > 0);
+    assert.ok(
+      command.allowances.some((entry) => entry.rule === "fixed-shell-command-executor"),
+      "fixed-shell process launches are classified by explicit rule",
+    );
+    assert.equal(
+      command.findings.some((finding) => finding.kind === "shell-true"),
+      false,
+      "shell:true is never allowed in the command executor",
+    );
+  } else {
+    assert.equal(command.status, "NOT_RUN");
+    assert.ok((command.reason ?? "").length > 0);
+  }
   assert.ok(
     runtime.exclusions.some((entry) => entry.path.endsWith("/test")),
     "package test directories are excluded with a recorded reason",

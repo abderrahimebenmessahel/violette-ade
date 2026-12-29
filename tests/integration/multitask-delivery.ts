@@ -1061,7 +1061,13 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           for (const event of eventsA.events) {
             assert.ok(event.taskId === null || event.taskId === idA, "A events are task-scoped");
             assert.equal(event.canonRef.branchId, idA);
-            assert.equal(event.schemaVersion, "2.0.0");
+            const runtimeScoped =
+              event.type.startsWith("runtime.") || event.type.startsWith("canon.");
+            assert.equal(
+              event.schemaVersion,
+              runtimeScoped ? "2.0.0" : "2.1.0",
+              `${event.type} carries the negotiated run contract version`,
+            );
           }
           assertSeqContiguous(eventsA.events, "automation A events");
           const eventsB = await client.listEvents({ afterSeq: -1, taskId: idB });
@@ -1298,7 +1304,13 @@ export const multitaskDeliveryCases: VerificationCase[] = [
           assert.equal(row.branchId, idA);
           const envelope = row.envelope;
           assert.deepEqual(Object.keys(envelope).sort(), frozenKeys, "envelope shape is frozen");
-          assert.equal(envelope.schemaVersion, "2.0.0");
+          const runtimeScoped =
+            envelope.type.startsWith("runtime.") || envelope.type.startsWith("canon.");
+          assert.equal(
+            envelope.schemaVersion,
+            runtimeScoped ? "2.0.0" : "2.1.0",
+            `${envelope.type} carries the negotiated run contract version`,
+          );
           assert.equal(knownEventTypes.has(envelope.type), true, `unknown event type ${envelope.type}`);
           assert.equal(envelope.projectId, fixture.projectId);
           assert.equal(envelope.taskId === null || envelope.taskId === idA, true);
