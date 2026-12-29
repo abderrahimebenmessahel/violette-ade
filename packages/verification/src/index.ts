@@ -4,6 +4,7 @@ export * from "./manifest.js";
 export * from "./owners.js";
 export * from "./workspaces.js";
 export * from "./traceability.js";
+export * from "./command.js";
 export * from "./composition/reference.js";
 export * from "./composition/load.js";
 export * from "./conformance.js";

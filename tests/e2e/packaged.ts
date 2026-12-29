@@ -100,7 +100,7 @@ export const packagedCases: VerificationCase[] = [
           false,
           "the normal production package ships the old test runtime under test-resources/test-runtime",
         );
-        assert.equal(runtime.contractVersion, "2.0.0");
+        assert.equal(runtime.contractVersion, "2.1.0");
         assert.equal(
           runtime.provider?.configured,
           false,
@@ -111,7 +111,7 @@ export const packagedCases: VerificationCase[] = [
         assert.notEqual(runtime.sidecarPid, runtime.backendPid, "sidecar and backend are distinct processes");
         assert.equal(isProcessAlive(runtime.sidecarPid), true);
         assert.equal(isProcessAlive(runtime.backendPid), true);
-        assert.deepEqual([...runtime.tools].sort(), ["edit", "read", "write"]);
+        assert.deepEqual([...runtime.tools].sort(), ["command", "edit", "read", "write"]);
         assert.ok(runtime.events.length > 0, "durable runtime events reached the shell");
         assert.ok(
           runtime.events.some(
@@ -322,7 +322,7 @@ export const packagedCases: VerificationCase[] = [
           assert.equal(after[index]?.eventId, before[index]?.eventId, "replay preserves event identity");
         }
         const runtime = await reopened.runtime();
-        assert.equal(runtime.contractVersion, "2.0.0");
+        assert.equal(runtime.contractVersion, "2.1.0");
       } finally {
         await reopened.close();
       }
@@ -331,14 +331,14 @@ export const packagedCases: VerificationCase[] = [
 
   {
     id: "E2E-07",
-    title: "The user terminal operates while the agent tool surface stays read/write/edit",
+    title: "The user terminal operates while the agent tool surface is read/write/edit/command",
     layer: "e2e",
-    requirement: `${REQUIREMENT} — user terminal operation; no agent shell (SEC-3, TOOL-1)`,
+    requirement: `${REQUIREMENT} — user terminal operation; no agent shell beyond the approved command tool (SEC-3, TOOL-1, ADR-0006)`,
     owners: ["A5", "A6"],
     async run(ctx) {
       await withDriver(ctx, async (driver) => {
         const tools = await driver.tools();
-        assert.deepEqual([...tools].sort(), ["edit", "read", "write"]);
+        assert.deepEqual([...tools].sort(), ["command", "edit", "read", "write"]);
         for (const forbidden of ["bash", "shell", "terminal", "exec", "process"]) {
           assert.equal(tools.includes(forbidden), false);
         }
@@ -511,7 +511,7 @@ export const packagedCases: VerificationCase[] = [
 
           const runtime = await driver.runtime();
           assert.equal(runtime.kind, "composed", "the packaged app is not running the composed runtime");
-          assert.equal(runtime.contractVersion, "2.0.0");
+          assert.equal(runtime.contractVersion, "2.1.0");
           assert.equal(
             runtime.provider?.configured,
             true,

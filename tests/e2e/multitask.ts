@@ -255,7 +255,15 @@ function assertTaskEventsIntegrity(events: readonly AutomationEvent[], taskId: s
       `${label}: foreign taskId ${String(event.taskId)}`,
     );
     assert.equal(event.canonRef.branchId, taskId, `${label}: canonRef branch mismatch`);
-    assert.equal(event.schemaVersion, "2.0.0");
+    // The app negotiates LATEST_CONTRACT_VERSION (2.1.0) and creates 2.1.0
+    // runs; runtime-scoped rows (runtime.*/canon.*) remain 2.0.0-schema rows.
+    const runtimeScoped =
+      event.type.startsWith("runtime.") || event.type.startsWith("canon.");
+    assert.equal(
+      event.schemaVersion,
+      runtimeScoped ? "2.0.0" : "2.1.0",
+      `${label}: ${event.type} carries the expected contract version`,
+    );
   }
 }
 

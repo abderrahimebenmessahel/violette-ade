@@ -1,5 +1,6 @@
 import type { VerificationCase } from "@violette/verification";
 import { canonFencingCases } from "./canon-fencing.js";
+import { commandCases } from "./command.js";
 import { crashCases } from "./crash.js";
 import { flowCases } from "./flows.js";
 import { multitaskDeliveryCases } from "./multitask-delivery.js";
@@ -18,4 +19,5 @@ export const cases: VerificationCase[] = [
   ...multitaskFoundationCases,
   ...multitaskDeliveryCases,
   ...previewCases,
+  ...commandCases,
 ];

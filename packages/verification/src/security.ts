@@ -21,7 +21,11 @@ import type { WorkspacePackage } from "./workspaces.js";
  * `app.asar` hashes.
  */
 
-export type SecurityProfileId = "runtime-production" | "shell-production" | "artifact";
+export type SecurityProfileId =
+  | "runtime-production"
+  | "command-production"
+  | "shell-production"
+  | "artifact";
 
 export interface SecurityFinding {
   profile: SecurityProfileId;
@@ -547,6 +551,124 @@ function runtimeProductionProfile(input: {
   return {
     id: "runtime-production",
     title: "Runtime production profile (nine runtime packages)",
+    status: findings.length === 0 ? "PASS" : "FAIL",
+    roots: roots.map((root) => relative(input.workspaceRoot, root)),
+    filesScanned: files.length,
+    exclusions,
+    allowances,
+    findings,
+  };
+}
+
+function commandProductionProfile(input: {
+  workspaceRoot: string;
+  workspaces: readonly WorkspacePackage[];
+}): SecurityProfileResult {
+  const byName = new Map(input.workspaces.map((workspace) => [workspace.name, workspace]));
+  const workspace = byName.get("@violette/command-exec");
+  const exclusions: SecurityExclusion[] = [];
+  if (workspace === undefined) {
+    return {
+      id: "command-production",
+      title: "Command executor production profile (@violette/command-exec)",
+      status: "NOT_RUN",
+      roots: [],
+      filesScanned: 0,
+      exclusions,
+      allowances: [],
+      findings: [],
+      reason: "packages/command-exec workspace is not present in this workspace",
+    };
+  }
+  const roots = [workspace.dir];
+  const files = collectFiles({
+    workspaceRoot: input.workspaceRoot,
+    profile: "command-production",
+    roots,
+    exclusions,
+    accept: (file) => {
+      const extension = path.extname(file).toLowerCase();
+      return (
+        SOURCE_EXTENSIONS.has(extension) ||
+        [".node", ".dll", ".exe", ".so", ".dylib"].includes(extension)
+      );
+    },
+  });
+  const findings: SecurityFinding[] = [];
+  const allowances: SecurityAllowance[] = [];
+  for (const file of files) {
+    const extension = path.extname(file).toLowerCase();
+    const rel = relative(input.workspaceRoot, file);
+    if ([".node", ".dll", ".exe", ".so", ".dylib"].includes(extension)) {
+      findings.push({
+        profile: "command-production",
+        file: rel,
+        line: 0,
+        kind: "checked-in-binary",
+      });
+      continue;
+    }
+    const text = readFileSync(file, "utf8");
+    // Only the fixed-shell executor module and the fixed taskkill utility
+    // launch are intentional; both pin shell: false in the same file. A
+    // shell:true anywhere is never classified and remains a finding.
+    const fixedShellSource =
+      rel.startsWith("packages/command-exec/src/") && /\bshell\s*:\s*false\b/.test(text);
+    for (const hit of scanLines(file, RUNTIME_RULES)) {
+      if (isDeclarationComment(hit.text)) {
+        allowances.push({
+          profile: "command-production",
+          file: rel,
+          line: hit.line,
+          rule: "declaration-comment",
+          detail: "comment declares the prohibited mechanism absent; comments never execute",
+        });
+        continue;
+      }
+      if (rel.endsWith("/package.json") && hit.kind === "process-launch") {
+        allowances.push({
+          profile: "command-production",
+          file: rel,
+          line: hit.line,
+          rule: "package-metadata-description",
+          detail:
+            "package.json description mentions the fixed shell invocation; manifest metadata is never executed",
+        });
+        continue;
+      }
+      if (
+        fixedShellSource &&
+        (hit.kind === "child-process-import" || hit.kind === "process-launch")
+      ) {
+        allowances.push({
+          profile: "command-production",
+          file: rel,
+          line: hit.line,
+          rule: "fixed-shell-command-executor",
+          detail:
+            "intentional fixed-shell/taskkill process launch in @violette/command-exec; the file pins shell: false and no shell:true path exists",
+        });
+        continue;
+      }
+      findings.push({
+        profile: "command-production",
+        file: rel,
+        line: hit.line,
+        kind: hit.kind,
+      });
+    }
+  }
+  if (files.length === 0) {
+    findings.push({
+      profile: "command-production",
+      file: relative(input.workspaceRoot, workspace.dir),
+      line: 0,
+      kind: "empty-command-production-scan",
+    });
+  }
+  return {
+    id: "command-production",
+    title: "Command executor production profile (@violette/command-exec)",
     status: findings.length === 0 ? "PASS" : "FAIL",
     roots: roots.map((root) => relative(input.workspaceRoot, root)),
     filesScanned: files.length,
@@ -1214,6 +1336,33 @@ function runtimeEntry(result: SecurityProfileResult): VerificationEntry {
   });
 }
 
+function commandEntry(result: SecurityProfileResult): VerificationEntry {
+  const detail =
+    result.status === "PASS"
+      ? `scanned ${result.filesScanned} file(s) under packages/command-exec; ${result.allowances.length} classified fixed-shell allowance(s) by explicit rule; ${result.exclusions.length} documented exclusion(s); 0 findings`
+      : findingDetail(result.findings);
+  const reason =
+    result.reason ??
+    (result.status === "FAIL" ? `${result.findings.length} finding(s)` : undefined);
+  return makeEntry({
+    id: "SEC-PROFILE:command-production",
+    title: result.title,
+    layer: "security",
+    mode: "static",
+    status: result.status,
+    owners: ["A6"],
+    requirement:
+      "SEC-1, SEC-2, SEC-11 — statically scan packages/command-exec; only the fixed shell/taskkill spawn with shell:false is classified, and shell:true, network, credential-env, eval or vendor imports remain findings",
+    ...(detail === null ? {} : { detail }),
+    ...(reason === undefined ? {} : { reason }),
+    blocking: true,
+    evidence: [
+      "packages/verification/src/security.ts",
+      "artifacts/verification/security.json",
+    ],
+  });
+}
+
 function shellEntry(result: SecurityProfileResult): VerificationEntry {
   const detail =
     result.status === "PASS"
@@ -1301,6 +1450,13 @@ export function runStaticSecurityChecks(input: {
   });
   profiles.push(runtime);
   entries.push(runtimeEntry(runtime));
+
+  const command = commandProductionProfile({
+    workspaceRoot: input.workspaceRoot,
+    workspaces: input.workspaces,
+  });
+  profiles.push(command);
+  entries.push(commandEntry(command));
 
   const shell = shellProductionProfile({
     workspaceRoot: input.workspaceRoot,
