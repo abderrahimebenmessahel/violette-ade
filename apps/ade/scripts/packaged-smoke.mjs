@@ -150,12 +150,12 @@ async function scenarioLaunch(driver, executable) {
 
   const runtime = await driver.call("runtime", []);
   check("runtime kind is composed", runtime.kind === "composed", String(runtime.kind));
-  check("contractVersion 2.0.0", runtime.contractVersion === "2.0.0", String(runtime.contractVersion));
+  check("contractVersion 2.1.0", runtime.contractVersion === "2.1.0", String(runtime.contractVersion));
   check("sidecar pid is live", isProcessAlive(runtime.sidecarPid), `pid=${String(runtime.sidecarPid)}`);
   check("backend pid is live and distinct", isProcessAlive(runtime.backendPid) && runtime.backendPid !== runtime.sidecarPid);
   check(
-    "tools are exactly read/write/edit",
-    JSON.stringify([...runtime.tools].sort()) === JSON.stringify(["edit", "read", "write"]),
+    "tools are exactly command/edit/read/write",
+    JSON.stringify([...runtime.tools].sort()) === JSON.stringify(["command", "edit", "read", "write"]),
     runtime.tools.join(","),
   );
   check("durable events reached the shell", runtime.events.length > 0);
@@ -561,7 +561,7 @@ async function scenarioReplay(driver, executable, userData, e2eRoot) {
     }
     check("replay preserves every event identity in order", matched === before.length, `${matched}/${before.length}`);
     check("seq is contiguous", contiguous(after));
-    check("contractVersion still 2.0.0", (await reopened.call("runtime", [])).contractVersion === "2.0.0");
+    check("contractVersion still 2.1.0", (await reopened.call("runtime", [])).contractVersion === "2.1.0");
     await reopened.screenshot(path.join(runRoot, "replay", "replay.png"));
   } finally {
     await reopened.close();
@@ -570,7 +570,7 @@ async function scenarioReplay(driver, executable, userData, e2eRoot) {
 
 async function scenarioTerminal(driver) {
   const tools = await driver.call("tools", []);
-  check("agent tools are read/write/edit", JSON.stringify([...tools].sort()) === JSON.stringify(["edit", "read", "write"]));
+  check("agent tools are command/edit/read/write", JSON.stringify([...tools].sort()) === JSON.stringify(["command", "edit", "read", "write"]));
   for (const forbidden of ["bash", "shell", "terminal", "exec", "process"]) {
     check(`no agent ${forbidden} tool`, !tools.includes(forbidden));
   }
