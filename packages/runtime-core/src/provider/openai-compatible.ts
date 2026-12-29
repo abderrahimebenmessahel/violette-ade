@@ -1,6 +1,6 @@
 import {
   ProviderAbortError,
-  isToolName,
+  TOOL_NAMES,
   violetteError,
   type VioletteError,
   type ProviderConfig,
@@ -283,7 +283,19 @@ export class OpenAICompatibleProvider implements ProviderPort {
         });
       }
       const maxBytes = Math.min(request.maxOutputBytes, this.options.maxOutputBytes);
-      yield* decodeOpenAIStream({ signal: controller.signal, maxBytes, body });
+      // The runtime sends the run's tool definitions in `request.tools`; use
+      // them as the adapter-level name gate. Empty tools keeps the legacy
+      // 2.0.0 three-tool surface for standalone adapter callers.
+      const allowedToolNames =
+        request.tools.length > 0
+          ? request.tools.map((tool) => tool.name)
+          : TOOL_NAMES;
+      yield* decodeOpenAIStream({
+        signal: controller.signal,
+        maxBytes,
+        body,
+        allowedToolNames,
+      });
     } catch (error) {
       if (timedOut) {
         throw violetteError("PROVIDER_FAILED", "provider request timed out", {
