@@ -46,7 +46,7 @@ describe("real stdio child-process boundary", () => {
       spawned = spawnSidecar({ dir });
       client = SidecarClient.attach(spawned.io, { requestTimeoutMs: 20_000 });
 
-      const init = await client.initialize();
+      const init = await client.initialize({ contractVersion: "2.0.0" });
       assert.equal(init.contractVersion, "2.0.0");
       assert.equal(init.runState, "idle");
       assert.equal(init.runtime?.electron ?? null, null);
@@ -100,7 +100,7 @@ describe("real stdio child-process boundary", () => {
       }
       assert.equal(sawFinished, true, "live events cross the pipe");
 
-      const secondSession = await client.initialize();
+      const secondSession = await client.initialize({ contractVersion: "2.0.0" });
       assert.notEqual(secondSession.sessionId, init.sessionId);
 
       // Duplicate delivery of the exact same commandId is absorbed by the
@@ -132,7 +132,7 @@ describe("real stdio child-process boundary", () => {
       assert.equal(terminal.type, "run.cancelled");
       assert.equal(client.runId, null);
 
-      const after = await client.initialize();
+      const after = await client.initialize({ contractVersion: "2.0.0" });
       headAfterProposal = after.headSeq;
       assert.equal(after.runState, "cancelled");
 
@@ -150,7 +150,7 @@ describe("real stdio child-process boundary", () => {
     const restarted = spawnSidecar({ dir });
     const restartedClient = SidecarClient.attach(restarted.io, { requestTimeoutMs: 20_000 });
     try {
-      const init = await restartedClient.initialize();
+      const init = await restartedClient.initialize({ contractVersion: "2.0.0" });
       assert.ok(init.headSeq >= headAfterProposal, "no seq reuse after restart");
       const replay = await restartedClient.command<{ toolCallId: string; replayed: boolean }>(
         command(

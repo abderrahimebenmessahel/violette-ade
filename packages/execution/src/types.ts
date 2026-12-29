@@ -1,8 +1,11 @@
 import type {
+  ContractVersion,
+  NormalizedCommandToolArguments,
   PatchSummary,
   ReadResultSummary,
   ReconciliationEvidence,
   StoredProposal,
+  ToolArguments,
   ToolFinishedPayload,
   ToolName,
   ToolStartedPayload,
@@ -87,6 +90,8 @@ export interface ProtocolHooks {
 export interface BlobPutResult {
   ref: string;
   bytes: number;
+  /** Optional content hash; the A2 ref is the SHA-256, so callers fall back to ref. */
+  hash?: string;
 }
 
 /**
@@ -114,6 +119,8 @@ export interface ToolEventScope {
   projectId: string;
   taskId: string;
   runId: string;
+  /** Additive host-only run contract version (2.1.0 command surface). */
+  contractVersion?: ContractVersion;
 }
 
 /**
@@ -136,8 +143,10 @@ export interface AuthorizedToolExecution {
   toolCallId: string;
   proposalHash: string;
   /** The stored proposal loaded and verified by the runtime. */
-  proposal: StoredProposal;
+  proposal: StoredProposal<ToolArguments | NormalizedCommandToolArguments>;
   approval: ApprovalBinding;
+  /** Additive host-level cancellation signal; not a wire field. */
+  signal?: AbortSignal;
 }
 
 /**

@@ -73,7 +73,7 @@ describe("real stdio framing and process death", () => {
     const client = SidecarClient.attach(first.io, { requestTimeoutMs: 20_000 });
     let second = null as ReturnType<typeof spawnSidecar> | null;
     try {
-      const init = await client.initialize();
+      const init = await client.initialize({ contractVersion: "2.0.0" });
       const start = await client.startTask({ objective: "survive", message: "go" });
       const subscription = await client.subscribe(-1);
       const header = await subscription.next();

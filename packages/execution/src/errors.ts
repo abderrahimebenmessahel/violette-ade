@@ -50,6 +50,7 @@ export type ProtocolFailureCode =
   | "APPROVAL_MISMATCH"
   | "TOOL_NOT_ALLOWED"
   | "TOOL_NOT_APPROVED"
+  | "SCHEMA_VERSION_UNSUPPORTED"
   | "INTERNAL_ERROR";
 
 export function protocolFailure(

@@ -5,7 +5,9 @@ import type {
   ConformanceTarget,
   ConformanceSystem,
   CreateSystemOptions,
+  TargetCapabilities,
 } from "@violette/conformance";
+import type { ContractVersion } from "@violette/contracts";
 import type {
   SkeletonComposition,
   SidecarSpawnRequest,
@@ -26,15 +28,27 @@ export {
   COMPOSITION_PACKAGE_VERSION,
   COMPOSITION_VERSION,
 };
+export { createRealSystem, RealConformanceSystem, type RealSystemOptions } from "./system.ts";
 
 export const TARGET_NAME = "violette-real-composition";
+
+export interface RealConformanceTarget extends ConformanceTarget {
+  /** Run contract versions this target can create (2.1 adds the command tool). */
+  readonly contractVersions: readonly ContractVersion[];
+  readonly capabilities: TargetCapabilities & { readonly command: boolean };
+}
 
 /**
  * The A6 target: real A1 runtime core, A2 Canon/Compile/Blob, A3 host transport,
  * and A4 execution. No frozen reference fake is on the path.
+ *
+ * 2.0.0 remains the default for every existing scenario; 2.1.0 capability
+ * (`command`) is opt-in through `createRealSystem({ contractVersion: "2.1.0" })`
+ * or a per-call `contractVersion` on the returned system.
  */
-export const realConformanceTarget: ConformanceTarget = {
+export const realConformanceTarget: RealConformanceTarget = {
   name: TARGET_NAME,
+  contractVersions: ["2.0.0", "2.1.0"],
   capabilities: {
     crashInjection: true,
     retentionSimulation: true,
@@ -43,6 +57,7 @@ export const realConformanceTarget: ConformanceTarget = {
     symlinks: true,
     canonRepair: true,
     agentLoop: true,
+    command: true,
   },
   create(options: CreateSystemOptions): Promise<ConformanceSystem> {
     return createRealSystem(options);

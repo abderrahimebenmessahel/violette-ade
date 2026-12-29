@@ -44,7 +44,7 @@ describe("packaged runtime compatibility", () => {
     });
     const client = SidecarClient.attach(spawned.io, { requestTimeoutMs: 30_000 });
     try {
-      const init = await client.initialize();
+      const init = await client.initialize({ contractVersion: "2.0.0" });
       assert.equal(init.contractVersion, "2.0.0");
       assert.equal(init.protocolVersion, "2.0");
       assert.ok(init.runtime !== undefined);

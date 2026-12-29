@@ -36,7 +36,7 @@ describe("backpressure across the real stdio pipe", () => {
     });
     const noteCount = 30;
     try {
-      const init = await client.initialize();
+      const init = await client.initialize({ contractVersion: "2.0.0" });
       const start = await client.startTask({ objective: "backpressure", message: "go" });
       assert.equal(init.branchId, "main");
       assert.ok(start.runId.length > 0);
