@@ -29,6 +29,12 @@ import type {
   ShellState,
 } from "../common/rpc";
 import type { EventEnvelope, StreamFrame } from "../common/contracts";
+import type {
+  CommandOutputReadResult,
+  CommandOutputRequest,
+  CommandProposalReadResult,
+  CommandProposalRequest,
+} from "../common/command-view-model";
 import type { TaskNotification } from "../common/tasks";
 import { TaskStore, type TaskSnapshot } from "../common/view-model";
 import { ConnectionTokenRefreshAdapter, type TokenRefreshResult } from "./token-refresh-adapter";
@@ -544,6 +550,48 @@ export class AdeRuntimeClient implements AdeFrontendClient {
 
   async getReview(toolCallId: string): Promise<ReviewDocument> {
     return this.service.getReview(toolCallId);
+  }
+
+  async getCommandProposal(input: CommandProposalRequest): Promise<CommandProposalReadResult> {
+    const method = this.service.getCommandProposal;
+    if (typeof method !== "function") {
+      return {
+        ok: false,
+        error: {
+          code: "PROPOSAL_NOT_FOUND",
+          message: "This backend does not expose the trusted command proposal reader.",
+        },
+      };
+    }
+    try {
+      return await method.call(this.service, input);
+    } catch (error) {
+      return {
+        ok: false,
+        error: { code: "PROPOSAL_NOT_FOUND", message: errorMessage(error) },
+      };
+    }
+  }
+
+  async getCommandOutput(input: CommandOutputRequest): Promise<CommandOutputReadResult> {
+    const method = this.service.getCommandOutput;
+    if (typeof method !== "function") {
+      return {
+        ok: false,
+        error: {
+          code: "OUTPUT_NOT_FOUND",
+          message: "This backend does not expose the trusted command output reader.",
+        },
+      };
+    }
+    try {
+      return await method.call(this.service, input);
+    } catch (error) {
+      return {
+        ok: false,
+        error: { code: "OUTPUT_NOT_FOUND", message: errorMessage(error) },
+      };
+    }
   }
 
   async getBackendInfo(): Promise<BackendInfo> {

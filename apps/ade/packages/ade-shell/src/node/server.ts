@@ -44,10 +44,19 @@ import type {
   ToolDecisionInput,
 } from "../common/tasks";
 import type { EventType, VioletteError, StreamFrame } from "../common/contracts";
+import type {
+  CommandOutputReadResult,
+  CommandOutputRequest,
+  CommandProposalReadResult,
+  CommandProposalRequest,
+  ProposeCommandInput,
+} from "../common/command-view-model";
 import type { TaskSnapshot } from "../common/view-model";
 import { ProjectStore } from "./project-store";
 import { ProviderSettingsService } from "./provider/provider-service";
 import { AdeRuntimeHost, defaultStateDir, emptyConnection } from "./runtime/host";
+import { CommandProposalReaderImpl, requestHasCallerTaskId } from "./command-proposal-reader";
+import { CommandOutputReaderImpl } from "./command-output-reader";
 import {
   ReviewService,
   RuntimeHostReviewSource,
@@ -562,6 +571,269 @@ export class AdeBackendServer implements BackendApplicationContribution {
       } satisfies VioletteError;
     }
     return this.reviewService.getReview({ projectRoot: project.root, tool });
+  }
+
+  // -------------------------------------------------- command presentation
+
+  /**
+   * Backend-only command proposal port for the selected task. The task comes
+   * from the trusted connection session; a caller-supplied taskId is refused
+   * and no other task's blob store is ever searched.
+   */
+  async getCommandProposalForSession(
+    session: ConnectionSession,
+    input: CommandProposalRequest,
+  ): Promise<CommandProposalReadResult> {
+    const invalid = (message: string): CommandProposalReadResult => ({
+      ok: false,
+      error: { code: "PROPOSAL_NOT_FOUND", message },
+    });
+    if (typeof input !== "object" || input === null || Array.isArray(input)) {
+      return invalid("A command proposal request is required.");
+    }
+    if (requestHasCallerTaskId(input)) {
+      return {
+        ok: false,
+        error: {
+          code: "PATH_ESCAPE",
+          message:
+            "A caller-supplied taskId is not accepted; the selected-task session supplies the task.",
+        },
+      };
+    }
+    const raw = input as unknown as Record<string, unknown>;
+    const toolCallId = raw["toolCallId"];
+    const proposalRef = raw["proposalRef"];
+    const expectedProposalHash = raw["expectedProposalHash"];
+    if (
+      typeof toolCallId !== "string" ||
+      toolCallId.length === 0 ||
+      typeof proposalRef !== "string" ||
+      typeof expectedProposalHash !== "string"
+    ) {
+      return invalid("The command proposal request is incomplete.");
+    }
+    return this.serialize(async () => {
+      try {
+        const supervisor = this.supervisor;
+        if (supervisor !== null) {
+          const sessionTaskId = session.selectedTaskId;
+          if (sessionTaskId === null) {
+            return invalid("No task is selected in this session.");
+          }
+          return await supervisor.readCommandProposal(sessionTaskId, {
+            toolCallId,
+            proposalRef,
+            expectedProposalHash,
+          });
+        }
+        const project = this.project;
+        const host = this.host;
+        if (project === null || host === null) {
+          return invalid("No project is open.");
+        }
+        if (
+          (session.selectedTaskId !== null && session.selectedTaskId !== project.taskId) ||
+          (session.routeTaskId !== null && session.routeTaskId !== project.taskId)
+        ) {
+          return invalid("The selected task does not match the open legacy project.");
+        }
+        const blobDir = host.blobDir;
+        if (blobDir === null) return invalid("The task blob store is unavailable.");
+        const snapshot = host.snapshot();
+        const tool = snapshot.tools[toolCallId];
+        if (tool === undefined || tool.toolName !== "command") {
+          return invalid("The command proposal for this tool call was not found in the selected task.");
+        }
+        if (tool.proposalHash !== expectedProposalHash) {
+          return {
+            ok: false,
+            error: {
+              code: "PROPOSAL_HASH_MISMATCH",
+              message: "The expected proposal hash does not match the task's durable proposal.",
+            },
+          };
+        }
+        const reader = new CommandProposalReaderImpl(id =>
+          id === project.taskId
+            ? { projectId: project.projectId, taskId: project.taskId, blobDir }
+            : null,
+        );
+        return await reader.readCommandProposal({
+          sessionTaskId: project.taskId,
+          toolCallId,
+          proposalRef,
+          expectedProposalHash,
+        });
+      } catch {
+        return invalid("The command proposal could not be read safely.");
+      }
+    });
+  }
+
+  /** Backend-only bounded/redacted command output excerpt reader for the selected task. */
+  async getCommandOutputForSession(
+    session: ConnectionSession,
+    input: CommandOutputRequest,
+  ): Promise<CommandOutputReadResult> {
+    if (typeof input !== "object" || input === null || Array.isArray(input)) {
+      return { ok: false, error: { code: "TOOL_NOT_FOUND", message: "A command output request is required." } };
+    }
+    if (requestHasCallerTaskId(input)) {
+      return {
+        ok: false,
+        error: {
+          code: "PATH_ESCAPE",
+          message:
+            "A caller-supplied taskId is not accepted; the selected-task session supplies the task.",
+        },
+      };
+    }
+    const toolCallId = (input as unknown as Record<string, unknown>)["toolCallId"];
+    if (typeof toolCallId !== "string" || toolCallId.length === 0) {
+      return { ok: false, error: { code: "TOOL_NOT_FOUND", message: "A toolCallId is required." } };
+    }
+    return this.serialize(async () => {
+      try {
+        const supervisor = this.supervisor;
+        if (supervisor !== null) {
+          const sessionTaskId = session.selectedTaskId;
+          if (sessionTaskId === null) {
+            return {
+              ok: false,
+              error: { code: "TASK_NOT_FOUND", message: "No task is selected in this session." },
+            };
+          }
+          return await supervisor.readCommandOutput(sessionTaskId, toolCallId);
+        }
+        const project = this.project;
+        const host = this.host;
+        if (project === null || host === null) {
+          return {
+            ok: false,
+            error: { code: "TASK_NOT_FOUND", message: "No project is open." },
+          };
+        }
+        if (
+          (session.selectedTaskId !== null && session.selectedTaskId !== project.taskId) ||
+          (session.routeTaskId !== null && session.routeTaskId !== project.taskId)
+        ) {
+          return {
+            ok: false,
+            error: {
+              code: "TASK_NOT_FOUND",
+              message: "The selected task does not match the open legacy project.",
+            },
+          };
+        }
+        const blobDir = host.blobDir;
+        if (blobDir === null) {
+          return {
+            ok: false,
+            error: { code: "TASK_NOT_FOUND", message: "The task blob store is unavailable." },
+          };
+        }
+        const tool = host.snapshot().tools[toolCallId];
+        if (tool === undefined || tool.toolName !== "command") {
+          return {
+            ok: false,
+            error: {
+              code: "TOOL_NOT_FOUND",
+              message: "The command tool call was not found in the selected task.",
+            },
+          };
+        }
+        const summary = tool.command ?? null;
+        if (summary === null) {
+          return {
+            ok: false,
+            error: {
+              code: "OUTPUT_NOT_FOUND",
+              message: "No command result summary is available for this tool call.",
+            },
+          };
+        }
+        const reader = new CommandOutputReaderImpl(id =>
+          id === project.taskId ? { blobDir } : null,
+        );
+        return await reader.readCommandOutput({
+          sessionTaskId: project.taskId,
+          toolCallId,
+          stdout: summary.stdout,
+          stderr: summary.stderr,
+        });
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: "OUTPUT_NOT_FOUND",
+            message: "The command output excerpt could not be read safely.",
+          },
+        };
+      }
+    });
+  }
+
+  /**
+   * E2E-only: propose a command through the fixed command tool surface with
+   * the normal approval flow. The normal build refuses this surface.
+   */
+  async proposeCommand(
+    input: ProposeCommandInput,
+    session: ConnectionSession | null = null,
+  ): Promise<CommandOutcome> {
+    this.assertE2eEnabled();
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      typeof input.command !== "string" ||
+      input.command.length === 0
+    ) {
+      return localError("INVALID_PARAMS", "command must be a non-empty string.");
+    }
+    return this.serialize(async () => {
+      const supervisor = this.supervisor;
+      if (supervisor !== null) {
+        const taskId =
+          typeof input.taskId === "string" && input.taskId.length > 0
+            ? input.taskId
+            : session?.selectedTaskId ?? null;
+        if (taskId === null) {
+          return localError("INVALID_PARAMS", "No task is selected for the command proposal.");
+        }
+        try {
+          return await supervisor.proposeCommand(taskId, {
+            command: input.command,
+            cwd: typeof input.cwd === "string" ? input.cwd : null,
+            timeoutMs:
+              typeof input.timeoutMs === "number" && Number.isSafeInteger(input.timeoutMs)
+                ? input.timeoutMs
+                : null,
+          });
+        } catch (error) {
+          return rethrowTaskError(error);
+        }
+      }
+      const host = await this.ensureHostUnlocked();
+      if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+      const runId = host.snapshot().currentRunId;
+      if (runId === null) {
+        return localError("RUN_NOT_FOUND", "Start a task before proposing a command.");
+      }
+      const args: Record<string, unknown> = { command: input.command };
+      if (typeof input.cwd === "string" && input.cwd.length > 0) args.cwd = input.cwd;
+      if (typeof input.timeoutMs === "number" && Number.isSafeInteger(input.timeoutMs)) {
+        args.timeoutMs = input.timeoutMs;
+      }
+      return host.command(
+        "command.tool.propose",
+        {
+          toolName: "command",
+          arguments: args as unknown as import("../common/contracts").ToolArguments2_1_0,
+        },
+        runId,
+      );
+    });
   }
 
   async getBackendInfo(): Promise<BackendInfo> {
@@ -1621,6 +1893,18 @@ class ConnectionSession implements AdeConnectionSession {
       return this.server.multiGetReview(toolCallIdOrTaskId, toolCallId);
     }
     return this.server.getReview(toolCallIdOrTaskId);
+  }
+
+  getCommandProposal(input: CommandProposalRequest): Promise<CommandProposalReadResult> {
+    return this.server.getCommandProposalForSession(this, input);
+  }
+
+  getCommandOutput(input: CommandOutputRequest): Promise<CommandOutputReadResult> {
+    return this.server.getCommandOutputForSession(this, input);
+  }
+
+  proposeCommand(input: ProposeCommandInput): Promise<CommandOutcome> {
+    return this.server.proposeCommand(input, this);
   }
 
   getBackendInfo(): Promise<BackendInfo> {

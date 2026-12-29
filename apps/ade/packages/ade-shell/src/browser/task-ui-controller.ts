@@ -26,6 +26,15 @@ import type {
   TerminalOpenResult,
   ToolApprovalView,
 } from "../common/tasks";
+import {
+  commandToolKey,
+  isCommandProposalDetail,
+  sanitizeCommandProposalDetail,
+  type CommandApprovalCardView,
+  type CommandOutputExcerpt,
+  type CommandOutputState,
+  type CommandProposalState,
+} from "../common/command-view-model";
 // `MergeFlowState` is imported type-only above from the pure view models.
 import {
   buildMergePanelView,
@@ -41,6 +50,7 @@ import {
   sanitizeFailureReason,
   taskNotificationMessage,
   titleKey,
+  toToolApprovalView,
   validateCreateTaskTitle,
   verifyApprovalBinding,
 } from "../common/task-view-model";
@@ -77,6 +87,10 @@ export class MultiTaskUiController {
   protected readonly requestedViewedSeq = new Map<string, number>();
   protected readonly notifiedSeq = new Map<string, number>();
   protected readonly taskErrors = new Map<string, string>();
+  protected readonly commandProposals = new Map<string, CommandProposalState>();
+  protected readonly commandOutputs = new Map<string, CommandOutputState>();
+  protected readonly commandLoading = new Set<string>();
+  protected readonly commandOutputLoading = new Set<string>();
   protected readonly listeners = new Set<ControllerListener>();
   protected readonly pending = new Set<Promise<unknown>>();
   protected createProgressInternal: CreateTaskProgress = { kind: "idle" };
@@ -237,11 +251,19 @@ export class MultiTaskUiController {
       this.requestedViewedSeq.clear();
       this.notifiedSeq.clear();
       this.taskErrors.clear();
+      this.clearCommandState();
       this.mergeFlowInternal = { kind: "idle" };
     }
     if (nextProjectId !== null) this.projectIdInternal = nextProjectId;
     this.stateInternal = state;
     this.selectedTaskIdInternal = state.selectedTaskId;
+  }
+
+  protected clearCommandState(): void {
+    this.commandProposals.clear();
+    this.commandOutputs.clear();
+    this.commandLoading.clear();
+    this.commandOutputLoading.clear();
   }
 
   /** Refresh task summaries from the backend (never a local source of truth). */
@@ -372,10 +394,14 @@ export class MultiTaskUiController {
   }
 
   protected getOrCreateStore(taskId: string): TaskStore {
+    const task = this.stateInternal?.tasks.find(item => item.record.taskId === taskId);
+    const version = task?.runtime.connection.contractVersion ?? null;
     let store = this.stores.get(taskId);
     if (store === undefined) {
-      store = new TaskStore(this.projectIdInternal ?? "project", taskId);
+      store = new TaskStore(this.projectIdInternal ?? "project", taskId, version);
       this.stores.set(taskId, store);
+    } else if (version !== null) {
+      store.setContractVersion(version);
     }
     return store;
   }
@@ -477,6 +503,10 @@ export class MultiTaskUiController {
         this.applyState(state);
         if (this.selectedTaskIdInternal !== taskId) this.selectedTaskIdInternal = taskId;
       }
+      // Command proposal/output reads are scoped to the backend session's
+      // selected task; discard cached results so they are re-read only under
+      // the newly selected task.
+      this.clearCommandState();
       await this.ensureSubscribed(taskId, true);
       await this.markViewedIfNeeded(taskId, true);
       await this.refresh().catch(() => undefined);
@@ -929,6 +959,273 @@ export class MultiTaskUiController {
     return this.service.getReview(taskId, toolCallId);
   }
 
+  // -- Command proposal / output (2.1.0, selected-task scoped) --------------
+
+  commandProposalState(
+    taskId: string,
+    toolCallId: string,
+    proposalHash: string,
+  ): CommandProposalState | undefined {
+    if (this.selectedTaskIdInternal !== taskId) return undefined;
+    return this.commandProposals.get(`${taskId}\u0000${toolCallId}\u0000${proposalHash}`);
+  }
+
+  commandOutputState(taskId: string, toolCallId: string): CommandOutputState | undefined {
+    if (this.selectedTaskIdInternal !== taskId) return undefined;
+    return this.commandOutputs.get(commandToolKey(taskId, toolCallId));
+  }
+
+  /**
+   * Read the verified local proposal blob through the backend-only port for
+   * the selected task. No taskId is sent: the backend derives the task from
+   * this window's selected-task session.
+   */
+  async ensureCommandProposal(
+    taskId: string,
+    tool: { toolCallId: string; proposalHash: string; proposalRef?: string | null },
+  ): Promise<void> {
+    if (this.modeInternal !== "multi") return;
+    if (this.selectedTaskIdInternal !== taskId) return;
+    const key = `${taskId}\u0000${tool.toolCallId}\u0000${tool.proposalHash}`;
+    const existing = this.commandProposals.get(key);
+    if (existing !== undefined && existing.status !== "loading") return;
+    if (this.commandLoading.has(key)) return;
+    const ref = typeof tool.proposalRef === "string" ? tool.proposalRef : null;
+    if (ref === null || ref.length === 0) {
+      this.commandProposals.set(key, {
+        status: "missing",
+        error: {
+          code: "PROPOSAL_NOT_FOUND",
+          message: "The local proposal blob reference is unavailable for this approval.",
+        },
+      });
+      this.emit();
+      return;
+    }
+    if (!/^[0-9a-f]{64}$/.test(ref)) {
+      this.commandProposals.set(key, {
+        status: "missing",
+        error: {
+          code: "PATH_ESCAPE",
+          message: "The proposal reference is not a SHA-256 hex digest.",
+        },
+      });
+      this.emit();
+      return;
+    }
+    const getter = this.service.getCommandProposal;
+    if (typeof getter !== "function") {
+      this.commandProposals.set(key, {
+        status: "missing",
+        error: {
+          code: "PROPOSAL_NOT_FOUND",
+          message: "This host build does not expose the trusted command proposal reader.",
+        },
+      });
+      this.emit();
+      return;
+    }
+    this.commandLoading.add(key);
+    this.commandProposals.set(key, { status: "loading" });
+    this.emit();
+    try {
+      const result = await getter.call(this.service, {
+        toolCallId: tool.toolCallId,
+        proposalRef: ref,
+        expectedProposalHash: tool.proposalHash,
+      });
+      if (this.selectedTaskIdInternal !== taskId) return;
+      if (result !== null && typeof result === "object" && result.ok === true) {
+        const detail = result.detail;
+        if (
+          isCommandProposalDetail(detail) &&
+          detail.taskId === taskId &&
+          detail.toolCallId === tool.toolCallId &&
+          detail.proposalHash === tool.proposalHash
+        ) {
+          this.commandProposals.set(key, {
+            status: "verified",
+            detail: sanitizeCommandProposalDetail(detail),
+          });
+        } else {
+          this.commandProposals.set(key, {
+            status: "hash_mismatch",
+            error: {
+              code: "PROPOSAL_HASH_MISMATCH",
+              message:
+                "The verified proposal detail does not match the displayed task, tool call or proposal hash.",
+            },
+          });
+        }
+      } else if (result !== null && typeof result === "object" && result.ok === false) {
+        const error = result.error as { code?: unknown; message?: unknown } | undefined;
+        const code = typeof error?.code === "string" ? error.code : "PROPOSAL_NOT_FOUND";
+        const message =
+          typeof error?.message === "string"
+            ? error.message
+            : "The local proposal blob could not be read.";
+        this.commandProposals.set(key, {
+          status: code === "PROPOSAL_HASH_MISMATCH" ? "hash_mismatch" : "missing",
+          error: { code, message },
+        });
+      } else {
+        this.commandProposals.set(key, {
+          status: "missing",
+          error: {
+            code: "PROPOSAL_NOT_FOUND",
+            message: "The command proposal reader returned an invalid result.",
+          },
+        });
+      }
+    } catch (error) {
+      if (this.selectedTaskIdInternal === taskId) {
+        this.commandProposals.set(key, {
+          status: "missing",
+          error: { code: "PROPOSAL_NOT_FOUND", message: sanitizeFailureReason(error) },
+        });
+      }
+    } finally {
+      this.commandLoading.delete(key);
+      this.emit();
+    }
+  }
+
+  /** Read bounded, redacted stdout/stderr excerpts for one selected-task command. */
+  async ensureCommandOutput(taskId: string, toolCallId: string): Promise<void> {
+    if (this.modeInternal !== "multi") return;
+    if (this.selectedTaskIdInternal !== taskId) return;
+    const key = commandToolKey(taskId, toolCallId);
+    if (this.commandOutputs.get(key)?.loaded === true) return;
+    if (this.commandOutputLoading.has(key)) return;
+    const getter = this.service.getCommandOutput;
+    if (typeof getter !== "function") {
+      this.commandOutputs.set(key, { stdout: null, stderr: null, loaded: true });
+      this.emit();
+      return;
+    }
+    this.commandOutputLoading.add(key);
+    try {
+      const result = await getter.call(this.service, { toolCallId });
+      if (this.selectedTaskIdInternal !== taskId) return;
+      if (result !== null && typeof result === "object" && result.ok === true) {
+        this.commandOutputs.set(key, {
+          stdout: sanitizeCommandOutputExcerpt(result.stdout),
+          stderr: sanitizeCommandOutputExcerpt(result.stderr),
+          loaded: true,
+        });
+      } else if (result !== null && typeof result === "object" && result.ok === false) {
+        const error = result.error as { code?: unknown; message?: unknown } | undefined;
+        this.commandOutputs.set(key, {
+          stdout: null,
+          stderr: null,
+          loaded: true,
+          error: {
+            code: typeof error?.code === "string" ? error.code : "OUTPUT_NOT_FOUND",
+            message:
+              typeof error?.message === "string"
+                ? error.message
+                : "The command output excerpt could not be read.",
+          },
+        });
+      } else {
+        this.commandOutputs.set(key, {
+          stdout: null,
+          stderr: null,
+          loaded: true,
+          error: {
+            code: "OUTPUT_NOT_FOUND",
+            message: "The command output reader returned an invalid result.",
+          },
+        });
+      }
+    } catch (error) {
+      if (this.selectedTaskIdInternal === taskId) {
+        this.commandOutputs.set(key, {
+          stdout: null,
+          stderr: null,
+          loaded: true,
+          error: { code: "OUTPUT_NOT_FOUND", message: sanitizeFailureReason(error) },
+        });
+      }
+    } finally {
+      this.commandOutputLoading.delete(key);
+      this.emit();
+    }
+  }
+
+  /**
+   * Decide one command approval. Approve requires the verified local proposal
+   * detail; Deny remains possible for an unverifiable proposal under the same
+   * exact binding. The normal decide -> execute flow is preserved.
+   */
+  async decideCommandTool(
+    taskId: string,
+    card: CommandApprovalCardView,
+    decision: "approve" | "deny",
+    reason: string | null = null,
+  ): Promise<CommandOutcome | null> {
+    if (this.modeInternal !== "multi" || this.stateInternal === null) return null;
+    if (this.findTask(taskId) === undefined) return null;
+    if (card.taskId !== taskId) {
+      this.setTaskErrorSilent(
+        taskId,
+        "APPROVAL_MISMATCH: the displayed command approval belongs to a different task; nothing was sent.",
+      );
+      this.emit();
+      return null;
+    }
+    if (this.selectedTaskIdInternal !== taskId) {
+      this.setTaskErrorSilent(
+        taskId,
+        "APPROVAL_MISMATCH: the task is not the one displayed in this window; nothing was sent.",
+      );
+      this.emit();
+      return null;
+    }
+    const snapshot = this.snapshotFor(taskId);
+    const pending = snapshot?.pendingApprovals.find(
+      item => item.toolCallId === card.toolCallId,
+    );
+    if (
+      pending === undefined ||
+      pending.toolName !== "command" ||
+      pending.proposalHash !== card.proposalHash
+    ) {
+      this.setTaskErrorSilent(
+        taskId,
+        "APPROVAL_MISMATCH: the command approval is no longer pending for the displayed proposal; nothing was sent.",
+      );
+      this.emit();
+      return null;
+    }
+    if (decision === "approve") {
+      const key = `${taskId}\u0000${card.toolCallId}\u0000${card.proposalHash}`;
+      const state = this.commandProposals.get(key);
+      const detail = state?.status === "verified" ? state.detail : undefined;
+      if (
+        card.proposalIntegrity !== "verified" ||
+        state?.status !== "verified" ||
+        detail === undefined ||
+        detail.taskId !== taskId ||
+        detail.toolCallId !== pending.toolCallId ||
+        detail.proposalHash !== pending.proposalHash
+      ) {
+        const code =
+          card.proposalIntegrity === "hash_mismatch" ||
+          state?.error?.code === "PROPOSAL_HASH_MISMATCH"
+            ? "PROPOSAL_HASH_MISMATCH"
+            : "PROPOSAL_NOT_FOUND";
+        this.setTaskErrorSilent(
+          taskId,
+          `${code}: the verified local proposal blob is required before approving; nothing was sent.`,
+        );
+        this.emit();
+        return null;
+      }
+    }
+    return this.decideTool(taskId, toToolApprovalView(taskId, pending), decision, reason);
+  }
+
   // -- Merge flow -----------------------------------------------------------
 
   openMergeDialog(taskId: string): boolean {
@@ -1095,3 +1392,14 @@ export class MultiTaskUiController {
 
 // Re-exported type-only helper to keep imports in browser code narrow.
 export type { MultiTaskShellState };
+
+function sanitizeCommandOutputExcerpt(value: unknown): CommandOutputExcerpt | null {
+  if (typeof value !== "object" || value === null) return null;
+  const candidate = value as { text?: unknown; truncated?: unknown; redacted?: unknown };
+  if (typeof candidate.text !== "string") return null;
+  return {
+    text: candidate.text,
+    truncated: candidate.truncated === true,
+    redacted: candidate.redacted === true,
+  };
+}

@@ -15,6 +15,9 @@ import {
   RUNTIME_SCOPED_EVENT_TYPES,
   errorMessage,
   isEventEnvelope,
+  isSupportedContractVersion,
+  type CommandResultSummary,
+  type ContractVersion,
   type EventEnvelope,
   type EventType,
   type VioletteError,
@@ -57,12 +60,21 @@ export type ToolPhase =
   | "outcome_unknown"
   | "reconciled";
 
+/** Ephemeral live output geometry for an executing command (cleared on completion). */
+export interface CommandLiveProgress {
+  stdout: string;
+  stderr: string;
+  truncated: boolean;
+}
+
 export interface ToolView {
   toolCallId: string;
   runId: string;
   toolName: ToolName;
   targetPath: string;
   proposalHash: string;
+  /** Local proposal blob content address from tool.proposed (2.1.0). */
+  proposalRef?: string;
   baseContentHash: string | null;
   phase: ToolPhase;
   proposedSeq: number;
@@ -91,6 +103,10 @@ export interface ToolView {
     evidence: ReconciliationEvidence;
   };
   projection?: ToolResultProjectedPayload;
+  /** Command result summary carried by tool.finished/tool.failed (2.1.0). */
+  command?: CommandResultSummary | null;
+  /** Ephemeral tool.progress text while the command is running; cleared on durable completion. */
+  liveProgress?: CommandLiveProgress | null;
 }
 
 export interface ApprovalView {
@@ -103,6 +119,8 @@ export interface ApprovalView {
   baseContentHash: string | null;
   expiresAt: null;
   requestedSeq: number;
+  /** Local proposal blob ref for the trusted command proposal reader. */
+  proposalRef?: string;
 }
 
 export interface UnresolvedOutcomeView {
@@ -258,11 +276,50 @@ export class TaskStore {
     pid: null,
   };
   protected streamDirty = false;
+  /** Optional negotiated session version; when set, foreign versions fail closed. */
+  protected contractVersionInternal: ContractVersion | null = null;
+  protected readonly runVersions = new Map<string, ContractVersion>();
+  protected readonly progressSeen = new Map<string, Set<string>>();
+  protected readonly pendingToolProgress = new Map<
+    string,
+    Array<{ channel: "stdout" | "stderr"; chunkSeq: number | null; message: string }>
+  >();
 
   constructor(
     readonly projectId: string,
     readonly taskId: string,
-  ) {}
+    contractVersion?: string | null,
+  ) {
+    if (isSupportedContractVersion(contractVersion)) {
+      this.contractVersionInternal = contractVersion;
+    }
+  }
+
+  /** Restrict/set the negotiated session contract version (mixed versions fail closed). */
+  setContractVersion(version: string | null): void {
+    this.contractVersionInternal = isSupportedContractVersion(version) ? version : null;
+  }
+
+  get contractVersion(): ContractVersion | null {
+    return this.contractVersionInternal;
+  }
+
+  /** Contract version recorded by `run.started` for a run (null when unknown). */
+  runContractVersion(runId: string): ContractVersion | null {
+    return this.runVersions.get(runId) ?? null;
+  }
+
+  /**
+   * Version acceptance is session-scoped: a 2.0.0 session fails closed on any
+   * 2.1.0 row/frame (mixed-version subscriptions are out of contract); a
+   * 2.1.0 session can read its own 2.1.0 runs plus historical 2.0.0 rows in a
+   * pre-upgrade Canon, while a 2.0.0 run can never emit command rows.
+   */
+  protected acceptsSchemaVersion(version: string): boolean {
+    if (!isSupportedContractVersion(version)) return false;
+    if (this.contractVersionInternal === CONTRACT_VERSION) return version === CONTRACT_VERSION;
+    return true;
+  }
 
   /**
    * Establish the last applied position before a subscription starts. The
@@ -279,6 +336,9 @@ export class TaskStore {
     this.streamFrameSeq.clear();
     this.streamStarted.clear();
     this.pendingStreamFrames.clear();
+    this.runVersions.clear();
+    this.progressSeen.clear();
+    this.pendingToolProgress.clear();
     this.duplicatesIgnored = 0;
     this.rejected.length = 0;
     this.runtime = createEmptyRuntime();
@@ -299,9 +359,24 @@ export class TaskStore {
       this.reject(`${event.type} at seq ${event.seq} is missing runId`);
       return "invalid";
     }
-    if (event.schemaVersion !== CONTRACT_VERSION) {
+    if (!this.acceptsSchemaVersion(event.schemaVersion)) {
       this.reject(`unsupported schemaVersion ${String(event.schemaVersion)} at seq ${String(event.seq)}`);
       return "unsupported-version";
+    }
+    if (event.runId !== null) {
+      const runVersion = this.runVersions.get(event.runId);
+      if (runVersion !== undefined && runVersion !== event.schemaVersion) {
+        this.reject(
+          `event ${event.type} at seq ${String(event.seq)} is stamped ${event.schemaVersion} but run ${event.runId} is a ${runVersion} run`,
+        );
+        return "invalid";
+      }
+    }
+    // The command tool is admitted only in 2.1.0 runs: a 2.0.0 row naming it
+    // is invalid, keeping explicit 2.0.0 runs command-free.
+    if (event.schemaVersion === CONTRACT_VERSION && eventNamesCommandTool(event)) {
+      this.reject(`2.0.0 event ${event.type} at seq ${String(event.seq)} names the 2.1.0 command tool`);
+      return "invalid";
     }
     if (event.projectId !== this.projectId) return "wrong-scope";
     const taskScoped = !RUNTIME_SCOPED_EVENT_TYPES.has(event.type);
@@ -330,10 +405,13 @@ export class TaskStore {
   }
 
   applyStream(frame: StreamFrame): boolean {
-    if (frame.schemaVersion !== CONTRACT_VERSION) return false;
+    if (!this.acceptsSchemaVersion(frame.schemaVersion)) return false;
     if (frame.projectId !== this.projectId || frame.taskId !== this.taskId) return false;
     const run = this.runs.get(frame.runId);
     if (run === undefined || TERMINAL_RUN_PHASES.has(run.phase)) return false;
+    if (frame.type === "tool.progress") {
+      return this.acceptToolProgressFrame(frame);
+    }
     // A frame can overtake the durable provider.started row under transport
     // backpressure. Hold it briefly instead of dropping it; provider.started
     // establishes the turn's frame sequence and flushes the buffer.
@@ -345,6 +423,145 @@ export class TaskStore {
       return true;
     }
     return this.acceptStreamFrame(frame);
+  }
+
+  /**
+   * Command progress is ephemeral output, independent of the provider turn
+   * frame sequence: it may arrive after provider.message_completed and before
+   * the next provider.started. Frames without a 2.1.0 toolCallId are ignored
+   * (the frozen 2.0.0 shape carried no tool attribution).
+   */
+  protected acceptToolProgressFrame(
+    frame: Extract<StreamFrame, { type: "tool.progress" }>,
+  ): boolean {
+    const payload = frame.payload as {
+      message?: unknown;
+      toolCallId?: unknown;
+      channel?: unknown;
+      chunkSeq?: unknown;
+    };
+    if (typeof payload.message !== "string" || payload.message.length === 0) return false;
+    if (typeof payload.toolCallId !== "string" || payload.toolCallId.length === 0) return false;
+    const channel: "stdout" | "stderr" = payload.channel === "stderr" ? "stderr" : "stdout";
+    const chunkSeq =
+      typeof payload.chunkSeq === "number" &&
+      Number.isSafeInteger(payload.chunkSeq) &&
+      payload.chunkSeq >= 0
+        ? payload.chunkSeq
+        : null;
+    const toolCallId = payload.toolCallId;
+    const tool = this.tools.get(toolCallId);
+    if (tool === undefined) {
+      return this.bufferToolProgress(frame.runId, toolCallId, channel, chunkSeq, payload.message);
+    }
+    if (tool.runId !== frame.runId || tool.toolName !== "command") return false;
+    if (tool.phase === "executing") {
+      return this.appendToolProgress(tool, channel, chunkSeq, payload.message);
+    }
+    if (
+      tool.phase === "proposed" ||
+      tool.phase === "awaiting_approval" ||
+      tool.phase === "approved"
+    ) {
+      // Progress may overtake the durable tool.started row; hold it briefly.
+      return this.bufferToolProgress(frame.runId, toolCallId, channel, chunkSeq, payload.message);
+    }
+    // Durable terminal/failed/reconciled: progress was cleared and late frames
+    // must not recreate live output.
+    return false;
+  }
+
+  protected bufferToolProgress(
+    runId: string,
+    toolCallId: string,
+    channel: "stdout" | "stderr",
+    chunkSeq: number | null,
+    message: string,
+  ): boolean {
+    const key = `${runId}\u0000${toolCallId}`;
+    const pending = this.pendingToolProgress.get(key) ?? [];
+    if (pending.length >= 256) return false;
+    pending.push({ channel, chunkSeq, message });
+    this.pendingToolProgress.set(key, pending);
+    return true;
+  }
+
+  protected drainToolProgress(runId: string, toolCallId: string): void {
+    const key = `${runId}\u0000${toolCallId}`;
+    const pending = this.pendingToolProgress.get(key);
+    if (pending === undefined) return;
+    this.pendingToolProgress.delete(key);
+    const tool = this.tools.get(toolCallId);
+    if (tool === undefined || tool.toolName !== "command" || tool.phase !== "executing") return;
+    for (const chunk of pending) {
+      this.appendToolProgress(tool, chunk.channel, chunk.chunkSeq, chunk.message);
+    }
+  }
+
+  protected appendToolProgress(
+    tool: ToolView,
+    channel: "stdout" | "stderr",
+    chunkSeq: number | null,
+    message: string,
+  ): boolean {
+    if (chunkSeq !== null) {
+      const key = `${tool.toolCallId}\u0000${channel}`;
+      let seen = this.progressSeen.get(key);
+      if (seen === undefined) {
+        seen = new Set<string>();
+        this.progressSeen.set(key, seen);
+      }
+      const marker = String(chunkSeq);
+      if (seen.has(marker)) return false;
+      if (seen.size >= 4096) {
+        const oldest = seen.values().next().value;
+        if (oldest !== undefined) seen.delete(oldest);
+      }
+      seen.add(marker);
+    }
+    const progress = tool.liveProgress ?? { stdout: "", stderr: "", truncated: false };
+    const maxChars = 64 * 1024;
+    const remaining = Math.max(0, maxChars - (progress.stdout.length + progress.stderr.length));
+    if (remaining === 0) {
+      if (!progress.truncated) {
+        progress.truncated = true;
+        tool.liveProgress = progress;
+        return true;
+      }
+      return false;
+    }
+    let appended = message;
+    let truncated = progress.truncated;
+    if (appended.length > remaining) {
+      appended = appended.slice(0, remaining);
+      truncated = true;
+    }
+    if (channel === "stderr") progress.stderr += appended;
+    else progress.stdout += appended;
+    progress.truncated = truncated;
+    tool.liveProgress = progress;
+    return true;
+  }
+
+  protected clearToolProgress(toolCallId: string): void {
+    const tool = this.tools.get(toolCallId);
+    if (tool !== undefined) tool.liveProgress = null;
+    for (const key of [...this.progressSeen.keys()]) {
+      if (key.startsWith(`${toolCallId}\u0000`)) this.progressSeen.delete(key);
+    }
+    for (const key of [...this.pendingToolProgress.keys()]) {
+      if (key.endsWith(`\u0000${toolCallId}`)) this.pendingToolProgress.delete(key);
+    }
+  }
+
+  protected clearRunProgress(runId: string): void {
+    for (const tool of this.tools.values()) {
+      if (tool.runId === runId) tool.liveProgress = null;
+    }
+    for (const key of [...this.pendingToolProgress.keys()]) {
+      if (key.startsWith(`${runId}\u0000`)) this.pendingToolProgress.delete(key);
+    }
+    this.progressSeen.clear();
   }
 
   private acceptStreamFrame(frame: StreamFrame): boolean {
@@ -416,6 +633,7 @@ export class TaskStore {
           baseContentHash: tool.baseContentHash,
           expiresAt: null,
           requestedSeq: tool.approvalRequestedSeq ?? tool.proposedSeq,
+          ...(tool.proposalRef === undefined ? {} : { proposalRef: tool.proposalRef }),
         });
       }
       if (tool.phase === "outcome_unknown" && tool.unknownEvidence !== undefined) {
@@ -434,7 +652,7 @@ export class TaskStore {
     const toolsObject: Record<string, ToolView> = {};
     for (const [id, tool] of this.tools) toolsObject[id] = tool;
     return {
-      contractVersion: CONTRACT_VERSION,
+      contractVersion: this.contractVersionInternal ?? CONTRACT_VERSION,
       projectId: this.projectId,
       taskId: this.taskId,
       lastSeq: this.lastSeq,
@@ -509,6 +727,9 @@ export class TaskStore {
           error: null,
           lastSeq: event.seq,
         };
+        if (isSupportedContractVersion(event.schemaVersion)) {
+          this.runVersions.set(run.runId, event.schemaVersion);
+        }
         this.runs.set(run.runId, run);
         this.streams.delete(run.runId);
         this.streamFrameSeq.delete(run.runId);
@@ -537,6 +758,7 @@ export class TaskStore {
           }
         });
         this.clearStreamState(requireRunId(event));
+        this.clearRunProgress(requireRunId(event));
         break;
       case "run.completed":
         this.patchRun(event, run => {
@@ -546,6 +768,7 @@ export class TaskStore {
           }
         });
         this.clearStreamState(requireRunId(event));
+        this.clearRunProgress(requireRunId(event));
         break;
       case "run.failed":
         this.patchRun(event, run => {
@@ -555,6 +778,7 @@ export class TaskStore {
           }
         });
         this.clearStreamState(requireRunId(event));
+        this.clearRunProgress(requireRunId(event));
         break;
       case "provider.started": {
         const runId = requireRunId(event);
@@ -598,6 +822,7 @@ export class TaskStore {
           toolName: event.payload.toolName,
           targetPath: event.payload.targetPath,
           proposalHash: event.payload.proposalHash,
+          proposalRef: event.payload.proposalRef,
           baseContentHash: event.payload.baseContentHash,
           phase: "proposed",
           proposedSeq: event.seq,
@@ -631,6 +856,7 @@ export class TaskStore {
       case "tool.denied": {
         const tool = this.tools.get(event.payload.toolCallId);
         if (tool !== undefined && tool.phase === "awaiting_approval") tool.phase = "denied";
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.cancelled": {
@@ -641,6 +867,7 @@ export class TaskStore {
         ) {
           tool.phase = "cancelled";
         }
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.aborted": {
@@ -648,6 +875,7 @@ export class TaskStore {
         if (tool !== undefined && tool.phase !== "succeeded" && tool.phase !== "reconciled") {
           tool.phase = "aborted";
         }
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.started": {
@@ -658,6 +886,9 @@ export class TaskStore {
           tool.plannedPostContentHash = event.payload.plannedPostContentHash;
           tool.preImageRef = event.payload.preImageRef;
           tool.tempFileName = event.payload.tempFileName;
+          if (tool.toolName === "command") {
+            this.drainToolProgress(requireRunId(event), tool.toolCallId);
+          }
         }
         break;
       }
@@ -668,7 +899,9 @@ export class TaskStore {
           tool.postContentHash = event.payload.postContentHash;
           tool.directorySync = event.payload.directorySync;
           tool.verification = event.payload.verification;
+          tool.command = event.payload.command ?? null;
         }
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.failed": {
@@ -678,7 +911,9 @@ export class TaskStore {
           tool.error = event.payload.error;
           tool.sideEffectPossible = event.payload.sideEffectPossible;
           tool.stage = event.payload.stage;
+          tool.command = event.payload.command ?? null;
         }
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.outcome_unknown": {
@@ -689,6 +924,7 @@ export class TaskStore {
           tool.unknownReason = event.payload.reason;
           tool.outcomeUnknownSeq = event.seq;
         }
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.reconciled": {
@@ -703,6 +939,7 @@ export class TaskStore {
             evidence: event.payload.evidence,
           };
         }
+        this.clearToolProgress(event.payload.toolCallId);
         break;
       }
       case "tool.result_projected": {
@@ -750,6 +987,22 @@ function requireRunId(event: EventEnvelope): string {
     throw new Error(`${event.type} at seq ${event.seq} is missing runId`);
   }
   return event.runId;
+}
+
+/** True when a 2.0.0 tool event claims the 2.1.0 command tool. */
+function eventNamesCommandTool(event: EventEnvelope): boolean {
+  switch (event.type) {
+    case "tool.proposed":
+    case "tool.started":
+    case "tool.finished":
+    case "tool.failed":
+    case "tool.result_projected": {
+      const payload = event.payload as { toolName?: unknown };
+      return payload.toolName === "command";
+    }
+    default:
+      return false;
+  }
 }
 
 function selectCurrentRun(runs: readonly RunView[]): RunView | null {

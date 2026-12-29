@@ -78,6 +78,8 @@ export interface TaskFixtureOverrides {
   counts?: Partial<TaskCounts>;
   unread?: Partial<TaskUnreadState>;
   merge?: MergeReadiness;
+  contractVersion?: string;
+  platform?: string | null;
 }
 
 export function makeTaskRecord(overrides: TaskFixtureOverrides = {}): TaskRecord {
@@ -117,6 +119,10 @@ export function makeTask(overrides: TaskFixtureOverrides = {}): TaskSummaryView 
       connection: makeConnection({
         status: archived ? "stopped" : "ready",
         pid: archived ? null : (overrides.sidecarPid ?? 4321),
+        ...(overrides.contractVersion === undefined
+          ? {}
+          : { contractVersion: overrides.contractVersion }),
+        ...(overrides.platform === undefined ? {} : { platform: overrides.platform }),
       }),
     },
     conditions: overrides.conditions ?? [],
@@ -229,6 +235,7 @@ export interface TaskEventSpec {
   timestamp?: string;
   eventId?: string;
   branchId?: string;
+  schemaVersion?: string;
 }
 
 export function makeTaskEvent(
@@ -243,11 +250,12 @@ export function makeTaskEvent(
     projectId?: string;
     timestamp?: string;
     eventId?: string;
+    schemaVersion?: string;
   },
 ): EventEnvelope {
   const runtimeScoped = spec.type.startsWith("runtime.");
   return {
-    schemaVersion: CONTRACT_VERSION,
+    schemaVersion: spec.schemaVersion ?? CONTRACT_VERSION,
     eventId: spec.eventId ?? `${taskId}-event-${seq}`,
     commandId: null,
     seq,

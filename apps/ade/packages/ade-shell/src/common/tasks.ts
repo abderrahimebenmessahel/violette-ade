@@ -19,6 +19,14 @@ import type {
   CommandOutcome,
   RuntimeConnectionInfo,
 } from "./rpc";
+import type { ToolName } from "./contracts";
+import type {
+  CommandOutputReadResult,
+  CommandOutputRequest,
+  CommandProposalReadResult,
+  CommandProposalRequest,
+  ProposeCommandInput,
+} from "./command-view-model";
 import type { TaskSnapshot } from "./view-model";
 
 export type { Backlog } from "./rpc";
@@ -196,11 +204,13 @@ export interface ToolApprovalView {
   taskId: TaskId;
   toolCallId: string;
   runId: string;
-  toolName: "read" | "write" | "edit";
+  toolName: ToolName;
   targetPath: string;
   proposalHash: string;
   baseContentHash: string | null;
   summary: string;
+  /** Local proposal blob ref from tool.proposed (2.1.0 command). */
+  proposalRef?: string;
 }
 
 export interface ToolDecisionInput {
@@ -356,6 +366,16 @@ export interface AdeMultiTaskService {
   ): Promise<CommandOutcome>;
 
   getReview(taskId: TaskId, toolCallId: string): Promise<ReviewDocument>;
+  /**
+   * Trusted selected-task command proposal presentation port (2.1.0). The
+   * backend derives the task from this window's selected task; there is no
+   * caller taskId. The renderer receives only CommandProposalDetail.
+   */
+  getCommandProposal?(input: CommandProposalRequest): Promise<CommandProposalReadResult>;
+  /** Trusted selected-task bounded/redacted stdout/stderr excerpt reader. */
+  getCommandOutput?(input: CommandOutputRequest): Promise<CommandOutputReadResult>;
+  /** E2E-only: propose a command under the normal approval flow. */
+  proposeCommand?(input: ProposeCommandInput): Promise<CommandOutcome>;
   markTaskViewed(taskId: TaskId, throughSeq: number): Promise<TaskUnreadState>;
   mergeTask(input: MergeTaskInput): Promise<MergeOutcome>;
   openTerminalInWorktree(taskId: TaskId): Promise<TerminalOpenResult>;

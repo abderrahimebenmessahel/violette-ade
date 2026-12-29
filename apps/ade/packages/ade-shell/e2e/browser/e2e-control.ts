@@ -108,6 +108,57 @@ interface InstalledE2eControl {
   mtToggleArchived(): Promise<{ clicked: boolean }>;
   mtOpenMergeConfirm(): Promise<{ opened: boolean }>;
   mtConfirmMerge(): Promise<{ kind: string }>;
+  /** E2E-only command approval scenario hooks (designated E2E build only). */
+  proposeCommand(input: {
+    taskId?: string;
+    command: string;
+    cwd?: string | null;
+    timeoutMs?: number | null;
+  }): Promise<{ toolCallId: string; proposalHash: string; state: string }>;
+  mtProposeCommand(
+    taskId: string,
+    command: string,
+    cwd?: string | null,
+    timeoutMs?: number | null,
+  ): Promise<{ toolCallId: string; proposalHash: string; state: string }>;
+  mtCommandApprovalCard(
+    taskId: string,
+    toolCallId: string,
+  ): Promise<{
+    present: boolean;
+    integrity: string;
+    commandText: string;
+    riskNotice: string;
+    approveDisabled: boolean;
+    denyDisabled: boolean;
+    disabledReason: string;
+  }>;
+  mtCommandText(taskId: string, toolCallId: string): Promise<string>;
+  mtApproveCommandViaUi(taskId: string, toolCallId: string): Promise<{ clicked: boolean }>;
+  mtDenyCommandViaUi(taskId: string, toolCallId: string): Promise<{ clicked: boolean }>;
+  mtCommandTranscript(
+    taskId: string,
+    toolCallId: string,
+  ): Promise<{
+    present: boolean;
+    phase: string;
+    status: string;
+    termination: string;
+    exitCode: string;
+    duration: string;
+    badges: string[];
+    stdout: string;
+    stderr: string;
+    live: string | null;
+    reconciliation: string | null;
+    reconciledResolution: string | null;
+  }>;
+  mtReconcileCommandViaUi(
+    taskId: string,
+    toolCallId: string,
+    resolution: "applied" | "not_applied",
+    note?: string | null,
+  ): Promise<{ clicked: boolean }>;
 }
 
 const FULL_PROMPT = "Update review-target.txt from its current content";
@@ -172,7 +223,8 @@ export async function installE2EControl(
           if (
             state.project !== null &&
             state.connection.status === "ready" &&
-            state.connection.contractVersion === "2.0.0"
+            (state.connection.contractVersion === "2.0.0" ||
+              state.connection.contractVersion === "2.1.0")
           ) {
             return { ready: true };
           }
@@ -424,6 +476,141 @@ export async function installE2EControl(
         30_000,
       );
       return { kind: outcome.getAttribute("data-kind") ?? "" };
+    },
+
+    async proposeCommand(input) {
+      const propose = dependencies.service.proposeCommand;
+      if (typeof propose !== "function") {
+        throw new Error("This backend does not expose the E2E command proposal hook.");
+      }
+      const outcome = await propose.call(dependencies.service, input);
+      const result = outcomeResult(outcome);
+      return {
+        toolCallId: String(result["toolCallId"] ?? ""),
+        proposalHash: String(result["proposalHash"] ?? ""),
+        state: String(result["state"] ?? ""),
+      };
+    },
+
+    async mtProposeCommand(taskId, command, cwd, timeoutMs) {
+      return surface.proposeCommand({
+        taskId,
+        command,
+        cwd: cwd ?? null,
+        timeoutMs: timeoutMs ?? null,
+      });
+    },
+
+    async mtCommandApprovalCard(taskId, toolCallId) {
+      const card = await waitFor(() => {
+        const element = document.querySelector<HTMLElement>(
+          `[data-testid="mt-approval-${taskId}-${toolCallId}"][data-tool-name="command"]`,
+        );
+        if (element === null) return null;
+        if (element.querySelector('[data-testid^="mt-command-loading-"]') !== null) return null;
+        return element;
+      }, 30_000);
+      const command = card.querySelector<HTMLElement>(
+        `[data-testid="mt-command-text-${taskId}-${toolCallId}"]`,
+      );
+      const risk = card.querySelector<HTMLElement>(
+        `[data-testid="mt-command-risk-notice-${taskId}-${toolCallId}"]`,
+      );
+      const approve = card.querySelector<HTMLButtonElement>(
+        `[data-testid="mt-approve-${taskId}-${toolCallId}"]`,
+      );
+      const deny = card.querySelector<HTMLButtonElement>(
+        `[data-testid="mt-deny-${taskId}-${toolCallId}"]`,
+      );
+      const disabled = card.querySelector<HTMLElement>('[data-testid="approval-disabled-reason"]');
+      return {
+        present: true,
+        integrity: card.getAttribute("data-proposal-integrity") ?? "",
+        commandText: command?.textContent ?? "",
+        riskNotice: risk?.textContent ?? "",
+        approveDisabled: approve === null || approve.disabled,
+        denyDisabled: deny === null || deny.disabled,
+        disabledReason: disabled?.textContent ?? "",
+      };
+    },
+
+    async mtCommandText(taskId, toolCallId) {
+      const element = await waitFor(
+        () =>
+          document.querySelector<HTMLElement>(
+            `[data-testid="mt-command-text-${taskId}-${toolCallId}"]`,
+          ),
+        30_000,
+      );
+      return element.textContent ?? "";
+    },
+
+    async mtApproveCommandViaUi(taskId, toolCallId) {
+      await clickTestId(`mt-approve-${taskId}-${toolCallId}`);
+      return { clicked: true };
+    },
+
+    async mtDenyCommandViaUi(taskId, toolCallId) {
+      await clickTestId(`mt-deny-${taskId}-${toolCallId}`);
+      return { clicked: true };
+    },
+
+    async mtCommandTranscript(taskId, toolCallId) {
+      const card = await waitFor(
+        () =>
+          document.querySelector<HTMLElement>(`[data-testid="mt-command-${taskId}-${toolCallId}"]`),
+        30_000,
+      );
+      const text = (testId: string): string =>
+        card.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.textContent ?? "";
+      const badges = Array.from(card.querySelectorAll<HTMLElement>("[data-badge]"))
+        .map(element => element.getAttribute("data-badge") ?? "")
+        .filter(value => value.length > 0);
+      const live = card.querySelector<HTMLElement>(
+        `[data-testid="mt-command-live-${taskId}-${toolCallId}"]`,
+      );
+      const reconcile = card.querySelector<HTMLElement>(
+        `[data-testid="mt-command-reconcile-${taskId}-${toolCallId}"]`,
+      );
+      return {
+        present: true,
+        phase: card.getAttribute("data-phase") ?? "",
+        status: text(`mt-command-status-${taskId}-${toolCallId}`),
+        termination: card.getAttribute("data-termination") ?? "",
+        exitCode: card.getAttribute("data-exit-code") ?? "",
+        duration: text(`mt-command-duration-${taskId}-${toolCallId}`),
+        badges,
+        stdout: text(`mt-command-stdout-${taskId}-${toolCallId}`),
+        stderr: text(`mt-command-stderr-${taskId}-${toolCallId}`),
+        live: live?.textContent ?? null,
+        reconciliation: reconcile?.textContent ?? null,
+        reconciledResolution: reconcile?.getAttribute("data-resolution") ?? null,
+      };
+    },
+
+    async mtReconcileCommandViaUi(taskId, toolCallId, resolution, note) {
+      const markId =
+        resolution === "applied"
+          ? `mt-command-mark-applied-${taskId}-${toolCallId}`
+          : `mt-command-mark-not-applied-${taskId}-${toolCallId}`;
+      await clickTestId(markId);
+      const confirm = await waitFor(
+        () => {
+          const button = document.querySelector<HTMLButtonElement>(
+            `[data-testid="mt-command-reconcile-confirm-${taskId}-${toolCallId}"]`,
+          );
+          return button !== null && !button.disabled ? button : null;
+        },
+        15_000,
+      );
+      if (typeof note === "string" && note.length > 0) {
+        const input = document.querySelector<HTMLInputElement>(
+          `[data-testid="mt-command-reconcile-note-${taskId}-${toolCallId}"]`,
+        );
+        if (input !== null) setInputValue(input, note);
+      }
+      confirm.click();
+      return { clicked: true };
     },
   };
 

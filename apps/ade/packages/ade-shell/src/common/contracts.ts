@@ -2,19 +2,30 @@
  * Frozen wire-contract projection for the desktop shell.
  *
  * Source of truth: `packages/contracts` at contract 2.0.0 (tag
- * `contracts-v2.0.0`). These types are copied so the Theia backend/frontend
- * bundle compiles to JavaScript without depending on Node 24 TypeScript type
- * stripping at runtime. They are not a second contract: every field, enum and
- * constant mirrors `packages/contracts/src/{events,commands,envelope,errors,
- * tool-types,jsonrpc,version}.ts`. `test/contract-parity.test.ts` fails if the
- * frozen version or the event/command catalogs drift.
+ * `contracts-v2.0.0`) plus the additive contract 2.1.0 command-tool surface
+ * (frozen at `contracts-v2.1.0`). These types are copied so the Theia
+ * backend/frontend bundle compiles to JavaScript without depending on Node 24
+ * TypeScript type stripping at runtime. They are not a second contract: every
+ * field, enum and constant mirrors `packages/contracts/src/{events,commands,
+ * envelope,errors,tool-types,jsonrpc,version}.ts`. The legacy 2.0.0 exports
+ * stay unchanged; 2.1.0 additions are explicit. `test/contract-parity.test.ts`
+ * fails if the frozen version or the event/command catalogs drift.
  *
  * Nothing in this file may add an event type, a command type, a field, or a
- * JSON-RPC method. A wire change belongs in the contract package and a new
- * contract version.
+ * JSON-RPC method beyond the frozen contract. A wire change belongs in the
+ * contract package and a new contract version.
  */
 
 export const CONTRACT_VERSION = "2.0.0" as const;
+export const CONTRACT_VERSION_2_1_0 = "2.1.0" as const;
+export const LATEST_CONTRACT_VERSION = CONTRACT_VERSION_2_1_0;
+export const SUPPORTED_CONTRACT_VERSIONS = ["2.0.0", "2.1.0"] as const;
+export type ContractVersion = (typeof SUPPORTED_CONTRACT_VERSIONS)[number];
+
+export function isSupportedContractVersion(value: unknown): value is ContractVersion {
+  return value === "2.0.0" || value === "2.1.0";
+}
+
 export const RPC_PROTOCOL_VERSION = "2.0" as const;
 export const MAX_EVENT_BYTES = 256 * 1024;
 export const RACE_DOCTRINE =
@@ -30,7 +41,7 @@ export const RPC_METHODS = {
   event: "violette/event",
 } as const;
 
-export type ToolName = "read" | "write" | "edit";
+export type ToolName = "read" | "write" | "edit" | "command";
 
 export interface ReadToolArguments {
   path: string;
@@ -52,6 +63,54 @@ export interface EditToolArguments {
 }
 
 export type ToolArguments = ReadToolArguments | WriteToolArguments | EditToolArguments;
+
+/** Provider/model-facing command arguments (2.1.0). Unknown properties rejected. */
+export interface CommandToolArguments {
+  /** Exact single-line command passed to the fixed shell; never trimmed/rewritten. */
+  command: string;
+  /** Project-relative directory inside the task worktree. Omit or "." for root. */
+  cwd?: string;
+  /** Wall-clock timeout (spawn -> tree reaped incl. kill grace); default 120_000. */
+  timeoutMs?: number;
+}
+
+/** Effective arguments stored in the proposal blob and hashed in ProposalCore. */
+export interface NormalizedCommandToolArguments {
+  command: string;
+  /** "." or normalized project-relative POSIX path. */
+  cwd: string;
+  /** Integer 1_000..600_000. */
+  timeoutMs: number;
+}
+
+/** Argument union accepted for 2.1.0 proposals/commands. */
+export type ToolArguments2_1_0 = ToolArguments | NormalizedCommandToolArguments;
+
+export const COMMAND_DEFAULT_TIMEOUT_MS = 120_000;
+export const COMMAND_MIN_TIMEOUT_MS = 1_000;
+export const COMMAND_MAX_TIMEOUT_MS = 600_000;
+export const COMMAND_MAX_COMMAND_BYTES = 8 * 1024;
+export const COMMAND_MAX_CWD_CHARS = 1024;
+export const COMMAND_OUTPUT_STORE_MAX_BYTES = 1024 * 1024;
+export const COMMAND_STREAM_MAX_BYTES = 64 * 1024;
+export const COMMAND_PROGRESS_FRAME_MAX_BYTES = 2 * 1024;
+export const COMMAND_KILL_GRACE_MAX_MS = 5_000;
+export const COMMAND_UI_EXCERPT_MAX_BYTES = 8 * 1024;
+
+/** State union mirrored from `packages/contracts/src/state-machines.ts`. */
+export type ToolState =
+  | "proposed"
+  | "awaiting_approval"
+  | "approved"
+  | "executing"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "denied"
+  | "aborted"
+  | "outcome_unknown"
+  | "reconciled_applied"
+  | "reconciled_not_applied";
 
 export type VioletteErrorCode =
   | "SCHEMA_VERSION_UNSUPPORTED"
@@ -103,7 +162,10 @@ export type VioletteErrorCode =
   | "PARSE_ERROR"
   | "INVALID_PARAMS"
   | "METHOD_NOT_FOUND"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "COMMAND_TIMEOUT"
+  | "COMMAND_CANCELLED"
+  | "COMMAND_SPAWN_FAILED";
 
 export interface VioletteError {
   code: VioletteErrorCode;
@@ -267,6 +329,42 @@ export interface BlobResultRef {
   hash: string;
 }
 
+/** Stored stdout/stderr prefix summary for a 2.1.0 command result. */
+export interface CommandStreamSummary {
+  /** Exact stored prefix (<=1 MiB); null only when persistence failed. */
+  blob: BlobResultRef | null;
+  /** Total bytes observed on this stream, including bytes beyond stored cap. */
+  totalBytes: number;
+  /** true iff output was truncated or blob persistence failed. */
+  truncated: boolean;
+}
+
+/** Metadata-only command result summary; never contains output text. */
+export interface CommandResultSummary {
+  /** "." for worktree root or a normalized project-relative cwd. */
+  cwd: string;
+  /** Includes spawn -> tree reaped incl. kill grace. */
+  timeoutMs: number;
+  shell: "cmd.exe" | "sh";
+  /** Integer only when termination === "exited". */
+  exitCode: number | null;
+  /** OS signal name if any. */
+  signal: string | null;
+  durationMs: number;
+  timeout: boolean;
+  termination: "exited" | "timed_out" | "cancelled" | "spawn_failed";
+  stdout: CommandStreamSummary;
+  stderr: CommandStreamSummary;
+}
+
+/** Ephemeral redacted `tool.progress` payload for command streaming (2.1.0). */
+export interface CommandProgressPayload {
+  message: string;
+  toolCallId: string;
+  channel: "stdout" | "stderr";
+  chunkSeq: number;
+}
+
 export interface ReadResultSummary {
   offset: number;
   totalBytes: number;
@@ -293,7 +391,9 @@ export interface ToolFinishedPayload {
   read: ReadResultSummary | null;
   patch: PatchSummary | null;
   directorySync: "fsynced" | "unsupported_platform" | "not_applicable";
-  verification: "content_hash" | "read_completed";
+  verification: "content_hash" | "read_completed" | "process_exit_observed";
+  /** 2.1.0 command summary; non-command payloads may only carry null. */
+  command?: CommandResultSummary | null;
 }
 
 export interface ToolFailedPayload {
@@ -304,6 +404,8 @@ export interface ToolFailedPayload {
   error: VioletteError;
   sideEffectPossible: boolean;
   stage: "preflight" | "pre_start" | "post_start";
+  /** 2.1.0 command summary; non-command payloads may only carry null. */
+  command?: CommandResultSummary | null;
 }
 
 export interface ReconciliationEvidence {
@@ -319,7 +421,7 @@ export interface ToolOutcomeUnknownPayload {
   toolCallId: string;
   commandId: string;
   proposalHash: string;
-  reason: "crash_after_started" | "post_verify_mismatch" | "external_race";
+  reason: "crash_after_started" | "post_verify_mismatch" | "external_race" | "kill_failed";
   evidence: ReconciliationEvidence;
 }
 
@@ -471,7 +573,7 @@ export const RUNTIME_SCOPED_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventT
 export interface CommandPayloads {
   "command.task.start": { objective: string; message: string };
   "command.run.cancel": { reason: string | null };
-  "command.tool.propose": { toolName: ToolName; arguments: ToolArguments };
+  "command.tool.propose": { toolName: ToolName; arguments: ToolArguments2_1_0 };
   "command.tool.decide": {
     toolCallId: string;
     proposalHash: string;
@@ -557,6 +659,25 @@ export type StreamFrame =
       type: "provider.delta";
       durable: false;
       payload: { text: string };
+    }
+  | {
+      schemaVersion: string;
+      frameId: string;
+      streamId: string;
+      frameSeq: number;
+      projectId: string;
+      taskId: string;
+      runId: string;
+      timestamp: string;
+      type: "tool.progress";
+      durable: false;
+      payload: {
+        message: string;
+        /** Optional 2.1.0 command progress extensions. */
+        toolCallId?: string;
+        channel?: "stdout" | "stderr";
+        chunkSeq?: number;
+      };
     }
   | {
       schemaVersion: string;
