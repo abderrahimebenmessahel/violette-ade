@@ -118,6 +118,13 @@ test("the E2E deterministic provider emits a command tool call for the command m
     assert.equal(proposalEvent.schemaVersion, "2.1.0");
     assert.equal(proposalEvent.payload.providerToolCallId, "e2e-command-1");
     const toolCallId = proposalEvent.payload.toolCallId;
+    // The durable tool.proposed row can appear before the approval state is
+    // projected; wait for the state instead of asserting on the first tick.
+    await waitFor(
+      async () => runtime.core.toolState(toolCallId) === "awaiting_approval",
+      15_000,
+      "command proposal awaiting approval",
+    );
     assert.equal(runtime.core.toolState(toolCallId), "awaiting_approval");
 
     await runtime.core.decide({
