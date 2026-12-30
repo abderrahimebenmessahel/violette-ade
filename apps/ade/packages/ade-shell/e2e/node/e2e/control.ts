@@ -20,11 +20,13 @@ import * as path from "node:path";
 import { E2E_BUILD } from "../../common/e2e-build";
 import type { E2eInfo, E2eRuntimeInfo, ProjectInfo } from "../../common/rpc";
 import type { RuntimeProviderConfig } from "../runtime/client-sdk-adapter";
-import type { AdeRuntimeHost } from "../runtime/host";
+import type { AdeRuntimeHost, RuntimeHostInfo } from "../runtime/host";
 
 export interface E2eControlDeps {
   project(): ProjectInfo | null;
   host(): AdeRuntimeHost | null;
+  /** Multi-task: focused task's live runtime host info, or null. */
+  taskRuntimeInfo?(): RuntimeHostInfo | null;
   /** Open the E2E project when the app starts with nothing restored. */
   openProject(root: string): Promise<void>;
 }
@@ -80,8 +82,12 @@ export class E2eControl {
   }
 
   runtimeInfo(backendPid: number): E2eRuntimeInfo {
+    // Multi-task projects own per-task hosts, so the legacy single-task host
+    // is null there; report the focused task's live host instead.
     const host = this.deps.host();
-    if (host === null) {
+    const info: RuntimeHostInfo | null =
+      host !== null ? host.runtimeInfo() : (this.deps.taskRuntimeInfo?.() ?? null);
+    if (info === null) {
       return {
         kind: "composed",
         contractVersion: null,
@@ -98,7 +104,6 @@ export class E2eControl {
         events: [],
       };
     }
-    const info = host.runtimeInfo();
     return { ...info, backendPid };
   }
 

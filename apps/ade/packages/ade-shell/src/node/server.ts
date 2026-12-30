@@ -54,7 +54,12 @@ import type {
 import type { TaskSnapshot } from "../common/view-model";
 import { ProjectStore } from "./project-store";
 import { ProviderSettingsService } from "./provider/provider-service";
-import { AdeRuntimeHost, defaultStateDir, emptyConnection } from "./runtime/host";
+import {
+  AdeRuntimeHost,
+  defaultStateDir,
+  emptyConnection,
+  type RuntimeHostInfo,
+} from "./runtime/host";
 import { CommandProposalReaderImpl, requestHasCallerTaskId } from "./command-proposal-reader";
 import { CommandOutputReaderImpl } from "./command-output-reader";
 import {
@@ -66,7 +71,10 @@ import {
 import { E2eControl } from "./e2e/control";
 import {
   TaskSupervisor,
+  finishAdmittedToolDecision,
   isTaskHostError,
+  type AdmittedToolDecision,
+  type AdmittedToolExecution,
   type TaskHostErrorCode,
   type TaskNotification as HostTaskNotification,
   type TaskSummaryView as HostTaskSummaryView,
@@ -159,6 +167,7 @@ export class AdeBackendServer implements BackendApplicationContribution {
     this.e2e = E2eControl.create({
       project: () => this.project,
       host: () => this.host,
+      taskRuntimeInfo: () => this.currentTaskRuntimeInfo(),
       openProject: async root => {
         const opened = this.projectStore.open(root);
         await this.startHostUnlocked(opened);
@@ -364,7 +373,10 @@ export class AdeBackendServer implements BackendApplicationContribution {
     decision: "approve" | "deny",
     reason: string | null,
   ): Promise<CommandOutcome> {
-    return this.serialize(() => this.decideUnlocked(toolCallId, proposalHash, decision, reason, true));
+    const admitted = await this.serialize(() =>
+      this.decideAdmittedUnlocked(toolCallId, proposalHash, decision, reason, true),
+    );
+    return finishAdmittedToolDecision(admitted);
   }
 
   async decideToolOnly(
@@ -374,33 +386,54 @@ export class AdeBackendServer implements BackendApplicationContribution {
     reason: string | null,
   ): Promise<CommandOutcome> {
     this.assertE2eEnabled();
-    return this.serialize(() => this.decideUnlocked(toolCallId, proposalHash, decision, reason, false));
+    const admitted = await this.serialize(() =>
+      this.decideAdmittedUnlocked(toolCallId, proposalHash, decision, reason, false),
+    );
+    return finishAdmittedToolDecision(admitted);
   }
 
   /**
    * One durable decision. The UI path also issues exactly one execute for an
    * approval; the E2E path stops at the decision so the separate execute
    * command is exercised explicitly (A6 E2E-05).
+   *
+   * Admission runs under the serialization queue; an approved execution is
+   * returned as an in-flight promise and awaited by the caller outside it, so
+   * a long-running command cannot block cancel, listing, or other commands.
    */
-  protected async decideUnlocked(
+  protected async decideAdmittedUnlocked(
     toolCallId: string,
     proposalHash: string,
     decision: "approve" | "deny",
     reason: string | null,
     executeAfterApproval: boolean,
-  ): Promise<CommandOutcome> {
+  ): Promise<AdmittedToolDecision> {
     const host = await this.ensureHostUnlocked();
-    if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+    if (host === null) {
+      return {
+        decisionOutcome: localError("INTERNAL_ERROR", "No runtime host is available."),
+        execution: null,
+      };
+    }
     const pending = host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId);
     if (pending !== undefined && pending.proposalHash !== proposalHash) {
-      return localError(
-        "APPROVAL_MISMATCH",
-        "The approval does not match the exact proposal hash. Re-read the proposal.",
-      );
+      return {
+        decisionOutcome: localError(
+          "APPROVAL_MISMATCH",
+          "The approval does not match the exact proposal hash. Re-read the proposal.",
+        ),
+        execution: null,
+      };
     }
     const runId = pending?.runId ?? host.snapshot().tools[toolCallId]?.runId ?? null;
     if (runId === null) {
-      return localError("TOOL_NOT_APPROVED", "That proposal is no longer awaiting approval.");
+      return {
+        decisionOutcome: localError(
+          "TOOL_NOT_APPROVED",
+          "That proposal is no longer awaiting approval.",
+        ),
+        execution: null,
+      };
     }
     const decisionOutcome = await host.command(
       "command.tool.decide",
@@ -413,28 +446,46 @@ export class AdeBackendServer implements BackendApplicationContribution {
       },
       runId,
     );
-    if (!decisionOutcome.ok) return decisionOutcome;
-    if (decision === "deny" || !executeAfterApproval) return decisionOutcome;
+    if (!decisionOutcome.ok) return { decisionOutcome, execution: null };
+    if (decision === "deny" || !executeAfterApproval) {
+      return { decisionOutcome, execution: null };
+    }
     // Approval alone does not touch the filesystem. The host issues the
     // explicit execute command for the same proposal hash; the runtime
     // re-checks admission, hash and base before mutating.
-    return host.command("command.tool.execute", { toolCallId, proposalHash }, runId);
+    return {
+      decisionOutcome,
+      execution: host.command("command.tool.execute", { toolCallId, proposalHash }, runId),
+    };
   }
 
   async executeTool(toolCallId: string, proposalHash: string): Promise<CommandOutcome> {
     this.assertE2eEnabled();
-    return this.serialize(async () => {
+    const admitted = await this.serialize(async (): Promise<AdmittedToolExecution> => {
       const host = await this.ensureHostUnlocked();
-      if (host === null) return localError("INTERNAL_ERROR", "No runtime host is available.");
+      if (host === null) {
+        return {
+          execution: null,
+          admissionError: localError("INTERNAL_ERROR", "No runtime host is available."),
+        };
+      }
       const runId =
         host.snapshot().tools[toolCallId]?.runId ??
         host.snapshot().pendingApprovals.find(item => item.toolCallId === toolCallId)?.runId ??
         null;
       if (runId === null) {
-        return localError("TOOL_NOT_FOUND", `Unknown tool call ${toolCallId}.`);
+        return {
+          execution: null,
+          admissionError: localError("TOOL_NOT_FOUND", `Unknown tool call ${toolCallId}.`),
+        };
       }
-      return host.command("command.tool.execute", { toolCallId, proposalHash }, runId);
+      return {
+        execution: host.command("command.tool.execute", { toolCallId, proposalHash }, runId),
+        admissionError: null,
+      };
     });
+    if (admitted.admissionError !== null) return admitted.admissionError;
+    return await (admitted.execution as Promise<CommandOutcome>);
   }
 
   async proposeWrite(targetPath: string, content: string): Promise<CommandOutcome> {
@@ -1075,6 +1126,19 @@ export class AdeBackendServer implements BackendApplicationContribution {
     return this.lastSelectedTaskId;
   }
 
+  /**
+   * E2E-only diagnostic: the focused task's live runtime host info when the
+   * project runs in multi-task mode (the legacy single-task host is null
+   * there). Read-only; never activates or starts a task host.
+   */
+  protected currentTaskRuntimeInfo(): RuntimeHostInfo | null {
+    const supervisor = this.supervisor;
+    if (supervisor === null) return null;
+    const taskId = supervisor.getFocusedTaskId();
+    if (taskId === null) return null;
+    return supervisor.peekRuntimeInfo(taskId);
+  }
+
   protected isWindowFocused(): boolean {
     return (
       this.activeFocusedSession !== null && this.activeFocusedSession.windowFocused === true
@@ -1110,6 +1174,22 @@ export class AdeBackendServer implements BackendApplicationContribution {
       if (!session.wantsTaskEvent(taskId)) continue;
       try {
         session.deliverTaskEvent(taskId, event);
+      } catch {
+        this.removeSession(session);
+      }
+    }
+  }
+
+  /**
+   * Ephemeral per-task stream frames (`provider.delta`, `tool.progress`) go
+   * only to sessions subscribed to or displaying that task. They are never
+   * durable and never allocated a seq.
+   */
+  protected broadcastTaskStream(taskId: string, frame: StreamFrame): void {
+    for (const session of [...this.sessions]) {
+      if (!session.wantsTaskEvent(taskId)) continue;
+      try {
+        session.deliverStream(frame);
       } catch {
         this.removeSession(session);
       }
@@ -1316,13 +1396,19 @@ export class AdeBackendServer implements BackendApplicationContribution {
   }
 
   async multiDecideTool(input: ToolDecisionInput): Promise<CommandOutcome> {
-    return this.serialize(async () => {
+    const admitted = await this.serialize(async (): Promise<AdmittedToolDecision> => {
       try {
         if (typeof input !== "object" || input === null || typeof input.taskId !== "string") {
-          return localError("INVALID_PARAMS", "A task id is required for the decision.");
+          return {
+            decisionOutcome: localError(
+              "INVALID_PARAMS",
+              "A task id is required for the decision.",
+            ),
+            execution: null,
+          };
         }
         const supervisor = this.requireSupervisor();
-        return await supervisor.decideTool(input.taskId, {
+        return await supervisor.decideToolAdmitted(input.taskId, {
           taskId: input.taskId,
           toolCallId: input.toolCallId,
           proposalHash: input.proposalHash,
@@ -1331,9 +1417,10 @@ export class AdeBackendServer implements BackendApplicationContribution {
           reason: input.reason ?? null,
         });
       } catch (error) {
-        return rethrowTaskError(error);
+        return { decisionOutcome: rethrowTaskError(error), execution: null };
       }
     });
+    return finishAdmittedToolDecision(admitted);
   }
 
   async multiExecuteTool(
@@ -1342,14 +1429,16 @@ export class AdeBackendServer implements BackendApplicationContribution {
     proposalHash: string,
   ): Promise<CommandOutcome> {
     this.assertE2eEnabled();
-    return this.serialize(async () => {
+    const admitted = await this.serialize(async (): Promise<AdmittedToolExecution> => {
       try {
         const supervisor = this.requireSupervisor();
-        return await supervisor.executeTool(taskId, toolCallId, proposalHash);
+        return await supervisor.executeToolAdmitted(taskId, toolCallId, proposalHash);
       } catch (error) {
-        return rethrowTaskError(error);
+        return { execution: null, admissionError: rethrowTaskError(error) };
       }
     });
+    if (admitted.admissionError !== null) return admitted.admissionError;
+    return await (admitted.execution as Promise<CommandOutcome>);
   }
 
   async multiReconcileTool(
@@ -1542,9 +1631,16 @@ export class AdeBackendServer implements BackendApplicationContribution {
           isWindowFocused: () => this.isWindowFocused(),
         });
         this.supervisor = supervisor;
-        this.supervisorOff = supervisor.onDurableEvent((event, taskId) => {
+        const offDurable = supervisor.onDurableEvent((event, taskId) => {
           if (this.supervisor === supervisor) this.broadcastTaskEvent(taskId, event);
         });
+        const offStream = supervisor.onTaskStream((frame, taskId) => {
+          if (this.supervisor === supervisor) this.broadcastTaskStream(taskId, frame);
+        });
+        this.supervisorOff = () => {
+          offDurable();
+          offStream();
+        };
         try {
           await supervisor.restore(this.lastSelectedTaskId ?? null);
         } catch (error) {

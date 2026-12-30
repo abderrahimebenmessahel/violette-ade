@@ -7,11 +7,13 @@
  */
 import type { E2eInfo, E2eRuntimeInfo, ProjectInfo } from "../../common/rpc";
 import type { RuntimeProviderConfig } from "../runtime/client-sdk-adapter";
-import type { AdeRuntimeHost } from "../runtime/host";
+import type { AdeRuntimeHost, RuntimeHostInfo } from "../runtime/host";
 
 export interface E2eControlDeps {
   project(): ProjectInfo | null;
   host(): AdeRuntimeHost | null;
+  /** Multi-task: focused task's live runtime host info, or null. */
+  taskRuntimeInfo?(): RuntimeHostInfo | null;
   openProject(root: string): Promise<void>;
 }
 

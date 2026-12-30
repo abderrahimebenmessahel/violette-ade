@@ -74,6 +74,9 @@ export {
 export { WorktreeManager, type WorktreePreflight, type WorktreeManagerOptions } from "./worktree-manager";
 export {
   TaskSupervisor,
+  finishAdmittedToolDecision,
+  type AdmittedToolDecision,
+  type AdmittedToolExecution,
   type TaskSupervisorOptions,
 } from "./task-supervisor";
 export {
