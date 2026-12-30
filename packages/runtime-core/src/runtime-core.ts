@@ -1,23 +1,27 @@
 import {
   CONTRACT_VERSION,
-  TOOL_DEFINITIONS,
+  RUNTIME_SCOPED_EVENT_TYPES,
   admitCommand,
   applyRunEvent,
   applyToolEvent,
   buildEventDraft,
   canonicalJson,
   estimateTokensFromBytes,
+  isSupportedContractVersion,
   isVioletteError,
   isProviderAbortError,
   isTerminalRunState,
-  isToolName,
+  isToolNameForVersion,
+  toolDefinitionsForRun,
   violetteError,
   sha256Hex,
   type AgentLoopOptions,
   type AgentLoopResult,
+  type CommandProgressSink,
   type CommandType,
   type CompileRequest,
   type CompileResult,
+  type ContractVersion,
   type DecisionResult,
   type DurableEventDraft,
   type EventEnvelope,
@@ -33,9 +37,11 @@ import {
   type RunPolicy,
   type RunState,
   type StreamFrame,
+  type ToolBeginStarted,
   type ToolDefinition,
   type ToolExecuteResult,
   type ToolName,
+  type ToolRunOutcome,
   type ToolState,
   type TurnResult,
 } from "@violette/contracts";
@@ -109,6 +115,8 @@ interface EmitContext {
   runId?: string | null;
   causationId?: string | null;
   correlationId?: string | null;
+  /** Explicit run-scoped version for pre-run rows (task.start receipts, run.started). */
+  schemaVersion?: ContractVersion;
 }
 
 interface CommandRun<T> {
@@ -187,6 +195,22 @@ interface AgentLoopSession {
   turnsUsed: number;
 }
 
+interface ActiveToolExecution {
+  key: string;
+  runId: string;
+  toolCallId: string;
+  commandId: string;
+  contractVersion: ContractVersion;
+  controller: AbortController;
+  terminalDone: Promise<void>;
+  resolveTerminal: () => void;
+  terminalAppended: boolean;
+}
+
+interface ProgressSinkHandle extends CommandProgressSink {
+  close(): void;
+}
+
 function createDriverSignal(): DriverSignal {
   let resolve!: () => void;
   const promise = new Promise<void>(done => {
@@ -229,6 +253,10 @@ export class RuntimeCore {
   private readonly batchDiagnostics: ProviderBatchDiagnostic[] = [];
   private readonly cancellationRequested = new Set<string>();
   private readonly unrecoverable: (error: unknown) => boolean;
+  /** Active split-lock tool executions keyed by `${runId}:${toolCallId}`. */
+  private readonly toolExecutions = new Map<string, ActiveToolExecution>();
+  /** Runs with a command.run.cancel currently waiting for its terminal boundary. */
+  private readonly pendingCancelRuns = new Set<string>();
 
   private lockDepth = 0;
   private tail: Promise<void> = Promise.resolve();
@@ -363,8 +391,10 @@ export class RuntimeCore {
     objective: string;
     message: string;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<TaskStartResult> {
     await this.ensureReady();
+    const contractVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     const result = await this.withLock(async () => {
       const cached = this.cached<TaskStartResult>(commandId);
@@ -384,11 +414,12 @@ export class RuntimeCore {
         commandType: "command.task.start",
         toolCallId: null,
         runId: null,
+        schemaVersion: contractVersion,
         handler: async () => {
           await this.emit(
             "run.started",
             { objective: input.objective, policy: this.policy },
-            { runId, commandId },
+            { runId, commandId, schemaVersion: contractVersion },
           );
           if (this.projection.taskUnresolved.size > 0) {
             await this.emit(
@@ -436,26 +467,34 @@ export class RuntimeCore {
    * it, or the turn finalizer does.
    */
   async cancel(
-    input: { reason?: string | null; commandId?: string } = {},
+    input: {
+      reason?: string | null;
+      commandId?: string;
+      contractVersion?: ContractVersion;
+    } = {},
   ): Promise<CancelResult> {
     this.assertLive();
+    const requestedVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     const reason = input.reason ?? null;
-    // A replay of an old cancel must never abort the current run's provider
-    // turn. Check the ledger synchronously before the first abort/await; the
-    // locked check below remains the authoritative race-free lookup.
-    const early = this.cached<CancelResult>(commandId);
-    if (early !== null) return { ...early, replayed: true };
+    // A replay of an old cancel must never abort the current run's work.
+    // Check the ledger synchronously before the first abort/await; the locked
+    // checks below remain the authoritative race-free lookup.
+    const earlyCached = this.cached<CancelResult>(commandId);
+    const earlyRun = this.projection.activeRun();
+    if (earlyRun !== null) this.assertRunVersion(requestedVersion, earlyRun);
+    if (earlyCached !== null) return { ...earlyCached, replayed: true };
 
     const cancelling = this.projection.activeRun();
     if (cancelling !== null && !isTerminalRunState(cancelling.state)) {
-      // Set the in-memory stop signal before the first await so an in-flight
-      // tool finishing concurrently cannot advance a later batch call or start
-      // another provider turn.
       this.cancellationRequested.add(cancelling.runId);
     }
-    const wasExecuting = this.executing;
+    // Abort the provider turn before the first await so a completion race
+    // resolves to exactly one terminal run event (RUN-5 / CAN-7); the
+    // registered tool controller is aborted under the lock after the durable
+    // run.cancel_requested row.
     this.projection.activeRun()?.turn?.controller.abort();
+    const wasExecuting = this.executing;
     await this.ensureReady();
 
     const plan = await this.withLock(async () => {
@@ -464,6 +503,7 @@ export class RuntimeCore {
         return { kind: "replay" as const, value: { ...cached, replayed: true } };
       }
       const active = this.projection.activeRun();
+      if (active !== null) this.assertRunVersion(requestedVersion, active);
       if (active === null) throw violetteError("RUN_NOT_FOUND", "no run to cancel");
       if (isTerminalRunState(active.state)) {
         const value: CancelResult = {
@@ -474,83 +514,123 @@ export class RuntimeCore {
         return { kind: "replay" as const, value };
       }
 
+      const existing = this.projection.ledger.get(commandId);
+      if (existing !== undefined && existing.state === "in_progress") {
+        throw violetteError("COMMAND_IN_PROGRESS", "the same commandId is already in progress", {
+          details: { commandId },
+        });
+      }
       this.lastCancelReason = reason;
+      this.pendingCancelRuns.add(active.runId);
       this.reserveLedger(commandId, "command.run.cancel", null);
       await this.emit(
         "command.received",
         { commandId, commandType: "command.run.cancel", toolCallId: null },
-        { commandId },
+        { commandId, runId: active.runId, schemaVersion: active.contractVersion },
       );
       await this.ensureCancelRequested(reason);
       const turn = active.turn;
       if (turn !== null) turn.controller.abort();
-      return { kind: "abort" as const, turn };
+      const executions = this.toolExecutionsForRun(active.runId);
+      for (const execution of executions) {
+        execution.controller.abort();
+      }
+      return {
+        kind: "abort" as const,
+        turn,
+        executions,
+        hadToolExecution: executions.length > 0 || wasExecuting,
+        runId: active.runId,
+        runVersion: active.contractVersion,
+      };
     });
 
     if (plan.kind === "replay") return plan.value;
-    if (plan.turn !== null) await waitForTurn(plan.turn.done);
+    try {
+      if (plan.turn !== null) await waitForTurn(plan.turn.done);
+      for (const execution of plan.executions) {
+        await execution.terminalDone;
+      }
 
-    const result = await this.withLock(async () => {
-      const active = this.projection.activeRun();
-      const turn = plan.turn;
-      if (active === null || isTerminalRunState(active.state)) {
-        const result: CancelResult = {
-          stage: active === null ? "idle" : terminalStage(active),
-          seq: this.projection.lastSeq,
-          replayed: true,
-        };
+      const result = await this.withLock(async () => {
+        const active = this.projection.activeRun();
+        if (active === null) {
+          const value: CancelResult = {
+            stage: "idle",
+            seq: this.projection.lastSeq,
+            replayed: true,
+          };
+          await this.emit(
+            "command.completed",
+            { commandId, commandType: "command.run.cancel", outcome: "succeeded" },
+            { commandId, runId: null, schemaVersion: plan.runVersion },
+          );
+          this.completeLedger(commandId, value, "succeeded");
+          return value;
+        }
+        if (isTerminalRunState(active.state)) {
+          const value: CancelResult = {
+            stage: terminalStage(active),
+            seq: this.projection.lastSeq,
+            replayed: true,
+          };
+          await this.emit(
+            "command.completed",
+            { commandId, commandType: "command.run.cancel", outcome: "succeeded" },
+            { commandId, runId: active.runId, schemaVersion: active.contractVersion },
+          );
+          this.completeLedger(commandId, value, "succeeded");
+          return value;
+        }
+
+        const pending = [...this.projection.tools.values()].filter(
+          (tool) =>
+            tool.runId === active.runId &&
+            (tool.state === "awaiting_approval" || tool.state === "approved"),
+        );
+        for (const tool of pending) {
+          await this.emit(
+            "tool.cancelled",
+            {
+              toolCallId: tool.toolCallId,
+              stage: tool.state === "approved" ? "approved" : "proposed",
+            },
+            { commandId, runId: active.runId },
+          );
+        }
+
+        const stage: CancelResult["stage"] = plan.hadToolExecution
+          ? "tool"
+          : plan.turn !== null
+            ? "provider"
+            : pending.length > 0
+              ? "approval"
+              : "idle";
+        // The cancel command receipt precedes run.cancelled (2.1.0 ordering);
+        // no command receipt is appended after the terminal run event.
         await this.emit(
           "command.completed",
           { commandId, commandType: "command.run.cancel", outcome: "succeeded" },
-          { commandId, runId: active?.runId ?? null },
+          { commandId, runId: active.runId, schemaVersion: active.contractVersion },
         );
-        this.completeLedger(commandId, result, "succeeded");
-        return result;
-      }
-
-      const pending = [...this.projection.tools.values()].filter(
-        (tool) =>
-          tool.runId === active.runId &&
-          (tool.state === "awaiting_approval" || tool.state === "approved"),
-      );
-      for (const tool of pending) {
         await this.emit(
-          "tool.cancelled",
-          {
-            toolCallId: tool.toolCallId,
-            stage: tool.state === "approved" ? "approved" : "proposed",
-          },
+          "run.cancelled",
+          { reason, stage, framesEmitted: plan.turn?.framesEmitted ?? 0 },
           { commandId, runId: active.runId },
         );
-      }
-
-      const stage: CancelResult["stage"] = wasExecuting
-        ? "tool"
-        : turn !== null
-          ? "provider"
-          : pending.length > 0
-            ? "approval"
-            : "idle";
-      const result: CancelResult = {
-        stage,
-        seq: this.projection.lastSeq,
-        replayed: false,
-      };
-      await this.emit(
-        "run.cancelled",
-        { reason, stage, framesEmitted: turn?.framesEmitted ?? 0 },
-        { commandId, runId: active.runId },
-      );
-      await this.emit(
-        "command.completed",
-        { commandId, commandType: "command.run.cancel", outcome: "succeeded" },
-        { commandId, runId: active.runId },
-      );
-      this.completeLedger(commandId, result, "succeeded");
+        const result: CancelResult = {
+          stage,
+          seq: this.projection.lastSeq,
+          replayed: false,
+        };
+        this.completeLedger(commandId, result, "succeeded");
+        return result;
+      });
       return result;
-    });
-    this.releaseTerminalDrivers();
-    return result;
+    } finally {
+      this.pendingCancelRuns.delete(plan.runId);
+      this.releaseTerminalDrivers();
+    }
   }
 
   /**
@@ -595,19 +675,24 @@ export class RuntimeCore {
     args: unknown;
     commandId?: string;
     providerToolCallId?: string | null;
+    contractVersion?: ContractVersion;
   }): Promise<ProposalResult> {
     await this.ensureReady();
+    const requestedVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     return this.withLock(async () => {
+      const active = this.projection.activeRun();
+      if (active !== null) this.assertRunVersion(requestedVersion, active);
+
       const cached = this.cached<ProposalResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
 
-      if (!isToolName(input.toolName)) {
+      const runVersion = active?.contractVersion ?? requestedVersion;
+      if (!isToolNameForVersion(runVersion, input.toolName)) {
         throw violetteError("TOOL_NOT_ALLOWED", `tool ${String(input.toolName)} is not in the tool surface`);
       }
       this.assertAdmitted("command.tool.propose", input.toolName);
 
-      const active = this.projection.activeRun();
       if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
       if (this.projection.outstandingTool(active.runId) !== null) {
         throw violetteError(
@@ -622,6 +707,7 @@ export class RuntimeCore {
           commandType: "command.tool.propose",
           toolCallId: null,
           runId: active.runId,
+          schemaVersion: active.contractVersion,
           handler: async () => {
             // The frozen ToolGateway.propose input has no provider identifier,
             // yet TOOL-12/PROV-7 require tool.proposed to carry it. This is an
@@ -631,6 +717,7 @@ export class RuntimeCore {
               projectId: this.options.scope.projectId,
               taskId: this.options.scope.taskId,
               runId: active.runId,
+              contractVersion: active.contractVersion,
               toolName: input.toolName,
               args: input.args,
               providerToolCallId: input.providerToolCallId ?? null,
@@ -647,6 +734,20 @@ export class RuntimeCore {
                 "the tool gateway returned a proposal without a durable tool.proposed row",
                 { details: { toolCallId: result.toolCallId } },
               );
+            }
+            if (input.toolName === "command") {
+              // Policy approval is hard-forbidden for `command` (2.1.0):
+              // command proposals must remain awaiting an explicit user decision.
+              if (
+                result.state !== "awaiting_approval" ||
+                this.lastApprovalBy(result.toolCallId) !== null
+              ) {
+                throw violetteError(
+                  "TOOL_NOT_APPROVED",
+                  "command requires explicit user approval",
+                  { details: { reason: "command_requires_user_approval" } },
+                );
+              }
             }
             return { result, outcome: "succeeded" };
           },
@@ -666,14 +767,22 @@ export class RuntimeCore {
     approvalId?: string | null;
     reason?: string | null;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<DecisionResult> {
     await this.ensureReady();
+    const requestedVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     const result = await this.withLock(async () => {
+      const tool = this.projection.tools.get(input.toolCallId);
+      const targetRun =
+        tool !== undefined
+          ? this.projection.runs.get(tool.runId) ?? null
+          : this.projection.activeRun();
+      if (targetRun !== null) this.assertRunVersion(requestedVersion, targetRun);
+
       const cached = this.cached<DecisionResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
 
-      const tool = this.projection.tools.get(input.toolCallId);
       if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
       if (tool.proposalHash !== input.proposalHash) {
         throw violetteError("APPROVAL_MISMATCH", "approval does not match the exact proposal hash", {
@@ -689,6 +798,7 @@ export class RuntimeCore {
       } else {
         this.assertAdmitted("command.tool.decide");
       }
+      const runVersion = targetRun?.contractVersion ?? requestedVersion;
 
       try {
         const run = await this.executeCommand<DecisionResult>({
@@ -696,12 +806,14 @@ export class RuntimeCore {
           commandType: "command.tool.decide",
           toolCallId: tool.toolCallId,
           runId: tool.runId,
+          schemaVersion: runVersion,
           handler: async () => {
             const result = await this.options.tools.decide({
               commandId,
               projectId: this.options.scope.projectId,
               taskId: this.options.scope.taskId,
               runId: tool.runId,
+              contractVersion: runVersion,
               toolCallId: tool.toolCallId,
               proposalHash: tool.proposalHash,
               decision: input.decision,
@@ -709,6 +821,15 @@ export class RuntimeCore {
               reason: input.reason ?? null,
             });
             await this.syncDurable();
+            if (tool.toolName === "command" && input.decision === "approve") {
+              if (this.lastApprovalBy(tool.toolCallId) !== "user") {
+                throw violetteError(
+                  "TOOL_NOT_APPROVED",
+                  "command requires explicit user approval",
+                  { details: { reason: "command_requires_user_approval" } },
+                );
+              }
+            }
             return { result, outcome: "succeeded" };
           },
         });
@@ -728,59 +849,62 @@ export class RuntimeCore {
     toolCallId: string;
     proposalHash: string;
     commandId?: string;
+    contractVersion?: ContractVersion;
+    signal?: AbortSignal;
   }): Promise<ToolExecuteResult> {
     this.assertLive();
     this.executing = true;
+    const requestedVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     try {
       await this.ensureReady();
-      const result = await this.withLock(async () => {
-        const cached = this.cached<ToolExecuteResult>(commandId);
-        if (cached !== null) return { ...cached, replayed: true };
-
+      const mode = await this.withLock(async () => {
         const tool = this.projection.tools.get(input.toolCallId);
+        const targetRun =
+          tool !== undefined
+            ? this.projection.runs.get(tool.runId) ?? null
+            : this.projection.activeRun();
+        if (targetRun !== null) this.assertRunVersion(requestedVersion, targetRun);
+        if (targetRun !== null && targetRun.contractVersion === "2.1.0") {
+          return { kind: "split" as const };
+        }
+
+        const cached = this.cached<ToolExecuteResult>(commandId);
+        if (cached !== null) {
+          return { kind: "result" as const, result: { ...cached, replayed: true } };
+        }
         if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
         if (tool.proposalHash !== input.proposalHash) {
           throw violetteError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
         }
         this.assertToolBelongsToActiveRun(tool);
         this.assertAdmitted("command.tool.execute", tool.toolName);
-
-        if (tool.state === "outcome_unknown") {
+        this.assertExecutableToolState(tool);
+        if (tool.toolName === "command" && this.lastApprovalBy(tool.toolCallId) !== "user") {
           throw violetteError(
-            "TOOL_OUTCOME_UNKNOWN",
-            "tool outcome is unknown; reconcile before any further execution",
+            "TOOL_NOT_APPROVED",
+            "command requires explicit user approval",
+            { details: { reason: "command_requires_user_approval" } },
           );
         }
-        if (
-          tool.state === "succeeded" ||
-          tool.state === "failed" ||
-          tool.state === "cancelled" ||
-          tool.state === "denied" ||
-          tool.state === "aborted" ||
-          tool.state === "reconciled_applied" ||
-          tool.state === "reconciled_not_applied"
-        ) {
-          throw violetteError("TOOL_ALREADY_FINISHED", `tool is already ${tool.state}`);
-        }
-        if (tool.state !== "approved") {
-          throw violetteError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not approved`);
-        }
-
+        const runVersion = targetRun?.contractVersion ?? requestedVersion;
         try {
           const run = await this.executeCommand<ToolExecuteResult>({
             commandId,
             commandType: "command.tool.execute",
             toolCallId: tool.toolCallId,
             runId: tool.runId,
+            schemaVersion: runVersion,
             handler: async () => {
               const result = await this.options.tools.execute({
                 commandId,
                 projectId: this.options.scope.projectId,
                 taskId: this.options.scope.taskId,
                 runId: tool.runId,
+                contractVersion: runVersion,
                 toolCallId: tool.toolCallId,
                 proposalHash: tool.proposalHash,
+                ...(input.signal === undefined ? {} : { signal: input.signal }),
               });
               await this.syncDurable();
               return {
@@ -794,17 +918,440 @@ export class RuntimeCore {
               };
             },
           });
-          return { ...run.value, replayed: run.replayed };
+          return { kind: "result" as const, result: { ...run.value, replayed: run.replayed } };
         } finally {
           await this.syncDurable().catch(() => undefined);
           await this.afterSync().catch(() => undefined);
         }
       });
+      const result =
+        mode.kind === "split"
+          ? await this.executeSplitLock(input, commandId, requestedVersion)
+          : mode.result;
       this.notifyDriverExecution(input.toolCallId, result);
       return result;
     } finally {
       this.executing = false;
     }
+  }
+
+  private assertExecutableToolState(tool: ToolRecord): void {
+    if (tool.state === "outcome_unknown") {
+      throw violetteError(
+        "TOOL_OUTCOME_UNKNOWN",
+        "tool outcome is unknown; reconcile before any further execution",
+      );
+    }
+    if (
+      tool.state === "succeeded" ||
+      tool.state === "failed" ||
+      tool.state === "cancelled" ||
+      tool.state === "denied" ||
+      tool.state === "aborted" ||
+      tool.state === "reconciled_applied" ||
+      tool.state === "reconciled_not_applied"
+    ) {
+      throw violetteError("TOOL_ALREADY_FINISHED", `tool is already ${tool.state}`);
+    }
+    if (tool.state !== "approved") {
+      throw violetteError("TOOL_NOT_APPROVED", `tool is ${tool.state}, not approved`);
+    }
+  }
+
+  /**
+   * 2.1.0 split-lock execution transaction: admission + begin + tool.started
+   * under the runtime lock, `run(signal, progress)` outside it, then the
+   * terminal tool event + run transition under the lock. The single registered
+   * AbortController is aborted synchronously by command.run.cancel.
+   */
+  private async executeSplitLock(
+    input: {
+      toolCallId: string;
+      proposalHash: string;
+      commandId?: string;
+      contractVersion?: ContractVersion;
+      signal?: AbortSignal;
+    },
+    commandId: string,
+    requestedVersion: ContractVersion,
+  ): Promise<ToolExecuteResult> {
+    type SplitPlan =
+      | { kind: "replay"; result: ToolExecuteResult }
+      | { kind: "result"; result: ToolExecuteResult }
+      | {
+          kind: "started";
+          execution: ActiveToolExecution;
+          run: ToolBeginStarted["run"];
+          tool: ToolRecord;
+        };
+
+    const plan: SplitPlan = await this.withLock(async () => {
+      const tool = this.projection.tools.get(input.toolCallId);
+      const targetRun =
+        tool !== undefined
+          ? this.projection.runs.get(tool.runId) ?? null
+          : this.projection.activeRun();
+      if (targetRun !== null) this.assertRunVersion(requestedVersion, targetRun);
+      const cached = this.cached<ToolExecuteResult>(commandId);
+      if (cached !== null) {
+        return { kind: "replay" as const, result: { ...cached, replayed: true } };
+      }
+      if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
+      if (tool.proposalHash !== input.proposalHash) {
+        throw violetteError("PROPOSAL_HASH_MISMATCH", "execute does not match the proposal hash");
+      }
+      this.assertToolBelongsToActiveRun(tool);
+      this.assertAdmitted("command.tool.execute", tool.toolName);
+      this.assertExecutableToolState(tool);
+      if (tool.toolName === "command" && this.lastApprovalBy(tool.toolCallId) !== "user") {
+        throw violetteError(
+          "TOOL_NOT_APPROVED",
+          "command requires explicit user approval",
+          { details: { reason: "command_requires_user_approval" } },
+        );
+      }
+      const runRecord = this.projection.runs.get(tool.runId);
+      if (runRecord === undefined) {
+        throw violetteError("RUN_NOT_FOUND", "execute requires an existing run");
+      }
+      if (typeof this.options.tools.begin !== "function") {
+        throw violetteError(
+          "INTERNAL_ERROR",
+          "host gateway does not implement begin; the 2.1.0 split-lock transaction is required",
+        );
+      }
+
+      const existing = this.projection.ledger.get(commandId);
+      if (existing !== undefined) {
+        if (existing.state === "in_progress") {
+          throw violetteError("COMMAND_IN_PROGRESS", "the same commandId is already in progress", {
+            details: { commandId },
+          });
+        }
+        const recorded = this.cached<ToolExecuteResult>(commandId);
+        if (recorded !== null) {
+          return { kind: "replay" as const, result: { ...recorded, replayed: true } };
+        }
+      }
+      this.reserveLedger(commandId, "command.tool.execute", tool.toolCallId);
+      try {
+        await this.emit(
+          "command.received",
+          {
+            commandId,
+            commandType: "command.tool.execute",
+            toolCallId: tool.toolCallId,
+          },
+          { commandId, runId: tool.runId, schemaVersion: runRecord.contractVersion },
+        );
+      } catch (error) {
+        this.projection.ledger.delete(commandId);
+        throw error;
+      }
+
+      let beginResult;
+      try {
+        beginResult = await this.options.tools.begin({
+          commandId,
+          projectId: this.options.scope.projectId,
+          taskId: this.options.scope.taskId,
+          runId: tool.runId,
+          contractVersion: runRecord.contractVersion,
+          toolCallId: tool.toolCallId,
+          proposalHash: tool.proposalHash,
+        });
+      } catch (error) {
+        if (this.unrecoverable(error)) {
+          this.projection.ledger.delete(commandId);
+          throw error;
+        }
+        const normalized = toVioletteError(error);
+        if (normalized.retryable) {
+          this.projection.ledger.delete(commandId);
+          throw normalized;
+        }
+        try {
+          await this.emit(
+            "command.completed",
+            { commandId, commandType: "command.tool.execute", outcome: "failed" },
+            { commandId, runId: tool.runId, schemaVersion: runRecord.contractVersion },
+          );
+        } catch {
+          // The receipt is already durable; recovery completes it as unknown.
+        }
+        this.completeLedger(commandId, null, "failed", normalized);
+        throw normalized;
+      }
+
+      if (beginResult.status === "rejected") {
+        const error = beginResult.error;
+        const commandNullable = tool.toolName === "command" ? { command: null } : {};
+        await this.emit(
+          "tool.failed",
+          {
+            toolCallId: tool.toolCallId,
+            commandId,
+            toolName: tool.toolName,
+            proposalHash: tool.proposalHash,
+            error,
+            sideEffectPossible: false,
+            stage: "preflight",
+            ...commandNullable,
+          },
+          { commandId, runId: tool.runId },
+        );
+        const result: ToolExecuteResult = {
+          toolCallId: tool.toolCallId,
+          commandId,
+          toolName: tool.toolName,
+          targetPath: tool.targetPath,
+          status: "failed",
+          postContentHash: null,
+          error,
+          ...commandNullable,
+          seq: this.projection.lastSeq,
+          replayed: false,
+        };
+        await this.emit(
+          "command.completed",
+          { commandId, commandType: "command.tool.execute", outcome: "failed" },
+          { commandId, runId: tool.runId, schemaVersion: runRecord.contractVersion },
+        );
+        this.completeLedger(commandId, result, "failed");
+        return { kind: "result" as const, result };
+      }
+
+      const startedPayload: EventPayloads["tool.started"] = {
+        ...beginResult.started,
+        toolCallId: tool.toolCallId,
+        commandId,
+        toolName: tool.toolName,
+        proposalHash: tool.proposalHash,
+        targetPath: tool.targetPath,
+      };
+      await this.emit("tool.started", startedPayload, { commandId, runId: tool.runId });
+      const key = `${tool.runId}:${tool.toolCallId}`;
+      let resolveTerminal!: () => void;
+      const terminalDone = new Promise<void>((resolve) => {
+        resolveTerminal = resolve;
+      });
+      const controller = new AbortController();
+      const execution: ActiveToolExecution = {
+        key,
+        runId: tool.runId,
+        toolCallId: tool.toolCallId,
+        commandId,
+        contractVersion: runRecord.contractVersion,
+        controller,
+        terminalDone,
+        resolveTerminal,
+        terminalAppended: false,
+      };
+      this.toolExecutions.set(key, execution);
+      return { kind: "started" as const, execution, run: beginResult.run, tool };
+    });
+
+    if (plan.kind === "replay") return plan.result;
+    if (plan.kind === "result") return plan.result;
+
+    const { execution, tool } = plan;
+    const progressSink = this.createProgressSink(
+      tool.runId,
+      tool.toolCallId,
+      execution.contractVersion,
+    );
+    let externalAbortListener: (() => void) | null = null;
+    if (input.signal !== undefined) {
+      if (input.signal.aborted) execution.controller.abort();
+      else {
+        externalAbortListener = () => execution.controller.abort();
+        input.signal.addEventListener("abort", externalAbortListener, { once: true });
+      }
+    }
+
+    let rawOutcome: ToolRunOutcome | null = null;
+    let thrownError: unknown = null;
+    try {
+      rawOutcome = await plan.run(execution.controller.signal, progressSink);
+    } catch (error) {
+      thrownError = error;
+    } finally {
+      if (externalAbortListener !== null) {
+        input.signal?.removeEventListener("abort", externalAbortListener);
+      }
+    }
+
+    try {
+      if (thrownError !== null && this.unrecoverable(thrownError)) {
+        // Crash simulation: leave tool.started durable as executing so restart
+        // recovery emits outcome_unknown(crash_after_started).
+        this.toolExecutions.delete(execution.key);
+        execution.resolveTerminal();
+        progressSink.close();
+        throw thrownError;
+      }
+
+      let outcome: ToolRunOutcome;
+      if (rawOutcome !== null) {
+        outcome = rawOutcome;
+      } else {
+        const raw = toVioletteError(thrownError);
+        const error =
+          raw.code === "INTERNAL_ERROR"
+            ? raw
+            : violetteError("INTERNAL_ERROR", raw.message);
+        const commandNullable = tool.toolName === "command" ? { command: null } : {};
+        outcome = {
+          terminal: {
+            type: "tool.failed",
+            payload: {
+              toolCallId: tool.toolCallId,
+              commandId,
+              toolName: tool.toolName,
+              proposalHash: tool.proposalHash,
+              error,
+              sideEffectPossible: true,
+              stage: "post_start",
+              ...commandNullable,
+            },
+          },
+          result: {
+            toolCallId: tool.toolCallId,
+            commandId,
+            toolName: tool.toolName,
+            targetPath: tool.targetPath,
+            status: "failed",
+            postContentHash: null,
+            error,
+            ...commandNullable,
+          },
+        };
+      }
+
+      const built = await this.withLock(async () => {
+        await this.syncDurable();
+        const current = this.projection.tools.get(tool.toolCallId);
+        if (current === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
+        // First durable terminal tool outcome wins.
+        let terminalResult: ToolExecuteResult;
+        if (current.state === "executing") {
+          await this.emit(outcome.terminal.type, outcome.terminal.payload, {
+            commandId,
+            runId: tool.runId,
+          });
+          execution.terminalAppended = true;
+          terminalResult = {
+            ...outcome.result,
+            seq: this.projection.lastSeq,
+            replayed: false,
+          };
+        } else {
+          terminalResult =
+            this.resultFromDurableTerminal(tool, commandId) ?? {
+              ...outcome.result,
+              seq: this.projection.lastSeq,
+              replayed: false,
+            };
+        }
+        await this.afterSync();
+        const receiptOutcome: "succeeded" | "failed" | "unknown" =
+          terminalResult.status === "failed" || terminalResult.status === "cancelled"
+            ? "failed"
+            : terminalResult.status === "outcome_unknown"
+              ? "unknown"
+              : "succeeded";
+        await this.emit(
+          "command.completed",
+          { commandId, commandType: "command.tool.execute", outcome: receiptOutcome },
+          { commandId, runId: tool.runId, schemaVersion: execution.contractVersion },
+        );
+        this.completeLedger(commandId, terminalResult, receiptOutcome);
+        this.toolExecutions.delete(execution.key);
+        execution.resolveTerminal();
+        return terminalResult;
+      });
+      return built;
+    } finally {
+      progressSink.close();
+      this.toolExecutions.delete(execution.key);
+      execution.resolveTerminal();
+    }
+  }
+
+  private resultFromDurableTerminal(
+    tool: ToolRecord,
+    commandId: string,
+  ): ToolExecuteResult | null {
+    for (let index = this.projection.events.length - 1; index >= 0; index -= 1) {
+      const event = this.projection.events[index];
+      if (event === undefined) continue;
+      if (
+        (event.type !== "tool.finished" &&
+          event.type !== "tool.failed" &&
+          event.type !== "tool.outcome_unknown" &&
+          event.type !== "tool.cancelled" &&
+          event.type !== "tool.aborted") ||
+        event.payload.toolCallId !== tool.toolCallId
+      ) {
+        continue;
+      }
+      const commandNullable = tool.toolName === "command" ? { command: null } : {};
+      if (event.type === "tool.finished") {
+        return {
+          toolCallId: tool.toolCallId,
+          commandId: event.payload.commandId,
+          toolName: event.payload.toolName,
+          targetPath: event.payload.targetPath,
+          status: "succeeded",
+          postContentHash: event.payload.postContentHash,
+          error: null,
+          ...(event.payload.command === undefined ? {} : { command: event.payload.command }),
+          seq: event.seq,
+          replayed: true,
+        };
+      }
+      if (event.type === "tool.failed") {
+        return {
+          toolCallId: tool.toolCallId,
+          commandId: event.payload.commandId ?? commandId,
+          toolName: event.payload.toolName,
+          targetPath: tool.targetPath,
+          status: "failed",
+          postContentHash: null,
+          error: event.payload.error,
+          ...(event.payload.command === undefined ? {} : { command: event.payload.command }),
+          seq: event.seq,
+          replayed: true,
+        };
+      }
+      if (event.type === "tool.outcome_unknown") {
+        return {
+          toolCallId: tool.toolCallId,
+          commandId: event.payload.commandId,
+          toolName: tool.toolName,
+          targetPath: event.payload.evidence.targetPath,
+          status: "outcome_unknown",
+          postContentHash: null,
+          error: null,
+          ...commandNullable,
+          seq: event.seq,
+          replayed: true,
+        };
+      }
+      return {
+        toolCallId: tool.toolCallId,
+        commandId,
+        toolName: tool.toolName,
+        targetPath: tool.targetPath,
+        status: "cancelled",
+        postContentHash: null,
+        error: null,
+        ...commandNullable,
+        seq: event.seq,
+        replayed: true,
+      };
+    }
+    return null;
   }
 
   /**
@@ -818,14 +1365,22 @@ export class RuntimeCore {
     decisionId: string;
     note?: string | null;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<ReconcileResult> {
     await this.ensureReady();
+    const requestedVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     return this.withLock(async () => {
+      const tool = this.projection.tools.get(input.toolCallId);
+      const targetRun =
+        tool !== undefined
+          ? this.projection.runs.get(tool.runId) ?? null
+          : this.projection.activeRun();
+      if (targetRun !== null) this.assertRunVersion(requestedVersion, targetRun);
+
       const cached = this.cached<ReconcileResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
 
-      const tool = this.projection.tools.get(input.toolCallId);
       if (tool === undefined) throw violetteError("TOOL_NOT_FOUND", "unknown toolCallId");
       if (tool.state !== "outcome_unknown") {
         throw violetteError("ILLEGAL_TRANSITION", `tool is ${tool.state}, not outcome_unknown`);
@@ -833,6 +1388,7 @@ export class RuntimeCore {
       if (typeof input.decisionId !== "string" || input.decisionId.length === 0) {
         throw violetteError("INVALID_PARAMS", "decisionId is required for user reconciliation");
       }
+      const runVersion = targetRun?.contractVersion ?? requestedVersion;
 
       try {
         const run = await this.executeCommand<ReconcileResult>({
@@ -840,18 +1396,27 @@ export class RuntimeCore {
           commandType: "command.tool.reconcile",
           toolCallId: tool.toolCallId,
           runId: tool.runId,
+          schemaVersion: runVersion,
           handler: async () => {
             const result = await this.options.tools.reconcile({
               commandId,
               projectId: this.options.scope.projectId,
               taskId: this.options.scope.taskId,
               runId: tool.runId,
+              contractVersion: runVersion,
               toolCallId: tool.toolCallId,
               resolution: input.resolution,
               decisionId: input.decisionId,
               note: input.note ?? null,
             });
             await this.syncDurable();
+            if (tool.toolName === "command" && result.mode !== "user_decision") {
+              throw violetteError(
+                "ILLEGAL_TRANSITION",
+                "command reconciliation accepts only user_decision",
+                { details: { reason: "command_requires_user_decision" } },
+              );
+            }
             return { result, outcome: "succeeded" };
           },
         });
@@ -867,13 +1432,16 @@ export class RuntimeCore {
   async appendSessionSummary(input: {
     summary: string;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<SummaryResult> {
     await this.ensureReady();
+    const requestedVersion = resolveRequestedVersion(input.contractVersion);
     const commandId = input.commandId ?? this.newId();
     return this.withLock(async () => {
+      const active = this.projection.activeRun();
+      if (active !== null) this.assertRunVersion(requestedVersion, active);
       const cached = this.cached<SummaryResult>(commandId);
       if (cached !== null) return { ...cached, replayed: true };
-      const active = this.projection.activeRun();
       if (active === null) throw violetteError("RUN_NOT_FOUND", "no active run");
       if (input.summary.length === 0) throw violetteError("INVALID_PARAMS", "summary is empty");
       this.assertAdmitted("command.session.note");
@@ -883,6 +1451,7 @@ export class RuntimeCore {
         commandType: "command.session.note",
         toolCallId: null,
         runId: active.runId,
+        schemaVersion: active.contractVersion,
         handler: async () => {
           await this.emit(
             "session.summary_appended",
@@ -1282,6 +1851,7 @@ export class RuntimeCore {
   ): Promise<AgentLoopResult> {
     const runId = this.projection.activeRunIdOrNull();
     if (runId === null) throw violetteError("RUN_NOT_FOUND", "no active run");
+    const runVersion = this.projection.runs.get(runId)?.contractVersion ?? CONTRACT_VERSION;
     const toolCallIds = (): string[] => [...session.toolCallIds];
 
     for (;;) {
@@ -1336,6 +1906,7 @@ export class RuntimeCore {
               toolName: call.call.toolName,
               args: call.call.arguments,
               providerToolCallId: call.call.providerToolCallId,
+              contractVersion: runVersion,
             });
           } catch (error) {
             const normalized = toVioletteError(error);
@@ -1366,7 +1937,11 @@ export class RuntimeCore {
 
           if (proposal.state === "awaiting_approval") {
             let approved = false;
-            if (options.approve !== undefined) {
+            const isCommandProposal = proposal.toolName === "command";
+            // AgentLoopOptions.approve/oracle applies only to write/edit and
+            // is never invoked for `command`; commands always pause for an
+            // explicit durable user decision (2.1.0 TOOL-9).
+            if (!isCommandProposal && options.approve !== undefined) {
               approved = await options.approve({
                 toolCallId: proposal.toolCallId,
                 toolName: proposal.toolName,
@@ -1375,7 +1950,7 @@ export class RuntimeCore {
               });
             }
             if (!approved) {
-              if (options.approve === undefined) {
+              if (isCommandProposal || options.approve === undefined) {
                 call.status = "awaiting_approval";
                 batch.awaitingOrder = call.order;
                 batch.diagnostic.status = "awaiting_approval";
@@ -1414,6 +1989,7 @@ export class RuntimeCore {
               proposalHash: proposal.proposalHash,
               decision: "approve",
               approvalId: this.newId(),
+              contractVersion: runVersion,
             });
             call.status = "approved";
             this.syncBatchDiagnostic(batch);
@@ -1429,6 +2005,7 @@ export class RuntimeCore {
             executed = await this.execute({
               toolCallId: proposal.toolCallId,
               proposalHash: proposal.proposalHash,
+              contractVersion: runVersion,
             });
           } catch (error) {
             const normalized = toVioletteError(error);
@@ -1531,7 +2108,7 @@ export class RuntimeCore {
       const iteration = session.turnsUsed + 1;
       const turn = await this.startTurn(provider, {
         messages: session.conversation,
-        tools: TOOL_DEFINITIONS,
+        tools: toolDefinitionsForRun(runVersion),
         iteration,
       });
       session.turnsUsed = iteration;
@@ -1808,7 +2385,8 @@ export class RuntimeCore {
       if (messages.length === 0) {
         throw violetteError("INVALID_PARAMS", "no messages for provider");
       }
-      const tools = options.tools ?? TOOL_DEFINITIONS;
+      const runVersion = active.contractVersion;
+      const tools = options.tools ?? toolDefinitionsForRun(runVersion);
       const iteration = options.iteration ?? 1;
       const request: ProviderRequest = {
         requestId: this.newId(),
@@ -1854,10 +2432,10 @@ export class RuntimeCore {
         framesEmitted: 0,
       };
       active.turn = turn;
-      return { runId: active.runId, request, controller, turn };
+      return { runId: active.runId, request, controller, turn, runVersion };
     });
 
-    const { runId, request, controller, turn } = plan;
+    const { runId, request, controller, turn, runVersion } = plan;
     const streamId = this.newId();
     const frames: StreamFrame[] = [];
     let frameSeq = 0;
@@ -1879,7 +2457,7 @@ export class RuntimeCore {
             );
           }
           const streamFrame: StreamFrame = {
-            schemaVersion: CONTRACT_VERSION,
+            schemaVersion: runVersion,
             frameId: this.newId(),
             streamId,
             frameSeq,
@@ -1907,10 +2485,13 @@ export class RuntimeCore {
             break;
           }
           const toolCall = frame.toolCall;
-          if (!isToolName(toolCall.toolName)) {
+          // Raw provider names are validated against the addressed run's
+          // allowed set BEFORE any provider.tool_call stream frame is emitted.
+          if (!isToolNameForVersion(runVersion, toolCall.toolName)) {
             throw violetteError(
               "TOOL_NOT_ALLOWED",
               `tool ${String(toolCall.toolName)} is not in the tool surface`,
+              { details: { toolName: String(toolCall.toolName), contractVersion: runVersion } },
             );
           }
           if (
@@ -1942,7 +2523,7 @@ export class RuntimeCore {
             "utf8",
           );
           const streamFrame: StreamFrame = {
-            schemaVersion: CONTRACT_VERSION,
+            schemaVersion: runVersion,
             frameId: this.newId(),
             streamId,
             frameSeq,
@@ -2168,6 +2749,12 @@ export class RuntimeCore {
     });
     const tool = this.projection.tools.get(executed.toolCallId);
     await this.withLock(async () => {
+      const runId = tool?.runId ?? this.projection.activeRunIdOrNull();
+      const record = runId === null ? undefined : this.projection.runs.get(runId);
+      // No run-work tool.* event may follow a terminal run event (2.1.0
+      // post-terminal rule); the only exception is REC-14 tool.reconciled,
+      // which is emitted by reconcile(), not here.
+      if (record !== undefined && isTerminalRunState(record.state)) return;
       await this.emit(
         "tool.result_projected",
         {
@@ -2183,7 +2770,7 @@ export class RuntimeCore {
           redactions: built.redactions,
           summary: built.summary,
         },
-        { runId: tool?.runId ?? this.projection.activeRunIdOrNull() },
+        { runId },
       );
     });
     return built;
@@ -2284,6 +2871,10 @@ export class RuntimeCore {
       );
     }
     await this.ensureCancelRequested(this.lastCancelReason);
+    // command.run.cancel owns the single terminal run.cancelled event and the
+    // cancel receipt that must precede it; the aborted turn only emits
+    // provider.aborted here.
+    if (this.pendingCancelRuns.has(runId)) return;
     const current = this.projection.runs.get(runId);
     if (current !== undefined && !isTerminalRunState(current.state)) {
       await this.emit(
@@ -2317,6 +2908,8 @@ export class RuntimeCore {
         await this.completeInterruptedCommand(tool.started.commandId, "failed", tool.runId);
         continue;
       }
+      // `command` has no temp file and no file hash evidence; recovery never
+      // consults the filesystem evidence source or cleans the cwd.
       const evidence = await this.buildEvidence(tool);
       await this.emitUnknown(tool, "crash_after_started", evidence);
     }
@@ -2344,7 +2937,9 @@ export class RuntimeCore {
     if (reconcilePolicy === "hash_if_decisive" && this.options.evidence !== undefined) {
       for (const unresolved of [...this.projection.taskUnresolved.values()]) {
         const tool = this.projection.tools.get(unresolved.toolCallId);
-        if (tool === undefined) continue;
+        // Command reconciliation is user_decision only: never resolve a
+        // command from filesystem state (REC-16).
+        if (tool === undefined || tool.toolName === "command") continue;
         const observed = await this.options.evidence.observedContentHash(
           unresolved.targetPath,
         );
@@ -2432,6 +3027,17 @@ export class RuntimeCore {
     tool: ToolRecord,
   ): Promise<EventPayloads["tool.outcome_unknown"]["evidence"]> {
     const targetPath = tool.started?.targetPath ?? tool.targetPath;
+    if (tool.toolName === "command") {
+      // No temp file and no file hash evidence apply to a command.
+      return {
+        targetPath,
+        baseContentHash: null,
+        plannedPostContentHash: null,
+        observedContentHash: null,
+        tempPresent: false,
+        preImageRef: null,
+      };
+    }
     const observed =
       this.options.evidence === undefined
         ? null
@@ -2507,6 +3113,7 @@ export class RuntimeCore {
     tool: ToolRecord,
     resolution: "applied" | "not_applied",
   ): Promise<void> {
+    if (tool.toolName === "command") return;
     if (resolution === "not_applied" && this.options.evidence?.cleanupTemp !== undefined) {
       await this.options.evidence.cleanupTemp(tool.targetPath, tool.toolCallId);
     }
@@ -2520,13 +3127,31 @@ export class RuntimeCore {
     if (commandId === null) return;
     const entry = this.projection.ledger.get(commandId);
     if (entry === undefined || entry.state === "completed") return;
+    // Recovery of an orphan command.received (no run.started yet) must use the
+    // receipt row's run-scoped schemaVersion rather than the legacy constant.
+    const receiptSchemaVersion = this.receiptSchemaVersion(commandId);
     await this.emit(
       "command.completed",
       { commandId, commandType: entry.commandType, outcome },
-      { commandId, ...(runId === undefined ? {} : { runId }) },
+      {
+        commandId,
+        ...(runId === undefined ? {} : { runId }),
+        ...(receiptSchemaVersion === undefined ? {} : { schemaVersion: receiptSchemaVersion }),
+      },
     );
     entry.state = "completed";
     entry.outcome = outcome;
+  }
+
+  private receiptSchemaVersion(commandId: string): ContractVersion | undefined {
+    for (const event of this.projection.events) {
+      if (event.type === "command.received" && event.payload.commandId === commandId) {
+        return isSupportedContractVersion(event.schemaVersion)
+          ? event.schemaVersion
+          : undefined;
+      }
+    }
+    return undefined;
   }
 
   /**
@@ -2651,6 +3276,7 @@ export class RuntimeCore {
     commandType: CommandType;
     toolCallId: string | null;
     runId: string | null;
+    schemaVersion?: ContractVersion;
     handler: () => Promise<{
       result: T;
       outcome: "succeeded" | "failed" | "unknown";
@@ -2679,7 +3305,11 @@ export class RuntimeCore {
           commandType: params.commandType,
           toolCallId: params.toolCallId,
         },
-        { commandId: params.commandId, runId: params.runId },
+        {
+          commandId: params.commandId,
+          runId: params.runId,
+          ...(params.schemaVersion === undefined ? {} : { schemaVersion: params.schemaVersion }),
+        },
       );
     } catch (error) {
       this.projection.ledger.delete(params.commandId);
@@ -2692,7 +3322,11 @@ export class RuntimeCore {
       await this.emit(
         "command.completed",
         { commandId: params.commandId, commandType: params.commandType, outcome },
-        { commandId: params.commandId, runId: completionRunId },
+        {
+          commandId: params.commandId,
+          runId: completionRunId,
+          ...(params.schemaVersion === undefined ? {} : { schemaVersion: params.schemaVersion }),
+        },
       );
       this.completeLedger(params.commandId, result, outcome);
       return { value: result, replayed: false };
@@ -2711,7 +3345,11 @@ export class RuntimeCore {
         await this.emit(
           "command.completed",
           { commandId: params.commandId, commandType: params.commandType, outcome: "failed" },
-          { commandId: params.commandId, runId: completionRunId },
+          {
+            commandId: params.commandId,
+            runId: completionRunId,
+            ...(params.schemaVersion === undefined ? {} : { schemaVersion: params.schemaVersion }),
+          },
         );
       } catch {
         // The receipt is already durable; recovery completes it as unknown.
@@ -2791,6 +3429,7 @@ export class RuntimeCore {
   ): Promise<EventEnvelope> {
     const taskId = "taskId" in ctx ? ctx.taskId ?? null : this.options.scope.taskId;
     const runId = "runId" in ctx ? ctx.runId ?? null : this.projection.activeRunIdOrNull();
+    const schemaVersion = this.schemaVersionForEmit(type, runId, ctx.schemaVersion);
     const draft = buildEventDraft<T>({
       type,
       payload,
@@ -2802,6 +3441,7 @@ export class RuntimeCore {
       commandId: ctx.commandId ?? null,
       causationId: ctx.causationId ?? null,
       correlationId: ctx.correlationId ?? null,
+      schemaVersion,
     });
     this.assertEmissionValid(type, payload, runId);
     const envelope = await this.options.transport.append(draft as DurableEventDraft);
@@ -2822,6 +3462,99 @@ export class RuntimeCore {
       ...(toolName === undefined ? {} : { toolName }),
     });
     if (!result.ok) throw result.error;
+  }
+
+  private schemaVersionForEmit(
+    type: EventType,
+    runId: string | null,
+    explicit?: ContractVersion,
+  ): ContractVersion {
+    if (RUNTIME_SCOPED_EVENT_TYPES.has(type)) return CONTRACT_VERSION;
+    if (explicit !== undefined) return explicit;
+    if (runId !== null) {
+      const record = this.projection.runs.get(runId);
+      if (record !== undefined) return record.contractVersion;
+    }
+    const active = this.projection.activeRun();
+    if (active !== null) return active.contractVersion;
+    return CONTRACT_VERSION;
+  }
+
+  private assertRunVersion(
+    requested: ContractVersion,
+    run: RunRecord,
+  ): void {
+    if (requested !== run.contractVersion) {
+      throw violetteError(
+        "SCHEMA_VERSION_UNSUPPORTED",
+        "command contract version does not match the addressed run",
+        {
+          details: {
+            contractVersion: requested,
+            runContractVersion: run.contractVersion,
+            runId: run.runId,
+          },
+        },
+      );
+    }
+  }
+
+  private lastApprovalBy(toolCallId: string): "user" | "policy" | null {
+    for (let index = this.projection.events.length - 1; index >= 0; index -= 1) {
+      const event = this.projection.events[index];
+      if (
+        event !== undefined &&
+        event.type === "tool.approved" &&
+        event.payload.toolCallId === toolCallId
+      ) {
+        return event.payload.approvedBy;
+      }
+    }
+    return null;
+  }
+
+  private toolExecutionsForRun(runId: string): ActiveToolExecution[] {
+    return [...this.toolExecutions.values()].filter(
+      (execution) => execution.runId === runId,
+    );
+  }
+
+  private createProgressSink(
+    runId: string,
+    toolCallId: string,
+    contractVersion: ContractVersion,
+  ): ProgressSinkHandle {
+    const streamId = this.newId();
+    let frameSeq = 0;
+    let closed = false;
+    return {
+      publish: (chunk): void => {
+        if (closed) return;
+        const frame: StreamFrame = {
+          schemaVersion: contractVersion,
+          frameId: this.newId(),
+          streamId,
+          frameSeq,
+          projectId: this.options.scope.projectId,
+          taskId: this.options.scope.taskId,
+          runId,
+          timestamp: this.now(),
+          type: "tool.progress",
+          durable: false,
+          payload: {
+            message: chunk.message,
+            toolCallId,
+            channel: chunk.channel,
+            chunkSeq: chunk.chunkSeq,
+          },
+        };
+        frameSeq += 1;
+        this.retainStreamFrame(frame);
+      },
+      close: (): void => {
+        closed = true;
+      },
+    };
   }
 
   /** An old run's approval/execution may never touch a later run (RUN-3a/RUN-9). */
@@ -2886,6 +3619,16 @@ export class RuntimeCore {
   subscribe(afterSeq: number): AsyncIterable<EventEnvelope> {
     return this.options.transport.subscribe(afterSeq);
   }
+}
+
+function resolveRequestedVersion(value: ContractVersion | undefined): ContractVersion {
+  const version = value ?? CONTRACT_VERSION;
+  if (!isSupportedContractVersion(version)) {
+    throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "contract version is not supported", {
+      details: { contractVersion: String(value) },
+    });
+  }
+  return version;
 }
 
 function toVioletteError(error: unknown): VioletteError {

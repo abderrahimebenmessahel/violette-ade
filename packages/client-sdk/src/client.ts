@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type {
   CommandEnvelope,
   CommandPayloads,
+  CommandToolArguments,
   CommandType,
   EventEnvelope,
   EventType,
@@ -15,7 +16,7 @@ import type {
   ToolName,
 } from "@violette/contracts";
 import {
-  CONTRACT_VERSION,
+  LATEST_CONTRACT_VERSION,
   JsonLineDecoder,
   RPC_METHODS,
   RPC_PROTOCOL_VERSION,
@@ -23,6 +24,7 @@ import {
   encodeRpcMessage,
   eventEnvelopeError,
   isEventType,
+  isSupportedContractVersion,
   isVioletteError,
   isRpcResponse,
   violetteError,
@@ -142,6 +144,7 @@ export class SidecarClient {
   private readonly protocolErrors: VioletteError[] = [];
   private readonly streamListeners = new Set<(frame: StreamFrame) => void>();
   private initialized: InitializeResult | null = null;
+  private requestedContractVersion: string | undefined;
   private activeRunId: string | null = null;
   private nextId = 1;
   private stateValue: SidecarState = "attached";
@@ -233,15 +236,21 @@ export class SidecarClient {
   async initialize(
     params: { contractVersion?: string; protocolVersion?: string } = {},
   ): Promise<InitializeResult> {
+    const requestedContractVersion =
+      params.contractVersion ?? this.requestedContractVersion ?? LATEST_CONTRACT_VERSION;
+    this.requestedContractVersion = requestedContractVersion;
     const raw = await this.requestInternal<unknown>(RPC_METHODS.initialize, {
-      contractVersion: params.contractVersion ?? CONTRACT_VERSION,
+      contractVersion: requestedContractVersion,
       protocolVersion: params.protocolVersion ?? RPC_PROTOCOL_VERSION,
       client: { name: "@violette/client-sdk", version: "0.1.0" },
     });
     const result = parseInitializeResult(raw);
-    if (result.contractVersion !== CONTRACT_VERSION) {
+    if (!isSupportedContractVersion(result.contractVersion)) {
       throw violetteError("SCHEMA_VERSION_UNSUPPORTED", "sidecar reported an unsupported contract version", {
-        details: { expected: CONTRACT_VERSION, received: result.contractVersion },
+        details: {
+          requested: requestedContractVersion,
+          received: result.contractVersion,
+        },
       });
     }
     this.initialized = result;
@@ -312,13 +321,16 @@ export class SidecarClient {
   async proposeTool(
     input: {
       toolName: ToolName;
-      arguments: ToolArguments;
+      arguments: ToolArguments | CommandToolArguments;
       runId?: string;
     } & CommandMeta,
   ): Promise<CommandResult> {
     const envelope = this.build(
       "command.tool.propose",
-      { toolName: input.toolName, arguments: input.arguments },
+      {
+        toolName: input.toolName,
+        arguments: input.arguments as ToolArguments,
+      },
       this.requireRunId(input.runId),
       input,
     );
@@ -609,6 +621,7 @@ export class SidecarClient {
       timestamp: this.now(),
       causationId: meta.causationId ?? null,
       correlationId: meta.correlationId ?? null,
+      schemaVersion: this.initialized.contractVersion,
     });
   }
 

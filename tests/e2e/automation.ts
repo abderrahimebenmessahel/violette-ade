@@ -257,7 +257,7 @@ export const automationCases: VerificationCase[] = [
             assert.equal(status.build.e2e, false);
             assert.equal(status.adapter, "violette-automation-adapter-readonly");
             assert.equal(status.runtime.state, "ready");
-            assert.equal(status.runtime.contractVersion, "2.0.0");
+            assert.equal(status.runtime.contractVersion, "2.1.0");
             assert.ok(status.runtime.backendPid > 0);
             assert.ok((status.runtime.sidecarPid ?? 0) > 0);
             assert.notEqual(status.runtime.sidecarPid, status.runtime.backendPid);

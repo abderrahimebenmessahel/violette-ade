@@ -135,6 +135,37 @@ export interface E2EMultiTaskShellState {
   [key: string]: unknown;
 }
 
+export interface E2ECommandProposal {
+  toolCallId: string;
+  proposalHash: string;
+  state: string;
+}
+
+export interface E2ECommandApprovalCard {
+  present: boolean;
+  integrity: string;
+  commandText: string;
+  riskNotice: string;
+  approveDisabled: boolean;
+  denyDisabled: boolean;
+  disabledReason: string;
+}
+
+export interface E2ECommandTranscript {
+  present: boolean;
+  phase: string;
+  status: string;
+  termination: string;
+  exitCode: string;
+  duration: string;
+  badges: string[];
+  stdout: string;
+  stderr: string;
+  live: string | null;
+  reconciliation: string | null;
+  reconciledResolution: string | null;
+}
+
 export interface E2EControl {
   ready(): Promise<{ ready: boolean }>;
   runtime(): Promise<E2ERuntimeState>;
@@ -181,6 +212,32 @@ export interface E2EControl {
   mtToggleArchived?(): Promise<{ clicked: boolean }>;
   mtOpenMergeConfirm?(): Promise<{ opened: boolean }>;
   mtConfirmMerge?(): Promise<{ kind: string }>;
+  /** E2E-only command approval scenario hooks (designated E2E build only). */
+  proposeCommand?(input: {
+    taskId?: string;
+    command: string;
+    cwd?: string | null;
+    timeoutMs?: number | null;
+  }): Promise<E2ECommandProposal>;
+  mtProposeCommand?(
+    taskId: string,
+    command: string,
+    cwd?: string | null,
+    timeoutMs?: number | null,
+  ): Promise<E2ECommandProposal>;
+  mtCommandApprovalCard?(taskId: string, toolCallId: string): Promise<E2ECommandApprovalCard>;
+  mtCommandText?(taskId: string, toolCallId: string): Promise<string>;
+  mtApproveCommandViaUi?(taskId: string, toolCallId: string): Promise<{ clicked: boolean }>;
+  mtDenyCommandViaUi?(taskId: string, toolCallId: string): Promise<{ clicked: boolean }>;
+  mtCommandTranscript?(taskId: string, toolCallId: string): Promise<E2ECommandTranscript>;
+  mtReconcileCommandViaUi?(
+    taskId: string,
+    toolCallId: string,
+    resolution: "applied" | "not_applied",
+    note?: string | null,
+  ): Promise<{ clicked: boolean }>;
+  /** Product cancel path (selected task / legacy project). */
+  cancel?(reason: string): Promise<{ ok: boolean; result?: unknown; error?: unknown }>;
 }
 
 interface PageLike {
@@ -615,6 +672,72 @@ export class PackagedAppDriver {
 
   async mtConfirmMerge(): Promise<{ kind: string }> {
     return this.call("mtConfirmMerge");
+  }
+
+  async mtProposeCommand(
+    taskId: string,
+    command: string,
+    cwd?: string | null,
+    timeoutMs?: number | null,
+  ): Promise<E2ECommandProposal> {
+    return this.call<E2ECommandProposal>(
+      "mtProposeCommand",
+      taskId,
+      command,
+      cwd ?? null,
+      timeoutMs ?? null,
+    );
+  }
+
+  async mtCommandApprovalCard(
+    taskId: string,
+    toolCallId: string,
+  ): Promise<E2ECommandApprovalCard> {
+    return this.call<E2ECommandApprovalCard>("mtCommandApprovalCard", taskId, toolCallId);
+  }
+
+  async mtCommandText(taskId: string, toolCallId: string): Promise<string> {
+    return this.call<string>("mtCommandText", taskId, toolCallId);
+  }
+
+  async mtApproveCommandViaUi(
+    taskId: string,
+    toolCallId: string,
+  ): Promise<{ clicked: boolean }> {
+    return this.call<{ clicked: boolean }>("mtApproveCommandViaUi", taskId, toolCallId);
+  }
+
+  async mtDenyCommandViaUi(
+    taskId: string,
+    toolCallId: string,
+  ): Promise<{ clicked: boolean }> {
+    return this.call<{ clicked: boolean }>("mtDenyCommandViaUi", taskId, toolCallId);
+  }
+
+  async mtCommandTranscript(
+    taskId: string,
+    toolCallId: string,
+  ): Promise<E2ECommandTranscript> {
+    return this.call<E2ECommandTranscript>("mtCommandTranscript", taskId, toolCallId);
+  }
+
+  async mtReconcileCommandViaUi(
+    taskId: string,
+    toolCallId: string,
+    resolution: "applied" | "not_applied",
+    note?: string | null,
+  ): Promise<{ clicked: boolean }> {
+    return this.call<{ clicked: boolean }>(
+      "mtReconcileCommandViaUi",
+      taskId,
+      toolCallId,
+      resolution,
+      note ?? null,
+    );
+  }
+
+  async cancel(reason: string): Promise<{ ok: boolean; result?: unknown; error?: unknown }> {
+    return this.call<{ ok: boolean; result?: unknown; error?: unknown }>("cancel", reason);
   }
 
   /** Launch the same packaged executable again; the single-instance lock opens a window. */

@@ -32,8 +32,14 @@ import type {
   ReviewDocument,
   RuntimeConnectionInfo,
 } from "../../common/rpc";
+import type {
+  CommandOutputReadResult,
+  CommandProposalReadResult,
+} from "../../common/command-view-model";
 import type { TaskSnapshot, ToolView } from "../../common/view-model";
-import { emptyConnection } from "../runtime/host";
+import { CommandProposalReaderImpl } from "../command-proposal-reader";
+import { CommandOutputReaderImpl } from "../command-output-reader";
+import { emptyConnection, type RuntimeHostInfo } from "../runtime/host";
 import {
   createTaskRuntimeHost,
   type TaskRuntimeHost,
@@ -181,6 +187,38 @@ function copyErrorSummary(error: TaskErrorSummary | null): TaskErrorSummary | nu
   return error === null ? null : { code: error.code, message: error.message };
 }
 
+/**
+ * Admission half of a tool decision or explicit tool execution. The
+ * supervisor serialization queue covers the durable admission (and starting an
+ * approved execute request), never the awaited execution itself: a command may
+ * run for minutes, and cancel, listing and other task commands must stay
+ * responsive while it runs. Callers await `execution` (and resolve the
+ * outcome) outside the serialization queue.
+ */
+export interface AdmittedToolDecision {
+  /** The durable decision outcome (or the admission error). */
+  decisionOutcome: CommandOutcome;
+  /** The in-flight execute command for an approval; null when nothing executes. */
+  execution: Promise<CommandOutcome> | null;
+}
+
+/** Admission half of an explicit tool execution (see `executeToolAdmitted`). */
+export interface AdmittedToolExecution {
+  /** The in-flight execute command; null when admission failed. */
+  execution: Promise<CommandOutcome> | null;
+  /** The admission error to return immediately when no execution started. */
+  admissionError: CommandOutcome | null;
+}
+
+/** Await an admitted decision's execution (if any) outside the serialization queue. */
+export async function finishAdmittedToolDecision(
+  admitted: AdmittedToolDecision,
+): Promise<CommandOutcome> {
+  if (admitted.execution === null) return admitted.decisionOutcome;
+  const executeOutcome = await admitted.execution;
+  return executeOutcome.ok ? executeOutcome : admitted.decisionOutcome;
+}
+
 export class TaskSupervisor {
   readonly projectId: string;
   readonly limits: { maxLiveSidecars: number; maxActiveTasks: number; maxTotalTasks: number };
@@ -198,6 +236,7 @@ export class TaskSupervisor {
   protected readonly journalEntries = new Map<string, TaskJournalEntry>();
   protected readonly uiCursors = new Map<string, TaskUiCursor>();
   protected readonly durableListeners = new Set<(event: EventEnvelope, taskId: string) => void>();
+  protected readonly streamListeners = new Set<(frame: StreamFrame, taskId: string) => void>();
   protected readonly waitQueue: WaitQueueEntry[] = [];
   protected chain: Promise<void> = Promise.resolve();
   protected stopping = false;
@@ -1471,9 +1510,16 @@ export class TaskSupervisor {
     }
   }
 
-  protected handleTaskStream(taskId: string, generation: number, _frame: StreamFrame): void {
+  protected handleTaskStream(taskId: string, generation: number, frame: StreamFrame): void {
     const slot = this.slots.get(taskId);
     if (slot === undefined || slot.generation !== generation) return;
+    for (const listener of [...this.streamListeners]) {
+      try {
+        listener(frame, taskId);
+      } catch {
+        // A broken observer must never affect supervision.
+      }
+    }
   }
 
   protected handleTaskConnection(
@@ -1651,6 +1697,27 @@ export class TaskSupervisor {
     }
   }
 
+  /**
+   * Admission half of a tool decision. The serialization queue covers the
+   * durable decision and starting an approved execute request — never the
+   * awaited execution: a command may run for minutes, and cancel, listing and
+   * other task commands must stay responsive while it runs.
+   */
+  async decideToolAdmitted(
+    taskId: string,
+    input: {
+      taskId?: string;
+      toolCallId: string;
+      proposalHash: string;
+      baseContentHash: string | null;
+      decision: "approve" | "deny";
+      reason: string | null;
+    },
+    options: { executeAfterApproval?: boolean } = {},
+  ): Promise<AdmittedToolDecision> {
+    return this.serialize(() => this.decideToolUnlocked(taskId, input, options));
+  }
+
   async decideTool(
     taskId: string,
     input: {
@@ -1663,7 +1730,9 @@ export class TaskSupervisor {
     },
     options: { executeAfterApproval?: boolean } = {},
   ): Promise<CommandOutcome> {
-    return this.serialize(() => this.decideToolUnlocked(taskId, input, options));
+    return finishAdmittedToolDecision(
+      await this.decideToolAdmitted(taskId, input, options),
+    );
   }
 
   protected async decideToolUnlocked(
@@ -1677,12 +1746,15 @@ export class TaskSupervisor {
       reason: string | null;
     },
     options: { executeAfterApproval?: boolean },
-  ): Promise<CommandOutcome> {
+  ): Promise<AdmittedToolDecision> {
     if (input.taskId !== undefined && input.taskId !== taskId) {
-      return localError(
-        "APPROVAL_MISMATCH",
-        "The approval is bound to another task; refusing to route it.",
-      );
+      return {
+        decisionOutcome: localError(
+          "APPROVAL_MISMATCH",
+          "The approval is bound to another task; refusing to route it.",
+        ),
+        execution: null,
+      };
     }
     const record = this.task(taskId);
     if (record.state === "archived") {
@@ -1704,21 +1776,33 @@ export class TaskSupervisor {
     const pending = snapshot.pendingApprovals.find(item => item.toolCallId === input.toolCallId);
     if (pending !== undefined) {
       if (pending.proposalHash !== input.proposalHash) {
-        return localError(
-          "APPROVAL_MISMATCH",
-          "The approval does not match the exact proposal hash. Re-read the proposal.",
-        );
+        return {
+          decisionOutcome: localError(
+            "APPROVAL_MISMATCH",
+            "The approval does not match the exact proposal hash. Re-read the proposal.",
+          ),
+          execution: null,
+        };
       }
       if ((pending.baseContentHash ?? null) !== (input.baseContentHash ?? null)) {
-        return localError(
-          "APPROVAL_MISMATCH",
-          "The approval base content hash does not match the displayed proposal.",
-        );
+        return {
+          decisionOutcome: localError(
+            "APPROVAL_MISMATCH",
+            "The approval base content hash does not match the displayed proposal.",
+          ),
+          execution: null,
+        };
       }
     } else {
       const tool = snapshot.tools[input.toolCallId];
       if (tool === undefined) {
-        return localError("TOOL_NOT_APPROVED", "That proposal is no longer awaiting approval.");
+        return {
+          decisionOutcome: localError(
+            "TOOL_NOT_APPROVED",
+            "That proposal is no longer awaiting approval.",
+          ),
+          execution: null,
+        };
       }
       if (
         tool.proposalHash !== input.proposalHash ||
@@ -1726,18 +1810,28 @@ export class TaskSupervisor {
           tool.baseContentHash !== null &&
           tool.baseContentHash !== input.baseContentHash)
       ) {
-        return localError(
-          "APPROVAL_MISMATCH",
-          "The approval does not match the task's durable proposal.",
-        );
+        return {
+          decisionOutcome: localError(
+            "APPROVAL_MISMATCH",
+            "The approval does not match the task's durable proposal.",
+          ),
+          execution: null,
+        };
       }
     }
     const tool = snapshot.tools[input.toolCallId];
     const runId = pending?.runId ?? tool?.runId ?? null;
     if (runId === null) {
-      return localError("TOOL_NOT_APPROVED", "That proposal is no longer awaiting approval.");
+      return {
+        decisionOutcome: localError(
+          "TOOL_NOT_APPROVED",
+          "That proposal is no longer awaiting approval.",
+        ),
+        execution: null,
+      };
     }
     slot.inFlightCommands += 1;
+    let handedOff = false;
     try {
       await this.touchTaskUnlocked(taskId);
       const decisionOutcome = await host.command(
@@ -1751,26 +1845,38 @@ export class TaskSupervisor {
         },
         runId,
       );
-      if (!decisionOutcome.ok) return decisionOutcome;
+      if (!decisionOutcome.ok) return { decisionOutcome, execution: null };
       if (input.decision === "deny" || options.executeAfterApproval === false) {
-        return decisionOutcome;
+        return { decisionOutcome, execution: null };
       }
-      const executeOutcome = await host.command(
-        "command.tool.execute",
-        { toolCallId: input.toolCallId, proposalHash: input.proposalHash },
-        runId,
-      );
-      return executeOutcome.ok ? executeOutcome : decisionOutcome;
+      // Start the execute request now (its frame is written synchronously in
+      // command order) but hand the await to the caller outside the queue.
+      const execution = host
+        .command(
+          "command.tool.execute",
+          { toolCallId: input.toolCallId, proposalHash: input.proposalHash },
+          runId,
+        )
+        .finally(() => {
+          slot.inFlightCommands -= 1;
+        });
+      handedOff = true;
+      return { decisionOutcome, execution };
     } finally {
-      slot.inFlightCommands -= 1;
+      if (!handedOff) slot.inFlightCommands -= 1;
     }
   }
 
-  async executeTool(
+  /**
+   * Admission half of an explicit tool execution: the execute request is
+   * started under the serialization queue, its completion is awaited by the
+   * caller outside it (long commands must not hold the queue).
+   */
+  async executeToolAdmitted(
     taskId: string,
     toolCallId: string,
     proposalHash: string,
-  ): Promise<CommandOutcome> {
+  ): Promise<AdmittedToolExecution> {
     return this.serialize(async () => {
       const record = this.task(taskId);
       if (record.state === "archived") {
@@ -1792,20 +1898,36 @@ export class TaskSupervisor {
         snapshot.pendingApprovals.find(item => item.toolCallId === toolCallId)?.runId ??
         null;
       if (runId === null) {
-        return localError("TOOL_NOT_FOUND", `Unknown tool call ${toolCallId}.`);
+        return {
+          execution: null,
+          admissionError: localError("TOOL_NOT_FOUND", `Unknown tool call ${toolCallId}.`),
+        };
       }
       slot.inFlightCommands += 1;
+      let handedOff = false;
       try {
         await this.touchTaskUnlocked(taskId);
-        return await host.command(
-          "command.tool.execute",
-          { toolCallId, proposalHash },
-          runId,
-        );
+        const execution = host
+          .command("command.tool.execute", { toolCallId, proposalHash }, runId)
+          .finally(() => {
+            slot.inFlightCommands -= 1;
+          });
+        handedOff = true;
+        return { execution, admissionError: null };
       } finally {
-        slot.inFlightCommands -= 1;
+        if (!handedOff) slot.inFlightCommands -= 1;
       }
     });
+  }
+
+  async executeTool(
+    taskId: string,
+    toolCallId: string,
+    proposalHash: string,
+  ): Promise<CommandOutcome> {
+    const admitted = await this.executeToolAdmitted(taskId, toolCallId, proposalHash);
+    if (admitted.admissionError !== null) return admitted.admissionError;
+    return await (admitted.execution as Promise<CommandOutcome>);
   }
 
   reconcileTool(
@@ -1916,6 +2038,167 @@ export class TaskSupervisor {
         ],
       });
       return reviewService.getReview({ projectRoot: paths.projectRoot, tool });
+    });
+  }
+
+  // -------------------------------------------------------- command reads
+
+  /**
+   * Backend-only command proposal reader for the selected task. The task id
+   * comes from the trusted session; this method never searches or falls back
+   * to another task's blob store. It verifies the proposal is the durable
+   * command proposal for this task/tool/hash before returning its detail.
+   */
+  async readCommandProposal(
+    sessionTaskId: string,
+    input: {
+      toolCallId: string;
+      proposalRef: string;
+      expectedProposalHash: string;
+    },
+  ): Promise<CommandProposalReadResult> {
+    const notFound = (message: string): CommandProposalReadResult => ({
+      ok: false,
+      error: { code: "PROPOSAL_NOT_FOUND", message },
+    });
+    const mismatch = (message: string): CommandProposalReadResult => ({
+      ok: false,
+      error: { code: "PROPOSAL_HASH_MISMATCH", message },
+    });
+    const record = this.peekTask(sessionTaskId);
+    if (record === null) {
+      return notFound("The selected task does not exist.");
+    }
+    const snapshot = this.getTaskSnapshot(sessionTaskId);
+    const tool = snapshot?.tools[input.toolCallId];
+    if (snapshot === null || tool === undefined) {
+      return notFound("The command proposal for this tool call was not found in the selected task.");
+    }
+    if (tool.toolName !== "command") {
+      return notFound("The selected tool call is not a command proposal.");
+    }
+    if (tool.proposalHash !== input.expectedProposalHash) {
+      return mismatch("The expected proposal hash does not match the task's durable proposal.");
+    }
+    let paths: ReturnType<TaskStorageLayout["pathsFor"]>;
+    try {
+      paths = this.layout.pathsFor(record);
+    } catch {
+      return notFound("The selected task has no valid blob store.");
+    }
+    const reader = new CommandProposalReaderImpl(id =>
+      id === record.taskId
+        ? { projectId: this.projectId, taskId: record.taskId, blobDir: paths.blobDir }
+        : null,
+    );
+    return reader.readCommandProposal({
+      sessionTaskId,
+      toolCallId: input.toolCallId,
+      proposalRef: input.proposalRef,
+      expectedProposalHash: input.expectedProposalHash,
+    });
+  }
+
+  /** Backend-only bounded/redacted command output excerpt reader for one task. */
+  async readCommandOutput(
+    sessionTaskId: string,
+    toolCallId: string,
+  ): Promise<CommandOutputReadResult> {
+    const record = this.peekTask(sessionTaskId);
+    if (record === null) {
+      return {
+        ok: false,
+        error: { code: "TASK_NOT_FOUND", message: "The selected task does not exist." },
+      };
+    }
+    const snapshot = this.getTaskSnapshot(sessionTaskId);
+    const tool = snapshot?.tools[toolCallId];
+    if (snapshot === null || tool === undefined || tool.toolName !== "command") {
+      return {
+        ok: false,
+        error: {
+          code: "TOOL_NOT_FOUND",
+          message: "The command tool call was not found in the selected task.",
+        },
+      };
+    }
+    const summary = tool.command ?? null;
+    if (summary === null) {
+      return {
+        ok: false,
+        error: {
+          code: "OUTPUT_NOT_FOUND",
+          message: "No command result summary is available for this tool call.",
+        },
+      };
+    }
+    let paths: ReturnType<TaskStorageLayout["pathsFor"]>;
+    try {
+      paths = this.layout.pathsFor(record);
+    } catch {
+      return {
+        ok: false,
+        error: { code: "TASK_NOT_FOUND", message: "The selected task has no valid blob store." },
+      };
+    }
+    const reader = new CommandOutputReaderImpl(id =>
+      id === record.taskId ? { blobDir: paths.blobDir } : null,
+    );
+    return reader.readCommandOutput({
+      sessionTaskId,
+      toolCallId,
+      stdout: summary.stdout,
+      stderr: summary.stderr,
+    });
+  }
+
+  /** E2E-only: propose a command through the fixed command tool surface. */
+  async proposeCommand(
+    taskId: string,
+    input: { command: string; cwd?: string | null; timeoutMs?: number | null },
+  ): Promise<CommandOutcome> {
+    return this.serialize(async () => {
+      const record = this.task(taskId);
+      if (record.state === "archived") {
+        throw new TaskHostError("TASK_ARCHIVED", `task '${taskId}' is archived`);
+      }
+      const activation = await this.activateUnlocked(taskId, "focus", true);
+      if (activation.state !== "live") {
+        throw new TaskHostError(
+          activation.state === "waiting" ? "TASK_CONCURRENCY_LIMIT" : "TASK_STATE_CONFLICT",
+          "task runtime is not live",
+        );
+      }
+      const slot = this.slotFor(taskId);
+      const host = slot.host;
+      if (host === null) throw new TaskHostError("TASK_NOT_LIVE", "task runtime is not live");
+      const snapshot = host.snapshot();
+      const runId = snapshot.currentRunId;
+      if (runId === null) {
+        return localError("RUN_NOT_FOUND", "Start a task before proposing a command.");
+      }
+      const args: Record<string, unknown> = { command: input.command };
+      if (typeof input.cwd === "string" && input.cwd.length > 0) args.cwd = input.cwd;
+      if (
+        typeof input.timeoutMs === "number" &&
+        Number.isSafeInteger(input.timeoutMs)
+      ) {
+        args.timeoutMs = input.timeoutMs;
+      }
+      slot.inFlightCommands += 1;
+      try {
+        await this.touchTaskUnlocked(taskId);
+        return await host.command(
+          "command.tool.propose",
+          {
+            toolName: "command",
+            arguments: args as unknown as CommandPayloads["command.tool.propose"]["arguments"],
+          },
+          runId,
+        );
+      } finally {
+        slot.inFlightCommands -= 1;
+      }
     });
   }
 
@@ -2446,6 +2729,16 @@ export class TaskSupervisor {
     };
   }
 
+  /**
+   * Read-only diagnostic projection of one task's live runtime host (the E2E
+   * control surface reports it for the focused task in multi-task mode).
+   * Never starts or mutates a host; null when no host is live for the task.
+   */
+  peekRuntimeInfo(taskId: string): RuntimeHostInfo | null {
+    const slot = this.slots.get(taskId);
+    return slot?.host?.runtimeInfo() ?? null;
+  }
+
   // ------------------------------------------------------------- unread
 
   async markTaskViewed(taskId: string, throughSeq: number): Promise<TaskUnreadState> {
@@ -2465,6 +2758,17 @@ export class TaskSupervisor {
     this.durableListeners.add(listener);
     return () => {
       this.durableListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Ephemeral stream frames (`provider.delta`, `tool.progress`) for one task,
+   * delivered in order. A broken listener never affects supervision.
+   */
+  onTaskStream(listener: (frame: StreamFrame, taskId: string) => void): () => void {
+    this.streamListeners.add(listener);
+    return () => {
+      this.streamListeners.delete(listener);
     };
   }
 

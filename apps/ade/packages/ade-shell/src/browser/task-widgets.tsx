@@ -8,11 +8,16 @@
  */
 import * as React from "react";
 import { PreviewTabs } from "./preview/preview-widgets";
+import { CommandApprovalCard, CommandTranscriptCard } from "./command-widgets";
 import {
   parseContextAttachments,
   type ContextAttachment,
 } from "../common/preview-attachment";
 import type { EventEnvelope } from "../common/contracts";
+import type {
+  CommandApprovalCardView,
+  CommandTranscriptView,
+} from "../common/command-view-model";
 import type {
   CreateTaskProgress,
   TaskNotification,
@@ -1182,31 +1187,96 @@ export const PreviewUserMessage: React.FC<PreviewUserMessageProps> = ({ text, ta
   );
 };
 
-export const TaskEvents: React.FC<{ events: readonly EventEnvelope[] }> = ({ events }) => (
-  <div data-testid="mt-transcript">
-    {events.map(event => (
-      <div
-        key={event.eventId}
-        data-testid={`mt-event-${event.eventId}`}
-        data-event-type={event.type}
-        style={{ fontSize: 10, color: colors.muted, margin: "3px 0" }}
-      >
-        <span style={{ fontFamily: monoFont }}>
-          #{event.seq} {event.type}
-        </span>
-        {event.type === "user.message" ? (
-          <PreviewUserMessage text={event.payload.text} taskId={event.taskId} />
-        ) : null}
-        {event.type === "provider.message_completed" ? (
-          <div style={{ color: colors.foreground, fontSize: 11, whiteSpace: "pre-wrap" }}>{event.payload.text}</div>
-        ) : null}
-        {event.type === "run.failed" ? (
-          <span style={{ color: colors.danger }}> {event.payload.error.code}: {event.payload.error.message}</span>
-        ) : null}
-      </div>
-    ))}
-  </div>
-);
+function eventToolCallId(event: EventEnvelope): string | null {
+  if (!event.type.startsWith("tool.")) return null;
+  const payload = event.payload as unknown as { toolCallId?: unknown } | null;
+  return typeof payload?.toolCallId === "string" ? payload.toolCallId : null;
+}
+
+export const TaskEvents: React.FC<{
+  events: readonly EventEnvelope[];
+  commandTranscripts?: readonly CommandTranscriptView[];
+  taskId?: string;
+  busy?: boolean;
+  archived?: boolean;
+  onReconcile?: (
+    taskId: string,
+    toolCallId: string,
+    resolution: "applied" | "not_applied",
+    note: string | null,
+  ) => void;
+}> = ({ events, commandTranscripts, taskId, busy, archived, onReconcile }) => {
+  const transcriptById = new Map<string, CommandTranscriptView>();
+  for (const transcript of commandTranscripts ?? []) {
+    transcriptById.set(transcript.toolCallId, transcript);
+  }
+  const rendered = new Set<string>();
+  const renderCommand = (toolCallId: string): React.ReactNode => {
+    const transcript = transcriptById.get(toolCallId);
+    if (transcript === undefined) return null;
+    rendered.add(toolCallId);
+    return (
+      <CommandTranscriptCard
+        key={`command-${toolCallId}`}
+        transcript={transcript}
+        taskId={taskId ?? transcript.taskId}
+        busy={busy}
+        archived={archived}
+        onReconcile={onReconcile ?? (() => undefined)}
+      />
+    );
+  };
+  return (
+    <div data-testid="mt-transcript">
+      {events.map(event => {
+        const commandToolCallId = eventToolCallId(event);
+        if (
+          commandToolCallId !== null &&
+          transcriptById.has(commandToolCallId) &&
+          (event.type !== "tool.proposed" ||
+            (event.payload as unknown as { toolName?: unknown }).toolName === "command")
+        ) {
+          if (rendered.has(commandToolCallId)) return null;
+          return renderCommand(commandToolCallId);
+        }
+        if (
+          event.type === "tool.proposed" &&
+          (event.payload as unknown as { toolName?: unknown }).toolName === "command"
+        ) {
+          const proposedId = eventToolCallId(event);
+          if (proposedId !== null && transcriptById.has(proposedId)) {
+            if (rendered.has(proposedId)) return null;
+            return renderCommand(proposedId);
+          }
+        }
+        return (
+          <div
+            key={event.eventId}
+            data-testid={`mt-event-${event.eventId}`}
+            data-event-type={event.type}
+            style={{ fontSize: 10, color: colors.muted, margin: "3px 0" }}
+          >
+            <span style={{ fontFamily: monoFont }}>
+              #{event.seq} {event.type}
+            </span>
+            {event.type === "user.message" ? (
+              <PreviewUserMessage text={event.payload.text} taskId={event.taskId} />
+            ) : null}
+            {event.type === "provider.message_completed" ? (
+              <div style={{ color: colors.foreground, fontSize: 11, whiteSpace: "pre-wrap" }}>{event.payload.text}</div>
+            ) : null}
+            {event.type === "run.failed" ? (
+              <span style={{ color: colors.danger }}> {event.payload.error.code}: {event.payload.error.message}</span>
+            ) : null}
+          </div>
+        );
+      })}
+      {[...transcriptById.keys()]
+        .filter(toolCallId => !rendered.has(toolCallId))
+        .map(toolCallId => renderCommand(toolCallId))}
+    </div>
+  );
+};
 
 // ---------------------------------------------------------------------------
 // Detail + console composition
@@ -1350,6 +1420,11 @@ export interface TaskDetailProps {
   onOpenTerminal: (taskId: string) => void;
   onCopyPath: (path: string) => void;
   onDecide: (taskId: string, approval: ApprovalCardView, decision: "approve" | "deny") => void;
+  onDecideCommand?: (
+    taskId: string,
+    approval: CommandApprovalCardView,
+    decision: "approve" | "deny",
+  ) => void;
   onResolve: (
     taskId: string,
     toolCallId: string,
@@ -1461,25 +1536,30 @@ export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
               onRefresh={props.onMergeRefresh}
             />
           ) : null}
-          {detail.unresolved.length > 0 ? (
-            <div data-testid="mt-unresolved-panel" data-task-id={taskId}>
-              <div style={{ fontSize: 11, fontWeight: "bold", color: colors.danger, marginTop: 6 }}>
-                Task-scoped unresolved outcomes ({detail.unresolved.length})
+          {(() => {
+            const nonCommandUnresolved = detail.unresolved.filter(
+              unresolved => unresolved.toolName !== "command",
+            );
+            return nonCommandUnresolved.length > 0 ? (
+              <div data-testid="mt-unresolved-panel" data-task-id={taskId}>
+                <div style={{ fontSize: 11, fontWeight: "bold", color: colors.danger, marginTop: 6 }}>
+                  Task-scoped unresolved outcomes ({nonCommandUnresolved.length})
+                </div>
+                <div style={{ fontSize: 10, color: colors.muted }}>
+                  These belong only to task {taskId}. They remain after a cancelled or terminal run and block new mutations until reconciled.
+                </div>
+                {nonCommandUnresolved.map(unresolved => (
+                  <MultiTaskUnresolvedCard
+                    key={unresolved.toolCallId}
+                    unresolved={unresolved}
+                    taskId={taskId}
+                    onResolve={props.onResolve}
+                    onOpenReview={props.onOpenReview}
+                  />
+                ))}
               </div>
-              <div style={{ fontSize: 10, color: colors.muted }}>
-                These belong only to task {taskId}. They remain after a cancelled or terminal run and block new mutations until reconciled.
-              </div>
-              {detail.unresolved.map(unresolved => (
-                <MultiTaskUnresolvedCard
-                  key={unresolved.toolCallId}
-                  unresolved={unresolved}
-                  taskId={taskId}
-                  onResolve={props.onResolve}
-                  onOpenReview={props.onOpenReview}
-                />
-              ))}
-            </div>
-          ) : null}
+            ) : null;
+          })()}
           {detail.approvals.length > 0 ? (
             <div data-testid="mt-approvals" data-task-id={taskId}>
               {detail.approvals.map(approval => (
@@ -1492,13 +1572,58 @@ export const TaskDetail: React.FC<TaskDetailProps> = (props) => {
               ))}
             </div>
           ) : null}
+          {detail.commandApprovals.length > 0 ? (
+            <div data-testid="mt-command-approvals" data-task-id={taskId}>
+              {detail.commandApprovals.map(approval => (
+                <CommandApprovalCard
+                  key={approval.toolCallId}
+                  approval={approval}
+                  taskId={taskId}
+                  onDecide={(item, decision) => {
+                    if (props.onDecideCommand !== undefined) {
+                      props.onDecideCommand(taskId, item, decision);
+                      return;
+                    }
+                    const pending = detail.snapshot?.pendingApprovals.find(
+                      entry => entry.toolCallId === item.toolCallId,
+                    );
+                    props.onDecide(
+                      taskId,
+                      {
+                        taskId,
+                        toolCallId: item.toolCallId,
+                        runId: pending?.runId ?? "",
+                        toolName: "command",
+                        targetPath: item.cwd,
+                        proposalHash: item.proposalHash,
+                        baseContentHash: null,
+                        summary: `command (cwd: ${item.cwd}, timeoutMs: ${item.timeoutMs})`,
+                        bound: true,
+                        mismatchReason: null,
+                        canDecide: item.canDecide,
+                        disabledReason: item.disabledReason,
+                      },
+                      decision,
+                    );
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
           <div data-testid="mt-transcript-section" style={{ marginTop: 6, maxHeight: 340, overflowY: "auto" }}>
-            {detail.events.length === 0 ? (
+            {detail.events.length === 0 && detail.commandTranscripts.length === 0 ? (
               <div data-testid="mt-empty-events" style={{ fontSize: 11, color: colors.muted, padding: "6px 0" }}>
                 No events for this task yet. Events are durable and branch-local to this task.
               </div>
             ) : (
-              <TaskEvents events={detail.events} />
+              <TaskEvents
+                events={detail.events}
+                commandTranscripts={detail.commandTranscripts}
+                taskId={taskId}
+                busy={busy}
+                archived={detail.archivedReadOnly}
+                onReconcile={props.onResolve}
+              />
             )}
           </div>
           <RunComposer
@@ -1571,6 +1696,11 @@ export interface TaskConsoleComponentProps {
   onOpenTerminal: (taskId: string) => void;
   onCopyPath: (path: string) => void;
   onDecide: (taskId: string, approval: ApprovalCardView, decision: "approve" | "deny") => void;
+  onDecideCommand?: (
+    taskId: string,
+    approval: CommandApprovalCardView,
+    decision: "approve" | "deny",
+  ) => void;
   onResolve: (
     taskId: string,
     toolCallId: string,
@@ -1735,6 +1865,7 @@ export const TaskConsoleComponent: React.FC<TaskConsoleComponentProps> = (props)
             onOpenTerminal={props.onOpenTerminal}
             onCopyPath={props.onCopyPath}
             onDecide={props.onDecide}
+            onDecideCommand={props.onDecideCommand}
             onResolve={props.onResolve}
             onOpenReview={props.onOpenReview}
             onStartRun={props.onStartRun}

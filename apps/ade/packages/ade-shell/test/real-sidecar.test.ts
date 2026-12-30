@@ -203,7 +203,7 @@ test("real sidecar: initialize, subscribe, startTask, exactly one approved mutat
     await fixture.host.start();
     const connection = fixture.host.connectionInfo;
     assert.equal(connection.status, "ready", connection.lastError ?? "");
-    assert.equal(connection.contractVersion, "2.0.0");
+    assert.equal(connection.contractVersion, "2.1.0");
     assert.equal(connection.protocolVersion, "2.0");
     assert.ok((connection.headSeq ?? -1) >= 0, "a durable startup row exists");
     assert.ok(fixture.host.canonPath !== null && fs.existsSync(fixture.host.canonPath));

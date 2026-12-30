@@ -17,7 +17,10 @@
  *   turn 3  final assistant message; the runtime driver completes the run
  *
  * A prompt containing `E2E_CANCEL_MARKER` blocks after one delta so the host
- * can cancel while the provider turn is in flight.
+ * can cancel while the provider turn is in flight. A 2.1.0 prompt containing
+ * `E2E_COMMAND_MARKER` instead emits one `command` tool call (using
+ * `E2E_COMMAND_TEXT`) and completes after the approved execution result is
+ * projected back.
  */
 import {
   ProviderAbortError,
@@ -32,6 +35,17 @@ import {
 export const E2E_PROVIDER_ID = "violette-e2e-local";
 export const E2E_PROVIDER_MODEL = "deterministic-local";
 export const E2E_CANCEL_MARKER = "[cancel-provider-turn]";
+/** Prompt marker selecting the deterministic `command` tool turn (2.1.0 runs). */
+export const E2E_COMMAND_MARKER = "[command-tool]";
+export const E2E_COMMAND_TEXT = "node -e \"process.stdout.write('command-ok')\"";
+/**
+ * Prompt marker selecting the deterministic progress/redaction command turn
+ * (E2E-only). The command emits ephemeral progress, then a secret-shaped line
+ * and a large output so truncation and redaction are observable.
+ */
+export const E2E_COMMAND_PROGRESS_MARKER = "[command-progress]";
+export const E2E_COMMAND_PROGRESS_TEXT =
+  "node -e \"var nl=String.fromCharCode(10);process.stdout.write('live-tick'+nl);setTimeout(function(){var s='sk'+'-'+'A'.repeat(24);process.stdout.write(s+nl+'y'.repeat(9000));},2500);\"";
 export const E2E_TARGET_PATH = "review-target.txt";
 export const E2E_AFTER_TEXT = "alpha\nBETA\ngamma\n";
 
@@ -41,6 +55,8 @@ const CANCEL_WAIT_MS = 30_000;
 const READ_DELTAS = ["Reading ", E2E_TARGET_PATH];
 const WRITE_DELTAS = ["Updating ", E2E_TARGET_PATH];
 const FINAL_DELTAS = ["Updated ", "the review ", "target."];
+const COMMAND_DELTAS = ["Running ", "the command."];
+const COMMAND_FINAL_DELTAS = ["Command ", "finished."];
 
 export function isE2eProviderConfig(config: ProviderConfig): boolean {
   return (
@@ -69,6 +85,7 @@ class DeterministicLocalProvider implements ProviderPort {
   readonly providerId: string;
   readonly model: string;
   private turnIndex = 0;
+  private commandMode = false;
 
   constructor(config: ProviderConfig) {
     this.providerId = config.providerId;
@@ -94,6 +111,51 @@ class DeterministicLocalProvider implements ProviderPort {
         type: "completed",
         message: "partial provider output continued",
         frameCount: 2,
+      };
+      return;
+    }
+    if (turn === 0 && userText.includes(E2E_COMMAND_PROGRESS_MARKER)) {
+      this.commandMode = true;
+      yield* emitDeltas(COMMAND_DELTAS, signal);
+      yield {
+        type: "tool_call",
+        toolCall: {
+          providerToolCallId: "e2e-command-progress-1",
+          toolName: "command",
+          arguments: {
+            command: E2E_COMMAND_PROGRESS_TEXT,
+            cwd: ".",
+            timeoutMs: 30_000,
+          },
+        },
+        frameCount: COMMAND_DELTAS.length,
+      };
+      return;
+    }
+    if (turn === 0 && userText.includes(E2E_COMMAND_MARKER)) {
+      this.commandMode = true;
+      yield* emitDeltas(COMMAND_DELTAS, signal);
+      yield {
+        type: "tool_call",
+        toolCall: {
+          providerToolCallId: "e2e-command-1",
+          toolName: "command",
+          arguments: {
+            command: E2E_COMMAND_TEXT,
+            cwd: ".",
+            timeoutMs: 60_000,
+          },
+        },
+        frameCount: COMMAND_DELTAS.length,
+      };
+      return;
+    }
+    if (turn === 1 && this.commandMode) {
+      yield* emitDeltas(COMMAND_FINAL_DELTAS, signal);
+      yield {
+        type: "completed",
+        message: COMMAND_FINAL_DELTAS.join(""),
+        frameCount: COMMAND_FINAL_DELTAS.length,
       };
       return;
     }

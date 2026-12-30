@@ -1,9 +1,9 @@
 import {
   ProviderAbortError,
-  isToolName,
   violetteError,
   type VioletteError,
   type ProviderFrame,
+  type ToolName,
 } from "@violette/contracts";
 import { SseDecoder } from "./sse.ts";
 import { MAX_PROVIDER_BATCH_TOOL_CALLS } from "./batch.ts";
@@ -19,6 +19,12 @@ export interface OpenAIStreamContext {
   signal: AbortSignal;
   maxBytes: number;
   body: AsyncIterable<Uint8Array>;
+  /**
+   * Optional tool-name gate for direct adapter use. When omitted the parser
+   * emits raw provider tool names verbatim; RuntimeCore always validates raw
+   * names against the addressed run's allowed tool set before any frame.
+   */
+  allowedToolNames?: readonly string[];
 }
 
 interface StreamState {
@@ -29,18 +35,7 @@ interface StreamState {
   error: VioletteError | null;
   toolCalls: Map<number, WireToolCall>;
   pending: ProviderFrame[];
-}
-
-function initialState(): StreamState {
-  return {
-    accumulated: "",
-    frameCount: 0,
-    finishReason: null,
-    done: false,
-    error: null,
-    toolCalls: new Map(),
-    pending: [],
-  };
+  allowedToolNames: ReadonlySet<string> | null;
 }
 
 // consumeEvent is implemented below.
@@ -203,7 +198,7 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
         },
       ];
     }
-    if (!isToolName(call.name)) {
+    if (state.allowedToolNames !== null && !state.allowedToolNames.has(call.name)) {
       return [
         {
           type: "error",
@@ -234,7 +229,9 @@ function terminalFrames(state: StreamState): ProviderFrame[] {
       type: "tool_call",
       toolCall: {
         providerToolCallId: call.id,
-        toolName: call.name,
+        // Raw provider name; RuntimeCore validates it against the run's
+        // allowed tool set before emitting any stream frame.
+        toolName: call.name as ToolName,
         arguments: parsedArguments,
       },
       frameCount: state.frameCount,
@@ -262,6 +259,10 @@ export async function* decodeOpenAIStream(
     error: null,
     toolCalls: new Map<number, WireToolCall>(),
     pending: [],
+    allowedToolNames:
+      context.allowedToolNames === undefined
+        ? null
+        : new Set(context.allowedToolNames),
   };
   const decoder = new SseDecoder();
 

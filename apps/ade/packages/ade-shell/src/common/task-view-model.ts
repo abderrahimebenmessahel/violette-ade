@@ -11,6 +11,13 @@ import {
   type EventEnvelope,
   type ReconciliationEvidence,
 } from "./contracts";
+import {
+  buildCommandApprovalCardView,
+  buildCommandTranscriptViews,
+  type CommandApprovalCardView,
+  type CommandConsoleLookup,
+  type CommandTranscriptView,
+} from "./command-view-model";
 import type { CommandOutcome } from "./rpc";
 import type {
   CreateTaskProgress,
@@ -1027,6 +1034,7 @@ export function toToolApprovalView(taskId: string, approval: ApprovalView): Tool
     proposalHash: approval.proposalHash,
     baseContentHash: approval.baseContentHash,
     summary: approval.summary,
+    ...(approval.proposalRef === undefined ? {} : { proposalRef: approval.proposalRef }),
   };
 }
 
@@ -1102,6 +1110,7 @@ export function buildApprovalCards(
 ): ApprovalCardView[] {
   const scoped = scopeSnapshotToTask(snapshot, task.record.taskId);
   if (scoped === null) return [];
+  const unresolved = scoped.unresolvedOutcomes.length > 0;
   return scoped.pendingApprovals.map(approval => {
     const displayed = toToolApprovalView(task.record.taskId, approval);
     const binding = verifyApprovalBinding(displayed, task.record.taskId, scoped);
@@ -1110,15 +1119,81 @@ export function buildApprovalCards(
       ? "Archived tasks are read-only."
       : busy
         ? "Another action is in progress."
-        : binding.reason;
+        : unresolved
+          ? "This task has unresolved side effects. Reconcile them before new mutations."
+          : binding.reason;
     return {
       ...displayed,
       bound: binding.bound,
       mismatchReason: binding.reason,
-      canDecide: binding.bound && !archived && !busy,
+      canDecide: binding.bound && !archived && !busy && !unresolved,
       disabledReason,
     };
   });
+}
+
+export interface BuildCommandApprovalOptions {
+  commands?: CommandConsoleLookup | null;
+  platform?: string | null;
+  busy?: boolean;
+}
+
+/**
+ * Build command approval cards from the task's current durable pending
+ * approvals plus the verified local proposal detail state. Missing/mismatched
+ * blobs keep the card visible but disable Approve with the typed code.
+ */
+export function buildCommandApprovalCards(
+  task: TaskSummaryView,
+  snapshot: TaskSnapshot | null | undefined,
+  options: BuildCommandApprovalOptions = {},
+): CommandApprovalCardView[] {
+  const scoped = scopeSnapshotToTask(snapshot, task.record.taskId);
+  if (scoped === null) return [];
+  const unresolvedCount = scoped.unresolvedOutcomes.length;
+  const platform =
+    options.platform ?? task.runtime.connection.platform ?? null;
+  return scoped.pendingApprovals
+    .filter(approval => approval.toolName === "command")
+    .map(approval => {
+      const displayed = toToolApprovalView(task.record.taskId, approval);
+      const binding = verifyApprovalBinding(displayed, task.record.taskId, scoped);
+      const loaded = options.commands?.proposal?.(
+        task.record.taskId,
+        approval.toolCallId,
+        approval.proposalHash,
+      );
+      const state =
+        loaded ??
+        (approval.proposalRef === undefined
+          ? {
+              status: "missing" as const,
+              error: {
+                code: "PROPOSAL_NOT_FOUND",
+                message: "The local proposal blob reference is unavailable for this approval.",
+              },
+            }
+          : undefined);
+      return buildCommandApprovalCardView({
+        taskId: task.record.taskId,
+        approval: {
+          toolCallId: approval.toolCallId,
+          proposalHash: approval.proposalHash,
+          proposalRef: approval.proposalRef ?? null,
+          summary: approval.summary,
+          targetPath: approval.targetPath,
+          baseContentHash: approval.baseContentHash,
+        },
+        worktreePath: task.record.worktreePath,
+        platform,
+        state: state ?? null,
+        busy: options.busy === true,
+        archived: task.record.state === "archived",
+        bound: binding.bound,
+        bindingReason: binding.reason,
+        unresolvedOutcomeCount: unresolvedCount,
+      });
+    });
 }
 
 export function buildToolDecisionInput(
@@ -1374,6 +1449,15 @@ export function checkStartRunAllowed(input: CheckStartRunInput): StartRunGate {
   const phase = runPhaseFor(task, input.snapshot);
   if (task.counts.activeRunId !== null || isActiveRunPhase(phase)) {
     return deny("A run is already active in this task.");
+  }
+  if (
+    task.counts.unresolvedOutcomeCount > 0 ||
+    task.conditions.includes("unresolved_outcomes") ||
+    (input.snapshot?.unresolvedOutcomes.length ?? 0) > 0
+  ) {
+    return deny(
+      "This task has unresolved side effects. Reconcile them before starting a new run.",
+    );
   }
   if (task.runtime.slot === "starting") {
     return deny("The sidecar is starting; wait until the task is ready before starting a run.");
@@ -1706,6 +1790,8 @@ export interface TaskDetailView {
   snapshot: TaskSnapshot | null;
   snapshotMismatch: boolean;
   approvals: ApprovalCardView[];
+  commandApprovals: CommandApprovalCardView[];
+  commandTranscripts: CommandTranscriptView[];
   unresolved: UnresolvedCardView[];
   events: EventEnvelope[];
   anomalyPanel: AnomalyPanelView;
@@ -1735,6 +1821,10 @@ export interface BuildTaskConsoleOptions {
   selectedActionError?: string | null;
   error?: string | null;
   mergeFlow?: MergeFlowState;
+  /** 2.1.0 trusted command proposal/output state lookup from the controller. */
+  commands?: CommandConsoleLookup | null;
+  /** Runtime platform for the fixed-shell display label. */
+  platform?: string | null;
 }
 
 export function buildTaskConsoleView(
@@ -1820,6 +1910,12 @@ function buildTaskDetailView(
     limits,
     snapshot: scoped,
   });
+  const platform =
+    options.platform ??
+    state.connection.platform ??
+    task.runtime.connection.platform ??
+    null;
+  const allApprovals = buildApprovalCards(task, scoped, options.busy === true);
   return {
     task,
     header,
@@ -1830,7 +1926,19 @@ function buildTaskDetailView(
     startGate,
     snapshot: scoped,
     snapshotMismatch: isForeignSnapshot(snapshot, taskId),
-    approvals: buildApprovalCards(task, scoped, options.busy === true),
+    approvals: allApprovals.filter(card => card.toolName !== "command"),
+    commandApprovals: buildCommandApprovalCards(task, scoped, {
+      commands: options.commands,
+      platform,
+      busy: options.busy === true,
+    }),
+    commandTranscripts: buildCommandTranscriptViews({
+      taskId,
+      tools: scoped?.tools ?? {},
+      lookup: options.commands ?? null,
+      platform,
+      taskBlocked: (scoped?.unresolvedOutcomes.length ?? 0) > 0,
+    }),
     unresolved: buildUnresolvedCards(task, scoped, options.busy === true),
     events: taskScopedEvents(scoped, taskId),
     anomalyPanel: buildAnomalyPanelView(task),

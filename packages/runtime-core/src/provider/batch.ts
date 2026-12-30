@@ -1,5 +1,4 @@
 import {
-  isMutatingTool,
   normalizeProjectPath,
   sha256Hex,
   type ProviderMessage,
@@ -137,7 +136,9 @@ function mutationTargetKey(
   args: unknown,
   platform: RuntimePlatform,
 ): string | null {
-  if (!isMutatingTool(toolName)) return null;
+  // Same-path conflict detection is strictly write/edit-only (contract 2.1.0:
+  // `command` has no single target file and is never part of this check).
+  if (toolName !== "write" && toolName !== "edit") return null;
   if (typeof args !== "object" || args === null || Array.isArray(args)) return null;
   const rawPath = (args as Record<string, unknown>)["path"];
   if (typeof rawPath !== "string") return null;

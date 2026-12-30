@@ -19,10 +19,13 @@ import * as os from "node:os";
 import * as path from "node:path";
 import {
   CONTRACT_VERSION,
+  CONTRACT_VERSION_2_1_0,
+  isSupportedContractVersion,
   isVioletteError,
   type CommandEnvelope,
   type CommandPayloads,
   type CommandType,
+  type ContractVersion,
   type EventEnvelope,
   type VioletteError,
   type StreamFrame,
@@ -61,6 +64,28 @@ import { assertRuntimeStorageOutsideProjectRoot } from "../tasks/storage-layout"
 import { parseStartupDiagnostic } from "./startup-error";
 
 export const TOOL_CATALOG = ["read", "write", "edit"] as const;
+export const TOOL_CATALOG_2_1_0 = ["read", "write", "edit", "command"] as const;
+
+/** Versioned tool catalog reported by the shell diagnostic surface. */
+export function toolsForContractVersion(version: string | null | undefined): string[] {
+  return version === CONTRACT_VERSION_2_1_0
+    ? [...TOOL_CATALOG_2_1_0]
+    : [...TOOL_CATALOG];
+}
+
+/**
+ * Run-scoped envelope schema version: every command (including
+ * `command.task.start`, which selects the run version) uses the negotiated
+ * session contract version, never a hard-coded legacy constant.
+ */
+export function commandEnvelopeSchemaVersion(
+  initialized: { contractVersion: string } | null,
+): ContractVersion {
+  if (initialized !== null && isSupportedContractVersion(initialized.contractVersion)) {
+    return initialized.contractVersion;
+  }
+  return CONTRACT_VERSION;
+}
 
 /** Explicit task-scoped storage roots (multi-task per-task layout). */
 export interface RuntimeHostStorageOverride {
@@ -321,12 +346,14 @@ export class AdeRuntimeHost {
         } satisfies VioletteError;
       }
       this.initializeResult = initialized;
+      this.store.setContractVersion(initialized.contractVersion);
       // Rows at or after the startup head were appended by this process.
       this.attributionFrom = initialized.headSeq;
       this.connection = {
         ...this.connection,
         contractVersion: initialized.contractVersion,
         protocolVersion: initialized.protocolVersion,
+        platform: initialized.runtime?.platform ?? this.connection.platform ?? null,
         headSeq: initialized.headSeq,
         sessionId: initialized.sessionId,
         provider: normalizeProviderInfo(initialized.provider),
@@ -635,8 +662,11 @@ export class AdeRuntimeHost {
         error: { code: "INTERNAL_ERROR", message: "runtime is not initialized", retryable: true },
       };
     }
+    const existingRunVersion =
+      runId === null ? null : this.store.runContractVersion(runId);
     const envelope: CommandEnvelope = {
-      schemaVersion: CONTRACT_VERSION,
+      schemaVersion:
+        existingRunVersion ?? commandEnvelopeSchemaVersion(this.initializeResult),
       commandId: randomUUID(),
       eventId: null,
       seq: null,
@@ -694,7 +724,9 @@ export class AdeRuntimeHost {
       sidecarPath: this.resources?.sidecarPath ?? null,
       compositionPath: this.resources?.compositionPath ?? null,
       provider: this.connection.provider,
-      tools: [...TOOL_CATALOG],
+      tools: toolsForContractVersion(
+        this.initializeResult?.contractVersion ?? this.connection.contractVersion,
+      ),
       events: snapshot.events.map(event => ({
         seq: event.seq,
         eventId: event.eventId,
@@ -756,6 +788,7 @@ export function emptyConnection(): RuntimeConnectionInfo {
     lastExit: null,
     contractVersion: null,
     protocolVersion: null,
+    platform: null,
     headSeq: null,
     sessionId: null,
     provider: { configured: false, providerId: null, model: null, transport: null },

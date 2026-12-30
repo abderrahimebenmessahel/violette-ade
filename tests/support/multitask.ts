@@ -395,7 +395,17 @@ export function assertCanonValid(canonPath: string, branchId: string): any {
   for (const row of scan.rows) {
     assert.equal(row.canonVersion, "2.0.0", "Canon format version stays 2.0.0");
     assert.equal(row.branchId, branchId, "Canon row branchId equals taskId");
-    assert.equal(row.envelope.schemaVersion, "2.0.0", "event schemaVersion stays 2.0.0");
+    // The app negotiates LATEST_CONTRACT_VERSION (2.1.0) and creates 2.1.0
+    // runs; runtime-scoped rows (runtime.*/canon.*) remain 2.0.0-schema rows.
+    const runtimeScoped =
+      row.envelope.type.startsWith("runtime.") || row.envelope.type.startsWith("canon.");
+    assert.equal(
+      row.envelope.schemaVersion,
+      runtimeScoped ? "2.0.0" : "2.1.0",
+      runtimeScoped
+        ? "runtime-scoped event schemaVersion stays 2.0.0"
+        : "run-scoped event carries the negotiated 2.1.0 run version",
+    );
     assert.equal(row.envelope.canonRef.branchId, branchId);
   }
   return scan;

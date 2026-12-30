@@ -1,4 +1,5 @@
 import type { CompilePort, ToolGateway } from "@violette/contracts";
+import { createCommandExecutor, type CommandExecutorPort } from "@violette/command-exec";
 import { PureCompiler } from "@violette/compile";
 import {
   composeRuntime,
@@ -25,6 +26,7 @@ export interface FactoryState {
   readonly sizeWarningBytes: number | undefined;
   readonly interruptNonTerminalRunsOnInit?: boolean;
   readonly streams: StreamHub;
+  readonly commandExecutor: CommandExecutorPort | null;
   blobs: CompositionBlobs | null;
   gateway: RealToolGateway | null;
 }
@@ -35,6 +37,7 @@ export function createFactoryState(options: {
   sizeWarningBytes?: number;
   streams?: StreamHub;
   interruptNonTerminalRunsOnInit?: boolean;
+  commandExecutor?: CommandExecutorPort | null;
 } = {}): FactoryState {
   return {
     audit: new CompositionAudit(),
@@ -45,6 +48,7 @@ export function createFactoryState(options: {
       ? {}
       : { interruptNonTerminalRunsOnInit: options.interruptNonTerminalRunsOnInit }),
     streams: options.streams ?? new StreamHub(),
+    commandExecutor: options.commandExecutor ?? null,
     blobs: null,
     gateway: null,
   };
@@ -102,6 +106,7 @@ export function makeFactories(state: FactoryState): CompositionFactories {
         now: options.now,
         newId: options.newId,
         audit: state.audit,
+        commandExecutor: state.commandExecutor ?? createCommandExecutor(),
         faults: state.faults,
       });
       state.gateway = gateway;
@@ -130,6 +135,7 @@ export function buildRuntimeComposition(options: {
   retainFromSeq?: number;
   secrets?: SecretBoundary | null;
   interruptNonTerminalRunsOnInit?: boolean;
+  commandExecutor?: CommandExecutorPort | null;
 } = {}): { composition: RuntimeComposition; state: FactoryState; streams: StreamHub } {
   const state = createFactoryState(options);
   const hub = state.streams;

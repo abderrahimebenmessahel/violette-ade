@@ -8,7 +8,9 @@ import type {
   CanonSizeMetric,
   CanonSnapshot,
   CanonVerifyResult,
+  CommandToolArguments,
   CompileResult,
+  ContractVersion,
   DecisionResult,
   EventEnvelope,
   ProviderFrame,
@@ -63,6 +65,8 @@ const BRANCH_ID = "main";
 export class RealConformanceSystem implements ConformanceSystem {
   readonly root: string;
   readonly hooks: ConformanceHooks;
+  /** Default run contract version for this fixture (2.0.0 preserves frozen expectations). */
+  readonly contractVersion: ContractVersion;
   private readonly open: OpenRuntime;
   private readonly core: RuntimeCore;
   private readonly canon: RealCanon;
@@ -77,12 +81,14 @@ export class RealConformanceSystem implements ConformanceSystem {
     audit: FactoryState;
     canAppendRaw: (bytes: string) => Promise<void>;
     streams: StreamHub;
+    contractVersion?: ContractVersion;
   }) {
     this.root = input.root;
     this.open = input.open;
     this.core = input.core;
     this.canon = input.canon;
     this.streams = input.streams;
+    this.contractVersion = input.contractVersion ?? CONTRACT_VERSION;
     this.hooks = {
       appendCanonBytes: input.canAppendRaw,
       fsAudit: (): readonly FsAuditEntry[] =>
@@ -90,17 +96,34 @@ export class RealConformanceSystem implements ConformanceSystem {
     };
   }
 
-  startTask(input: { objective: string; message: string; commandId?: string }): Promise<TaskStartResult> {
-    return this.core.startTask(input);
+  private runVersion(contractVersion: ContractVersion | undefined): ContractVersion {
+    return contractVersion ?? this.contractVersion;
+  }
+
+  startTask(input: {
+    objective: string;
+    message: string;
+    commandId?: string;
+    contractVersion?: ContractVersion;
+  }): Promise<TaskStartResult> {
+    return this.core.startTask({
+      ...input,
+      contractVersion: this.runVersion(input.contractVersion),
+    });
   }
 
   propose(input: {
     toolName: ToolName;
-    args: ToolArguments;
+    args: ToolArguments | CommandToolArguments;
     commandId?: string;
     providerToolCallId?: string | null;
+    contractVersion?: ContractVersion;
   }) {
-    return this.core.propose(input);
+    return this.core.propose({
+      ...input,
+      args: input.args as ToolArguments,
+      contractVersion: this.runVersion(input.contractVersion),
+    });
   }
 
   decide(input: {
@@ -110,16 +133,26 @@ export class RealConformanceSystem implements ConformanceSystem {
     approvalId?: string | null;
     reason?: string | null;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<DecisionResult> {
-    return this.core.decide(input);
+    return this.core.decide({
+      ...input,
+      contractVersion: this.runVersion(input.contractVersion),
+    });
   }
 
   execute(input: {
     toolCallId: string;
     proposalHash: string;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<ToolExecuteResult> {
-    return this.crashBoundary(this.core.execute(input));
+    return this.crashBoundary(
+      this.core.execute({
+        ...input,
+        contractVersion: this.runVersion(input.contractVersion),
+      }),
+    );
   }
 
   runAgentLoop(
@@ -141,8 +174,17 @@ export class RealConformanceSystem implements ConformanceSystem {
     }
   }
 
-  cancel(input: { reason?: string | null; commandId?: string } = {}): Promise<CancelResult> {
-    return this.core.cancel(input);
+  cancel(
+    input: {
+      reason?: string | null;
+      commandId?: string;
+      contractVersion?: ContractVersion;
+    } = {},
+  ): Promise<CancelResult> {
+    return this.core.cancel({
+      ...input,
+      contractVersion: this.runVersion(input.contractVersion),
+    });
   }
 
   reconcile(input: {
@@ -151,8 +193,12 @@ export class RealConformanceSystem implements ConformanceSystem {
     decisionId: string;
     note?: string | null;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<ReconcileResult> {
-    return this.core.reconcile(input);
+    return this.core.reconcile({
+      ...input,
+      contractVersion: this.runVersion(input.contractVersion),
+    });
   }
 
   completeRun(): Promise<CompleteRunResult> {
@@ -162,8 +208,12 @@ export class RealConformanceSystem implements ConformanceSystem {
   appendSessionSummary(input: {
     summary: string;
     commandId?: string;
+    contractVersion?: ContractVersion;
   }): Promise<SummaryResult> {
-    return this.core.appendSessionSummary(input);
+    return this.core.appendSessionSummary({
+      ...input,
+      contractVersion: this.runVersion(input.contractVersion),
+    });
   }
 
   compile(input: CompileInput): Promise<CompileResult> {
@@ -243,6 +293,8 @@ export class RealConformanceSystem implements ConformanceSystem {
 export interface RealSystemOptions extends CreateSystemOptions {
   /** A6 fixture-only: the frozen kit writes `<dir>/.violette`. */
   fixtureLayout?: boolean;
+  /** Default run contract version for this fixture (defaults to 2.0.0). */
+  contractVersion?: ContractVersion;
 }
 
 export async function createRealSystem(
@@ -295,6 +347,9 @@ export async function createRealSystem(
     canon,
     audit: state,
     streams,
+    ...(options.contractVersion === undefined
+      ? {}
+      : { contractVersion: options.contractVersion }),
     canAppendRaw: async (bytes: string) => {
       await appendFile(canon.filePath, bytes, "utf8");
     },

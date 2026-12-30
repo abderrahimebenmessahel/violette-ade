@@ -10,9 +10,17 @@
 import type {
   CommandType,
   EventEnvelope,
+  ToolName,
   VioletteError,
   StreamFrame,
 } from "./contracts";
+import type {
+  CommandOutputReadResult,
+  CommandOutputRequest,
+  CommandProposalReadResult,
+  CommandProposalRequest,
+  ProposeCommandInput,
+} from "./command-view-model";
 import type { TaskSnapshot } from "./view-model";
 
 export const ADE_BACKEND_PATH = "/services/violette/ade";
@@ -92,6 +100,8 @@ export interface RuntimeConnectionInfo {
   lastExit: { code: number | null; signal: string | null; at: string } | null;
   contractVersion: string | null;
   protocolVersion: string | null;
+  /** Additive runtime platform from initialize (`win32` / `linux` / `darwin`). */
+  platform?: string | null;
   headSeq: number | null;
   sessionId: string | null;
   /** Additive provider status reported by the sidecar at initialize. */
@@ -155,7 +165,7 @@ export interface ReviewDiff {
 export interface ReviewDocument {
   toolCallId: string;
   runId: string;
-  toolName: "read" | "write" | "edit";
+  toolName: ToolName;
   targetPath: string;
   baseContentHash: string | null;
   postContentHash: string | null;
@@ -211,6 +221,15 @@ export interface AdeBackendService {
     note: string | null,
   ): Promise<CommandOutcome>;
   getReview(toolCallId: string): Promise<ReviewDocument>;
+  /**
+   * 2.1.0 trusted command proposal presentation port. The selected-task
+   * session supplies the task; no caller taskId is accepted.
+   */
+  getCommandProposal?(input: CommandProposalRequest): Promise<CommandProposalReadResult>;
+  /** 2.1.0 trusted command output excerpt reader (bounded, redacted). */
+  getCommandOutput?(input: CommandOutputRequest): Promise<CommandOutputReadResult>;
+  /** E2E-only: propose a command through the fixed command tool surface. */
+  proposeCommand?(input: ProposeCommandInput): Promise<CommandOutcome>;
   getBackendInfo(): Promise<BackendInfo>;
   restartRuntime(): Promise<ShellState>;
   /** Non-secret provider configuration state; no network request is made. */

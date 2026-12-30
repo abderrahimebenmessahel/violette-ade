@@ -22,6 +22,7 @@ export const COMPOSITION_PACKAGES = Object.freeze({
   "@violette/compile": "2.0.0",
   "@violette/blob-store": "2.0.0",
   "@violette/execution": "0.1.0",
+  "@violette/command-exec": "0.5.0",
   "@violette/review": "0.1.0",
   "@violette/runtime-host": "0.1.0",
 });
