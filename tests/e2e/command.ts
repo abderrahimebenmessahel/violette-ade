@@ -32,6 +32,7 @@ const REQUIREMENT =
 
 const E2E_COMMAND_TEXT = "node -e \"process.stdout.write('command-ok')\"";
 const E2E_COMMAND_MARKER = "[command-tool]";
+const E2E_PROGRESS_MARKER = "[command-progress]";
 const PROGRESS_COMMAND =
   "node -e \"var nl=String.fromCharCode(10);process.stdout.write('live-tick'+nl);setTimeout(function(){var s='sk'+'-'+'A'.repeat(24);process.stdout.write(s+nl+'y'.repeat(9000));},2500);\"";
 const TIMEOUT_COMMAND = "node -e \"setTimeout(function(){},30000)\"";
@@ -483,7 +484,13 @@ export const packagedCommandCases: VerificationCase[] = [
           driver,
           taskId,
           proposal.toolCallId,
-          (candidate) => candidate.phase === "succeeded" && candidate.status === "Exited 0",
+          (candidate) =>
+            candidate.phase === "succeeded" &&
+            candidate.status === "Exited 0" &&
+            // The durable excerpt is loaded asynchronously via the trusted
+            // backend reader after the terminal row; wait for the card to
+            // display it before asserting on its content.
+            candidate.stdout.includes("command-ok"),
           "command transcript succeeded",
         );
         assert.equal(transcript.termination, "exited");
@@ -548,16 +555,16 @@ export const packagedCommandCases: VerificationCase[] = [
         await driver.mtSelectTaskViaUi(taskId);
         client = await connectWhenReady(driver.stateDirectory);
         const page = await pageOf(driver);
-        const { runId, deniedToolCallId } = await startIdleRunWithDeniedSetup(
+        // The progress/redaction command is provider-originated (the E2E
+        // deterministic provider's progress marker), so the runtime's
+        // provider-bound projection row is produced after the terminal event.
+        const { runId, runStartedSeq } = await startRunThroughComposer(
           driver,
           client,
-          page,
           taskId,
+          `${E2E_PROGRESS_MARKER} run the progress command`,
         );
-        assert.ok(deniedToolCallId.length > 0);
-
-        const proposal = await driver.mtProposeCommand(taskId, PROGRESS_COMMAND, ".", 30_000);
-        assert.equal(proposal.state, "awaiting_approval");
+        const proposal = await waitForCommandProposal(client, taskId, runId, runStartedSeq);
         const card = await driver.mtCommandApprovalCard(taskId, proposal.toolCallId);
         assert.equal(card.commandText, PROGRESS_COMMAND);
         const approved = await driver.mtApproveCommandViaUi(taskId, proposal.toolCallId);
@@ -585,11 +592,32 @@ export const packagedCommandCases: VerificationCase[] = [
         });
         assert.equal(finished.schemaVersion, "2.1.0");
 
+        // The durable projection row follows tool.finished in the provider
+        // loop; wait for it before reading Canon so the excerpt/badge checks
+        // and the Canon row read observe the same terminal state.
+        const projectedEvent = await client.waitForEvent({
+          taskId,
+          afterSeq: finished.seq,
+          timeoutMs: 60_000,
+          predicate: (event) =>
+            event.type === "tool.result_projected" &&
+            event.runId === runId &&
+            event.payload["toolCallId"] === proposal.toolCallId,
+        });
+        assert.equal(projectedEvent.schemaVersion, "2.1.0");
+
         const transcript = await waitForTranscript(
           driver,
           taskId,
           proposal.toolCallId,
-          (candidate) => candidate.phase === "succeeded" && candidate.status === "Exited 0",
+          (candidate) =>
+            candidate.phase === "succeeded" &&
+            candidate.status === "Exited 0" &&
+            // Truncation/redaction badges and the redacted excerpt are derived
+            // from the asynchronously loaded bounded output excerpt.
+            candidate.badges.includes("truncated") &&
+            candidate.badges.includes("redacted") &&
+            candidate.stdout.includes("[REDACTED:"),
           "finished transcript",
         );
         assert.ok(transcript.badges.includes("truncated"), `expected truncated badge: ${transcript.badges.join(",")}`);

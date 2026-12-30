@@ -572,6 +572,7 @@ export async function installE2EControl(
       const reconcile = card.querySelector<HTMLElement>(
         `[data-testid="mt-command-reconcile-${taskId}-${toolCallId}"]`,
       );
+      const resolutionAttribute = reconcile?.getAttribute("data-resolution") ?? null;
       return {
         present: true,
         phase: card.getAttribute("data-phase") ?? "",
@@ -584,7 +585,12 @@ export async function installE2EControl(
         stderr: text(`mt-command-stderr-${taskId}-${toolCallId}`),
         live: live?.textContent ?? null,
         reconciliation: reconcile?.textContent ?? null,
-        reconciledResolution: reconcile?.getAttribute("data-resolution") ?? null,
+        // The pending panel renders data-resolution="pending"; the view-model
+        // resolved state is null until the user records a decision.
+        reconciledResolution:
+          resolutionAttribute === null || resolutionAttribute === "pending"
+            ? null
+            : resolutionAttribute,
       };
     },
 
