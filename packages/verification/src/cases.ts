@@ -1,5 +1,5 @@
 import { mkdir, rm } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import type { ConformanceTarget } from "@violette/conformance";
 import { firstLine, truncate } from "./conformance.js";
@@ -111,10 +111,13 @@ async function runOne(
     });
   }
 
+  // A short random suffix keeps case temp paths well below Windows' path
+  // limits (Git worktree creation fails with '$GIT_DIR' too big on deep
+  // artifact directories when the suffix is a full UUID).
   const tempDir = path.join(
     input.artifactsDir,
     "tmp",
-    `${input.mode}-${testCase.id}-${randomUUID()}`,
+    `${input.mode}-${testCase.id}-${randomBytes(6).toString("hex")}`,
   );
   await mkdir(tempDir, { recursive: true });
   const context: CaseContext = {
